@@ -15,6 +15,19 @@ import { getCurrentCareerDate } from './salaryCapEngine';
  */
 export const KBO_OFFICIAL_ROSTER_LIMIT = 68;
 export const KBO_HS_DEV_ANNUAL_LIMIT = 3;
+/** AI 구단이 '2군 경쟁력' 기준으로 한 시즌에 정식 전환하는 육성선수 상한 (즉시 전력급 기준은 별도) */
+export const AI_DEV_COMPETITIVE_CONVERSIONS_PER_SEASON = 2;
+
+/**
+ * 육성선수가 소속 구단 2군 같은 역할(투수/타자) 국내 선수들과 경쟁할 만한 수준인지 판단하는 능력치 기준 (하위 35% 선)
+ */
+function getFuturesCompetitiveCutoff(clubPlayers: Player[], role: Player['role']): number {
+  const abilities = clubPlayers
+    .filter((p) => p.rosterTier === '2군' && p.role === role && p.category === '국내' && !isMilitaryServing(p.militaryStatus))
+    .map((p) => p.ability)
+    .sort((a, b) => a - b);
+  return abilities.length > 0 ? abilities[Math.floor(abilities.length * 0.35)] : 60;
+}
 
 export interface DevelopmentalConversionCheck {
   eligible: boolean;
@@ -364,6 +377,14 @@ export function processCoachDevelopmentalDecisionsInPlace(
     if (win.open) {
       const officialCount = getClubOfficialRosterCount(next, tid);
       if (officialCount < KBO_OFFICIAL_ROSTER_LIMIT) {
+        const clubPlayers = Object.values(next.players).filter((p) => p.teamId === tid);
+        const convertedThisSeason = clubPlayers.filter((p) =>
+          p.acquisitionInfo?.label?.includes(`→ ${next.season}-`)
+        ).length;
+        const competitiveCutoff = {
+          투수: getFuturesCompetitiveCutoff(clubPlayers, '투수'),
+          타자: getFuturesCompetitiveCutoff(clubPlayers, '타자'),
+        };
         const readyDev = Object.values(next.players)
           .filter((p) => {
             // 육성선수는 퓨처스리그(futuresStats)에 출전하므로 G/outs 기준을 futuresStats에서 조회
@@ -383,7 +404,11 @@ export function processCoachDevelopmentalDecisionsInPlace(
               p.age >= 18 &&
               (p.ability >= 66 ||
                 (p.ability >= 63 && p.potential >= 76 && p.age <= 23) ||
-                (p.ability >= 64 && (playedGames >= 15 || pitchedOuts >= 30)))
+                (p.ability >= 64 && (playedGames >= 15 || pitchedOuts >= 30)) ||
+                // 2군 실전을 치르며 같은 역할 2군 선수들과 경쟁할 수준이 된 육성선수
+                (convertedThisSeason < AI_DEV_COMPETITIVE_CONVERSIONS_PER_SEASON &&
+                  p.ability >= competitiveCutoff[p.role] &&
+                  (playedGames >= 15 || pitchedOuts >= 30)))
             );
           })
           .sort((a, b) => b.ability * 1.4 + b.potential * 0.4 - (a.ability * 1.4 + a.potential * 0.4))[0];

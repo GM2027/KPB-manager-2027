@@ -1,3 +1,4 @@
+import { VERIFIED_PLAYER_BIOS_BY_ID } from '../../data/verifiedPlayerBios';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -1800,7 +1801,11 @@ function runAllTests() {
     ryu.acquisitionInfo?.draftRound === 1 && ryu.acquisitionInfo?.label.includes('1R'),
     `Expected draft info on 류현진, got ${ryu.acquisitionInfo?.label}`
   );
-  assert.equal(lgDev.acquisitionInfo?.type, '육성선수');
+  // 실제 드래프트 지명 뒤 육성 계약한 선수는 KBO 공식 입단 정보(지명 라운드), 그 외는 육성선수 입단으로 표시
+  assert.equal(
+    lgDev.acquisitionInfo?.type,
+    VERIFIED_PLAYER_BIOS_BY_ID[lgDev.id]?.acquisitionInfo.type ?? '육성선수'
+  );
   assert.ok(
     convertedPlayer.acquisitionInfo?.label.includes('정식선수 전환'),
     `Converted dev player must note conversion in acquisitionInfo: ${convertedPlayer.acquisitionInfo?.label}`

@@ -393,7 +393,11 @@ export function resolveLicensedRealPlayerPhoto(player: Player): LicensedRealPort
     !(player.id ?? '').includes('-육성-')
   ) {
     const idx = getPortraitNameIndex();
-    const candidateTeamIds = [player.teamId, player.formerTeamId].filter(
+    // 보류선수 명단 추가 선수(reserve2027-구단-이름)는 원소속 구단 폴더의 사진만 사용 (타 구단 동명이인 사진 오매칭 차단)
+    const reserveOriginTeamId = /^reserve2027-([^-]+)-/.exec(player.id ?? '')?.[1] as TeamId | undefined;
+    const candidateTeamIds = (
+      reserveOriginTeamId ? [reserveOriginTeamId] : [player.teamId, player.formerTeamId]
+    ).filter(
       (tid): tid is TeamId => Boolean(tid && TEAM_ID_TO_PORTRAIT_FOLDER[tid])
     );
     for (const tid of candidateTeamIds) {
@@ -406,7 +410,7 @@ export function resolveLicensedRealPlayerPhoto(player: Player): LicensedRealPort
         };
       }
     }
-    const uniqueEntry = idx.uniqueByName.get(trimmedName);
+    const uniqueEntry = reserveOriginTeamId ? undefined : idx.uniqueByName.get(trimmedName);
     if (uniqueEntry) {
       return {
         ...uniqueEntry,

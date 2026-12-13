@@ -15,6 +15,7 @@ import {
 } from '../types/kbo';
 import {
   calculateKoreanFullAge,
+  getCareerCurrentIsoDate,
   parseIsoDate,
   syncAllAgesToDateInPlace,
 } from '../engine/ageEngine';
@@ -50,7 +51,7 @@ import {
   rebalancePreSeason2027ClubRosterInPlace,
 } from './real2027ForeignRosters';
 import { REAL_KBO_RETIRED_NUMBERS } from './playerMetadata';
-import { addReal2027ReservePlayersInPlace } from './real2027ReserveAdditions';
+import { addReal2027ReservePlayersInPlace, correctVerifiedPlayerBiosInPlace } from './real2027ReserveAdditions';
 import { ensureVirtualForeignPortraitsInPlace } from './virtualForeignPortraits';
 import { applyRealisticOpeningLineupsInPlace } from './realisticOpeningLineups';
 import {
@@ -3492,6 +3493,11 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     // 실제 FA 계약 표 신규 항목 자동 반영 (표에 추가만 하면 기존 세이브에도 적용)
     applyPendingRealFaSigningsInPlace(career);
     restoreSonAhSeopToNcInPlace(career);
+    correctVerifiedPlayerBiosInPlace(
+      career.players,
+      getCareerCurrentIsoDate(career),
+      new Set(Object.keys(career.editorOriginals?.players ?? {}))
+    );
     reviseUlsanWhalesInPlace(career);
     // 개별 선수 능력치 재평가 (선수별 1회 증분 · 에디터 수정 선수 제외)
     applyRealPlayerRatingAdjustmentsInPlace(career.players, new Set(Object.keys(career.editorOriginals?.players ?? {})));
@@ -4607,6 +4613,7 @@ export function buildAll10TeamsFromV18Dataset(): {
   // 2027 보류선수 공시 명단 누락 선수 추가: 구단 편성이 끝난 뒤 추가해 기존 선수 배치는 그대로 유지
   // (정식선수 68명이 찬 구단은 육성선수로 등록)
   addReal2027ReservePlayersInPlace(players);
+  correctVerifiedPlayerBiosInPlace(players, '2027-01-01', new Set());
 
   enforceOvrPotInvariantInPlace(players);
   for (const pl of Object.values(players)) {

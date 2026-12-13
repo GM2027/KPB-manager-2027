@@ -1,15 +1,18 @@
 import { Player, Position, TeamId } from '../types/kbo';
 import { KBO_TEAMS } from './kboTeams';
+import { KBO_OFFICIAL_HANDEDNESS } from './kboOfficialHandedness';
+import { BIRTH_DATE_CORRECTIONS_BY_ID, VERIFIED_PLAYER_BIOS_BY_ID, VerifiedPlayerBio } from './verifiedPlayerBios';
 import { buildBattingProfile, buildHiddenTrait, buildPitchRepertoire, buildPlayerAgent } from '../engine/deepFranchise';
 import { ensurePlayerOotpRatingsInPlace } from '../engine/ootpRatingsEngine';
 import { ensurePlayerPositionProficiencyInPlace } from '../engine/positionEngine';
+import { calculateKoreanFullAge, syncEntityAgeInPlace } from '../engine/ageEngine';
 import { emptyBatterStats, emptyPitcherStats } from '../engine/stats';
 
 /**
  * 2027 KBO 보류선수 명단(2026-11-30 공시)에 올라 있으나 기본 DB에 없던 실존 국내 선수.
  * - 출처: 스포츠타임스 구단별 「2027 보류선수 명단」 (KBO 공시 기준)
  * - 공개 자료에는 이름·포지션 구분(투수/포수/내야수/외야수)만 있으므로
- *   세부 포지션·나이·능력치는 2군 수준 추정치 (abilityStatus '추정', 생년월일 미상)
+ *   세부 포지션·능력치는 2군 수준 추정치. 생년월일·투타·입단 정보는 KBO 공식 프로필 기준 (verifiedPlayerBios.ts)
  * - 1군 경력이 있는 전역·복귀 선수(tier 'exp')는 능력치를 조금 높게 추정
  */
 export type ReserveGroup = '투수' | '포수' | '내야수' | '외야수';
@@ -90,6 +93,47 @@ function hashName(s: string): number {
   return h;
 }
 
+function applyVerifiedProfileFields(player: Player, v: VerifiedPlayerBio): void {
+  if (!player.permanentId) player.permanentId = v.permanentId;
+  player.birthDate = v.birthDate;
+  player.birthYear = Number(v.birthDate.slice(0, 4));
+  player.heightCm = v.heightCm;
+  player.weightKg = v.weightKg;
+  const hand = KBO_OFFICIAL_HANDEDNESS[player.id];
+  if (hand) {
+    player.throws = hand[0];
+    player.bats = hand[1];
+  }
+  player.school = v.school;
+  player.acquisitionInfo = { ...v.acquisitionInfo };
+  player.dataVerification = { ...player.dataVerification, bioSource: 'KBO 공식 홈페이지 선수 프로필(2026-12-13 조회) · 능력치는 추정' };
+}
+
+/**
+ * 추정 프로필로 만들어진 선수를 KBO 공식 프로필로 1회 정정 (생년월일 미상일 때만) + 기본 DB 생년월일 오류 정정. 에디터 수정 선수 제외.
+ * 능력치·포지션·등록 상태·계약·기록은 변경하지 않음
+ */
+export function correctVerifiedPlayerBiosInPlace(
+  players: Record<string, Player>,
+  referenceIsoDate: string,
+  editorTouchedIds: ReadonlySet<string>
+): void {
+  for (const [id, v] of Object.entries(VERIFIED_PLAYER_BIOS_BY_ID)) {
+    const p = players[id];
+    if (!p || p.birthDate || editorTouchedIds.has(id)) continue;
+    applyVerifiedProfileFields(p, v);
+    if (p.role === '타자') p.battingProfile = buildBattingProfile(p);
+    if (p.rosterTier !== '은퇴') syncEntityAgeInPlace(p, referenceIsoDate);
+  }
+  for (const [id, [wrong, right]] of Object.entries(BIRTH_DATE_CORRECTIONS_BY_ID)) {
+    const p = players[id];
+    if (!p || p.birthDate !== wrong || editorTouchedIds.has(id)) continue;
+    p.birthDate = right;
+    p.birthYear = Number(right.slice(0, 4));
+    if (p.rosterTier !== '은퇴') syncEntityAgeInPlace(p, referenceIsoDate);
+  }
+}
+
 export function buildReal2027ReserveAdditionPlayer(spec: Real2027ReserveAdditionSpec, season = 2027): Player {
   const h = hashName(`${spec.teamId}${spec.name}`);
   const isPitcher = spec.group === '투수';
@@ -102,7 +146,9 @@ export function buildReal2027ReserveAdditionPlayer(spec: Real2027ReserveAddition
     : (['LF', 'CF', 'RF'] as const)[h % 3];
   const ability = spec.exp ? 60 + (h % 4) : 52 + (h % 6);
   const potential = Math.max(ability + 6, (spec.exp ? 68 : 64) + (h % 6));
-  const age = spec.exp ? 25 + (h % 3) : 22 + (h % 4);
+  const verified = VERIFIED_PLAYER_BIOS_BY_ID[real2027ReserveAdditionId(spec)];
+  const age =
+    calculateKoreanFullAge(verified?.birthDate, `${season}-01-01`) ?? (spec.exp ? 25 + (h % 3) : 22 + (h % 4));
   const short = KBO_TEAMS[spec.teamId].shortName;
   const player: Player = {
     id: real2027ReserveAdditionId(spec),
@@ -159,6 +205,7 @@ export function buildReal2027ReserveAdditionPlayer(spec: Real2027ReserveAddition
     nationality: '한국',
     registrationDays: spec.exp ? 200 : 0,
   };
+  if (verified) applyVerifiedProfileFields(player, verified);
   if (isPitcher) player.pitchRepertoire = buildPitchRepertoire(player);
   else {
     player.battingProfile = buildBattingProfile(player);

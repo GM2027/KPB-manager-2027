@@ -4298,7 +4298,7 @@ export const DEVELOPMENTAL_PLAYERS_SEED: Record<TeamId, DevelopmentalSeed[]> = {
     { name: '김동현', role: '투수', position: 'SP', pitchRole: '선발', age: 20, ability: 55, potential: 81, uniformNumber: 101 },
     { name: '박건우', role: '투수', position: 'RP', pitchRole: '중간', age: 21, ability: 52, potential: 73, uniformNumber: 102 },
     { name: '오서진', role: '타자', position: 'SS', age: 20, ability: 53, potential: 75, uniformNumber: 103 },
-    { name: '이용현', role: '타자', position: 'C', age: 22, ability: 52, potential: 72, uniformNumber: 104 },
+    { name: '이용현', role: '타자', position: '3B', age: 22, ability: 52, potential: 72, uniformNumber: 104 },
   ],
   롯데: [
     { name: '박준우', role: '투수', position: 'RP', pitchRole: '중간', age: 21, ability: 54, potential: 76, uniformNumber: 101 },

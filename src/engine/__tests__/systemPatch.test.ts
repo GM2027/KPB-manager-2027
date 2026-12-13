@@ -102,7 +102,12 @@ import { compressSavePayload } from '../../storage/saveCompression';
 import { BatterStats, CareerSave, PitcherStats, TeamId } from '../../types/kbo';
 import { sanitizeCareerOvrPotInPlace } from '../../data/v18Importer';
 import { purgeVirtualCoachesAndBackfillRealInPlace } from '../../data/coachesData';
+import { resolveLicensedRealPlayerPhoto } from '../../data/playerPortraitRegistry';
+import { processCoachDevelopmentalDecisionsInPlace } from '../developmentalEngine';
+import { getTeamRetiredNumbers } from '../franchiseSystems';
 import { REAL_2027_RESERVE_ADDITIONS } from '../../data/real2027ReserveAdditions';
+import { BIRTH_DATE_CORRECTIONS_BY_ID, VERIFIED_PLAYER_BIOS_BY_ID } from '../../data/verifiedPlayerBios';
+import { KBO_OFFICIAL_HANDEDNESS } from '../../data/kboOfficialHandedness';
 import { applyGmInaugurationChoicesInPlace, resolveGmInaugurationTitle } from '../gmInauguration';
 import { KBO_TEAMS } from '../../data/kboTeams';
 import {
@@ -1584,6 +1589,49 @@ function testReserveExclusionsAndLateFaSignings() {
     ).length;
     assert.ok(official <= 68, `${tid} official roster must stay within 68 (got ${official})`);
   }
+  // 박종혁(KIA): 2007-10-05생 · 2026 7R 전체 70번 · 우투우타 (새 게임 + 추정값으로 저장된 세이브 정정, 에디터 수정값 유지)
+  const PJH = 'reserve2027-KIA-박종혁';
+  const pjh = fresh.players[PJH];
+  assert.deepEqual(
+    [pjh.birthDate, pjh.birthYear, pjh.acquisitionInfo?.draftYear, pjh.throws, pjh.bats, pjh.rosterTier],
+    ['2007-10-05', 2007, 2026, 'R', 'R', '육성']
+  );
+  const wrongPjh = structuredClone(fresh);
+  Object.assign(wrongPjh.players[PJH], { birthDate: null, birthYear: 2003, age: 24, bats: 'L', acquisitionInfo: { type: '육성선수', draftYear: 2021, label: '2021 육성선수 입단' } });
+  const editedPjh = structuredClone(wrongPjh);
+  editedPjh.editorOriginals = { ...(editedPjh.editorOriginals ?? {}), players: { [PJH]: structuredClone(editedPjh.players[PJH]) } } as typeof editedPjh.editorOriginals;
+  sanitizeCareerOvrPotInPlace(wrongPjh);
+  sanitizeCareerOvrPotInPlace(editedPjh);
+  const fixedPjh = wrongPjh.players[PJH];
+  assert.deepEqual([fixedPjh.birthDate, fixedPjh.age, fixedPjh.acquisitionInfo?.label, fixedPjh.bats], ['2007-10-05', pjh.age, '2026 7R 전체 70번', 'R']);
+  assert.deepEqual([fixedPjh.ability, fixedPjh.potential, fixedPjh.rosterTier], [pjh.ability, pjh.potential, pjh.rosterTier]);
+  assert.equal(editedPjh.players[PJH].birthYear, 2003, 'editor-modified player must be kept');
+
+  // 추정 정보로 넣었던 선수 전원 KBO 공식 생년월일·투타 반영 + 기본 DB 생년월일 오류 정정 (세이브 포함 · 반복 실행 안전)
+  for (const [id, bio] of Object.entries(VERIFIED_PLAYER_BIOS_BY_ID)) {
+    const p = fresh.players[id];
+    assert.ok(p, `${id} must exist in a new game`);
+    assert.equal(p.birthDate, bio.birthDate, id);
+    assert.equal(p.acquisitionInfo?.label, bio.acquisitionInfo.label, id);
+    const hand = KBO_OFFICIAL_HANDEDNESS[id];
+    if (hand) assert.deepEqual([p.throws, p.bats], [hand[0], hand[1]], id);
+  }
+  for (const [id, [wrong, right]] of Object.entries(BIRTH_DATE_CORRECTIONS_BY_ID)) {
+    assert.equal(fresh.players[id]?.birthDate, right, id);
+    wrongPjh.players[id].birthDate = wrong;
+  }
+  sanitizeCareerOvrPotInPlace(wrongPjh);
+  sanitizeCareerOvrPotInPlace(wrongPjh);
+  for (const [id, [, right]] of Object.entries(BIRTH_DATE_CORRECTIONS_BY_ID)) {
+    assert.equal(wrongPjh.players[id].birthDate, right, id);
+  }
+
+  // 동명이인 사진 오매칭 차단: 본인 사진이 없으면 타 구단 동명이인 사진을 쓰지 않음
+  for (const id of ['reserve2027-SSG-김도현', 'reserve2027-두산-김동주']) {
+    assert.equal(resolveLicensedRealPlayerPhoto(fresh.players[id]), null, id);
+  }
+  assert.ok(decodeURIComponent(resolveLicensedRealPlayerPhoto(fresh.players['reserve2027-롯데-박건우'])!.url).includes('/LT/박건우.png'));
+
   const v54Save = structuredClone(fresh);
   for (const p of addedFresh) delete v54Save.players[p.id];
   v54Save.databaseVersion = 'v54_2027_kim_minsung_retired_coach';
@@ -2271,6 +2319,29 @@ function testVerifiedPitcherVelocity() {
   assert.equal(won.ootpRatings!.pitching!.avgVelocityKmh, 142.8, 'pre -9 save applies both batches in order');
 }
 
+function testAiCompetitiveDevelopmentalConversion() {
+  const c = createNewCareer({ teamId: 'LG', gmName: '육성전환', seed: 9021 });
+  c.phase = 'REGULAR_SEASON';
+  const run = (gamesPlayed: number, seriesIndex: number) => {
+    const n = structuredClone(c);
+    n.gamesPlayed = gamesPlayed;
+    n.currentSeriesIndex = seriesIndex;
+    for (const tid of ['KIA', 'LG'] as TeamId[]) {
+      const spare = Object.values(n.players).find((p) => p.teamId === tid && p.rosterTier === '2군' && p.category === '국내')!;
+      spare.rosterTier = 'FA';
+      const dev = Object.values(n.players).find((p) => p.teamId === tid && p.rosterTier === '육성')!;
+      dev.ability = 60;
+      dev.potential = 68;
+      dev.futuresStats = { ...dev.futuresStats!, G: 20, outs: 40 };
+    }
+    return processCoachDevelopmentalDecisionsInPlace(n, getTeamRetiredNumbers).converted;
+  };
+  const may = run(48, 16);
+  assert.ok(may.some((x) => x.teamId === 'KIA'), 'AI club must sign a futures-competitive developmental player');
+  assert.ok(!may.some((x) => x.teamId === 'LG'), 'user club must stay under GM control');
+  assert.equal(run(6, 2).length, 0, 'no conversion before May 1');
+}
+
 async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 1. Starting Rotation (1~5), Lineup (1~9), Bullpen Drag/Direct Reordering & Turn Preservation');
 
@@ -2354,6 +2425,9 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
 
   testAiClubTradesAndCapGrowth();
   console.log('[PASS] 27. AI Inter-Club Trades & Salary Cap Growth');
+
+  testAiCompetitiveDevelopmentalConversion();
+  console.log('[PASS] 28. AI Clubs Convert Futures-Competitive Developmental Players (May 1 Rule, User Club Untouched)');
 
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }
