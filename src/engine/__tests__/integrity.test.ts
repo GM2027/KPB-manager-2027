@@ -15110,7 +15110,11 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
   );
   // 사용자 티켓+구장부대수익이 ticketRevenueBillion에 통합되어 항목 합계와 seasonRevenueBillion이 일치해야 함
   const itemizedUserRev =
-    myFinRow.ticketRevenueBillion + myFinRow.uniformRevenueBillion + myFinRow.sponsorRevenueBillion;
+    myFinRow.ticketRevenueBillion +
+    myFinRow.uniformRevenueBillion +
+    myFinRow.sponsorRevenueBillion +
+    // 소속 FA가 이적하면 받는 보상금은 별도 항목으로 기록됨
+    (finParityCareer.finances.compensationReceivedBillion ?? 0);
   assert.ok(
     Math.abs(myFinRow.seasonRevenueBillion - itemizedUserRev) <= 2.0,
     `User itemized revenue (${itemizedUserRev.toFixed(2)}) must match seasonRevenueBillion (${myFinRow.seasonRevenueBillion.toFixed(2)}) without hidden ancillary drift`

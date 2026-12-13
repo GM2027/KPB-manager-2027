@@ -541,7 +541,8 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
         retirePos,
         Number(retireNum),
         retireNote,
-        selectedRetirePlayerId || undefined
+        selectedRetirePlayerId || undefined,
+        true
       );
       onUpdateCareer(nextCareer, backupSnapshot);
       setSelectedRetirePlayerId('');
@@ -2353,7 +2354,8 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2.5 py-1.5">
                 공식 기준: <strong>KBO 한 구단 원클럽맨</strong>(MLB 경력 무관 · KBO 타 구단 이적 선수 제외) ·{' '}
                 <strong>통산 WAR {RETIRED_NUMBER_MIN_CAREER_WAR.toFixed(1)} 이상</strong> ·{' '}
-                <strong>구단 {RETIRED_NUMBER_MIN_CLUB_TENURE}~10시즌 이상</strong> (WAR 70+ &amp; 10시즌+ 만장일치 추천)
+                <strong>구단 {RETIRED_NUMBER_MIN_CLUB_TENURE}~10시즌 이상</strong> (WAR 70+ &amp; 10시즌+ 만장일치 추천).
+                기준에 못 미쳐도 <strong>단장 직권</strong>으로 지정할 수 있고, 현역 선수는 은퇴할 때까지 그 번호를 계속 답니다.
               </p>
               <div>
                 <label className="block text-[11px] text-slate-500 mb-1">
@@ -2366,13 +2368,13 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                 >
                   <option value="">-- 선수를 선택하면 등번호·WAR·현실 업적이 자동 작성됩니다 --</option>
                   {retireCandidateEntries.map(({ player: p, review }) => (
-                    <option key={p.id} value={p.id} disabled={!review.eligible}>
+                    <option key={p.id} value={p.id}>
                       #{p.uniformNumber} {p.name} ({p.position} · 소속 {review.tenureSeasons ?? p.serviceYears}시즌 · WAR {(review.careerWar ?? 0).toFixed(1)}) —{' '}
                       {review.eligible
                         ? review.verdict
                         : review.isOneClubMan === false
-                        ? '타 구단 이적 (원클럽맨 미충족)'
-                        : '기준 미달'}
+                        ? '타 구단 이적 · 단장 직권 지정 가능'
+                        : '기준 미달 · 단장 직권 지정 가능'}
                     </option>
                   ))}
                 </select>

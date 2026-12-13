@@ -1,6 +1,6 @@
 import { PitchTypeName, Player } from '../types/kbo';
 import { buildEstimatedPitchNames } from '../engine/deepFranchise';
-import { ESTIMATED_PITCH_POOLS, pickEstimatedOotpPitchNames } from '../engine/ootpRatingsEngine';
+import { ESTIMATED_PITCH_POOLS, pickEstimatedOotpPitchNames, syncPitchSummaryFromOotpInPlace } from '../engine/ootpRatingsEngine';
 
 /** 언론 보도에서 주요 구종이 확인된 투수 (사용 빈도가 높은 순). usage는 비율까지 확인된 경우만 */
 export const VERIFIED_PITCH_TYPES: Readonly<Record<string, { name: string; pitches: PitchTypeName[]; usage?: number[] }>> = {
@@ -13,6 +13,10 @@ export const VERIFIED_PITCH_TYPES: Readonly<Record<string, { name: string; pitch
   'KBO-PL-944959': { name: '주현상', pitches: ['포심', '슬라이더', '체인지업'] },
   'KBO-PL-768718': { name: '김재열', pitches: ['포심', '포크볼', '커브'] },
   'KBO-PL-103626': { name: '박진형', pitches: ['포심', '포크볼'] },
+  'KBO-PL-851974': { name: '강재민', pitches: ['슬라이더', '포심', '투심'] },
+  'KBO-PL-829058': { name: '윤태호', pitches: ['포심', '슬라이더', '커브'], usage: [55, 38, 7] },
+  'KBO-PL-420090': { name: '이준혁', pitches: ['투심', '스위퍼'] },
+  'KBO-PL-408371': { name: '김태훈(투)', pitches: ['투심', '포심'] },
   'KBO-PL-564247': { name: '최원준', pitches: ['포심', '슬라이더', '포크볼'] },
 };
 
@@ -61,6 +65,7 @@ export function revisePitchMixInPlace(p: Player, userEdited: boolean): void {
   const repNames = (n: number) => buildEstimatedPitchNames(p, throws, n);
   const untouched =
     same(items, repNames(items.length)) ||
+    same(items, estimateRealisticPitchNames(p, items.length)) ||
     same(items, pickEstimatedOotpPitchNames(key, ESTIMATED_PITCH_POOLS.over, items.length)) ||
     same(items, pickEstimatedOotpPitchNames(key, ESTIMATED_PITCH_POOLS.side, items.length));
   if (!untouched) return;
@@ -77,8 +82,5 @@ export function revisePitchMixInPlace(p: Player, userEdited: boolean): void {
     const source = spec && i < spec.pitches.length ? 'verified' : 'estimated';
     return { ...src, name, usagePct: usage[i] ?? src.usagePct, source };
   });
-  if (rep?.pitches?.length && same(rep.pitches, repNames(rep.pitches.length))) {
-    const next = estimateRealisticPitchNames(p, rep.pitches.length, spec?.pitches);
-    p.pitchRepertoire = { ...rep, pitches: rep.pitches.map((x, i) => ({ ...x, name: next[i] ?? x.name })) };
-  }
+  syncPitchSummaryFromOotpInPlace(p);
 }

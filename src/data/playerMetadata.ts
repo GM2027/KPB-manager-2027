@@ -4209,7 +4209,7 @@ export const REAL_KBO_CONTRACTS: Record<TeamId, Record<string, RealContractOverr
   삼성: {
     구자욱: { years: 5, yearsRemaining: 1, annualSalary: 20, signingBonus: 20, totalValue: 120, currency: 'KRW', note: '5년 120억 비FA 다년계약 (최종년)' },
     최원태: { years: 4, yearsRemaining: 3, annualSalary: 11, signingBonus: 26, totalValue: 70, currency: 'KRW', note: '4년 70억 FA 다년계약 (잔여 3년)' },
-    강민호: { years: 4, yearsRemaining: 2, annualSalary: 7, signingBonus: 8, totalValue: 36, currency: 'KRW', note: '4년 36억 FA 다년계약 (잔여 2년)' },
+    강민호: { years: 2, yearsRemaining: 2, annualSalary: 3, signingBonus: 10, totalValue: 20, currency: 'KRW', note: '2년 최대 20억 FA 계약 (2026~2027 · 연봉 3억)' },
     김재윤: { years: 4, yearsRemaining: 2, annualSalary: 9.5, signingBonus: 20, totalValue: 58, currency: 'KRW', note: '4년 58억 FA 다년계약 (잔여 2년)' },
     류지혁: { years: 4, yearsRemaining: 3, annualSalary: 5, signingBonus: 6, totalValue: 26, currency: 'KRW', note: '4년 26억 FA 다년계약 (잔여 3년)' },
     최형우: { years: 2, yearsRemaining: 1, annualSalary: 10, signingBonus: 2, totalValue: 22, currency: 'KRW', note: '2년 22억 베테랑 계약 (최종년)' },
@@ -4413,7 +4413,7 @@ export function ensurePlayerUniformNumberUniqueInPlace(
   ]);
   const cur = player.uniformNumber;
   const missingNumber = cur === undefined;
-  const hasRetiredConflict = cur !== undefined && retired.has(cur);
+  const hasRetiredConflict = cur !== undefined && retired.has(cur) && !wearsOwnRetiredNumber(player);
   const hasTeammateConflict =
     cur !== undefined &&
     Object.values(players).some(
@@ -4478,7 +4478,7 @@ export function deduplicateAllTeamsUniformNumbersInPlace(
     const seen = new Set<number>();
     for (const p of clubActive) {
       const num = p.uniformNumber!;
-      if (retired.has(num) || seen.has(num)) {
+      if ((retired.has(num) && !wearsOwnRetiredNumber(p)) || seen.has(num)) {
         const prevNum = num;
         p.uniformNumber = undefined;
         const nextNum = allocateTeamUniformNumber(players, tid, p.rosterTier === '육성', undefined, extra);
@@ -4494,6 +4494,12 @@ export function deduplicateAllTeamsUniformNumbersInPlace(
     }
   }
   return fixed;
+}
+
+/** 자신의 번호가 영구결번된 현역 선수인지 (그 번호를 계속 착용) */
+function wearsOwnRetiredNumber(p: Player): boolean {
+  const h = p.honoredRetiredNumber;
+  return Boolean(h && h.teamId === p.teamId && h.number === p.uniformNumber);
 }
 
 /**
@@ -4520,7 +4526,8 @@ export function enforceNoRetiredUniformNumbers(
         p.rosterTier !== '제외후보' &&
         p.rosterTier !== '육성' &&
         p.uniformNumber !== undefined &&
-        retired.has(p.uniformNumber)
+        retired.has(p.uniformNumber) &&
+        !wearsOwnRetiredNumber(p)
       ) {
         p.uniformNumber = allocateTeamUniformNumber(players, tid, false, undefined, extraArr);
         reassigned++;

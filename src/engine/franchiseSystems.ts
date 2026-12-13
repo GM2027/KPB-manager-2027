@@ -58,6 +58,7 @@ import {
   evolvePlayerOotpSubRatingsInPlace,
   reconcilePlayerOotpRatingsWithOvrPotInPlace,
   syncLegacyRatingsFromOotpInPlace,
+  syncPitchSummaryFromOotpInPlace,
 } from './ootpRatingsEngine';
 import {
   isInactiveRosterTier,
@@ -938,7 +939,10 @@ export function ensureFranchiseState(career: CareerSave): void {
       ensurePlayerOotpRatingsInPlace(p);
     }
     applyVerifiedPitcherVelocityInPlace(p, isUserEditedInEditor);
-    if (p.role === '투수') revisePitchMixInPlace(p, isUserEditedInEditor);
+    if (p.role === '투수') {
+      revisePitchMixInPlace(p, isUserEditedInEditor);
+      syncPitchSummaryFromOotpInPlace(p);
+    }
 
     if (isInactiveRosterTier(p.rosterTier)) {
       if (
@@ -3931,6 +3935,24 @@ export function processSangmuDischarges(
       } else {
         ensurePlayerUniformNumberUniqueInPlace(next.players, p, retiredNums);
       }
+      // 전역 합류로 정식선수 68명을 넘긴 AI 구단은 2군 최하위 국내 선수를 육성선수로 전환 (사용자 구단은 단장이 직접 정리)
+      if (p.teamId !== next.playerTeamId) {
+        const official = Object.values(next.players).filter(
+          (x) =>
+            x.teamId === p.teamId &&
+            (x.rosterTier === '1군' || x.rosterTier === '2군') &&
+            !isMilitaryServing(x.militaryStatus)
+        );
+        const surplus = official
+          .filter((x) => x.rosterTier === '2군' && x.category === '국내' && x.id !== p.id)
+          .sort((a, b) => a.ability + a.potential * 0.4 - (b.ability + b.potential * 0.4))
+          .slice(0, Math.max(0, official.length - 68));
+        for (const x of surplus) {
+          x.rosterTier = '육성';
+          x.gameDayActive = false;
+          x.uniformNumber = allocateTeamUniformNumber(next.players, x.teamId, true, undefined, retiredNums);
+        }
+      }
       if (ovrDelta !== 0 || potDelta > 0) {
         evolvePlayerOotpSubRatingsInPlace({
           player: p,
@@ -5785,7 +5807,9 @@ export function retirePlayerUniformNumber(
   position: Position,
   uniformNumber: number,
   careerSummary?: string,
-  playerId?: string
+  playerId?: string,
+  /** 단장 직권: WAR·소속 시즌·원클럽맨 기준 미달이어도 지정 */
+  gmOverride = false
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   if (!playerName.trim()) throw new Error('영구결번 지정 선수 이름을 입력하세요.');
   if (uniformNumber < 0 || uniformNumber > 99) throw new Error('등번호는 0~99 사이여야 합니다.');
@@ -5809,7 +5833,7 @@ export function retirePlayerUniformNumber(
 
   if (matchedPlayer) {
     const review = evaluateRetiredNumberReview(next, matchedPlayer);
-    if (!review.eligible) {
+    if (!review.eligible && !gmOverride) {
       if (review.isOneClubMan === false) {
         const clubLabel = (review.kboClubs ?? []).map((id) => KBO_TEAMS[id]?.shortName ?? id).join('·');
         throw new Error(
@@ -5836,6 +5860,10 @@ export function retirePlayerUniformNumber(
     careerSummary: finalSummary,
   });
 
+  // 본인은 은퇴할 때까지 자신의 번호를 계속 착용
+  if (matchedPlayer && matchedPlayer.teamId === next.playerTeamId && matchedPlayer.uniformNumber === uniformNumber) {
+    matchedPlayer.honoredRetiredNumber = { teamId: next.playerTeamId, number: uniformNumber };
+  }
   // Strictly reassign EVERY active player on this team wearing this newly retired number (including any other retired numbers)
   enforceNoRetiredUniformNumbers(next.players, getRetiredNumbersMap(next));
 

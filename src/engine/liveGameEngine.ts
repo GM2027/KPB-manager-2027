@@ -8,6 +8,7 @@
  *   선수 교체(투수 교체·대타·대주자·대수비)를 직접 지시할 수 있고, 언제든 AI 감독에게 위임할 수 있습니다.
  * - 경기 종료 시 RealisticGameSimResult 형식으로 결과를 반환해 기존 시즌 기록 파이프라인에 그대로 반영됩니다.
  */
+import { sacBuntSuccessRate } from './ootpRatingsEngine';
 import {
   BoxscoreBatterLine,
   PitchTypeName,
@@ -1748,7 +1749,7 @@ export class LiveBaseballGame {
 
   private applySacBunt(pa: PaPlan): void {
     const { batterLine, bSkill, batter } = pa;
-    const sacSuccess = clamp(0.68 + (bSkill.sacBunt - 60) * 0.005, 0.55, 0.9);
+    const sacSuccess = sacBuntSuccessRate(bSkill.sacBunt);
     const bb = this.makeBattedBall(pa, 'sac', 'bunt');
     this.lastPlay!.battedBall = bb;
     this.lastPlay!.isOut = true;
@@ -1767,7 +1768,13 @@ export class LiveBaseballGame {
     }
     batterLine.AB += 1;
     this.addOut(pa);
-    this.pushLog(`번트가 투수 정면으로 — 희생번트 실패, ${batter.name} 아웃 (${this.outs}아웃)`, this.toneForDefense());
+    const failText = [
+      '번트 타구가 포수 앞에 떠서 잡힙니다',
+      '번트가 투수 정면으로',
+      '전진 수비하던 3루수에게 걸립니다',
+      '1루수가 재빨리 달려들어 처리',
+    ][(this.inning + this.outs + batter.name.length + (batterLine.AB ?? 0)) % 4];
+    this.pushLog(`${failText} — 희생번트 실패, ${batter.name} 아웃, 주자 진루 못 함 (${this.outs}아웃)`, this.toneForDefense());
   }
 
   private applySqueeze(pa: PaPlan): void {
@@ -1776,7 +1783,7 @@ export class LiveBaseballGame {
     const defSide = this.fieldingSide;
     const bb = this.makeBattedBall(pa, 'sac', 'bunt');
     this.lastPlay!.battedBall = bb;
-    const success = clamp(0.58 + (bSkill.sacBunt - 60) * 0.006, 0.4, 0.86);
+    const success = clamp(sacBuntSuccessRate(bSkill.sacBunt) - 0.08, 0.45, 0.88);
     if (this.rng.next() < success && this.base3) {
       this.addOut(pa);
       const r3 = this.base3;

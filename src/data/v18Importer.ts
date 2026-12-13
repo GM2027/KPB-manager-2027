@@ -32,6 +32,7 @@ import { applyUlsanRatingRevisionInPlace, applyUlsanRealRosterRevisionInPlace } 
 import {
   ensureCareerOotpRatingsInPlace,
   ensurePlayerOotpRatingsInPlace,
+  syncPitchSummaryFromOotpInPlace,
 } from '../engine/ootpRatingsEngine';
 import { buildVerifiedOverseasBaseline } from './amateurAndOverseasData';
 import { applyCollegeReadinessToEntryOvr, convertAmateurAbilityToProEntry } from '../engine/ratingEvaluationEngine';
@@ -46,6 +47,7 @@ import { emptyBatterStats, emptyPitcherStats } from '../engine/stats';
 import { buildInitialCoachesForMode } from './coachesData';
 import {
   applyReal2027ForeignRostersToRawPlayersInPlace,
+  applyAnnounced2027ForeignRenewalsInPlace,
   migrateFillVacant2027ForeignSlotsInPlace,
   migratePreSeason2027RealForeignRostersInPlace,
   rebalancePreSeason2027ClubRosterInPlace,
@@ -55,6 +57,7 @@ import { applyRosterAuditToPlayersInPlace, applyRosterAuditUniformNumbersInPlace
 import { addMilitaryReservePlayersInPlace } from './militaryReserveAdditions';
 import { applyRealistic2027SalariesInPlace } from './verifiedSalaries';
 import { applyVerifiedPitcherVelocityInPlace } from './kboVerifiedVelocity';
+import { syncCareerContractEndSeasonsInPlace } from '../engine/contractSeasonSync';
 import { revisePitchMixInPlace } from './pitchMixRevision';
 import { addReal2027ReservePlayersInPlace, correctVerifiedPlayerBiosInPlace } from './real2027ReserveAdditions';
 import { ensureVirtualForeignPortraitsInPlace } from './virtualForeignPortraits';
@@ -236,6 +239,22 @@ export const REAL_2027_CONFIRMED_FA_SIGNINGS: readonly Real2027FaSignedContract[
     preferredUniformNumber: 61,
     signedDate: '2026-12-08',
     note: '2027 FA 삼성 잔류 확정 (4년 최대 14억 · 계약금 6억 / 연봉 총 6억 / 옵션 2억)',
+  },
+  {
+    v18SourceId: 'FA2027-HH-박상원',
+    name: '박상원',
+    fromTeamId: '한화',
+    toTeamId: '한화',
+    years: 4,
+    startSeason: 2027,
+    endSeason: 2030,
+    annualSalary: 3.25,
+    signingBonus: 4,
+    incentiveTotalBillion: 10,
+    totalValue: 27,
+    preferredUniformNumber: 58,
+    signedDate: '2026-12-11',
+    note: '2027 FA 한화 잔류 확정 (2+2년 최대 27억 · 계약금 4억 / 연봉 총 13억 / 옵션 10억)',
   },
 ];
 
@@ -605,6 +624,32 @@ const REAL_2027_CONFIRMED_NON_FA_EXTENSIONS: readonly {
     totalValue: 56,
     signedDate: '2026-12-07',
     note: 'KIA 비FA 다년계약 (4년 최대 56억 · 연봉 총 52억 / 옵션 4억 · 보장 52억)',
+  },
+  {
+    v18SourceId: 'v15-0591',
+    name: '하영민',
+    teamId: '키움',
+    years: 8,
+    startSeason: 2027,
+    endSeason: 2034,
+    annualSalary: 10,
+    incentiveTotalBillion: 0,
+    totalValue: 80,
+    signedDate: '2026-07-13',
+    note: '키움 비FA 다년계약 (2027~2034 8년 최대 80억 · 연봉/옵션 구분 비공개라 연 10억 균등 적용)',
+  },
+  {
+    v18SourceId: 'v15-0601',
+    name: '서건창',
+    teamId: '키움',
+    years: 2,
+    startSeason: 2027,
+    endSeason: 2028,
+    annualSalary: 2.5,
+    incentiveTotalBillion: 1,
+    totalValue: 6,
+    signedDate: '2026-05-20',
+    note: '키움 다년계약 (2027~2028 2년 최대 6억 · 연봉 총 5억 / 옵션 1억)',
   },
 ];
 
@@ -3633,12 +3678,15 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     applyRealistic2027SalariesInPlace(career, (p) =>
       ((p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId)?.salary_krw : undefined) ?? 0) > 0
     );
+    applyAnnounced2027ForeignRenewalsInPlace(career);
+    if (career.phase === 'REGULAR_SEASON') syncCareerContractEndSeasonsInPlace(career);
     // 구속·구종 정정은 첫 경기 진행을 기다리지 않고 불러올 때 바로 반영
     for (const p of Object.values(career.players)) {
       if (p.role !== '투수') continue;
       const edited = Boolean(career.editorOriginals?.players?.[p.id]);
       applyVerifiedPitcherVelocityInPlace(p, edited);
       revisePitchMixInPlace(p, edited);
+      syncPitchSummaryFromOotpInPlace(p);
     }
 
     // 주전 포수(양의지·강민호 등)가 기존 세이브 라인업에서 1루수로 밀려 있고 백업 포수가 C를 보고 있는 왜곡 자동 교정

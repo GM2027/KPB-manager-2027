@@ -545,6 +545,25 @@ export function syncLegacyRatingsFromOotpInPlace(p: Player, preserveCurrentOvrPo
   }
 }
 
+/** 카드·비교 화면이 쓰는 구속·구종 요약을 경기에서 쓰는 세부 능력치(ootpRatings)와 일치시킴 (능력치는 건드리지 않음) */
+export function syncPitchSummaryFromOotpInPlace(p: Player): void {
+  const pit = p.ootpRatings?.pitching;
+  if (!pit || !p.pitchRepertoire || (p.role !== '투수' && !p.isTwoWay) || pit.pitches.length === 0) return;
+  const nonFb = pit.pitches.filter((x) => x.name !== '포심' && x.name !== '투심');
+  p.pitchRepertoire = {
+    ...p.pitchRepertoire,
+    avgVelocityKmh: pit.avgVelocityKmh,
+    maxVelocityKmh: pit.maxVelocityKmh,
+    command: pit.control.cur,
+    stamina: pit.stamina,
+    breakingSharpness:
+      nonFb.length > 0
+        ? rInt(nonFb.reduce((s, x) => s + x.cur, 0) / nonFb.length, 35, 99)
+        : p.pitchRepertoire.breakingSharpness,
+    pitches: pit.pitches.map((x) => ({ name: x.name, grade: x.cur, usagePct: x.usagePct })),
+  };
+}
+
 /**
  * 최근 3시즌(2024~2026) 실제 성적에서 세부 지표 편차 추출
  */
@@ -1569,7 +1588,13 @@ export function ensurePlayerOotpRatingsInPlace(p: Player): OotpPlayerRatings {
 export function ensureCareerOotpRatingsInPlace(career: CareerSave): void {
   for (const p of Object.values(career.players)) {
     ensurePlayerOotpRatingsInPlace(p);
+    syncPitchSummaryFromOotpInPlace(p);
   }
+}
+
+/** 희생번트 성공률 (번트 능력 60 = 78%, 70 = 85%, 80 = 92%) */
+export function sacBuntSuccessRate(sacBunt: number): number {
+  return clamp(0.78 + (sacBunt - 60) * 0.007, 0.55, 0.95);
 }
 
 /**

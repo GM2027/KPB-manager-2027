@@ -11,13 +11,15 @@ import {
 import { cloneCareerState } from '../cloneCareerState';
 import { renewForeignPlayerContract, settleEarlyForeignRenewalsInPlace } from '../foreignLifecycleEngine';
 import { evaluateKboOneClubManStatus, isLifetimeOneClubFaRetentionPlayer } from '../franchiseStarEngine';
-import { ensureFranchiseState, executeNationalTeamTournament, getScheduledNationalTournamentsForSeason, processSangmuDischarges } from '../franchiseSystems';
+import { ensureFranchiseState, executeNationalTeamTournament, getScheduledNationalTournamentsForSeason, processSangmuDischarges, retirePlayerUniformNumber } from '../franchiseSystems';
 import { ESTIMATED_2027_CONTRACT_NOTE } from '../../data/verifiedSalaries';
 import { applyPlayerEditToCareer, playerToEditorDraft, validatePlayerEditorDraft } from '../editorEngine';
 import { exportCareerJson, importCareerJson } from '../../storage/careerStorage';
 import { getPitcherSkills } from '../gamePlayEngine';
 import { appendPlayerTeamHistoryInPlace } from '../leagueLifeEngine';
 import { assumeUnknownMilitaryStatusInPlace, isMandatoryActiveDutyOverdue } from '../militaryEngine';
+import { sacBuntSuccessRate } from '../ootpRatingsEngine';
+import { syncCareerContractEndSeasonsInPlace } from '../contractSeasonSync';
 import { SeededRng } from '../rng';
 import { applyRosterPreset, saveRosterPreset } from '../rosterPresetEngine';
 import { simulateNextRegularGame } from '../simulator';
@@ -350,7 +352,67 @@ function testPitchMixes(): void {
   assert.deepEqual(names(other), want);
 }
 
+function testGmOverrideRetiredNumber(): void {
+  const c0 = cloneCareerState(base);
+  c0.phase = 'REGULAR_SEASON';
+  const p = active(c0).find((x) => x.teamId === 'LG' && x.rosterTier === '1군' && x.category === '국내' && x.serviceYears <= 4)!;
+  const num = p.uniformNumber!;
+  assert.throws(() => retirePlayerUniformNumber(c0, p.name, p.position, num, '', p.id));
+  let c = retirePlayerUniformNumber(c0, p.name, p.position, num, '', p.id, true).nextCareer;
+  assert.ok(c.leagueHistory!.retiredNumbers.some((r) => r.teamId === 'LG' && r.number === num && r.playerName === p.name));
+  // 본인은 경기 진행·저장 뒤에도 자기 번호 유지, 다른 선수는 사용 불가
+  c = importCareerJson(exportCareerJson(simulateNextRegularGame(c).nextCareer));
+  assert.equal(c.players[p.id].uniformNumber, num);
+  assert.ok(!active(c).some((x) => x.teamId === 'LG' && x.id !== p.id && x.uniformNumber === num));
+}
+
+function testSacBuntRate(): void {
+  assert.ok(Math.abs(sacBuntSuccessRate(60) - 0.78) < 1e-9);
+  assert.ok(sacBuntSuccessRate(75) >= 0.88);
+  assert.ok(sacBuntSuccessRate(40) < 0.66);
+}
+
+function testDischargeRosterLimitAndSummaries(): void {
+  const c = cloneCareerState(base);
+  const official = (t: string) => active(c).filter((p) => p.teamId === t && p.rosterTier !== '육성').length;
+  for (const p of Object.values(c.players)) {
+    if (p.militaryStatus === '복무 중') Object.assign(p, { militaryReturnSeason: 2027, militaryReturnRound: 0 });
+  }
+  processSangmuDischarges(c, new SeededRng(5));
+  for (const t of Object.keys(c.teams)) if (t !== 'LG') assert.ok(official(t) <= 68, `${t} ${official(t)}`);
+  // 카드에 보이는 구속·구종 = 경기에서 쓰는 값
+  for (const p of active(c)) {
+    const pit = p.ootpRatings?.pitching;
+    if (p.role !== '투수' || !pit || !p.pitchRepertoire) continue;
+    assert.equal(p.pitchRepertoire.avgVelocityKmh, pit.avgVelocityKmh, p.name);
+    assert.deepEqual(p.pitchRepertoire.pitches.map((x) => x.name), pit.pitches.map((x) => x.name), p.name);
+  }
+  // 종료 시즌이 지난 것으로 표시되던 계약
+  const q = active(c)[0];
+  q.contract = { ...q.contract, status: '확정', years: 2, yearsRemaining: 1, startSeason: 2025, endSeason: 2026 };
+  syncCareerContractEndSeasonsInPlace(c);
+  assert.equal(q.contract.endSeason, 2027);
+}
+
+function testAnnouncedContracts(): void {
+  const of = (t: string, n: string) => Object.values(base.players).find((p) => p.teamId === t && p.name === n)!;
+  assert.equal(of('한화', '박상원').rosterTier, '1군');
+  assert.equal(of('한화', '박상원').contract.totalValue, 27);
+  assert.equal(of('키움', '하영민').contract.endSeason, 2034);
+  assert.equal(of('롯데', '고승민').contract.annualSalary, 1.85);
+  assert.equal(of('KIA', '네일').contract.totalValue, 1_800_000);
+  // 예전 '보류권 유지' 계약이 남은 개막 전 세이브도 불러올 때 정정
+  const c = cloneCareerState(base);
+  const n = Object.values(c.players).find((p) => p.teamId === 'KIA' && p.name === '네일')!;
+  n.contract = { ...n.contract, totalValue: 2_000_000, note: '2027 KIA 타이거즈 보류권 유지 (2026 183이닝 13승 ERA 3.49 · 재계약 추진)' };
+  assert.equal(importCareerJson(exportCareerJson(c)).players[n.id].contract.totalValue, 1_800_000);
+}
+
 const tests: [string, () => void][] = [
+  ['단장 직권 영구결번', testGmOverrideRetiredNumber],
+  ['희생번트 성공률', testSacBuntRate],
+  ['전역 정원·구종 표시·계약 종료 시즌', testDischargeRosterLimitAndSummaries],
+  ['발표된 계약 반영', testAnnouncedContracts],
   ['현실 연봉 정정', testRealisticSalaries],
   ['군 복무 중 누락 선수', testMissingMilitaryPlayers],
   ['투수 구종 정정', testPitchMixes],

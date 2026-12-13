@@ -1,3 +1,4 @@
+import { syncContractEndSeasonInPlace } from './contractSeasonSync';
 import { syncEntityAgeInPlace } from './ageEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
@@ -384,6 +385,7 @@ export function awardWaiverPlayerToTeamInPlace(
   basePlayer.morale = '만족';
   basePlayer.uniformNumber = newUniform;
   basePlayer.contract = inheritedContract;
+  syncContractEndSeasonInPlace(basePlayer, career.season);
   basePlayer.waiverClaimedDate = resolveDateIso;
   basePlayer.reWaiverBlockedUntilDate = reWaiverUntil;
   basePlayer.userTradeBlocked = undefined;

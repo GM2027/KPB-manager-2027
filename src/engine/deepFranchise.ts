@@ -3986,7 +3986,9 @@ export function buildRetirementCeremony(p: Player, season: number): RetirementCe
 export function acknowledgeRetirementCeremony(
   career: CareerSave,
   ceremonyId: string,
-  retireUniformNumber: boolean
+  retireUniformNumber: boolean,
+  /** 단장 직권: 심사 기준 미달이어도 영구결번 지정 */
+  gmOverride = false
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
   const next = cloneCareerState(career);
@@ -3997,7 +3999,7 @@ export function acknowledgeRetirementCeremony(
     return { nextCareer: career, backupSnapshot };
   }
 
-  if (retireUniformNumber) {
+  if (retireUniformNumber && !gmOverride) {
     const retiredPlayer = next.players[cer.playerId];
     if (retiredPlayer) {
       const review = evaluateRetiredNumberReview(next, retiredPlayer);

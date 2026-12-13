@@ -39,6 +39,8 @@ export interface Real2027ForeignRetainUpdateSpec {
   years?: number;
   endSeason?: number;
   contractNote: string;
+  /** 발표 전 이 게임이 쓰던 계약 문구 (기존 세이브 정정용) */
+  previousNote?: string;
   kboAdaptation?: number;
 }
 
@@ -280,6 +282,25 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
   },
 ];
 
+/** 게임 DB 작성 뒤 재계약이 발표된 외국인: 예전 '보류권 유지' 계약 그대로인 개막 전 세이브만 발표 조건으로 교체 */
+export function applyAnnounced2027ForeignRenewalsInPlace(career: CareerSave): void {
+  if (career.season !== 2027 || career.gamesPlayed > 0) return;
+  for (const upd of REAL_2027_FOREIGN_RETAIN_UPDATES) {
+    if (!upd.previousNote) continue;
+    for (const p of Object.values(career.players)) {
+      if (p.teamId !== upd.teamId || p.contract?.note !== upd.previousNote) continue;
+      if (p.contract.status !== '확정' || career.editorOriginals?.players?.[p.id]) continue;
+      p.contract = {
+        ...p.contract,
+        annualSalary: upd.annualSalaryUsd,
+        signingBonus: upd.signingBonusUsd,
+        totalValue: upd.totalValueUsd,
+        note: upd.contractNote,
+      };
+    }
+  }
+}
+
 /**
  * 2027시즌 재계약 확정 또는 보류권 유지 기존 외국인·아시아쿼터 계약·능력치 최신화
  */
@@ -392,20 +413,22 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
     v18SourceId: 'v15-0392',
     teamId: '롯데',
     name: '로드리게스',
-    annualSalaryUsd: 850_000,
+    annualSalaryUsd: 1_050_000,
     signingBonusUsd: 250_000,
-    totalValueUsd: 1_100_000,
-    contractNote: '2027 롯데 자이언츠 보류권 유지 (2026 10승 선발 · 재계약 추진)',
+    totalValueUsd: 1_300_000,
+    contractNote: '2027 롯데 자이언츠 재계약 확정 (총액 130만 달러 · 2026 10승 선발)',
+    previousNote: '2027 롯데 자이언츠 보류권 유지 (2026 10승 선발 · 재계약 추진)',
     kboAdaptation: 86,
   },
   {
     v18SourceId: 'v15-0401',
     teamId: '롯데',
     name: '비슬리',
-    annualSalaryUsd: 700_000,
+    annualSalaryUsd: 900_000,
     signingBonusUsd: 200_000,
-    totalValueUsd: 900_000,
-    contractNote: '2027 롯데 자이언츠 보류권 유지 (2026 10승 159K)',
+    totalValueUsd: 1_100_000,
+    contractNote: '2027 롯데 자이언츠 재계약 확정 (총액 110만 달러 · 2026 10승 159K)',
+    previousNote: '2027 롯데 자이언츠 보류권 유지 (2026 10승 159K)',
     kboAdaptation: 82,
   },
   // KIA
@@ -414,29 +437,32 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
     teamId: 'KIA',
     name: '네일',
     annualSalaryUsd: 1_600_000,
-    signingBonusUsd: 400_000,
-    totalValueUsd: 2_000_000,
-    contractNote: '2027 KIA 타이거즈 보류권 유지 (2026 183이닝 13승 ERA 3.49 · 재계약 추진)',
+    signingBonusUsd: 200_000,
+    totalValueUsd: 1_800_000,
+    contractNote: '2027 KIA 타이거즈 재계약 확정 (총액 180만 달러 · 2026 183이닝 13승 ERA 3.49)',
+    previousNote: '2027 KIA 타이거즈 보류권 유지 (2026 183이닝 13승 ERA 3.49 · 재계약 추진)',
     kboAdaptation: 95,
   },
   {
     v18SourceId: '2026-HT-33',
     teamId: 'KIA',
     name: '올러',
-    annualSalaryUsd: 1_000_000,
-    signingBonusUsd: 300_000,
-    totalValueUsd: 1_300_000,
-    contractNote: '2027 KIA 타이거즈 보류권 유지 (2026 178이닝 11승 ERA 3.13 · 재계약 추진)',
+    annualSalaryUsd: 1_300_000,
+    signingBonusUsd: 200_000,
+    totalValueUsd: 1_500_000,
+    contractNote: '2027 KIA 타이거즈 재계약 확정 (총액 150만 달러 · 2026 178이닝 11승 ERA 3.13)',
+    previousNote: '2027 KIA 타이거즈 보류권 유지 (2026 178이닝 11승 ERA 3.13 · 재계약 추진)',
     kboAdaptation: 92,
   },
   {
     v18SourceId: '2026-HT-26',
     teamId: 'KIA',
     name: '카스트로',
-    annualSalaryUsd: 900_000,
+    annualSalaryUsd: 1_100_000,
     signingBonusUsd: 200_000,
-    totalValueUsd: 1_100_000,
-    contractNote: '2027 KIA 타이거즈 보류권 유지 (2026 타율 .327 21홈런 OPS .928 · 재계약 추진)',
+    totalValueUsd: 1_300_000,
+    contractNote: '2027 KIA 타이거즈 재계약 확정 (총액 130만 달러 · 2026 타율 .327 21홈런 OPS .928)',
+    previousNote: '2027 KIA 타이거즈 보류권 유지 (2026 타율 .327 21홈런 OPS .928 · 재계약 추진)',
     kboAdaptation: 90,
   },
   // 키움

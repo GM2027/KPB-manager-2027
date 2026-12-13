@@ -1,3 +1,4 @@
+import { sacBuntSuccessRate } from './ootpRatingsEngine';
 import {
   BoxscoreBatterLine,
   BoxscorePitcherLine,
@@ -1432,7 +1433,7 @@ export function simulateRealisticBaseballGame(
         rng.next() < clamp((bSkill.sacBunt - 52) * 0.0085, 0.04, 0.28)
       ) {
         pitcherLine.PC += rng.int(1, 3);
-        const sacSuccess = clamp(0.68 + (bSkill.sacBunt - 60) * 0.005, 0.55, 0.90);
+        const sacSuccess = sacBuntSuccessRate(bSkill.sacBunt);
         if (rng.next() < sacSuccess) {
           // 희생번트 성공 (타수 미포함, 주자 1베이스 진루)
           outs += 1;

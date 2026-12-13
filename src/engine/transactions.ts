@@ -1,3 +1,4 @@
+import { syncCareerContractEndSeasonsInPlace } from './contractSeasonSync';
 import { computeStagnantSeasons, isRookieGrowthProtected, STAGNANT_SEASONS_FOR_POT_DECLINE } from './youngPlayerGrowth';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import { extendUnresolvedCoachContractsInPlace, processCoachMarketOffseasonInPlace } from './coachMarketEngine';
@@ -10207,6 +10208,7 @@ export function advanceToNextSeason(
     }
   }
   ensureCareerOotpRatingsInPlace(next);
+  syncCareerContractEndSeasonsInPlace(next);
   // 매 시즌 종료 → 차기 시즌 개막 시 전체 선수 신인왕 자격 자동 재계산 (직전 시즌 1군 이닝·타석 반영)
   syncSeasonRookieEligibilityInPlace(next);
   // 모든 오프시즌 계약·방출·입대·은퇴 정산 직후 AI 구단 샐러리캡 하한(Floor) 최종 준수 보정
