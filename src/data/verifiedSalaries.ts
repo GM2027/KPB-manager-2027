@@ -19,7 +19,7 @@ export const CONFIRMED_2026_SALARY_BILLION: Readonly<Record<string, number>> = {
   // KT (미디어펜·스포츠타임스 2026-01-15)
   'KT::안현민': 1.8, 'KT::소형준': 3.3, 'KT::오원석': 2.3, 'KT::한승혁': 3.0, 'KT::이상동': 1.0, 'KT::원상현': 0.7,
   // KIA (OSEN 2026-01-15)
-  'KIA::김도영': 2.5, 'KIA::성영탁': 1.2, 'KIA::전상현': 3.1, 'KIA::김태형': 0.6, 'KIA::오선우': 1.2,
+  'KIA::김도영': 2.5, 'KIA::하주석': 2.0, 'KIA::성영탁': 1.2, 'KIA::전상현': 3.1, 'KIA::김태형': 0.6, 'KIA::오선우': 1.2,
   'KIA::정해영': 3.0, 'KIA::김도현': 1.3, 'KIA::이의리': 1.3, 'KIA::김시훈': 1.1, 'KIA::윤영철': 1.0, 'KIA::최지민': 1.0,
   'KIA::한준수': 1.0, 'KIA::곽도규': 0.9, 'KIA::황동하': 0.8, 'KIA::한재승': 0.75, 'KIA::이호연': 0.7, 'KIA::김건국': 0.65,
   'KIA::김기훈': 0.65, 'KIA::변우혁': 0.65, 'KIA::박정우': 0.6, 'KIA::이호민': 0.55, 'KIA::이형범': 0.55, 'KIA::정현창': 0.55,
@@ -31,7 +31,15 @@ export const CONFIRMED_2026_SALARY_BILLION: Readonly<Record<string, number>> = {
   '한화::김서현': 1.68, '한화::문현빈': 2.3, '한화::문동주': 2.2, '한화::김종수': 1.17, '한화::이진영': 1.1, '한화::정우주': 0.7,
   // 롯데 (미디어펜 2026-01-22)
   '롯데::고승민': 1.85, '롯데::윤동희': 1.8, '롯데::황성빈': 1.1, '롯데::손호영': 0.95, '롯데::나승엽': 0.95, '롯데::한태양': 0.7,
-  '롯데::전민재': 1.1, '롯데::김강현': 0.9, '롯데::정현수': 0.9, '롯데::나균안': 1.8, '롯데::정철원': 1.8,
+'롯데::전민재': 1.1, '롯데::김강현': 0.9, '롯데::정현수': 0.9, '롯데::나균안': 1.8, '롯데::정철원': 1.8,
+  // 롯데 전체 (팬 커뮤니티가 정리한 85명 표, 2026-03-18 · 구단 발표와 겹치는 금액은 모두 일치)
+  '롯데::구승민': 3, '롯데::김영준': 0.42, '롯데::김진욱': 0.7, '롯데::김태균': 0.33, '롯데::김태현': 0.33, '롯데::박세진': 0.37, '롯데::박준우': 0.33,
+  '롯데::박진': 0.95, '롯데::송재영': 0.47, '롯데::윤성빈': 0.45, '롯데::이민석': 0.8, '롯데::이승헌': 0.33, '롯데::이영재': 0.33, '롯데::이진하': 0.33,
+  '롯데::이태연': 0.33, '롯데::정성종': 0.37, '롯데::정우준': 0.33, '롯데::최이준': 0.43, '롯데::최준용': 1.4, '롯데::최충연': 0.45, '롯데::한현희': 5,
+  '롯데::현도훈': 0.33, '롯데::홍민기': 0.6, '롯데::김기준': 0.33, '롯데::김창훈': 0.33, '롯데::박건우': 0.33, '롯데::박재엽': 0.33, '롯데::손성빈': 0.6,
+  '롯데::정보근': 0.7, '롯데::김세민': 0.33, '롯데::노진혁': 6, '롯데::최항': 0.46, '롯데::김민성': 1.5, '롯데::박찬형': 0.55, '롯데::한동희': 1.62,
+  '롯데::박승욱': 1, '롯데::이호준': 0.55, '롯데::김동현': 0.33, '롯데::신윤후': 0.44, '롯데::이인한': 0.33, '롯데::김동혁': 0.45, '롯데::장두성': 0.75,
+  '롯데::조세진': 0.38, '롯데::한승현': 0.33,
   // NC (엑스포츠뉴스 2026-01-22)
   'NC::김주원': 3.5, 'NC::전사민': 1.3, 'NC::류진욱': 2.0, 'NC::김진호': 1.3, 'NC::배재환': 1.2, 'NC::손주환': 0.8,
   'NC::김형준': 2.0, 'NC::김휘집': 2.4, 'NC::천재환': 1.0,
@@ -68,10 +76,36 @@ export const ESTIMATED_2027_CONTRACT_NOTE = '2027 보류선수 (v18 재보정 DB
 const UNCONFIRMED_NOTE = `${ESTIMATED_2027_CONTRACT_NOTE} · 연봉 미확인 (연차·능력치 추정)`;
 const MIN_SALARY_2027 = 0.33;
 
-/** FA 자격 전 선수의 연봉 비율 (연차별, FA 시장가 대비) */
-const PRE_FA_SHARE = [0.2, 0.32, 0.45, 0.56, 0.66, 0.75, 0.85, 0.95];
-/** 공개 연봉을 확인하지 못한 FA 자격 전 선수의 추정 상한 (억 원) */
-const PRE_FA_CAP = [0.5, 1.4, 2.4, 3.4, 4.5, 5.5, 7.0, 9.0];
+/**
+ * 연봉을 확인하지 못한 선수의 추정표 (억 원). 2026 연봉이 확인된 국내 선수 147명의 분포에 맞춘 값
+ * 행: 연차(0·2·4·6·9년 이상), 열: 능력치(55·62·68·75·81)
+ */
+const EST_SERVICE = [0, 2, 4, 6, 9];
+const EST_OVR = [55, 62, 68, 75, 81];
+const EST_SALARY = [
+  [0.33, 0.35, 0.45, 0.65, 0.8],
+  [0.36, 0.48, 0.75, 1.0, 1.15],
+  [0.42, 0.65, 0.98, 1.35, 2.1],
+  [0.5, 0.95, 1.25, 1.9, 2.9],
+  [0.6, 1.1, 1.4, 2.3, 4.0],
+];
+
+/** 구간 위치 (표 밖은 끝값으로 고정) */
+function interpolateIndex(axis: number[], v: number): [number, number] {
+  if (v <= axis[0]) return [0, 0];
+  for (let i = 1; i < axis.length; i++) {
+    if (v <= axis[i]) return [i - 1, (v - axis[i - 1]) / (axis[i] - axis[i - 1])];
+  }
+  return [axis.length - 2, 1];
+}
+
+function estimateSalaryByServiceAndAbility(serviceYears: number, ovr: number): number {
+  const [r, rt] = interpolateIndex(EST_SERVICE, serviceYears);
+  const [c, ct] = interpolateIndex(EST_OVR, ovr);
+  const at = (row: number) => EST_SALARY[row][c] * (1 - ct) + EST_SALARY[row][c + 1] * ct;
+  // 최상위권은 능력치 1당 6%씩 추가
+  return (at(r) * (1 - rt) + at(r + 1) * rt) * (1 + Math.max(0, ovr - 81) * 0.06);
+}
 
 /** 능력치만 본 시장가 (기존 추정식과 동일한 기준) */
 export function marketSalaryByAbilityBillion(ovr: number, age: number): number {
@@ -89,15 +123,13 @@ export function estimateRealistic2027Salary(
   const confirmed = CONFIRMED_2027_SALARY_BILLION[key];
   if (confirmed) return confirmed;
   const sy = Math.max(0, Math.floor(p.serviceYears ?? 0));
-  const market = marketSalaryByAbilityBillion(p.ability, p.age);
-  const target = market * (PRE_FA_SHARE[sy] ?? 1);
   const base = CONFIRMED_2026_SALARY_BILLION[key];
   const round = (v: number) => Number(Math.max(MIN_SALARY_2027, v).toFixed(v >= 2 ? 1 : 2));
   if (base !== undefined) {
     return { annual: base, note: `${ESTIMATED_2027_CONTRACT_NOTE} · 2026 확정 연봉 기준 (2027 연봉 미발표)` };
   }
   return {
-    annual: round(Math.min(PRE_FA_CAP[sy] ?? Infinity, target)),
+    annual: round(estimateSalaryByServiceAndAbility(sy, p.ability)),
     note: UNCONFIRMED_NOTE,
   };
 }

@@ -1,4 +1,6 @@
 import { PitchTypeName, Player } from '../types/kbo';
+import { getMeasuredPitchMix } from './measuredPitchData';
+import { lookupRealKboPitcherProfile } from './kboRealMetrics';
 import { buildEstimatedPitchNames } from '../engine/deepFranchise';
 import { ESTIMATED_PITCH_POOLS, pickEstimatedOotpPitchNames, syncPitchSummaryFromOotpInPlace } from '../engine/ootpRatingsEngine';
 
@@ -50,12 +52,42 @@ const USAGE_BY_COUNT: Record<number, number[]> = { 2: [62, 38], 3: [50, 30, 20],
 const same = (a: { name: string }[], b: PitchTypeName[]) => a.length === b.length && a.every((x, i) => x.name === b[i]);
 
 /**
+ * 실측 구종 사용률로 교체 (선수당 1회). 완성도는 많이 던지는 구종 순으로 기존 값을 이어받음.
+ * 훈련으로 구종을 추가했거나 에디터로 수정한 투수는 건드리지 않음
+ */
+function applyMeasuredPitchMixInPlace(p: Player): void {
+  if (p.measuredPitchMixApplied) return;
+  const pitching = p.ootpRatings?.pitching;
+  const items = pitching?.pitches;
+  const measured = getMeasuredPitchMix(p.permanentId ?? p.id, p.name);
+  if (!pitching || !items?.length || !measured) return;
+  p.measuredPitchMixApplied = true;
+  const real = lookupRealKboPitcherProfile(p);
+  const spec = VERIFIED_PITCH_TYPES[p.permanentId ?? p.id];
+  const original =
+    items.every((x) => x.source === 'estimated') ||
+    (real !== undefined && same(items, real.pitches.map((x) => x.name))) ||
+    (spec?.name === p.name && spec.pitches.every((n, i) => items[i]?.name === n) &&
+      items.every((x, i) => i < spec.pitches.length || x.source === 'estimated'));
+  if (!original) return;
+  const last = items[items.length - 1];
+  pitching.pitches = measured.map((m, i) => {
+    const drop = Math.max(0, i - items.length + 1) * 3;
+    const src = items[i] ?? { ...last, cur: Math.max(35, last.cur - drop), pot: Math.max(35, last.pot - drop) };
+    return { ...src, name: m.name, usagePct: m.usagePct, source: 'verified' };
+  });
+  syncPitchSummaryFromOotpInPlace(p);
+}
+
+/**
  * 무작위로 배정됐던 추정 구종을 확인된 구종 또는 현실적인 추정 구성으로 정정.
  * 완성도·잠재력은 유지하고, 구종 이름이 예전 추정 결과 그대로인 국내 실존 투수만 대상
  * (훈련으로 구종이 바뀌었거나 에디터로 수정한 투수는 제외되며, 다시 실행해도 결과가 같음)
  */
 export function revisePitchMixInPlace(p: Player, userEdited: boolean): void {
-  if (userEdited || p.ootpRatings?.userEdited || p.originType === 'virtual' || p.category !== '국내') return;
+  if (userEdited || p.ootpRatings?.userEdited || p.originType === 'virtual') return;
+  applyMeasuredPitchMixInPlace(p);
+  if (p.category !== '국내') return;
   const pitching = p.ootpRatings?.pitching;
   const items = pitching?.pitches;
   if (!pitching || !items?.length || items.some((x) => x.source !== 'estimated')) return;

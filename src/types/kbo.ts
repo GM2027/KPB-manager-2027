@@ -763,6 +763,8 @@ export interface Player {
   recallAfterInjuryPending?: boolean;
   /** 가장 최근 부상 완치 시점의 팀 경기 수 (복귀 직후 출전 불만·미등판 불만 유예) */
   lastInjuryRecoveredRound?: number;
+  /** 실측 구종 사용률을 이미 반영한 투수 (1회만 적용) */
+  measuredPitchMixApplied?: boolean;
   /** 본인 등번호가 영구결번으로 지정된 현역 선수 — 해당 구단에서는 은퇴할 때까지 그 번호를 계속 착용 */
   honoredRetiredNumber?: { teamId: TeamId; number: number };
   /** 해당 시즌 부상·재등록 대기로 뛸 수 없었던 경기 수 (출전율 계산에서 제외) */

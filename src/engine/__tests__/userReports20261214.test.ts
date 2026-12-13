@@ -329,17 +329,18 @@ function testPitchMixes(): void {
   const c = cloneCareerState(base);
   const pit = Object.values(c.players).find((p) => p.name === '이용찬' && p.teamId === '두산')!;
   const names = (p: Player) => p.ootpRatings!.pitching!.pitches.map((x) => x.name);
-  assert.deepEqual(names(pit), ['포심', '포크볼', '커브']);
+  assert.deepEqual(names(pit), ['포크볼', '포심', '커브']);
   assert.equal(pit.ootpRatings!.pitching!.avgVelocityKmh, 145.7);
   // 기존 세이브는 불러오는 즉시 반영
   const old = cloneCareerState(base);
   const op = old.players[pit.id];
   op.ootpRatings!.pitching!.pitches = ['포심', '스위퍼', '포크볼'].map((name, i) => ({ ...op.ootpRatings!.pitching!.pitches[i], name: name as '포심', source: 'estimated' }));
   Object.assign(op.ootpRatings!.pitching!, { avgVelocityKmh: 148.2, maxVelocityKmh: 152.9 });
+  op.measuredPitchMixApplied = undefined;
   op.verifiedVelocityVersion = undefined;
   op.verifiedVelocityApplied = undefined;
   const lp = importCareerJson(exportCareerJson(old)).players[pit.id];
-  assert.deepEqual(names(lp), ['포심', '포크볼', '커브']);
+  assert.deepEqual(names(lp), ['포크볼', '포심', '커브']);
   assert.equal(lp.ootpRatings!.pitching!.avgVelocityKmh, 145.7);
   const all = Object.values(c.players).filter((p) => p.role === '투수' && p.ootpRatings?.pitching);
   assert.ok(all.every((p) => new Set(names(p)).size === names(p).length), '구종 중복 없음');
@@ -408,7 +409,34 @@ function testAnnouncedContracts(): void {
   assert.equal(importCareerJson(exportCareerJson(c)).players[n.id].contract.totalValue, 1_800_000);
 }
 
+function testMeasuredPitchData(): void {
+  const c = cloneCareerState(base);
+  const of = (t: string, n: string) => Object.values(c.players).find((p) => p.teamId === t && p.name === n)!;
+  const mix = (p: Player) => p.ootpRatings!.pitching!.pitches.map((x) => `${x.name}${x.usagePct}`).join(' ');
+  assert.equal(of('KT', '고영표').ootpRatings!.pitching!.pitches[0].name, '체인지업');
+  assert.equal(of('키움', '김성민').ootpRatings!.pitching!.avgVelocityKmh, 136);
+  assert.equal(of('KIA', '성영탁').ootpRatings!.pitching!.avgVelocityKmh, 139.7, '사용자 제공 구속 표 우선');
+  for (const p of active(c)) {
+    const it = p.ootpRatings?.pitching?.pitches;
+    if (!p.measuredPitchMixApplied || !it) continue;
+    const sum = it.reduce((s, x) => s + x.usagePct, 0);
+    assert.ok(sum === 100 && it.length >= 2 && it.length <= 5, `${p.name} ${mix(p)}`);
+    assert.equal(new Set(it.map((x) => x.name)).size, it.length, p.name);
+  }
+  // 이전 버전 세이브: 1회 교체, 이후 훈련으로 바뀐 구종은 유지
+  const k = of('KT', '고영표');
+  const want = mix(k);
+  k.measuredPitchMixApplied = undefined;
+  k.ootpRatings!.pitching!.pitches = ['투심', '커브', '포심'].map((name, i) => ({ name: name as '투심', cur: 80 - i, pot: 85, usagePct: 33, source: 'estimated' }));
+  const loaded = importCareerJson(exportCareerJson(c));
+  assert.equal(mix(loaded.players[k.id]), want);
+  loaded.players[k.id].ootpRatings!.pitching!.pitches[0].name = '스플리터';
+  const again = importCareerJson(exportCareerJson(loaded));
+  assert.equal(again.players[k.id].ootpRatings!.pitching!.pitches[0].name, '스플리터');
+}
+
 const tests: [string, () => void][] = [
+  ['실측 구종·구속', testMeasuredPitchData],
   ['단장 직권 영구결번', testGmOverrideRetiredNumber],
   ['희생번트 성공률', testSacBuntRate],
   ['전역 정원·구종 표시·계약 종료 시즌', testDischargeRosterLimitAndSummaries],

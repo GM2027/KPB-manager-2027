@@ -1,4 +1,5 @@
 import { Player } from '../types/kbo';
+import { MEASURED_PITCHER_VELOCITY } from './measuredPitchData';
 
 export interface VerifiedPitcherVelocity {
   name: string;
@@ -151,7 +152,12 @@ export const ADDITIONAL_PITCHER_VELOCITY: Record<string, VerifiedPitcherVelocity
 };
 
 /** 보정 차수 순서. 새 자료는 뒤에 추가하면 기존 세이브에도 아직 반영되지 않은 차수만 순서대로 적용됩니다. */
-const VELOCITY_BATCHES = [VERIFIED_PITCHER_VELOCITY, USER_PROVIDED_PITCHER_VELOCITY, ADDITIONAL_PITCHER_VELOCITY] as const;
+const VELOCITY_BATCHES: readonly Readonly<Record<string, VerifiedPitcherVelocity>>[] = [
+  VERIFIED_PITCHER_VELOCITY,
+  USER_PROVIDED_PITCHER_VELOCITY,
+  ADDITIONAL_PITCHER_VELOCITY,
+  MEASURED_PITCHER_VELOCITY,
+];
 
 const round1 = (v: number) => Number(v.toFixed(1));
 
