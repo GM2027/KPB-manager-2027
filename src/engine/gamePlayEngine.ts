@@ -212,6 +212,8 @@ export interface SideRuntime {
   activeLineup: { player: Player; pos: Position; slotIndex: number }[];
   removedIds: Set<string>;
   benchPool: Player[];
+  /** 직접 지휘 전용 투타겸업 교체 자원 (자동 교체 대상 아님) */
+  manualBench?: Player[];
   batterMap: Map<string, BoxscoreBatterLine>;
   batterOrder: string[];
   nextSlotIdx: number;
@@ -330,6 +332,7 @@ export function initSideRuntime(
     activeLineup,
     removedIds: new Set<string>(),
     benchPool: [...batPlan.bench],
+    manualBench: batPlan.manualBench,
     batterMap,
     batterOrder,
     nextSlotIdx: 0,

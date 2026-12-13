@@ -118,6 +118,7 @@ import {
   evaluateBatterCompetitionAndMoraleInPlace,
   GameBatterPlan,
   GameStarterSlot,
+  getManualTwoWayBench,
   simulateInningByInningBattingBox,
   updateBatterWorkloadAndMoraleAfterGameInPlace,
 } from './batterUsageEngine';
@@ -1918,6 +1919,14 @@ function simulateSingleGame(
         rng,
       }
     );
+  for (const [teamId, plan, starter] of [
+    [awayTeam, awayBatPlan, awayPitchPlan.starter],
+    [homeTeam, homeBatPlan, homePitchPlan.starter],
+  ] as const) {
+    if (teamId === career.playerTeamId) {
+      plan.manualBench = getManualTwoWayBench(career, teamId, plan, starter.id, isPostseason, onNtDutyForGame);
+    }
+  }
   const awayLineup = awayBatPlan.starters.map((s) => s.player);
   const homeLineup = homeBatPlan.starters.map((s) => s.player);
 

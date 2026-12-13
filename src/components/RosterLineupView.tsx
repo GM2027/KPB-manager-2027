@@ -38,6 +38,7 @@ import {
 } from '../engine/lineupOptimizer';
 import {
   fixMyTeamLineupPositions,
+  getEffectiveHitterPrimaryPosition,
   REQUIRED_STARTING_POSITIONS,
   validateStartingLineup,
 } from '../engine/lineupValidationEngine';
@@ -1697,7 +1698,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                               const fitMark = pos === 'DH' ? '' : prof >= 60 ? `·숙${prof}` : `·숙${prof}⚠`;
                               return (
                                 <option key={bh.id} value={bh.id}>
-                                  {bh.name}({bh.position}{fitMark}·{bh.ability})
+                                  {bh.name}({getEffectiveHitterPrimaryPosition(bh)}{fitMark}·{bh.ability})
                                 </option>
                               );
                             })}
@@ -1782,7 +1783,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             <div className="min-w-0 flex-1">
                               <div className="flex overflow-hidden whitespace-nowrap items-center gap-1.5">
                                 <span className="px-1.5 py-px rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0">
-                                  {bh.position}
+                                  {getEffectiveHitterPrimaryPosition(bh)}
                                 </span>
                                 {bh.uniformNumber !== undefined && (
                                   <span className="font-mono-stats text-[11px] text-slate-400 shrink-0">

@@ -33,6 +33,8 @@ import {
   LivePitch,
 } from '../engine/liveGameEngine';
 import { getPositionProficiency } from '../engine/positionEngine';
+import { getEffectiveHitterPrimaryPosition } from '../engine/lineupValidationEngine';
+import { getPlayerSeasonBatterStats } from '../engine/stats';
 import type { PreparedLiveUserGame } from '../engine/simulator';
 import { BatterStats, BoxscoreBatterLine, BoxscorePitcherLine, PitcherStats, Player, TeamId } from '../types/kbo';
 import { PlayerPortrait } from './PlayerPortrait';
@@ -89,7 +91,7 @@ function teamShort(tid: TeamId): string {
 }
 
 function batterSeason(p: Player): { avg: string; hr: number; rbi: number; ops: string; sb: number } | null {
-  const s = p.stats as Partial<BatterStats> | undefined;
+  const s = (p.isTwoWay ? getPlayerSeasonBatterStats(p) : p.stats) as Partial<BatterStats> | null | undefined;
   if (!s || !('AB' in s)) return null;
   const ab = s.AB ?? 0;
   const h = s.H ?? 0;
@@ -1026,7 +1028,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 <PlayerPortrait player={b} season={season} size="xs" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-black text-white">
-                    {b.name} <span className="text-[11px] text-slate-400 font-semibold">{b.position} · {hand}</span>
+                    {b.name} <span className="text-[11px] text-slate-400 font-semibold">{getEffectiveHitterPrimaryPosition(b)} · {hand}</span>
                     {favorable && <span className="ml-1 text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-300 font-bold">매치업 유리</span>}
                   </div>
                   <div className="text-[11px] text-slate-400">
@@ -1085,7 +1087,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   <PlayerPortrait player={b} season={season} size="xs" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-black text-white">
-                      {b.name} <span className="text-[11px] text-slate-400 font-semibold">{b.position}</span>
+                      {b.name} <span className="text-[11px] text-slate-400 font-semibold">{getEffectiveHitterPrimaryPosition(b)}</span>
                     </div>
                     <div className="text-[11px] text-slate-400">시즌 도루 {ss?.sb ?? 0}</div>
                   </div>
@@ -1191,7 +1193,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                     <PlayerPortrait player={b} season={season} size="xs" />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-black text-white">
-                        {b.name} <span className="text-[11px] text-slate-400 font-semibold">주 포지션 {b.position}</span>
+                        {b.name} <span className="text-[11px] text-slate-400 font-semibold">주 포지션 {getEffectiveHitterPrimaryPosition(b)}</span>
                       </div>
                     </div>
                     <div className={`text-right text-[11px] font-black ${prof >= 70 ? 'text-emerald-300' : prof >= 50 ? 'text-amber-300' : 'text-rose-300'}`}>

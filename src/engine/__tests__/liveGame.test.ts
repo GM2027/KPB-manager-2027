@@ -8,6 +8,8 @@ import {
   simulateNextRegularGame,
   verifyGameBoxscoreIntegrity,
 } from '../simulator';
+import { setLineupSlot, toggleTwoWayAutoDualMode } from '../transactions';
+import { sanitizeCareerOvrPotInPlace } from '../../data/v18Importer';
 import { CareerSave, GameRecord } from '../../types/kbo';
 
 function findUserGame(before: CareerSave, after: CareerSave): GameRecord {
@@ -169,9 +171,70 @@ function testPinchHitForCatcher() {
   console.log('  ✓ non-catcher can pinch hit for the catcher when a backup catcher remains');
 }
 
+/** 5) 투타 겸업 ON: 투수로 등록된 겸업 선수를 선발 타순과 경기 중 대타로 직접 기용할 수 있다 */
+function testTwoWayPitcherCanBeUsedAsHitter() {
+  const base = createNewCareer({ teamId: '키움', gmName: '겸업교체', seed: 777 });
+  base.phase = 'REGULAR_SEASON';
+  const tid = base.playerTeamId;
+  const twp = Object.values(base.players).find((p) => p.teamId === tid && p.isTwoWay && p.role === '투수')!;
+  assert.ok(twp, '투수로 등록된 투타겸업 선수');
+  Object.assign(twp, { twoWayMode: 'AUTO_DUAL', rosterTier: '1군', gameDayActive: true, injury: null, fatigue: 0 });
+  const t = base.teams[tid];
+  t.lineupOrder = t.lineupOrder.filter((id) => id !== twp.id);
+  assert.equal(t.lineupOrder.length, 9);
+  if (!t.rotationOrder.includes(twp.id)) t.rotationOrder.push(twp.id);
+  t.nextStarterIdx = t.rotationOrder.findIndex((id) => id !== twp.id);
+
+  // 선발 타순 교체: DH와 외야 모두 가능, 9명·포지션 중복 없음, 로테이션 유지
+  for (const pos of ['DH', 'RF'] as const) {
+    const slot = t.lineupOrder.findIndex((id) => t.lineupPositions[id] === pos);
+    const outId = t.lineupOrder[slot];
+    const set = setLineupSlot(base, slot, twp.id, pos);
+    const ts = set.teams[tid];
+    assert.equal(ts.lineupOrder[slot], twp.id);
+    assert.equal(ts.lineupPositions[twp.id], pos);
+    assert.equal(new Set(ts.lineupOrder.map((id) => ts.lineupPositions[id])).size, 9);
+    assert.ok(ts.rotationOrder.includes(twp.id), '선발 로테이션은 유지');
+    sanitizeCareerOvrPotInPlace(set);
+    assert.ok(set.teams[tid].lineupOrder.includes(twp.id), '다시 불러와도 라인업 유지');
+    const inputLineup = prepareLiveUserGame(set)!;
+    const plan = inputLineup.input.awayTeam === tid ? inputLineup.input.awayBatPlan : inputLineup.input.homeBatPlan;
+    assert.equal(plan.starters.find((s) => s.player.id === twp.id)?.position, pos, '경기에도 타자로 선발 출전');
+    // 다시 야수로 교체
+    const back = setLineupSlot(set, slot, outId, pos);
+    assert.equal(back.teams[tid].lineupOrder[slot], outId);
+    assert.ok(back.teams[tid].rotationOrder.includes(twp.id));
+  }
+  // 겸업 OFF면 안내와 함께 거절
+  assert.throws(() => setLineupSlot(toggleTwoWayAutoDualMode(base, twp.id), 0, twp.id, 'DH'), /투타 겸업이 꺼져/);
+
+  // 직접 지휘 경기: 자동 교체에는 쓰이지 않고 감독이 지시하면 대타로 출전, 기록은 타격 기록으로 누적
+  const prepared = prepareLiveUserGame(base)!;
+  const g = new LiveBaseballGame(prepared.input, tid, prepared.seed);
+  assert.ok(!g.userSide.benchPool.some((b) => b.id === twp.id), '자동 교체 후보에서는 제외');
+  assert.ok(g.getAvailableBench().some((b) => b.id === twp.id), '수동 교체 후보에는 포함');
+  let guard = 0;
+  const ready = () => g.phase === 'PRE_PA' && g.userIsBatting && g.battingSide.activeLineup[g.currentSlotIdx]?.pos !== 'C';
+  while (!g.isFinal && !ready() && guard++ < 60000) g.advance();
+  const res = g.pinchHit(twp.id);
+  assert.ok(res.ok, res.message);
+  assert.ok(!g.getAvailableBench().some((b) => b.id === twp.id), '재출전 불가');
+  g.runToEnd();
+  const result = g.getResult();
+  const line = [...result.awayBatters, ...result.homeBatters].find((b) => b.playerId === twp.id)!;
+  assert.ok(line.PA >= 1);
+  const after = applyLiveUserGameResult(base, result).nextCareer;
+  assert.ok(verifyGameBoxscoreIntegrity(findUserGame(base, after)).valid);
+  const alt = after.players[twp.id].twoWayAltStats as { PA?: number } | undefined;
+  const prevPa = (twp.twoWayAltStats as { PA?: number } | undefined)?.PA ?? 0;
+  assert.equal((alt?.PA ?? 0) - prevPa, line.PA, '타격 기록에 누적');
+  console.log('  ✓ two-way pitcher (ON) can start as a hitter and pinch hit');
+}
+
 console.log('liveGame.test');
 testPrepareIsPureAndDeterministic();
 testLiveResultIsApplied();
 testLiveSeriesChain();
 testPinchHitForCatcher();
+testTwoWayPitcherCanBeUsedAsHitter();
 console.log('liveGame.test passed');

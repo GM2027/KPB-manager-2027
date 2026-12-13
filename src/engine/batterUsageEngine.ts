@@ -38,6 +38,8 @@ export interface GameBatterPlan {
   starters: GameStarterSlot[];
   bench: Player[];
   rotationNotes: string[];
+  /** 사용자가 직접 지휘할 때만 대타·대주자·대수비로 쓸 수 있는 투수 등록 투타겸업 선수 (자동 교체에는 쓰지 않음) */
+  manualBench?: Player[];
 }
 
 export interface ManagerBatterProfile {
@@ -294,6 +296,26 @@ export function getManagerBatterRotationProfile(
     blowoutYouthAggression: 1.12,
     starterRestThreshold: 48,
   };
+}
+
+/** 오늘 선발 투수·선발 타자가 아닌 투수 등록 투타겸업(ON) 선수 — 직접 지휘 경기의 수동 교체 자원 */
+export function getManualTwoWayBench(
+  career: CareerSave,
+  teamId: TeamId,
+  plan: GameBatterPlan,
+  ownStarterId: string,
+  isPostseason: boolean,
+  isOnNationalDuty: (p: Player) => boolean
+): Player[] {
+  const inPlan = new Set([ownStarterId, ...plan.starters.map((s) => s.player.id), ...plan.bench.map((p) => p.id)]);
+  return Object.values(career.players).filter(
+    (p) =>
+      p.teamId === teamId &&
+      p.role === '투수' &&
+      p.rosterTier === '1군' &&
+      !inPlan.has(p.id) &&
+      isBatterEligibleForGame(career, p, isPostseason, isOnNationalDuty)
+  );
 }
 
 function isBatterEligibleForGame(

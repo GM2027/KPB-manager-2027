@@ -372,7 +372,7 @@ export class LiveBaseballGame {
 
     for (const plan of [input.awayBatPlan, input.homeBatPlan]) {
       for (const s of plan.starters) this.playerIndex.set(s.player.id, s.player);
-      for (const b of plan.bench) this.playerIndex.set(b.id, b);
+      for (const b of [...plan.bench, ...(plan.manualBench ?? [])]) this.playerIndex.set(b.id, b);
     }
     for (const plan of [input.awayPitchPlan, input.homePitchPlan]) {
       this.playerIndex.set(plan.starter.id, plan.starter);
@@ -485,11 +485,13 @@ export class LiveBaseballGame {
   }
 
   getAvailableBench(side: SideRuntime = this.userSide): Player[] {
-    return side.benchPool.filter((b) => !side.removedIds.has(b.id) && !b.injury);
+    // 투수 등록 투타겸업 선수: 아직 타석·마운드에 나서지 않았을 때만 교체 가능
+    const twoWay = (side.manualBench ?? []).filter((b) => !side.batterMap.has(b.id) && !side.usedPitcherIds.has(b.id));
+    return [...side.benchPool, ...twoWay].filter((b) => !side.removedIds.has(b.id) && !b.injury);
   }
 
   getBullpen(side: SideRuntime = this.userSide): { player: Player; used: boolean }[] {
-    return side.relieversPool.map((r) => ({ player: r, used: side.usedPitcherIds.has(r.id) }));
+    return side.relieversPool.map((r) => ({ player: r, used: side.usedPitcherIds.has(r.id) || side.removedIds.has(r.id) }));
   }
 
   /** 현재 이닝까지 반영된 라인스코어 (진행 중 이닝 포함) */
@@ -1978,7 +1980,7 @@ export class LiveBaseballGame {
     if (this.phase !== 'PRE_PA' || this.userIsBatting) return { ok: false, message: '투수 교체는 우리 팀 수비 시 타석 사이에만 가능합니다.' };
     const defSide = this.fieldingSide;
     const reliever = defSide.relieversPool.find((r) => r.id === relieverId);
-    if (!reliever || defSide.usedPitcherIds.has(relieverId)) return { ok: false, message: '등판할 수 없는 투수입니다.' };
+    if (!reliever || defSide.usedPitcherIds.has(relieverId) || defSide.removedIds.has(relieverId)) return { ok: false, message: '등판할 수 없는 투수입니다.' };
     if (defSide.currentPitcher.line.PC === 0 && defSide.currentPitcher.line.outs === 0 && defSide.pitchers.length > 1) {
       return { ok: false, message: '방금 등판한 투수는 최소 한 타자를 상대해야 합니다.' };
     }
@@ -2200,7 +2202,7 @@ export class LiveBaseballGame {
     const slot = side.activeLineup[idx];
     const cur = side.currentPitcher.player;
     // 대타로 들어온 야수가 투수 타순에 있으면 그대로 두고, 투수가 바뀐 경우에만 교체
-    if (slot.player.id === cur.id || slot.player.role !== '투수') return;
+    if (slot.player.id === cur.id || slot.player.role !== '투수' || !side.usedPitcherIds.has(slot.player.id)) return;
     side.removedIds.add(slot.player.id);
     side.activeLineup[idx] = { player: cur, pos: 'SP', slotIndex: idx };
     if (!side.batterMap.has(cur.id)) {

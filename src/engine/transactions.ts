@@ -115,7 +115,7 @@ import {
   evolvePlayerOotpSubRatingsInPlace,
   syncLegacyRatingsFromOotpInPlace,
 } from './ootpRatingsEngine';
-import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
+import { getEffectiveHitterPrimaryPosition, reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import {
   processWaiverLifecycleInPlace,
   unlockUnclaimedFreeAgentsForNewSeasonInPlace,
@@ -5551,9 +5551,18 @@ export function setLineupSlot(
   const next = cloneCareer(career);
   const team = next.teams[next.playerTeamId];
   const incoming = next.players[playerId];
-  if (!incoming || incoming.teamId !== next.playerTeamId || incoming.role !== '타자') {
+  if (!incoming || incoming.teamId !== next.playerTeamId) {
     throw new Error('라인업에 배치할 소속 타자를 찾을 수 없습니다.');
   }
+  // 투수로 등록된 투타겸업 선수도 겸업 ON이면 타자로 배치 가능
+  if (incoming.role !== '타자' && !isTwoWayAutoDual(incoming)) {
+    throw new Error(
+      incoming.isTwoWay
+        ? `${incoming.name} 선수는 투타 겸업이 꺼져 있습니다. 투타 겸업을 켠 뒤 타자로 배치해 주세요.`
+        : '라인업에 배치할 소속 타자를 찾을 수 없습니다.'
+    );
+  }
+  const hitterPos = getEffectiveHitterPrimaryPosition(incoming);
   if (incoming.rosterTier === '육성') {
     throw new Error(`${incoming.name} 선수는 육성선수이므로 정식 등록 전까지 1군 라인업에 출전할 수 없습니다.`);
   }
@@ -5587,7 +5596,7 @@ export function setLineupSlot(
       ).length;
       if (activeCnt < limits.maxGameDayActive) {
         incoming.gameDayActive = true;
-      } else if (oldId && next.players[oldId]?.gameDayActive) {
+      } else if (oldId && next.players[oldId]?.gameDayActive && next.players[oldId].role === '타자') {
         next.players[oldId].gameDayActive = false;
         incoming.gameDayActive = true;
       }
@@ -5598,8 +5607,8 @@ export function setLineupSlot(
   const targetPos: Position =
     position ??
     (existingIdx >= 0
-      ? team.lineupPositions[playerId] ?? incoming.position
-      : oldSlotPos ?? incoming.position);
+      ? team.lineupPositions[playerId] ?? hitterPos
+      : oldSlotPos ?? hitterPos);
 
   if (!ALL_HITTER_LINEUP_POSITIONS.includes(targetPos)) {
     throw new Error(`유효하지 않은 야수 포지션(${targetPos})입니다.`);
@@ -5617,7 +5626,7 @@ export function setLineupSlot(
   if (conflictingId) {
     const conflictPlayer = next.players[conflictingId];
     const incomingPrevPos =
-      existingIdx >= 0 ? team.lineupPositions[playerId] ?? incoming.position : oldSlotPos;
+      existingIdx >= 0 ? team.lineupPositions[playerId] ?? hitterPos : oldSlotPos;
 
     // 1) 같은 선발 9명 내부에서 포지션 맞바꾸기 (예: 3B ↔ 1B, SS ↔ 2B, 수비 ↔ DH)
     if (
@@ -5642,7 +5651,7 @@ export function setLineupSlot(
       // 2) 기존 선수의 주 포지션 또는 숙련 보조 포지션 중 비어 있는 자리로 자동 이동 시도
       const candidateAltPositions: Position[] = (
         [
-          conflictPlayer.position,
+          getEffectiveHitterPrimaryPosition(conflictPlayer),
           ...(conflictPlayer.secondaryPositions ?? []),
           'DH',
         ] as Position[]
