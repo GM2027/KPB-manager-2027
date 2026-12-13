@@ -1,4 +1,5 @@
 import { REAL_COACH_ADDITIONS_20261213 } from './realCoachAdditions20261213';
+import { EXTENDED_FA_COACHES_20261213, EXTENDED_STAFF_COACHES_20261213 } from './extendedStaffCoaches20261213';
 import { CareerSave, Coach, CoachRole, CoachSubRatings, TeamId } from '../types/kbo';
 import { getActiveTeamIds, TEAM_IDS } from './kboTeams';
 
@@ -9,7 +10,19 @@ export const COACH_ROLES: CoachRole[] = [
   '타격코치',
   '배터리코치',
   '수비코치',
+  'QC코치',
+  '3루코치',
+  '주루코치',
+  '트레이닝코치',
 ];
+
+/** 2026.12.13-13에서 추가된 4개 보직 (공석이어도 불이익 없음) */
+export const EXTENDED_COACH_ROLES: CoachRole[] = ['QC코치', '3루코치', '주루코치', '트레이닝코치'];
+
+/** 감독·수석코치 승격 대상이 되는 보직인지 (트레이닝코치는 현장 지휘 계열이 아니므로 제외) */
+export function isFieldPromotableCoachRole(role: CoachRole): boolean {
+  return role !== '감독' && role !== '트레이닝코치';
+}
 
 export interface CoachRoleMeta {
   role: CoachRole;
@@ -84,7 +97,71 @@ export const COACH_ROLE_METADATA: Record<CoachRole, CoachRoleMeta> = {
       { key: 'baseRunning', label: '주루·중계' },
     ],
   },
+  QC코치: {
+    role: 'QC코치',
+    duties: '데이터 분석, 상대 전력 분석, 경기 준비와 선수 피드백',
+    impactNote: '경기 준비 완성도에 따라 타격·투구 경기력 소폭 보정 (공석이면 보정 없음)',
+    subRatingDefs: [
+      { key: 'dataAnalysis', label: '데이터 분석' },
+      { key: 'opponentScouting', label: '상대 전력 분석' },
+      { key: 'gamePrep', label: '경기 준비' },
+      { key: 'feedbackCoaching', label: '선수 피드백' },
+    ],
+  },
+  '3루코치': {
+    role: '3루코치',
+    duties: '3루 주루 지시, 홈 쇄도 판단, 작전·사인 전달',
+    impactNote: '안타 때 주자의 득점·추가 진루와 희생플라이·진루타 득점 확률 소폭 보정 (공석이면 보정 없음)',
+    subRatingDefs: [
+      { key: 'sendJudgment', label: '홈 쇄도 판단' },
+      { key: 'advanceRunning', label: '추가 진루 유도' },
+      { key: 'situationAwareness', label: '상황 판단' },
+      { key: 'signExecution', label: '작전·사인 전달' },
+    ],
+  },
+  주루코치: {
+    role: '주루코치',
+    duties: '1루 주루 지시, 도루·리드·스타트와 베이스 러닝 지도',
+    impactNote: '도루 성공률과 1루 주자의 3루 진루 확률 소폭 보정 (공석이면 보정 없음)',
+    subRatingDefs: [
+      { key: 'stealCoaching', label: '도루 지도' },
+      { key: 'startRead', label: '스타트·투수 동작 파악' },
+      { key: 'leadCoaching', label: '리드·귀루' },
+      { key: 'runningTechnique', label: '베이스 러닝' },
+    ],
+  },
+  트레이닝코치: {
+    role: '트레이닝코치',
+    duties: '부상 예방, 체력·근력 강화, 피로 회복, 재활 관리',
+    impactNote: '경기 중 부상 확률과 부상 기간, 일일 피로 회복량 소폭 보정 (공석이면 보정 없음)',
+    subRatingDefs: [
+      { key: 'injuryPrevention', label: '부상 예방' },
+      { key: 'strengthTraining', label: '체력·근력 강화' },
+      { key: 'fatigueRecovery', label: '피로 회복' },
+      { key: 'rehabMgmt', label: '재활 관리' },
+    ],
+  },
 };
+
+/** 신규 보직 시드 (1·3루·QC·트레이닝코치 공통 2년 계약) */
+function toExtendedStaffSeed(
+  role: CoachRole,
+  name: string,
+  ability: number,
+  careerNote: string,
+  nationality?: string
+): CoachSeed {
+  return {
+    role,
+    name,
+    ability,
+    contractYears: 2,
+    annualSalaryBillion: 0.6,
+    signingBonusBillion: 0.1,
+    careerNote,
+    ...(nationality ? { nationality } : {}),
+  };
+}
 
 export interface CoachSeed {
   role: CoachRole;
@@ -100,6 +177,7 @@ export interface CoachSeed {
 }
 
 // 2027 KBO 10개 구단 최신 실제 감독·수석·투수·타격·배터리·수비 코칭스태프 (60명 전원 실존 인물, 중복 없음)
+// QC·3루·주루·트레이닝코치 40명은 extendedStaffCoaches20261213.ts에서 아래 목록 뒤에 합쳐집니다.
 export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   LG: [
     {
@@ -743,6 +821,9 @@ function toAdditionalCoachSeed([role, name, ability, careerNote, nationality]: (
 
 export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   ...REAL_COACH_ADDITIONS_20261213.map(toAdditionalCoachSeed),
+  ...EXTENDED_FA_COACHES_20261213.map(([role, name, ability, careerNote, nationality]) =>
+    toExtendedStaffSeed(role, name, ability, careerNote, nationality)
+  ),
   // ===================== FA 감독 (11명, 실존 인물 · 현장 활동 지도자만) =====================
   {
     role: '감독',
@@ -1356,7 +1437,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   // ===================== FA 수비코치 (10명, 실존 인물) =====================
   // (김민재 전 코치는 2026년 1월 별세로 제외 — REMOVED_REAL_COACH_NAMES 참고)
   {
-    role: '수비코치',
+    role: '3루코치',
     name: '고영민',
     ability: 81,
     contractYears: 2,
@@ -1374,7 +1455,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     careerNote: 'FA · 전 LG·삼성 내야수비·작전주루코치',
   },
   {
-    role: '수비코치',
+    role: '3루코치',
     name: '정수성',
     ability: 79,
     contractYears: 2,
@@ -1392,7 +1473,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     careerNote: 'FA · 전 롯데 1군 수비코치 (내야 수비 안정화 담당)',
   },
   {
-    role: '수비코치',
+    role: '3루코치',
     name: '진종길',
     ability: 79,
     contractYears: 2,
@@ -1419,7 +1500,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     careerNote: 'FA · 전 LG 1군 수비코치 (내야 기본기·핸들링 특화)',
   },
   {
-    role: '수비코치',
+    role: '주루코치',
     name: '김종호',
     ability: 78,
     contractYears: 2,
@@ -1672,6 +1753,34 @@ export function buildCoachSubRatings(
       catcherDefense: clamp(ability + off(8)),
       chemistry: clamp(ability + off(12)),
     };
+  } else if (role === 'QC코치') {
+    base = {
+      dataAnalysis: clamp(ability + off(0) + 1),
+      opponentScouting: clamp(ability + off(4)),
+      gamePrep: clamp(ability + off(8)),
+      feedbackCoaching: clamp(ability + off(12)),
+    };
+  } else if (role === '3루코치') {
+    base = {
+      sendJudgment: clamp(ability + off(0) + 1),
+      advanceRunning: clamp(ability + off(4)),
+      situationAwareness: clamp(ability + off(8)),
+      signExecution: clamp(ability + off(12)),
+    };
+  } else if (role === '주루코치') {
+    base = {
+      stealCoaching: clamp(ability + off(0) + 1),
+      startRead: clamp(ability + off(4)),
+      leadCoaching: clamp(ability + off(8)),
+      runningTechnique: clamp(ability + off(12)),
+    };
+  } else if (role === '트레이닝코치') {
+    base = {
+      injuryPrevention: clamp(ability + off(0) + 1),
+      strengthTraining: clamp(ability + off(4)),
+      fatigueRecovery: clamp(ability + off(8)),
+      rehabMgmt: clamp(ability + off(12)),
+    };
   } else {
     base = {
       infieldDefense: clamp(ability + off(0) + 1),
@@ -1700,8 +1809,10 @@ export function toCoach(
       ? '투수전·불펜운용'
       : seed.role === '타격코치'
       ? '빅볼·공격야구'
-      : seed.role === '수비코치'
+      : seed.role === '수비코치' || seed.role === '3루코치' || seed.role === '주루코치'
       ? '스몰볼·기동력'
+      : seed.role === 'QC코치'
+      ? '육성·데이터'
       : '밸런스';
   const defaultSpec: NonNullable<Coach['devSpecialty']> =
     seed.role === '투수코치'
@@ -1710,7 +1821,7 @@ export function toCoach(
       ? '컨택·선구안'
       : seed.role === '배터리코치'
       ? '배터리·프레이밍'
-      : seed.role === '수비코치'
+      : seed.role === '수비코치' || seed.role === '3루코치' || seed.role === '주루코치'
       ? '수비·주루'
       : '팀케미·관리';
 
@@ -1964,6 +2075,98 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
   career.faCoaches.sort((a, b) => b.ability - a.ability || a.name.localeCompare(b.name, 'ko'));
 }
 
+// 신규 4보직(QC·3루·주루·트레이닝) 시드를 구단 명단 뒤에 합침
+for (const tid of TEAM_IDS) {
+  const extra = EXTENDED_STAFF_COACHES_20261213.filter(([t]) => t === tid).map(
+    ([, role, name, ability, careerNote, nationality]) => toExtendedStaffSeed(role, name, ability, careerNote, nationality)
+  );
+  REAL_2026_TEAM_COACHES[tid].push(...extra);
+  if (tid === '한화') HANWHA_MASTER_COACHES.push(...extra.map((s) => ({ ...s })));
+}
+
+/**
+ * 기존 세이브(신규 4보직이 리그 전체에 한 명도 없는 세이브)에만 한 번 보충.
+ * - 기존 코치·계약·공석은 건드리지 않고 신규 보직만 추가
+ * - 이미 다른 구단·보직에서 일하는 인물은 복제하지 않고, 같은 보직의 FA 지도자로 대신 채움
+ * - 보충 후 해임·이적으로 비운 자리는 다시 채우지 않음
+ */
+export function ensureExtendedCoachRolesInPlace(career: CareerSave): void {
+  if (!career.coaches) return;
+  const activeTeams = getActiveTeamIds(career);
+  const isExt = (role: CoachRole) => EXTENDED_COACH_ROLES.includes(role);
+  if (activeTeams.some((tid) => (career.coaches[tid] ?? []).some((c) => isExt(c.role)))) return;
+  if (!activeTeams.some((tid) => (career.coaches[tid] ?? []).length > 0)) return;
+
+  // 실제 보직 변경(NC 김경태 등)을 먼저 반영해야 같은 인물이 새 보직으로 올 수 있음
+  applyRealStaffRoleUpdatesInPlace(career);
+
+  const activeNames = new Set<string>(
+    activeTeams.flatMap((tid) => (career.coaches[tid] ?? []).map((c) => c.name))
+  );
+  let fa: Coach[] = Array.isArray(career.faCoaches) ? career.faCoaches : [];
+
+  // 예전에는 수비코치 등으로 묶여 있던 FA 주루·작전·QC 지도자를 실제 보직으로 정리
+  const faSeedByName = new Map(REAL_FA_COACH_SEEDS.filter((s) => isExt(s.role)).map((s) => [s.name, s]));
+  fa = fa.map((c) => {
+    const seed = faSeedByName.get(c.name);
+    if (!seed || c.role === '감독' || c.role === '수석코치' || c.formerPlayerPermanentId) return c;
+    return {
+      ...c,
+      role: seed.role,
+      roleSummary: COACH_ROLE_METADATA[seed.role].duties,
+      subRatings: buildCoachSubRatings(seed.role, c.ability, c.name),
+    };
+  });
+
+  const assigned: { tid: TeamId; coach: Coach }[] = [];
+  const vacant: { tid: TeamId; role: CoachRole }[] = [];
+  for (const tid of activeTeams) {
+    for (const role of EXTENDED_COACH_ROLES) {
+      const seed = REAL_2026_TEAM_COACHES[tid]?.find((s) => s.role === role);
+      if (!seed || activeNames.has(seed.name)) {
+        vacant.push({ tid, role });
+        continue;
+      }
+      activeNames.add(seed.name);
+      const coach = toCoach(seed, tid, `${tid}-${role}-migrated`, true, true);
+      // FA 시장에 있던 인물이면 세이브의 능력치를 유지
+      const known = fa.find((c) => c.name === seed.name);
+      if (known) {
+        coach.ability = known.ability;
+        coach.subRatings = buildCoachSubRatings(role, known.ability, known.name);
+      }
+      assigned.push({ tid, coach });
+    }
+  }
+  fa = fa.filter((c) => !activeNames.has(c.name));
+  for (const { tid, role } of vacant) {
+    const pick = fa.filter((c) => c.role === role).sort((a, b) => b.ability - a.ability)[0];
+    if (pick) {
+      fa = fa.filter((c) => c.id !== pick.id);
+      activeNames.add(pick.name);
+      assigned.push({ tid, coach: { ...pick, teamId: tid, confirmed: true, isIncumbent: true } });
+      continue;
+    }
+    const seed = REAL_FA_COACH_SEEDS.filter((s) => s.role === role && !activeNames.has(s.name)).sort(
+      (a, b) => b.ability - a.ability
+    )[0];
+    if (!seed) continue;
+    activeNames.add(seed.name);
+    assigned.push({ tid, coach: toCoach(seed, tid, `${tid}-${role}-migrated`, true, true) });
+  }
+  for (const { tid, coach } of assigned) {
+    career.coaches[tid] = [...(career.coaches[tid] ?? []), coach];
+  }
+  for (const tid of activeTeams) {
+    if (career.coaches[tid]) {
+      career.coaches[tid] = [...career.coaches[tid]].sort(
+        (a, b) => COACH_ROLES.indexOf(a.role) - COACH_ROLES.indexOf(b.role)
+      );
+    }
+  }
+  career.faCoaches = fa;
+}
+
 /**
  * 기존 세이브 호환 마이그레이션:
  * - 기존 5보직 코치, 계약, 기록은 일절 건드리지 않고, 수석코치가 없는 구단에만 수석코치 보충
@@ -2034,6 +2237,9 @@ export function ensureBenchCoachesInPlace(career: CareerSave): void {
     }
     career.coaches[tid] = list;
   }
+
+  // QC·3루·주루·트레이닝코치가 없던 세이브에 신규 보직 보충
+  ensureExtendedCoachRolesInPlace(career);
 
   // 레거시 가상 코치 제거 및 실존 FA 코치 풀 자동 보충
   purgeVirtualCoachesAndBackfillRealInPlace(career);

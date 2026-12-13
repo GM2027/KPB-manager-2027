@@ -34,7 +34,7 @@ import {
   ensurePlayerOotpRatingsInPlace,
 } from '../engine/ootpRatingsEngine';
 import { buildVerifiedOverseasBaseline } from './amateurAndOverseasData';
-import { convertAmateurAbilityToProEntry } from '../engine/ratingEvaluationEngine';
+import { applyCollegeReadinessToEntryOvr, convertAmateurAbilityToProEntry } from '../engine/ratingEvaluationEngine';
 import {
   applyReal2027UlsanRosterInPlace,
   REAL_2026_SANGMU_PHOENIX_ROSTER,
@@ -3574,6 +3574,31 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       }
       if (ds) ds.twoWayProEntryCalibrated = true;
       career.databaseVersion = 'v58_two_way_rookie_pro_entry_ovr';
+    }
+
+    // 대졸 신인 즉시전력 보정 — 지명이 시작되지 않은 현재 드래프트 풀에만 1회 적용 (POT·지명 완료 선수 불변)
+    const collegeDs = career.draftState;
+    if (
+      collegeDs &&
+      !collegeDs.collegeReadinessCalibrated &&
+      !collegeDs.completed &&
+      (collegeDs.picks?.length ?? 0) === 0 &&
+      Array.isArray(collegeDs.candidates)
+    ) {
+      for (const cand of collegeDs.candidates) {
+        if (cand.draftedBy || cand.isOverseasReturnee || cand.isTwoWay || (cand.school ?? '').includes('울산')) continue;
+        const boosted = applyCollegeReadinessToEntryOvr(cand.ability, cand.originType, cand.potential);
+        const gain = boosted - cand.ability;
+        if (gain <= 0) continue;
+        cand.ability = boosted;
+        if (typeof cand.scoutedAbility === 'number') {
+          cand.scoutedAbility += gain;
+          if (typeof cand.scoutedPotential === 'number') {
+            cand.scoutedPotential = Math.max(cand.scoutedPotential, cand.scoutedAbility);
+          }
+        }
+      }
+      collegeDs.collegeReadinessCalibrated = true;
     }
 
     // 실제 FA 계약 표 신규 항목 자동 반영 (표에 추가만 하면 기존 세이브에도 적용)

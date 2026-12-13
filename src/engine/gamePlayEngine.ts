@@ -871,6 +871,20 @@ export function computeTeamDefenseMetrics(
   };
 }
 
+/** 코칭스태프 경기 보정. 주루 3종은 확률 가산치이며 해당 코치가 없으면 0 */
+export interface TeamCoachEdge {
+  battingEdge: number;
+  pitchingEdge: number;
+  /** 3루코치: 안타 때 홈 쇄도 */
+  sendHomeAdj?: number;
+  /** 3루코치: 진루타·희생플라이 득점 */
+  situationalRunAdj?: number;
+  /** 주루코치: 도루 성공 */
+  stealAdj?: number;
+  /** 주루코치: 1루 주자의 3루 진루 */
+  firstToThirdAdj?: number;
+}
+
 export interface RealisticGameSimInput {
   career: CareerSave;
   awayTeam: TeamId;
@@ -879,8 +893,8 @@ export interface RealisticGameSimInput {
   homeBatPlan: GameBatterPlan;
   awayPitchPlan: PitcherGamePlan;
   homePitchPlan: PitcherGamePlan;
-  awayCoachEdge: { battingEdge: number; pitchingEdge: number };
-  homeCoachEdge: { battingEdge: number; pitchingEdge: number };
+  awayCoachEdge: TeamCoachEdge;
+  homeCoachEdge: TeamCoachEdge;
   parkFactor: number;
   stadiumParkFactors?: {
     runs: number;
@@ -1142,6 +1156,7 @@ export function simulateRealisticBaseballGame(
       if (prev1) base1 = makeTieRunner(prev1);
     }
 
+    const { sendHomeAdj = 0, situationalRunAdj = 0, stealAdj = 0, firstToThirdAdj = 0 } = batCoach;
     const teamDefMetrics = getTeamDefenseMetrics(defSide);
     const teamDefRating = teamDefMetrics.avgDefense;
     const teamErrorMult = teamDefMetrics.errorRateMult;
@@ -1234,7 +1249,7 @@ export function simulateRealisticBaseballGame(
           if (rng.next() < attemptProb) {
             const runnerStealSkill = base1.stealAbility * 0.68 + base1.speed * 0.32;
             const defenseThrowSkill = pitcherHold * 0.44 + teamDefMetrics.catcherArm * 0.56;
-            const successProb = clamp(0.69 + (runnerStealSkill - defenseThrowSkill) * 0.0046, 0.48, 0.85);
+            const successProb = clamp(0.69 + (runnerStealSkill - defenseThrowSkill) * 0.0046 + stealAdj, 0.48, 0.85);
             if (rng.next() < successProb) {
               const rLine = batSide.batterMap.get(base1.batterId);
               if (rLine) rLine.SB += 1;
@@ -1262,7 +1277,7 @@ export function simulateRealisticBaseballGame(
         if (rng.next() < steal3Prob) {
           const runnerStealSkill = base2.stealAbility * 0.65 + base2.speed * 0.35;
           const defenseThrowSkill = pitcherHold * 0.42 + teamDefMetrics.catcherArm * 0.58;
-          const successProb = clamp(0.64 + (runnerStealSkill - defenseThrowSkill) * 0.0044, 0.44, 0.82);
+          const successProb = clamp(0.64 + (runnerStealSkill - defenseThrowSkill) * 0.0044 + stealAdj, 0.44, 0.82);
           if (rng.next() < successProb) {
             const rLine = batSide.batterMap.get(base2.batterId);
             if (rLine) rLine.SB += 1;
@@ -1635,8 +1650,8 @@ export function simulateRealisticBaseballGame(
             const rSkill = base1.baserunning * 0.55 + base1.speed * 0.45;
             const scoreFromFirst =
               outs === 2
-                ? clamp(0.62 + (rSkill - teamDefMetrics.outfieldArm) * 0.005, 0.42, 0.85)
-                : clamp(0.36 + (rSkill - teamDefMetrics.outfieldArm) * 0.0065, 0.18, 0.65);
+                ? clamp(0.62 + (rSkill - teamDefMetrics.outfieldArm) * 0.005 + sendHomeAdj, 0.42, 0.85)
+                : clamp(0.36 + (rSkill - teamDefMetrics.outfieldArm) * 0.0065 + sendHomeAdj, 0.18, 0.65);
             if (rng.next() < scoreFromFirst) {
               recordRunScored(batSide, defSide, isHomeBatting, base1, batterLine, true);
               inningRuns += 1;
@@ -1664,8 +1679,8 @@ export function simulateRealisticBaseballGame(
             const rSkill = base2.baserunning * 0.55 + base2.speed * 0.45;
             const scoreFromSecond =
               outs === 2
-                ? clamp(0.78 + (rSkill - teamDefMetrics.outfieldArm) * 0.0045, 0.58, 0.94)
-                : clamp(0.52 + (rSkill - teamDefMetrics.outfieldArm) * 0.007, 0.30, 0.78);
+                ? clamp(0.78 + (rSkill - teamDefMetrics.outfieldArm) * 0.0045 + sendHomeAdj, 0.58, 0.94)
+                : clamp(0.52 + (rSkill - teamDefMetrics.outfieldArm) * 0.007 + sendHomeAdj, 0.30, 0.78);
             if (rng.next() < scoreFromSecond) {
               recordRunScored(batSide, defSide, isHomeBatting, base2, batterLine, true);
               inningRuns += 1;
@@ -1676,7 +1691,7 @@ export function simulateRealisticBaseballGame(
           }
           if (!walkedOffHit && base1) {
             const rSkill = base1.baserunning * 0.55 + base1.speed * 0.45;
-            if (!next3 && rng.next() < clamp(0.24 + (rSkill - teamDefMetrics.outfieldArm) * 0.006, 0.08, 0.48)) {
+            if (!next3 && rng.next() < clamp(0.24 + (rSkill - teamDefMetrics.outfieldArm) * 0.006 + firstToThirdAdj, 0.08, 0.48)) {
               next3 = base1;
             } else {
               next2 = base1;
@@ -1769,7 +1784,7 @@ export function simulateRealisticBaseballGame(
         virtualOutsWithoutError += 1;
         pitcherLine.outs += 1;
         if (outs < 3) {
-          if (base3 && rng.next() < clamp(0.34 + (base3.baserunning - 64) * 0.004, 0.22, 0.5)) {
+          if (base3 && rng.next() < clamp(0.34 + (base3.baserunning - 64) * 0.004 + situationalRunAdj, 0.22, 0.5)) {
             const runnerScore =
               errorOccurredThisInning && virtualOutsWithoutError >= 3
                 ? { ...base3, isEarned: false }
@@ -1787,7 +1802,7 @@ export function simulateRealisticBaseballGame(
       } else {
         // 뜬공 (3루 주자 & 2아웃 미만 시 희생플라이: 주루판단+주력 vs 외야 송구)
         const tagUpProb = base3
-          ? clamp(0.56 + (base3.baserunning * 0.5 + base3.speed * 0.5 - teamDefMetrics.outfieldArm) * 0.0055, 0.32, 0.78)
+          ? clamp(0.56 + (base3.baserunning * 0.5 + base3.speed * 0.5 - teamDefMetrics.outfieldArm) * 0.0055 + situationalRunAdj, 0.32, 0.78)
           : 0;
         if (base3 && outs < 2 && rng.next() < tagUpProb) {
           batterLine.SF += 1; // 희생플라이는 AB에 미포함

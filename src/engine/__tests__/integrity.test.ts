@@ -4731,11 +4731,11 @@ function runAllTests() {
     const legacySave = structuredClone(bcCareer);
     for (const tid of TEAM_IDS) {
       legacySave.coaches[tid] = legacySave.coaches[tid].filter((c) => c.role !== '수석코치');
-      assert.equal(legacySave.coaches[tid].length, 5);
+      assert.equal(legacySave.coaches[tid].length, COACH_ROLES.length - 1);
     }
     ensureBenchCoachesInPlace(legacySave);
     for (const tid of TEAM_IDS) {
-      assert.equal(legacySave.coaches[tid].length, 6, `Legacy save must restore 수석코치 for ${tid}`);
+      assert.equal(legacySave.coaches[tid].length, COACH_ROLES.length, `Legacy save must restore 수석코치 for ${tid}`);
       assert.ok(legacySave.coaches[tid].some((c) => c.role === '수석코치'));
     }
 
@@ -13410,7 +13410,7 @@ function run2027RealCoachesAndDescendingSortTests() {
   const allTeamCoachNames = new Set<string>();
   for (const tid of TEAM_IDS) {
     const staff = c.coaches[tid] ?? [];
-    assert.equal(staff.length, 6, `${tid} must have 6 coaching staff roles`);
+    assert.equal(staff.length, COACH_ROLES.length, `${tid} must have every coaching staff role`);
     assert.equal(
       staff.find((x) => x.role === '감독')?.name,
       expectedManagers[tid],
@@ -13451,7 +13451,8 @@ function run2027RealCoachesAndDescendingSortTests() {
   }
   for (const role of COACH_ROLES) {
     const byRole = faAll.filter((fc) => fc.role === role);
-    assert.ok(byRole.length >= 8, `FA role ${role} must have >= 8 real candidates (got ${byRole.length})`);
+    const minFa = ['QC코치', '3루코치', '주루코치', '트레이닝코치'].includes(role) ? 3 : 8;
+    assert.ok(byRole.length >= minFa, `FA role ${role} must have >= ${minFa} real candidates (got ${byRole.length})`);
     for (let i = 1; i < byRole.length; i++) {
       assert.ok(byRole[i - 1].ability >= byRole[i].ability, `${role} candidates must be sorted descending`);
     }

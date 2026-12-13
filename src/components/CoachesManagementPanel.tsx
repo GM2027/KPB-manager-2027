@@ -19,6 +19,7 @@ import {
   buildCoachSubRatings,
   COACH_ROLE_METADATA,
   COACH_ROLES,
+  isFieldPromotableCoachRole,
 } from '../data/coachesData';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { getNationalityDisplay } from '../data/playerMetadata';
@@ -161,7 +162,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
           (career.coaches[tid] ?? [])
             .filter((c) => {
               if (c.role === '감독') return false;
-              if (replacingRole === '감독' || replacingRole === '수석코치') return true;
+              if (replacingRole === '감독' || replacingRole === '수석코치') return isFieldPromotableCoachRole(c.role);
               return c.role === replacingRole;
             })
             .map((coach) => ({
@@ -352,7 +353,9 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
     ? myCoaches.find((c) => c.role === rivalTargetRole)
     : undefined;
   const rivalAllowedRoles: CoachRole[] = recruitingRival
-    ? Array.from(new Set<CoachRole>([recruitingRival.coach.role, '수석코치', '감독']))
+    ? isFieldPromotableCoachRole(recruitingRival.coach.role)
+      ? Array.from(new Set<CoachRole>([recruitingRival.coach.role, '수석코치', '감독']))
+      : [recruitingRival.coach.role]
     : [];
   const rivalBuyoutBillion = recruitingRival
     ? getOtherClubCoachBuyoutBillion(recruitingRival.coach, rivalTargetRole)
@@ -462,7 +465,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
         </div>
       )}
 
-      {/* 1. Current Team Staff (6 Coaching Roles incl. 수석코치 + Detailed Sub-Ratings) */}
+      {/* 1. Current Team Staff (10 Coaching Roles + Detailed Sub-Ratings) */}
       <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -470,7 +473,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
               {KBO_TEAMS[myTeam].name} 현재 코칭스태프 ({myCoaches.length}/{COACH_ROLES.length}명)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              감독·수석코치·투수·타격·배터리·수비 6개 보직이 각 역할을 분담합니다. 수석코치는 감독 보좌·선수단 관리·코칭스태프 조율을 맡으며, 계약·트레이드는 단장만 승인합니다.
+              감독·수석·투수·타격·배터리·수비·QC·3루·주루·트레이닝 {COACH_ROLES.length}개 보직이 각 역할을 분담합니다. 수석코치는 감독 보좌·선수단 관리·코칭스태프 조율을 맡으며, 계약·트레이드는 단장만 승인합니다.
             </p>
           </div>
           {benchEffect.hasBenchCoach && (
@@ -849,7 +852,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
         </div>
       </div>
 
-      {/* 3. All 10 KBO Teams Coaching Staff Directory (6 Roles) + Offseason Rival Recruitment */}
+      {/* 3. All 10 KBO Teams Coaching Staff Directory (10 Roles) + Offseason Rival Recruitment */}
       <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold">

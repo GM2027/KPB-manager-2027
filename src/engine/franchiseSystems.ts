@@ -24,6 +24,7 @@ import {
   buildCoachSubRatings,
   COACH_ROLE_METADATA,
   COACH_ROLES,
+  EXTENDED_COACH_ROLES,
   purgeVirtualCoachesAndBackfillRealInPlace,
   REAL_2026_TEAM_COACHES,
   REAL_FA_COACH_SEEDS,
@@ -7123,7 +7124,7 @@ export function getManagerRecommendedCoaches(career: CareerSave): {
   const managerName = manager?.name ?? `${KBO_TEAMS[career.playerTeamId].shortName} 감독`;
   const faPool = career.faCoaches ?? [];
 
-  const nonManagerRoles: CoachRole[] = ['투수코치', '타격코치', '배터리코치', '수비코치'];
+  const nonManagerRoles: CoachRole[] = ['투수코치', '타격코치', '배터리코치', '수비코치', ...EXTENDED_COACH_ROLES];
   const recs: ManagerCoachRecommendation[] = [];
 
   for (const role of nonManagerRoles) {
@@ -7144,6 +7145,14 @@ export function getManagerRecommendedCoaches(career: CareerSave): {
         ? `팀 컨택·장타·선구안 지도와 슬럼프 관리를 보강(+${gain})할 수 있습니다${natTag}.`
         : role === '배터리코치'
         ? `포수 프레이밍·볼배합 및 투포수 호흡을 한 단계(+${gain}) 강화할 수 있습니다${natTag}.`
+        : role === 'QC코치'
+        ? `데이터 분석과 경기 준비를 보강(+${gain})해 투타 경기력을 조금 끌어올릴 수 있습니다${natTag}.`
+        : role === '3루코치'
+        ? `홈 쇄도 판단과 추가 진루 유도를 보강(+${gain})할 수 있습니다${natTag}.`
+        : role === '주루코치'
+        ? `도루 성공률과 주루 플레이를 보강(+${gain})할 수 있습니다${natTag}.`
+        : role === '트레이닝코치'
+        ? `부상 예방과 피로 회복 관리를 보강(+${gain})할 수 있습니다${natTag}.`
         : `내·외야 수비 범위 확대와 실책 억제(+${gain})에 큰 도움이 됩니다${natTag}.`;
 
     recs.push({

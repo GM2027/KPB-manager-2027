@@ -1488,6 +1488,22 @@ export const COACH_SUB_RATING_LABELS: Record<keyof CoachSubRatings, string> = {
   outfieldDefense: '외야 수비',
   errorReduction: '실책 억제',
   baseRunning: '주루·중계 플레이',
+  dataAnalysis: '데이터 분석',
+  opponentScouting: '상대 전력 분석',
+  gamePrep: '경기 준비·게임 플랜',
+  feedbackCoaching: '선수 피드백',
+  sendJudgment: '홈 쇄도 판단',
+  advanceRunning: '추가 진루 유도',
+  situationAwareness: '상황 판단',
+  signExecution: '작전·사인 전달',
+  stealCoaching: '도루 지도',
+  startRead: '스타트·투수 동작 파악',
+  leadCoaching: '리드·귀루 지도',
+  runningTechnique: '베이스 러닝 기술',
+  injuryPrevention: '부상 예방',
+  strengthTraining: '체력·근력 강화',
+  fatigueRecovery: '피로 회복',
+  rehabMgmt: '재활 관리',
 };
 
 /** 역할별 편집 가능한 코치 세부 능력치 */
@@ -1498,6 +1514,10 @@ export const COACH_ROLE_SUB_KEYS: Record<Coach['role'], (keyof CoachSubRatings)[
   타격코치: ['contactCoaching', 'powerCoaching', 'eyeCoaching', 'slumpCare'],
   배터리코치: ['framing', 'pitchCalling', 'catcherDefense', 'chemistry'],
   수비코치: ['infieldDefense', 'outfieldDefense', 'errorReduction', 'baseRunning'],
+  QC코치: ['dataAnalysis', 'opponentScouting', 'gamePrep', 'feedbackCoaching'],
+  '3루코치': ['sendJudgment', 'advanceRunning', 'situationAwareness', 'signExecution'],
+  주루코치: ['stealCoaching', 'startRead', 'leadCoaching', 'runningTechnique'],
+  트레이닝코치: ['injuryPrevention', 'strengthTraining', 'fatigueRecovery', 'rehabMgmt'],
 };
 
 function applyCoachPatchInPlace(coach: Coach, patch: CoachEditorPatch): void {

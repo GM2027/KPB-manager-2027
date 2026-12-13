@@ -1890,7 +1890,17 @@ export interface DevelopmentalCandidate {
   ratingRevision?: number;
 }
 
-export type CoachRole = '감독' | '수석코치' | '투수코치' | '타격코치' | '배터리코치' | '수비코치';
+export type CoachRole =
+  | '감독'
+  | '수석코치'
+  | '투수코치'
+  | '타격코치'
+  | '배터리코치'
+  | '수비코치'
+  | 'QC코치'
+  | '3루코치'
+  | '주루코치'
+  | '트레이닝코치';
 
 export type CoachTacticalStyle =
   | '빅볼·공격야구'
@@ -1937,6 +1947,26 @@ export interface CoachSubRatings {
   outfieldDefense?: number; // 외야 수비
   errorReduction?: number; // 실책 억제
   baseRunning?: number; // 주루·중계 플레이
+  // QC코치
+  dataAnalysis?: number; // 데이터 분석
+  opponentScouting?: number; // 상대 전력 분석
+  gamePrep?: number; // 경기 준비·게임 플랜
+  feedbackCoaching?: number; // 선수 피드백
+  // 3루코치
+  sendJudgment?: number; // 홈 쇄도 판단
+  advanceRunning?: number; // 추가 진루 유도
+  situationAwareness?: number; // 상황 판단
+  signExecution?: number; // 작전·사인 전달
+  // 주루코치
+  stealCoaching?: number; // 도루 지도
+  startRead?: number; // 투수 동작·스타트 파악
+  leadCoaching?: number; // 리드·귀루 지도
+  runningTechnique?: number; // 베이스 러닝 기술
+  // 트레이닝코치
+  injuryPrevention?: number; // 부상 예방
+  strengthTraining?: number; // 체력·근력 강화
+  fatigueRecovery?: number; // 피로 회복
+  rehabMgmt?: number; // 재활 관리
 }
 
 export interface Coach {
@@ -2461,6 +2491,8 @@ export interface DraftState {
   proEntryOvrCalibrated?: boolean;
   /** 이도류(투타겸업) 신인 입단 OVR 환산 적용 풀 — v58 마이그레이션 중복 환산 방지 */
   twoWayProEntryCalibrated?: boolean;
+  /** 대졸 신인 즉시전력 보정이 반영된 풀 — 기존 세이브 1회 보정 중복 방지 */
+  collegeReadinessCalibrated?: boolean;
   currentRound: number; // 1..11
   currentPickInRound: number; // 1..10 (or 1..11)
   draftOrder: TeamId[]; // 10 teams (일반) or 11 teams (창단 모드)

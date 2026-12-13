@@ -1,5 +1,5 @@
 import { cloneCareerState } from './cloneCareerState';
-import { buildCoachSubRatings } from '../data/coachesData';
+import { buildCoachSubRatings, isFieldPromotableCoachRole } from '../data/coachesData';
 import { calculateKoreanFullAge, parseIsoDate } from './ageEngine';
 import {
   buildSeasonPositionUsage,
@@ -1838,7 +1838,7 @@ export function processOffseasonRetiredCareersInPlace(career: CareerSave, rng: S
         // AI 구단 한정: 유명 출신 코치 → 감독 승격 이벤트 (낮은 확률, 사용자 구단 제외)
         if (
           employedTeam !== career.playerTeamId &&
-          employedCoach.role !== '감독' &&
+          isFieldPromotableCoachRole(employedCoach.role) &&
           rec.isMajorPlayer &&
           rec.age >= 40 &&
           rng.next() < 0.08
@@ -2073,7 +2073,7 @@ export function appointActingManagerInPlace(
   const seniorCoach =
     benchCoach ??
     [...teamCoaches]
-      .filter((c) => c.role !== '감독')
+      .filter((c) => isFieldPromotableCoachRole(c.role))
       .sort((a, b) => b.ability - a.ability)[0];
 
   const remaining = teamCoaches.filter((c) => c.role !== '감독' && c.id !== seniorCoach?.id);
@@ -2259,7 +2259,7 @@ export function applyKoreanSeriesChampionshipRewardsInPlace(
         career.ownerEval.ownerTrust = Math.min(100, (career.ownerEval.ownerTrust ?? 70) + 18);
       }
       // 오프시즌(시즌 종료 후 우승 확정 시)에만 타 구단 코칭스태프 승격 영입 문의 이벤트 생성 (시즌 중 유출 없음)
-      const userCoaches = (career.coaches[championTeamId] ?? []).filter((c) => c.role !== '감독');
+      const userCoaches = (career.coaches[championTeamId] ?? []).filter((c) => isFieldPromotableCoachRole(c.role));
       const topCoach = [...userCoaches].sort((a, b) => b.ability - a.ability)[0];
       if (topCoach) {
         if (!career.staffPoachingOffers) career.staffPoachingOffers = [];

@@ -5,7 +5,7 @@ import { markInjuryDemotedPlayerForRecallInPlace } from './injuryRecallEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { adjustAiClubFinancesInPlace, transferPlayerClubFinancesInPlace } from './clubFinancesEngine';
 import { reconcileSecondaryDraftOnTeamChangeInPlace } from './secondaryDraftEngine';
-import { buildCoachSubRatings, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
+import { buildCoachSubRatings, COACH_ROLES, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   lookupRealKboPitcherProfile,
@@ -5112,15 +5112,8 @@ export function resolveDeepClubEvent(
           careerNote: `${KBO_TEAMS[destTeamId].shortName} ${promotedRole} (전 ${KBO_TEAMS[next.playerTeamId].shortName} ${leaving.role} 승격 이적)`,
         };
         filteredDest.push(transferredCoach);
-        const roleOrder: Record<Coach['role'], number> = {
-          감독: 0,
-          수석코치: 1,
-          투수코치: 2,
-          타격코치: 3,
-          배터리코치: 4,
-          수비코치: 5,
-        };
-        filteredDest.sort((a, b) => roleOrder[a.role] - roleOrder[b.role]);
+        const roleOrder = (role: Coach['role']) => COACH_ROLES.indexOf(role);
+        filteredDest.sort((a, b) => roleOrder(a.role) - roleOrder(b.role));
         next.coaches[destTeamId] = filteredDest;
 
         next.teams[next.playerTeamId].fanSentiment = Math.min(100, (next.teams[next.playerTeamId].fanSentiment ?? 65) + 4);

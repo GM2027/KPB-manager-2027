@@ -333,6 +333,20 @@ export function convertAmateurAbilityToProEntry(
   return Math.round(ROOKIE_PRO_ENTRY_PIVOT + (ability - ROOKIE_PRO_ENTRY_PIVOT) * slope);
 }
 
+/**
+ * 대졸 신인 즉시전력 보정 — 고졸보다 3~4년 더 다듬어진 완성도를 입단 OVR에만 반영한다 (POT 불변).
+ * 입단 OVR 최대 60, 잠재력과는 최소 6 차이를 유지하며 기존 값보다 낮아지지 않는다.
+ */
+export const COLLEGE_READINESS_BONUS = 5;
+export function applyCollegeReadinessToEntryOvr(
+  ability: number,
+  originType: '고졸' | '대학' | '독립리그',
+  potential: number
+): number {
+  if (originType !== '대학' || !Number.isFinite(ability)) return ability;
+  return Math.max(ability, Math.min(60, potential - 6, ability + COLLEGE_READINESS_BONUS));
+}
+
 export function evaluateUnifiedRookieDraftRatings(params: {
   originType: '고졸' | '대학' | '독립리그';
   tierScore: number; // 0..1
@@ -373,7 +387,11 @@ export function evaluateUnifiedRookieDraftRatings(params: {
 
   // POT은 아마추어 기량 기준으로 확정한 뒤, 입단 OVR만 프로 기준으로 환산
   const amateurAbility = ability;
-  const proAbility = convertAmateurAbilityToProEntry(amateurAbility, params.originType);
+  const proAbility = applyCollegeReadinessToEntryOvr(
+    convertAmateurAbilityToProEntry(amateurAbility, params.originType),
+    params.originType,
+    potential
+  );
 
   return {
     ability: proAbility,

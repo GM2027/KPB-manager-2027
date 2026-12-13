@@ -1,3 +1,6 @@
+import { COACH_ROLES, ensureBenchCoachesInPlace, EXTENDED_COACH_ROLES } from '../../data/coachesData';
+import { getTrainingCoachEffect } from '../simulator';
+import { hireFaCoach, recruitOtherClubCoach } from '../transactions';
 import assert from 'node:assert/strict';
 import { EXTRA_REAL_SCOUT_COACH_SEEDS, REAL_FA_COACH_SEEDS, REMOVED_REAL_COACH_NAMES } from '../../data/coachesData';
 import { REAL_COACH_ADDITIONS_20261213 } from '../../data/realCoachAdditions20261213';
@@ -21,7 +24,7 @@ import {
   restoreHealedPlayerGameDayActiveInPlace,
 } from '../expansionRules';
 import { applyReal2027UlsanRosterInPlace, buildInitialUlsanWhalesState } from '../../data/specialFuturesRosters';
-import { convertAmateurAbilityToProEntry } from '../ratingEvaluationEngine';
+import { applyCollegeReadinessToEntryOvr, convertAmateurAbilityToProEntry } from '../ratingEvaluationEngine';
 import { generate150DraftCandidates } from '../../data/draftPool';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1531,7 +1534,7 @@ function testReserveExclusionsAndLateFaSignings() {
   assert.equal(inAnyOrder(fresh, kms.id), false);
   assert.equal(fresh.coaches.롯데.find((c) => c.role === '수비코치')?.name, '김민성');
   assert.equal(fresh.coaches.NC.find((c) => c.role === '투수코치')?.name, '이용훈', 'NC 1군 투수코치 is 이용훈 since 2026-05');
-  assert.ok((fresh.faCoaches ?? []).some((c) => c.name === '김경태'));
+  assert.equal(fresh.coaches.NC.find((c) => c.role === 'QC코치')?.name, '김경태', 'NC 투수 QC코치');
   assert.ok(!(fresh.faCoaches ?? []).some((c) => c.name === '이용훈'));
   const ktg = findDomestic(fresh, '김태군');
   assert.equal(ktg.teamId, 'KIA');
@@ -1599,7 +1602,8 @@ function testReserveExclusionsAndLateFaSignings() {
   userNc.playerTeamId = 'NC';
   purgeVirtualCoachesAndBackfillRealInPlace(legacyCoach);
   assert.equal(legacyCoach.coaches.NC[ncPitch].name, '이용훈');
-  assert.ok((legacyCoach.faCoaches ?? []).some((c) => c.name === '김경태'));
+  // 밀려난 김경태는 FA 시장 또는 새 보직(QC코치)으로 이동
+  assert.ok([...(legacyCoach.faCoaches ?? []), ...legacyCoach.coaches.NC].some((c) => c.name === '김경태'));
   assert.ok(!(legacyCoach.faCoaches ?? []).some((c) => c.name === '이용훈'));
   purgeVirtualCoachesAndBackfillRealInPlace(userNc);
   assert.equal(userNc.coaches.NC[ncPitch].name, '김경태', "user's own club staff must not be changed");
@@ -2055,14 +2059,40 @@ function testRookieDraftProEntryOvr() {
     (x) => !x.isOverseasReturnee && !x.isTwoWay && x.originType !== '독립리그'
   );
   assert.ok(entryPool.length >= 140);
-  assert.ok(entryPool.every((x) => x.ability <= 54), 'rookie entry OVR must stay at or below 54');
+  assert.ok(
+    entryPool.every((x) => x.ability <= (x.originType === '대학' ? 60 : 54)),
+    'rookie entry OVR must stay at or below 54 (HS) / 60 (college)'
+  );
+  // 대졸은 같은 잠재력대의 고졸보다 현재 능력치가 확실히 높아야 함 (즉시전력 지명 가치)
+  const mean = (xs: number[]) => xs.reduce((s, v) => s + v, 0) / Math.max(1, xs.length);
+  const inBand = (o: string) =>
+    entryPool.filter((x) => x.originType === o && x.potential >= 64 && x.potential <= 75).map((x) => x.ability);
+  assert.ok(mean(inBand('대학')) - mean(inBand('고졸')) >= 5, 'college entrants must be clearly more pro-ready');
+  // 기존 세이브의 지명 전 풀은 1회만 보정, 지명이 시작된 풀은 그대로
+  const preCollege = structuredClone(c);
+  delete preCollege.draftState.collegeReadinessCalibrated;
+  const col = preCollege.draftState.candidates.find((x) => x.originType === '대학' && !x.isTwoWay && !x.isOverseasReturnee)!;
+  col.ability = 48;
+  col.potential = 74;
+  const startedPool = structuredClone(preCollege);
+  startedPool.draftState.picks = [{} as (typeof startedPool.draftState.picks)[number]];
+  sanitizeCareerOvrPotInPlace(preCollege);
+  sanitizeCareerOvrPotInPlace(preCollege);
+  const colAfter = preCollege.draftState.candidates.find((x) => x.id === col.id)!;
+  assert.equal(colAfter.ability, 53, 'college readiness must be applied exactly once');
+  assert.equal(colAfter.potential, 74);
+  sanitizeCareerOvrPotInPlace(startedPool);
+  assert.equal(startedPool.draftState.candidates.find((x) => x.id === col.id)!.ability, 48);
   assert.ok(entryPool.every((x) => x.potential >= x.ability + 6));
   for (const x of amateurCands) {
     const src = prospects.get(x.permanentId!)!;
     assert.equal(x.potential, src.potential, 'POT must be preserved');
     // 아마추어 DB는 드래프트 풀 편입 이후에도 성장할 수 있으므로 환산값 이하인지 확인
-    assert.ok(x.ability <= convertAmateurAbilityToProEntry(src.ability, x.originType));
-    assert.ok(x.ability <= 54, `amateur entry OVR too high: ${x.name} ${x.ability}`);
+    assert.ok(
+      x.ability <=
+        applyCollegeReadinessToEntryOvr(convertAmateurAbilityToProEntry(src.ability, x.originType), x.originType, src.potential)
+    );
+    assert.ok(x.ability <= (x.originType === '대학' ? 60 : 54), `amateur entry OVR too high: ${x.name} ${x.ability}`);
   }
 
   // 기존 세이브(v56) 미개최 드래프트 풀 1회 환산 (POT·지명 완료 선수 불변, 재실행해도 추가 하락 없음)
@@ -2078,7 +2108,7 @@ function testRookieDraftProEntryOvr() {
     twoWaySeen += 1;
     assert.ok(tw.ability >= 52 && tw.ability <= 56, `two-way rookie entry OVR ${tw.ability}`);
     assert.ok(tw.potential >= 91);
-    assert.ok(Math.max(...pool.filter((x) => !x.isTwoWay).map((x) => x.ability)) <= tw.ability + 4);
+    assert.ok(Math.max(...pool.filter((x) => !x.isTwoWay && x.originType !== '대학').map((x) => x.ability)) <= tw.ability + 4);
   }
   assert.ok(twoWaySeen >= 1, 'two-way rookie must appear within 400 seeds');
   // 기존 세이브 풀의 이도류 후보(환산 전 60) → v58에서 1회 환산
@@ -2420,7 +2450,8 @@ function testRealCoachAdditions() {
   assert.ok(REAL_COACH_ADDITIONS_20261213.every(([, n]) => !REMOVED_REAL_COACH_NAMES.has(n)));
   const c = createNewCareer({ teamId: 'LG', gmName: '코치추가', seed: 613 });
   const added = new Set(REAL_COACH_ADDITIONS_20261213.map(([, n]) => n));
-  assert.ok([...added].every((n) => c.faCoaches!.some((f) => f.name === n)));
+  const onStaff = new Set(Object.values(c.coaches).flat().map((x) => x.name));
+  assert.ok([...added].every((n) => onStaff.has(n) !== c.faCoaches!.some((f) => f.name === n)), '구단 소속 또는 FA 중 한 곳에만 존재');
   // 기존 세이브: 이미 고용된 코치·구단 스태프는 그대로 두고 빠진 인물만 보충
   const old = structuredClone(c);
   old.faCoaches = old.faCoaches!.filter((f) => !added.has(f.name));
@@ -2431,6 +2462,57 @@ function testRealCoachAdditions() {
   const len = old.faCoaches!.length;
   purgeVirtualCoachesAndBackfillRealInPlace(old);
   assert.equal(old.faCoaches!.length, len);
+}
+
+function testExtendedCoachRoles() {
+  const c = createNewCareer({ teamId: 'LG', gmName: '신규보직', seed: 614 });
+  const names = (x: typeof c) => Object.values(x.coaches).flat().map((s) => s.name);
+  for (const t of TEAM_IDS) for (const r of EXTENDED_COACH_ROLES) assert.equal(c.coaches[t].filter((s) => s.role === r).length, 1, `${t} ${r}`);
+  assert.equal(new Set(names(c)).size, names(c).length);
+  assert.ok(!c.faCoaches!.some((f) => names(c).includes(f.name)), 'FA 중복 없음');
+
+  // 6보직 구 세이브: 기존 코치는 그대로, 신규 4보직만 추가. 이미 고용된 인물은 복제하지 않음
+  const old = structuredClone(c);
+  for (const t of TEAM_IDS) old.coaches[t] = old.coaches[t].filter((s) => !EXTENDED_COACH_ROLES.includes(s.role));
+  old.coaches.LG.find((s) => s.role === '수비코치')!.name = '조재영';
+  old.coaches.KT = old.coaches.KT.filter((s) => s.role !== '타격코치');
+  old.faCoaches!.push({ ...c.coaches.KIA.find((s) => s.role === '3루코치')!, id: 'coach-fa-old', teamId: 'FA', role: '수비코치', ability: 85 });
+  const before = Object.fromEntries(TEAM_IDS.map((t) => [t, JSON.stringify(old.coaches[t])]));
+  ensureBenchCoachesInPlace(old);
+  for (const t of TEAM_IDS) {
+    assert.equal(JSON.stringify(old.coaches[t].filter((s) => !EXTENDED_COACH_ROLES.includes(s.role))), before[t], `${t} 기존 코치 유지`);
+    for (const r of EXTENDED_COACH_ROLES) assert.equal(old.coaches[t].filter((s) => s.role === r).length, 1, `${t} ${r} 보충`);
+  }
+  assert.equal(new Set(names(old)).size, names(old).length, '동일 인물 복제 없음');
+  assert.ok(!old.faCoaches!.some((f) => names(old).includes(f.name)));
+  assert.equal(old.coaches.KIA.find((s) => s.role === '3루코치')!.ability, 85, '세이브 능력치 유지');
+  // 해임한 자리는 다시 불러와도 자동으로 채우지 않음
+  old.coaches.LG = old.coaches.LG.filter((s) => s.role !== 'QC코치');
+  ensureBenchCoachesInPlace(old);
+  assert.ok(!old.coaches.LG.some((s) => s.role === 'QC코치'));
+
+  // 트레이닝코치 효과: 공석은 중립, 능력치가 높을수록 부상 위험 감소
+  const lv = (ability: number | null) => {
+    const x = structuredClone(c);
+    x.coaches.LG = x.coaches.LG.filter((s) => s.role !== '트레이닝코치');
+    if (ability !== null) x.coaches.LG.push({ ...c.coaches.LG.find((s) => s.role === '트레이닝코치')!, ability, subRatings: undefined });
+    return getTrainingCoachEffect(x, 'LG');
+  };
+  assert.deepEqual(lv(null), { injuryRiskMult: 1, injuryDaysMult: 1, fatigueRecoveryBonus: 0 });
+  assert.ok(lv(90).injuryRiskMult < lv(78).injuryRiskMult && lv(90).injuryRiskMult >= 0.85);
+
+  // 트레이닝코치는 감독·수석 승격 영입 불가
+  const trainer = c.coaches['한화'].find((s) => s.role === '트레이닝코치')!;
+  const off = structuredClone(c);
+  off.phase = 'OFFSEASON';
+  assert.throws(
+    () => recruitOtherClubCoach(off, '한화', trainer.id, { targetRole: '감독', years: 2, annualSalaryBillion: 3, signingBonusBillion: 0, replaceExisting: true }),
+    /동일 보직/
+  );
+  const fa = c.faCoaches!.find((f) => f.role === '주루코치')!;
+  const hired = hireFaCoach(c, fa.id, { years: 2, annualSalaryBillion: 1, signingBonusBillion: 0, replaceExisting: true }).nextCareer;
+  assert.equal(hired.coaches.LG.find((s) => s.role === '주루코치')!.name, fa.name);
+  assert.equal(hired.coaches.LG.length, COACH_ROLES.length);
 }
 
 function testBullpenRotationAndRoleRank() {
@@ -2838,6 +2920,7 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testFaSignedPlayersExcludedFromSecondaryDraft();
   testMlbPostingSeasonLimitSetting();
   testRealCoachAdditions();
+  testExtendedCoachRoles();
   console.log('[PASS] FA 2nd-Draft Auto Protection, MLB Posting Limit Setting & Real Coach Additions');
   testBullpenRotationAndRoleRank();
   console.log('[PASS] 21. Bullpen Game-Day Rotation (No Season-Long Idle Reliever) & Per-Role Rank');

@@ -1,3 +1,4 @@
+import { COACH_ROLES } from '../data/coachesData';
 import { useEffect, useMemo, useState } from 'react';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { COACH_ROLE_SUB_KEYS, COACH_SUB_RATING_LABELS } from '../engine/editorEngine';
@@ -11,7 +12,7 @@ interface Props {
   onSave: (coachId: string, patch: CoachEditorPatch) => void;
 }
 
-const ROLE_ORDER: Coach['role'][] = ['감독', '수석코치', '투수코치', '타격코치', '배터리코치', '수비코치'];
+const ROLE_ORDER: Coach['role'][] = COACH_ROLES;
 
 function toPatch(c: Coach): CoachEditorPatch {
   const keys = COACH_ROLE_SUB_KEYS[c.role] ?? [];

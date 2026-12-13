@@ -20,6 +20,8 @@ import {
   COACH_ROLE_METADATA,
   COACH_ROLES,
   ensureBenchCoachesInPlace,
+  EXTENDED_COACH_ROLES,
+  isFieldPromotableCoachRole,
   REAL_FA_COACH_SEEDS,
   toCoach,
 } from '../data/coachesData';
@@ -526,16 +528,9 @@ export function hireFaCoach(
     careerNote: `${KBO_TEAMS[teamId].shortName} ${target.role} 계약`,
   };
 
-  const roleOrder: Record<Coach['role'], number> = {
-    감독: 0,
-    수석코치: 1,
-    투수코치: 2,
-    타격코치: 3,
-    배터리코치: 4,
-    수비코치: 5,
-  };
+  const roleOrder = (role: Coach['role']) => COACH_ROLES.indexOf(role);
   nextTeamCoaches.push(signedCoach);
-  nextTeamCoaches.sort((a, b) => roleOrder[a.role] - roleOrder[b.role]);
+  nextTeamCoaches.sort((a, b) => roleOrder(a.role) - roleOrder(b.role));
 
   next.coaches[teamId] = nextTeamCoaches;
   next.faCoaches = nextFa;
@@ -653,10 +648,16 @@ export function recruitOtherClubCoach(
 
   const targetRole = params.targetRole;
   const allowedRoles: Coach['role'][] = Array.from(
-    new Set<Coach['role']>([target.role, '수석코치', '감독'])
+    new Set<Coach['role']>(
+      isFieldPromotableCoachRole(target.role) ? [target.role, '수석코치', '감독'] : [target.role]
+    )
   );
   if (!allowedRoles.includes(targetRole)) {
-    throw new Error(`${target.role} 코치는 동일 보직 또는 수석코치·감독 승격으로만 영입할 수 있습니다.`);
+    throw new Error(
+      isFieldPromotableCoachRole(target.role)
+        ? `${target.role} 코치는 동일 보직 또는 수석코치·감독 승격으로만 영입할 수 있습니다.`
+        : `${target.role}는 동일 보직으로만 영입할 수 있습니다.`
+    );
   }
 
   const currentRoleCoach = (career.coaches[teamId] ?? []).find((c) => c.role === targetRole);
@@ -680,14 +681,7 @@ export function recruitOtherClubCoach(
   const backupSnapshot = cloneCareer(career);
   const next = cloneCareer(career);
 
-  const roleOrder: Record<Coach['role'], number> = {
-    감독: 0,
-    수석코치: 1,
-    투수코치: 2,
-    타격코치: 3,
-    배터리코치: 4,
-    수비코치: 5,
-  };
+  const roleOrder = (role: Coach['role']) => COACH_ROLES.indexOf(role);
 
   let nextFa = getAvailableFaCoaches(next);
   const prevRole = target.role;
@@ -712,7 +706,7 @@ export function recruitOtherClubCoach(
       careerNote: `${KBO_TEAMS[sourceTeamId].shortName} ${prevRole} 보강 선임`,
     });
   }
-  nextSourceStaff.sort((a, b) => roleOrder[a.role] - roleOrder[b.role]);
+  nextSourceStaff.sort((a, b) => roleOrder(a.role) - roleOrder(b.role));
   next.coaches[sourceTeamId] = nextSourceStaff;
 
   // 2. Replace user's existing coach in targetRole (if any) → FA
@@ -758,7 +752,7 @@ export function recruitOtherClubCoach(
   };
 
   nextTeamCoaches.push(recruitedCoach);
-  nextTeamCoaches.sort((a, b) => roleOrder[a.role] - roleOrder[b.role]);
+  nextTeamCoaches.sort((a, b) => roleOrder(a.role) - roleOrder(b.role));
   next.coaches[teamId] = nextTeamCoaches;
   next.faCoaches = nextFa;
 
@@ -9274,14 +9268,14 @@ export function advanceToNextSeason(
   // (B) High-ability Pitching/Hitting Coaches promoted to Manager ('감독')
   const promotedManagers: string[] = [];
   const promotableFaCoaches = next.faCoaches
-    .filter((c) => c.role !== '감독' && c.ability >= 78)
+    .filter((c) => isFieldPromotableCoachRole(c.role) && c.ability >= 78)
     .sort((a, b) => b.ability - a.ability);
 
   const promotableClubCoaches: { teamId: TeamId; coach: Coach }[] = [];
   for (const tid of activeTeams) {
     if (tid === next.playerTeamId) continue; // never strip player's active staff involuntarily
     for (const c of next.coaches[tid] ?? []) {
-      if (c.role !== '감독' && c.ability >= 79) {
+      if (isFieldPromotableCoachRole(c.role) && c.ability >= 79) {
         promotableClubCoaches.push({ teamId: tid, coach: c });
       }
     }
@@ -9394,7 +9388,9 @@ export function advanceToNextSeason(
       const faPool: Coach[] = next.faCoaches ?? [];
       const faMatch: Coach | undefined =
         faPool.find((c) => c.role === role && !leagueCoachNames.has(c.name)) ??
-        faPool.find((c) => c.role !== '감독' && !leagueCoachNames.has(c.name));
+        (role === '트레이닝코치'
+          ? undefined
+          : faPool.find((c) => isFieldPromotableCoachRole(c.role) && !leagueCoachNames.has(c.name)));
       if (faMatch) {
         next.faCoaches = faPool.filter((c) => c.id !== faMatch.id);
         const hired: Coach = {
@@ -9423,9 +9419,9 @@ export function advanceToNextSeason(
           name: fillName,
           ability,
           contractYears: 2,
-          annualSalaryBillion: role === '감독' ? 3.0 : 1.0,
-          signingBonusBillion: role === '감독' ? 0.5 : 0.2,
-          totalBillion: role === '감독' ? 6.5 : 2.2,
+          annualSalaryBillion: role === '감독' ? 3.0 : EXTENDED_COACH_ROLES.includes(role) ? 0.6 : 1.0,
+          signingBonusBillion: role === '감독' ? 0.5 : EXTENDED_COACH_ROLES.includes(role) ? 0.1 : 0.2,
+          totalBillion: role === '감독' ? 6.5 : EXTENDED_COACH_ROLES.includes(role) ? 1.3 : 2.2,
           confirmed: true,
           isIncumbent: false,
           isActingManager: false,

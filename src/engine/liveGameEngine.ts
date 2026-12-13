@@ -1120,6 +1120,17 @@ export class LiveBaseballGame {
 
   // ─────────────────────────────── Pre-pitch events ───────────────────────────────
 
+  /** 공격 팀 3루·주루코치의 주루 보정 (빠른 진행 엔진과 같은 값, 코치가 없으면 0) */
+  private get battingCoach() {
+    const e = this.isHomeBatting ? this.input.homeCoachEdge : this.input.awayCoachEdge;
+    return {
+      sendHomeAdj: e.sendHomeAdj ?? 0,
+      situationalRunAdj: e.situationalRunAdj ?? 0,
+      stealAdj: e.stealAdj ?? 0,
+      firstToThirdAdj: e.firstToThirdAdj ?? 0,
+    };
+  }
+
   private tryAutoSteal(def: TeamDefenseMetrics): void {
     const pitcher = this.fieldingSide.currentPitcher;
     const pitcherHold = num(pitcher.player.ootpRatings?.pitching?.holdRunner, 60);
@@ -1157,11 +1168,11 @@ export class LiveBaseballGame {
     if (target === 2) {
       const runnerStealSkill = runner.stealAbility * 0.68 + runner.speed * 0.32;
       const defenseThrowSkill = pitcherHold * 0.44 + def.catcherArm * 0.56;
-      success = clamp(0.69 + (runnerStealSkill - defenseThrowSkill) * 0.0046 + successAdj, 0.42, 0.88);
+      success = clamp(0.69 + (runnerStealSkill - defenseThrowSkill) * 0.0046 + successAdj + this.battingCoach.stealAdj, 0.42, 0.88);
     } else {
       const runnerStealSkill = runner.stealAbility * 0.65 + runner.speed * 0.35;
       const defenseThrowSkill = pitcherHold * 0.42 + def.catcherArm * 0.58;
-      success = clamp(0.64 + (runnerStealSkill - defenseThrowSkill) * 0.0044 + successAdj, 0.4, 0.85);
+      success = clamp(0.64 + (runnerStealSkill - defenseThrowSkill) * 0.0044 + successAdj + this.battingCoach.stealAdj, 0.4, 0.85);
     }
     if (this.rng.next() < success) {
       const rLine = batSide.batterMap.get(runner.batterId);
@@ -1477,8 +1488,8 @@ export class LiveBaseballGame {
         const rSkill = r1.baserunning * 0.55 + r1.speed * 0.45;
         let scoreFromFirst =
           this.outs === 2
-            ? clamp(0.62 + (rSkill - def.outfieldArm) * 0.005, 0.42, 0.85)
-            : clamp(0.36 + (rSkill - def.outfieldArm) * 0.0065, 0.18, 0.65);
+            ? clamp(0.62 + (rSkill - def.outfieldArm) * 0.005 + this.battingCoach.sendHomeAdj, 0.42, 0.85)
+            : clamp(0.36 + (rSkill - def.outfieldArm) * 0.0065 + this.battingCoach.sendHomeAdj, 0.18, 0.65);
         if (pa.hitAndRunActive) scoreFromFirst = clamp(scoreFromFirst + 0.15, 0.3, 0.92);
         this.base1 = null;
         if (this.rng.next() < scoreFromFirst) {
@@ -1521,8 +1532,8 @@ export class LiveBaseballGame {
       const rSkill = r2.baserunning * 0.55 + r2.speed * 0.45;
       const scoreFromSecond =
         this.outs === 2
-          ? clamp(0.78 + (rSkill - def.outfieldArm) * 0.0045, 0.58, 0.94)
-          : clamp(0.52 + (rSkill - def.outfieldArm) * 0.007, 0.3, 0.78);
+          ? clamp(0.78 + (rSkill - def.outfieldArm) * 0.0045 + this.battingCoach.sendHomeAdj, 0.58, 0.94)
+          : clamp(0.52 + (rSkill - def.outfieldArm) * 0.007 + this.battingCoach.sendHomeAdj, 0.3, 0.78);
       if (this.rng.next() < scoreFromSecond) {
         this.pushLog(`2루 주자 ${this.runnerName(r2)} 홈으로 쇄도!`, 'good');
         if (this.recordRunScored(batSide, defSide, r2, batterLine, true)) {
@@ -1538,7 +1549,7 @@ export class LiveBaseballGame {
       const r1 = this.base1;
       this.base1 = null;
       const rSkill = r1.baserunning * 0.55 + r1.speed * 0.45;
-      let toThird = clamp(0.24 + (rSkill - def.outfieldArm) * 0.006, 0.08, 0.48);
+      let toThird = clamp(0.24 + (rSkill - def.outfieldArm) * 0.006 + this.battingCoach.firstToThirdAdj, 0.08, 0.48);
       if (pa.hitAndRunActive) toThird = clamp(toThird + 0.3, 0.3, 0.85);
       if (!next3 && this.rng.next() < toThird) {
         next3 = r1;
@@ -1642,7 +1653,7 @@ export class LiveBaseballGame {
       if (this.outs < 3) {
         if (pa.hitAndRunActive) {
           if (this.base3) {
-            let pScore = clamp(0.34 + (this.base3.baserunning - 64) * 0.004, 0.22, 0.5);
+            let pScore = clamp(0.34 + (this.base3.baserunning - 64) * 0.004 + this.battingCoach.situationalRunAdj, 0.22, 0.5);
             if (pa.alignment === 'infield_in') pScore *= 0.3;
             if (this.rng.next() < pScore) {
               const r = this.earnedMask(this.base3);
@@ -1665,7 +1676,7 @@ export class LiveBaseballGame {
           return;
         }
         if (this.base3) {
-          let pScore = clamp(0.34 + (this.base3.baserunning - 64) * 0.004, 0.22, 0.5);
+          let pScore = clamp(0.34 + (this.base3.baserunning - 64) * 0.004 + this.battingCoach.situationalRunAdj, 0.22, 0.5);
           if (pa.alignment === 'infield_in') pScore *= 0.3;
           else if (pa.alignment === 'dp_depth') pScore = clamp(pScore + 0.12, 0.3, 0.7);
           if (this.rng.next() < pScore) {
@@ -1690,7 +1701,7 @@ export class LiveBaseballGame {
 
     // 뜬공 계열
     const tagUpProb = this.base3
-      ? clamp(0.56 + (this.base3.baserunning * 0.5 + this.base3.speed * 0.5 - def.outfieldArm) * 0.0055, 0.32, 0.78)
+      ? clamp(0.56 + (this.base3.baserunning * 0.5 + this.base3.speed * 0.5 - def.outfieldArm) * 0.0055 + this.battingCoach.situationalRunAdj, 0.32, 0.78)
       : 0;
     if (this.base3 && this.outs < 2 && this.rng.next() < tagUpProb) {
       batterLine.SF += 1;

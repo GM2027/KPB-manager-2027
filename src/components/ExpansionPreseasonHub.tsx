@@ -1,3 +1,4 @@
+import { EXTENDED_COACH_ROLES } from '../data/coachesData';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -93,6 +94,9 @@ function summarizeRecent3Y(p: Player): string {
   return `최근 ${recent.length}시즌 보유`;
 }
 
+type ExtraStaffRole = Coach['role'];
+const EXTRA_STAFF_ROLES: ExtraStaffRole[] = ['수석코치', '배터리코치', '수비코치', ...EXTENDED_COACH_ROLES];
+
 export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
   career,
   fogOfWarScouting = false,
@@ -111,7 +115,7 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
   const [offerTotalBillion, setOfferTotalBillion] = useState<string>('40.0');
   const [faFeedback, setFaFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [foreignFilter, setForeignFilter] = useState<'ALL' | 'GENERAL_P' | 'GENERAL_B' | 'ASIA'>('ALL');
-  const [coachExtraRole, setCoachExtraRole] = useState<'수석코치' | '배터리코치' | '수비코치'>('수석코치');
+  const [coachExtraRole, setCoachExtraRole] = useState<ExtraStaffRole>('수석코치');
   const [localError, setLocalError] = useState<string | null>(null);
 
   const myCoaches = career.coaches['신생'] ?? [];
@@ -717,10 +721,10 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
           <div className="gm-card p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
-                추가 코칭스태프 보강 (수석 · 배터리 · 수비코치)
+                추가 코칭스태프 보강 (수석 · 배터리 · 수비 · QC · 3루 · 주루 · 트레이닝코치)
               </div>
-              <div className="flex gap-1">
-                {(['수석코치', '배터리코치', '수비코치'] as const).map((role) => (
+              <div className="flex flex-wrap gap-1">
+                {EXTRA_STAFF_ROLES.map((role) => (
                   <button
                     key={role}
                     type="button"

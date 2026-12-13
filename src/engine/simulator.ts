@@ -66,6 +66,7 @@ import {
   BoxscoreBatterLine,
   BoxscorePitcherLine,
   CareerSave,
+  Coach,
   ChampionRecord,
   GameRecord,
   GrowthLog,
@@ -1341,6 +1342,10 @@ function getTeamCoachingProfile(career: CareerSave, teamId: TeamId): {
   pitchCoachBonus: number;
   managerBonus: number;
   tacticalStyle: string;
+  sendHomeAdj: number;
+  situationalRunAdj: number;
+  stealAdj: number;
+  firstToThirdAdj: number;
 } {
   const staff = career.coaches[teamId] ?? [];
   const manager = staff.find((c) => c.role === '감독');
@@ -1382,6 +1387,15 @@ function getTeamCoachingProfile(career: CareerSave, teamId: TeamId): {
   const defensePitEff = defenseCoach ? ((defInf + defOut + defErr) / 3 - 75) * 0.020 : -0.10;
   const defenseBatEff = defenseCoach ? (defRun - 75) * 0.012 : 0;
 
+  // QC·3루·주루코치: 능력치 75 기준 소폭 보정, 공석이면 0 (전 구단 동일)
+  const qcCoach = staff.find((c) => c.role === 'QC코치');
+  const thirdCoach = staff.find((c) => c.role === '3루코치');
+  const runCoach = staff.find((c) => c.role === '주루코치');
+  const subOf = (c: Coach | undefined, k: keyof NonNullable<Coach['subRatings']>) => c?.subRatings?.[k] ?? c?.ability ?? 75;
+  const qcBatEff = ((subOf(qcCoach, 'dataAnalysis') + subOf(qcCoach, 'feedbackCoaching')) / 2 - 75) * 0.008;
+  const qcPitEff = ((subOf(qcCoach, 'opponentScouting') + subOf(qcCoach, 'gamePrep')) / 2 - 75) * 0.008;
+  const runProb = (a: number, b: number) => Math.max(-0.03, Math.min(0.03, ((a + b) / 2 - 75) * 0.0015));
+
   const style = manager?.tacticalStyle ?? '밸런스';
   const styleBatAdj = style === '빅볼·공격야구' ? 0.25 : style === '스몰볼·기동력' ? 0.12 : 0;
   const stylePitAdj = style === '투수전·불펜운용' ? 0.28 : style === '스몰볼·기동력' ? 0.10 : 0;
@@ -1390,12 +1404,32 @@ function getTeamCoachingProfile(career: CareerSave, teamId: TeamId): {
   const clampEdge = (v: number) => Math.max(-1.6, Math.min(1.6, v));
 
   return {
-    battingEdge: clampEdge(mgrBatEff + hitEff + defenseBatEff + styleBatAdj),
-    pitchingEdge: clampEdge(mgrPitEff + pitEff + batteryEff + defensePitEff + stylePitAdj),
+    battingEdge: clampEdge(mgrBatEff + hitEff + defenseBatEff + qcBatEff + styleBatAdj),
+    pitchingEdge: clampEdge(mgrPitEff + pitEff + batteryEff + defensePitEff + qcPitEff + stylePitAdj),
     hitCoachBonus: (hitCoach ? (hitSlump - 75) * 0.038 : 0) + devAdj,
     pitchCoachBonus: (pitchCoach ? (pitDev - 75) * 0.038 : 0) + devAdj,
     managerBonus: (manager ? (mgrLead - 75) * 0.022 : 0) + devAdj,
     tacticalStyle: style,
+    sendHomeAdj: runProb(subOf(thirdCoach, 'sendJudgment'), subOf(thirdCoach, 'advanceRunning')),
+    situationalRunAdj: runProb(subOf(thirdCoach, 'situationAwareness'), subOf(thirdCoach, 'signExecution')),
+    stealAdj: runProb(subOf(runCoach, 'stealCoaching'), subOf(runCoach, 'startRead')),
+    firstToThirdAdj: runProb(subOf(runCoach, 'leadCoaching'), subOf(runCoach, 'runningTechnique')),
+  };
+}
+
+/** 트레이닝코치 효과: 부상 확률·부상 기간 배율, 일일 피로 회복 가산 (공석이면 1 · 1 · 0, 전 구단 동일) */
+export function getTrainingCoachEffect(
+  career: CareerSave,
+  teamId: TeamId
+): { injuryRiskMult: number; injuryDaysMult: number; fatigueRecoveryBonus: number } {
+  const c = (career.coaches[teamId] ?? []).find((x) => x.role === '트레이닝코치');
+  if (!c) return { injuryRiskMult: 1, injuryDaysMult: 1, fatigueRecoveryBonus: 0 };
+  const v = (k: keyof NonNullable<Coach['subRatings']>) => c.subRatings?.[k] ?? c.ability;
+  const bound = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+  return {
+    injuryRiskMult: bound(1 - ((v('injuryPrevention') + v('strengthTraining')) / 2 - 75) * 0.008, 0.85, 1.08),
+    injuryDaysMult: bound(1 - (v('rehabMgmt') - 75) * 0.006, 0.88, 1.06),
+    fatigueRecoveryBonus: bound(Math.round((v('fatigueRecovery') - 75) * 0.15), 0, 2),
   };
 }
 
@@ -2097,10 +2131,18 @@ function simulateSingleGame(
     awayCoachEdge: {
       battingEdge: awayCoach.battingEdge + awayLeadBonus,
       pitchingEdge: awayCoach.pitchingEdge + awayPitVsHomeBat.pitcherEdge * 0.45,
+      sendHomeAdj: awayCoach.sendHomeAdj,
+      situationalRunAdj: awayCoach.situationalRunAdj,
+      stealAdj: awayCoach.stealAdj,
+      firstToThirdAdj: awayCoach.firstToThirdAdj,
     },
     homeCoachEdge: {
       battingEdge: homeCoach.battingEdge + homeLeadBonus,
       pitchingEdge: homeCoach.pitchingEdge + homePitVsAwayBat.pitcherEdge * 0.45,
+      sendHomeAdj: homeCoach.sendHomeAdj,
+      situationalRunAdj: homeCoach.situationalRunAdj,
+      stealAdj: homeCoach.stealAdj,
+      firstToThirdAdj: homeCoach.firstToThirdAdj,
     },
     parkFactor,
     stadiumParkFactors: homeStadiumParkFactors,
@@ -2476,12 +2518,14 @@ function simulateSingleGame(
       : 1.0;
     const clubFac = getEffectiveClubFacilityLevels(career, p.teamId);
     const medicalFactor = Math.max(0.70, 1 - (clubFac.medicalLevel - 1) * 0.065);
-    const baseProb = rawProb * medicalFactor * stadiumInjuryMult;
+    const trainerEffect = getTrainingCoachEffect(career, p.teamId);
+    const baseProb = rawProb * medicalFactor * stadiumInjuryMult * trainerEffect.injuryRiskMult;
     if (rng.next() < baseProb) {
       const sevRoll = rng.next();
       const severity: InjurySeverity = sevRoll < 0.68 ? '경미' : sevRoll < 0.93 ? '보통' : '장기';
-      const days =
+      const rawDays =
         severity === '경미' ? rng.int(2, 7) : severity === '보통' ? rng.int(10, 24) : rng.int(32, 60);
+      const days = Math.max(1, Math.round(rawDays * trainerEffect.injuryDaysMult));
       const desc =
         p.role === '투수'
           ? severity === '경미'
@@ -2715,6 +2759,7 @@ function advanceDailyRecoveryAndInjuries(career: CareerSave, skipTeamIds?: Set<T
     }
     return cached;
   };
+  const trainerRecovery = new Map<TeamId, number>();
   for (const p of Object.values(career.players)) {
     if (skipTeamIds && skipTeamIds.has(p.teamId)) continue;
     // Recover pitcher/player fatigue each day (사용자·AI 구단 모두 구단 메디컬 시설 수준 반영)
@@ -2723,7 +2768,12 @@ function advanceDailyRecoveryAndInjuries(career: CareerSave, skipTeamIds?: Set<T
       const fac = getTeamFac(p.teamId);
       const medicalBonus = Math.round((fac.medicalLevel - 1) * 1.8 * fac.medCondMult);
       const bonus = p.role === '타자' ? Math.round(medicalBonus * 0.4) : medicalBonus;
-      p.fatigue = Math.max(0, p.fatigue - (baseRec + bonus));
+      let trainerBonus = trainerRecovery.get(p.teamId);
+      if (trainerBonus === undefined) {
+        trainerBonus = getTrainingCoachEffect(career, p.teamId).fatigueRecoveryBonus;
+        trainerRecovery.set(p.teamId, trainerBonus);
+      }
+      p.fatigue = Math.max(0, p.fatigue - (baseRec + bonus + trainerBonus));
     }
     // 극단적 컨디션(-5 / +5) 고착 및 장기 우세 편향 방지: 매일 점진적 평균 회귀
     if (p.form >= 3) {
