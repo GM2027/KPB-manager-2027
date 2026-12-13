@@ -52,6 +52,10 @@ import {
 } from './real2027ForeignRosters';
 import { REAL_KBO_RETIRED_NUMBERS } from './playerMetadata';
 import { applyRosterAuditToPlayersInPlace, applyRosterAuditUniformNumbersInPlace } from './rosterAudit20261213';
+import { addMilitaryReservePlayersInPlace } from './militaryReserveAdditions';
+import { applyRealistic2027SalariesInPlace } from './verifiedSalaries';
+import { applyVerifiedPitcherVelocityInPlace } from './kboVerifiedVelocity';
+import { revisePitchMixInPlace } from './pitchMixRevision';
 import { addReal2027ReservePlayersInPlace, correctVerifiedPlayerBiosInPlace } from './real2027ReserveAdditions';
 import { ensureVirtualForeignPortraitsInPlace } from './virtualForeignPortraits';
 import { applyRealisticOpeningLineupsInPlace } from './realisticOpeningLineups';
@@ -3615,6 +3619,9 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     reviseUlsanWhalesInPlace(career);
     applyUlsanRatingRevisionInPlace(career);
     applyRosterAuditInPlace(career);
+    for (const p of addMilitaryReservePlayersInPlace(career)) {
+      p.uniformNumber = allocateFreeTeamJersey(career.players, p.teamId, p.id);
+    }
     // 개별 선수 능력치 재평가 (선수별 1회 증분 · 에디터 수정 선수 제외)
     applyRealPlayerRatingAdjustmentsInPlace(career.players, new Set(Object.keys(career.editorOriginals?.players ?? {})));
     if (career.season === 2027 && career.gamesPlayed === 0) {
@@ -3622,6 +3629,16 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         career.players,
         new Set(Object.keys(career.editorOriginals?.players ?? {}))
       );
+    }
+    applyRealistic2027SalariesInPlace(career, (p) =>
+      ((p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId)?.salary_krw : undefined) ?? 0) > 0
+    );
+    // 구속·구종 정정은 첫 경기 진행을 기다리지 않고 불러올 때 바로 반영
+    for (const p of Object.values(career.players)) {
+      if (p.role !== '투수') continue;
+      const edited = Boolean(career.editorOriginals?.players?.[p.id]);
+      applyVerifiedPitcherVelocityInPlace(p, edited);
+      revisePitchMixInPlace(p, edited);
     }
 
     // 주전 포수(양의지·강민호 등)가 기존 세이브 라인업에서 1루수로 밀려 있고 백업 포수가 C를 보고 있는 왜곡 자동 교정

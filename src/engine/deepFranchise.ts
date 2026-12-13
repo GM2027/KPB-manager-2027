@@ -394,6 +394,21 @@ export function isValidHiddenTraitForRole(
     : BATTER_HIDDEN_TRAITS.includes(trait);
 }
 
+/** 구종 자료가 없는 투수의 기본 구종 배정 (선수 id 기준 고정) */
+export function buildEstimatedPitchNames(p: Player, throws: PitchRepertoire['throws'], pitchCount: number): PitchTypeName[] {
+  const h = stableHash(`${p.id}-${p.name}-pitch`);
+  const secondaryPool: PitchTypeName[] =
+    throws === '우언' || throws === '우사'
+      ? ['체인지업', '커브', '슬라이더', '투심']
+      : ['슬라이더', '스위퍼', '커브', '체인지업', '포크볼', '스플리터', '커터', '투심'];
+  const picked: PitchTypeName[] = [h % 7 === 0 ? '투심' : '포심'];
+  for (let i = 0; picked.length < pitchCount && i < secondaryPool.length; i++) {
+    const candidate = secondaryPool[(h + i * 3) % secondaryPool.length];
+    if (!picked.includes(candidate)) picked.push(candidate);
+  }
+  return picked;
+}
+
 export function buildPitchRepertoire(p: Player): PitchRepertoire {
   const h = stableHash(`${p.id}-${p.name}-pitch`);
   const realProfile = lookupRealKboPitcherProfile(p);
@@ -450,18 +465,8 @@ export function buildPitchRepertoire(p: Player): PitchRepertoire {
       ? Math.max(62, Math.min(96, Math.round(p.ability + 4 + ((h >> 7) % 9) - 4)))
       : Math.max(46, Math.min(82, Math.round(p.ability - 10 + ((h >> 7) % 11) - 5)));
 
-  const secondaryPool: PitchTypeName[] =
-    throws === '우언' || throws === '우사'
-      ? ['체인지업', '커브', '슬라이더', '투심']
-      : ['슬라이더', '스위퍼', '커브', '체인지업', '포크볼', '스플리터', '커터', '투심'];
-
   const pitchCount = p.position === 'SP' ? 4 : 3;
-  const primaryType: PitchTypeName = h % 7 === 0 ? '투심' : '포심';
-  const picked: PitchTypeName[] = [primaryType];
-  for (let i = 0; picked.length < pitchCount && i < secondaryPool.length; i++) {
-    const candidate = secondaryPool[(h + i * 3) % secondaryPool.length];
-    if (!picked.includes(candidate)) picked.push(candidate);
-  }
+  const picked = buildEstimatedPitchNames(p, throws, pitchCount);
 
   const usages = pitchCount === 4 ? [44, 24, 18, 14] : [52, 30, 18];
   const pitches: PitchGrade[] = picked.map((name, idx) => ({
@@ -3292,7 +3297,12 @@ export function computePlayerSalaryDemand(p: Player): number {
       ? 0.95
       : 0.38) * syMult;
   const veteranPrevFloor = cur >= 1.0 && p.ability >= 67 ? cur * 0.86 : 0;
-  return Number(Math.max(floorByAbility, veteranPrevFloor, Math.min(34, baseTarget)).toFixed(2));
+  // FA 자격 전 선수는 한 번에 오를 수 있는 폭을 제한 (실제 사례: 0.33→1.8억, 2.5→8억, 3.3→10억)
+  const preFaRaiseCap = sy <= 7 ? cur * 2 + 1.2 : Infinity;
+  const marketFloor = floorByAbility * (sy <= 7 ? 0.75 : 1);
+  return Number(
+    Math.max(Math.min(marketFloor, preFaRaiseCap), veteranPrevFloor, Math.min(34, baseTarget)).toFixed(2)
+  );
 }
 
 export function negotiateDomesticSalary(

@@ -42,6 +42,22 @@ function stableHash(text: string): number {
   return h >>> 0;
 }
 
+/** 구종 자료가 없는 투수의 추정 구종 후보 */
+export const ESTIMATED_PITCH_POOLS: Record<'over' | 'side', PitchTypeName[]> = {
+  over: ['슬라이더', '스위퍼', '커브', '체인지업', '포크볼', '스플리터', '커터', '투심'],
+  side: ['체인지업', '커브', '슬라이더', '투심'],
+};
+
+export function pickEstimatedOotpPitchNames(hKey: string, pool: readonly PitchTypeName[], count: number): PitchTypeName[] {
+  const picked: PitchTypeName[] = [stableHash(hKey + 'p0') % 6 === 0 ? '투심' : '포심'];
+  const seedNum = stableHash(hKey + 'pl');
+  for (let i = 0; picked.length < count && i < pool.length; i++) {
+    const cand = pool[(seedNum + i * 3) % pool.length];
+    if (!picked.includes(cand)) picked.push(cand);
+  }
+  return picked;
+}
+
 function hashOffset(key: string, span: number): number {
   const h = stableHash(key) % (span * 2 + 1);
   return h - span;
@@ -1021,17 +1037,9 @@ export function buildOotpRatingsForPlayer(p: Player): OotpPlayerRatings {
       };
     });
   } else {
-    const pool: PitchTypeName[] = isSubmarine
-      ? ['체인지업', '커브', '슬라이더', '투심']
-      : ['슬라이더', '스위퍼', '커브', '체인지업', '포크볼', '스플리터', '커터', '투심'];
+    const pool = isSubmarine ? ESTIMATED_PITCH_POOLS.side : ESTIMATED_PITCH_POOLS.over;
     const count = isStarter ? (stableHash(hKey + 'pc') % 3 === 0 ? 4 : 3) : (stableHash(hKey + 'pc') % 2 === 0 ? 3 : 2);
-    const primary: PitchTypeName = stableHash(hKey + 'p0') % 6 === 0 ? '투심' : '포심';
-    const picked: PitchTypeName[] = [primary];
-    const seedNum = stableHash(hKey + 'pl');
-    for (let i = 0; picked.length < count && i < pool.length; i++) {
-      const cand = pool[(seedNum + i * 3) % pool.length];
-      if (!picked.includes(cand)) picked.push(cand);
-    }
+    const picked = pickEstimatedOotpPitchNames(hKey, pool, count);
     const usages = count === 4 ? [44, 24, 18, 14] : count === 3 ? [50, 30, 20] : [62, 38];
     pitches = picked.map((name, idx) => {
       const baseGrade =

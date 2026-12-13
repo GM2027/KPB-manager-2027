@@ -2,6 +2,7 @@ import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { applyVerifiedPitcherVelocityInPlace } from '../data/kboVerifiedVelocity';
+import { revisePitchMixInPlace } from '../data/pitchMixRevision';
 import { getCurrentManagerRecord } from './managerTenureEngine';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
 import { getCareerCurrentIsoDate } from './ageEngine';
@@ -937,6 +938,7 @@ export function ensureFranchiseState(career: CareerSave): void {
       ensurePlayerOotpRatingsInPlace(p);
     }
     applyVerifiedPitcherVelocityInPlace(p, isUserEditedInEditor);
+    if (p.role === '투수') revisePitchMixInPlace(p, isUserEditedInEditor);
 
     if (isInactiveRosterTier(p.rosterTier)) {
       if (

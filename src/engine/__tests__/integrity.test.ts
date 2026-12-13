@@ -2984,7 +2984,7 @@ function runAllTests() {
     (p) => p.teamId === 'LG' && p.category === '국내' && p.rosterTier === '1군'
   )!;
   lgTopPlayer.contract.years = 1;
-  lgTopPlayer.contract.annualSalary = 60;
+  lgTopPlayer.contract.annualSalary = 100;
   lgTopPlayer.contract.signingBonus = 0;
 
   for (const p of Object.values(progCareer.players)) {

@@ -143,8 +143,15 @@ export const USER_PROVIDED_PITCHER_VELOCITY: Record<string, VerifiedPitcherVeloc
   'KBO-PL-298932': { name: '전준표', avg: 149.7, prevAvg: 151.2, keepMax: true },
 };
 
+/** 3차: 추가 언론 보도 확인분 (조사일 2026-12-14) */
+export const ADDITIONAL_PITCHER_VELOCITY: Record<string, VerifiedPitcherVelocity> = {
+  'KBO-PL-580377': { name: '이용찬', avg: 145.7, season: 2026, prevAvg: 148.2 },
+  'KBO-PL-819888': { name: '양창섭', avg: 146.7, season: 2026, prevAvg: 148.0 },
+  'KBO-PL-962239': { name: '임지민', avg: 152.9, season: 2025, prevAvg: 150.1 },
+};
+
 /** 보정 차수 순서. 새 자료는 뒤에 추가하면 기존 세이브에도 아직 반영되지 않은 차수만 순서대로 적용됩니다. */
-const VELOCITY_BATCHES = [VERIFIED_PITCHER_VELOCITY, USER_PROVIDED_PITCHER_VELOCITY] as const;
+const VELOCITY_BATCHES = [VERIFIED_PITCHER_VELOCITY, USER_PROVIDED_PITCHER_VELOCITY, ADDITIONAL_PITCHER_VELOCITY] as const;
 
 const round1 = (v: number) => Number(v.toFixed(1));
 

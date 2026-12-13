@@ -11,7 +11,8 @@ import {
 import { cloneCareerState } from '../cloneCareerState';
 import { renewForeignPlayerContract, settleEarlyForeignRenewalsInPlace } from '../foreignLifecycleEngine';
 import { evaluateKboOneClubManStatus, isLifetimeOneClubFaRetentionPlayer } from '../franchiseStarEngine';
-import { executeNationalTeamTournament, getScheduledNationalTournamentsForSeason } from '../franchiseSystems';
+import { ensureFranchiseState, executeNationalTeamTournament, getScheduledNationalTournamentsForSeason, processSangmuDischarges } from '../franchiseSystems';
+import { ESTIMATED_2027_CONTRACT_NOTE } from '../../data/verifiedSalaries';
 import { applyPlayerEditToCareer, playerToEditorDraft, validatePlayerEditorDraft } from '../editorEngine';
 import { exportCareerJson, importCareerJson } from '../../storage/careerStorage';
 import { getPitcherSkills } from '../gamePlayEngine';
@@ -273,7 +274,86 @@ function testEditorNewFields(): void {
   assert.equal(validatePlayerEditorDraft(base, pit, playerToEditorDraft(pit)).diffs.length, 0);
 }
 
+function testRealisticSalaries(): void {
+  const find = (c: CareerSave, team: string, name: string) => Object.values(c.players).find((p) => p.teamId === team && p.name === name)!;
+  assert.equal(find(base, 'KIA', '김도영').contract.annualSalary, 8);
+  // 기사로 확인한 연봉 + DB에 이미 있던 확정 연봉(다년계약 포함)은 추정으로 덮어쓰지 않음
+  for (const [team, name, v] of [['KT', '안현민', 1.8], ['SSG', '조병현', 2.5], ['LG', '손주영', 2.9], ['KT', '고영표', 26], ['LG', '장현식', 15], ['NC', '손아섭', 0.5]] as const) {
+    assert.equal(find(base, team, name).contract.annualSalary, v, name);
+  }
+  const top = Object.values(base.players)
+    .filter((p) => p.category === '국내' && ['1군', '2군'].includes(p.rosterTier))
+    .map((p) => p.contract.annualSalary)
+    .sort((a, b) => b - a)
+    .slice(0, 529);
+  const avg = top.reduce((a, b) => a + b, 0) / top.length;
+  assert.ok(avg > 1.4 && avg < 2.4, `리그 평균 연봉 ${avg}`);
+
+  // 개막 전 기존 세이브: 예전 추정값만 정정, 협상한 연봉·에디터 수정 선수는 유지
+  const old = cloneCareerState(base);
+  const est = (p: Player, v: number, note = ESTIMATED_2027_CONTRACT_NOTE) =>
+    Object.assign(p.contract, { annualSalary: v, totalValue: v, note });
+  est(find(old, 'KIA', '김도영'), 22.5);
+  est(find(old, 'KT', '안현민'), 11.3, '직접 협상한 계약');
+  const loaded = importCareerJson(exportCareerJson(old));
+  assert.equal(find(loaded, 'KIA', '김도영').contract.annualSalary, 8);
+  assert.equal(find(loaded, 'KT', '안현민').contract.annualSalary, 11.3);
+  // 이미 개막한 세이브는 연봉을 바꾸지 않음
+  const started = cloneCareerState(old);
+  started.phase = 'REGULAR_SEASON';
+  const played = simulateNextRegularGame(started).nextCareer;
+  assert.equal(find(importCareerJson(exportCareerJson(played)), 'KIA', '김도영').contract.annualSalary, 22.5);
+}
+
+function testMissingMilitaryPlayers(): void {
+  const id = 'military2027-키움-주승우';
+  assert.equal(base.players[id].militaryStatus, '복무 중');
+  assert.equal(base.players[id].rosterTier, '대기');
+  const old = cloneCareerState(base);
+  delete old.players[id];
+  const c = importCareerJson(exportCareerJson(old));
+  assert.ok(c.players[id], '기존 세이브에도 추가');
+  assert.equal(Object.values(importCareerJson(exportCareerJson(c)).players).filter((p) => p.name === '주승우').length, 1);
+  c.gamesPlayed = 26;
+  processSangmuDischarges(c, new SeededRng(1));
+  assert.equal(c.players[id].rosterTier, '대기');
+  c.gamesPlayed = 27;
+  processSangmuDischarges(c, new SeededRng(1));
+  assert.equal(c.players[id].rosterTier, '2군');
+  assert.equal(c.players[id].militaryStatus, '군필');
+}
+
+function testPitchMixes(): void {
+  const c = cloneCareerState(base);
+  const pit = Object.values(c.players).find((p) => p.name === '이용찬' && p.teamId === '두산')!;
+  const names = (p: Player) => p.ootpRatings!.pitching!.pitches.map((x) => x.name);
+  assert.deepEqual(names(pit), ['포심', '포크볼', '커브']);
+  assert.equal(pit.ootpRatings!.pitching!.avgVelocityKmh, 145.7);
+  // 기존 세이브는 불러오는 즉시 반영
+  const old = cloneCareerState(base);
+  const op = old.players[pit.id];
+  op.ootpRatings!.pitching!.pitches = ['포심', '스위퍼', '포크볼'].map((name, i) => ({ ...op.ootpRatings!.pitching!.pitches[i], name: name as '포심', source: 'estimated' }));
+  Object.assign(op.ootpRatings!.pitching!, { avgVelocityKmh: 148.2, maxVelocityKmh: 152.9 });
+  op.verifiedVelocityVersion = undefined;
+  op.verifiedVelocityApplied = undefined;
+  const lp = importCareerJson(exportCareerJson(old)).players[pit.id];
+  assert.deepEqual(names(lp), ['포심', '포크볼', '커브']);
+  assert.equal(lp.ootpRatings!.pitching!.avgVelocityKmh, 145.7);
+  const all = Object.values(c.players).filter((p) => p.role === '투수' && p.ootpRatings?.pitching);
+  assert.ok(all.every((p) => new Set(names(p)).size === names(p).length), '구종 중복 없음');
+  // 훈련 등으로 바뀐 구종은 다시 불러와도 유지
+  const other = all.find((p) => p.category === '국내' && p.originType !== 'virtual' && p.ootpRatings!.pitching!.pitches.every((x) => x.source === 'estimated'))!;
+  other.ootpRatings!.pitching!.pitches[0].name = '투심';
+  other.ootpRatings!.pitching!.pitches[1].name = '스플리터';
+  const want = names(other);
+  ensureFranchiseState(c);
+  assert.deepEqual(names(other), want);
+}
+
 const tests: [string, () => void][] = [
+  ['현실 연봉 정정', testRealisticSalaries],
+  ['군 복무 중 누락 선수', testMissingMilitaryPlayers],
+  ['투수 구종 정정', testPitchMixes],
   ['에디터 투구폼·데뷔 연도·복무 형태', testEditorNewFields],
   ['로스터 저장·불러오기', testRosterPreset],
   ['구단 기록 순위·지난 시즌 순위 저장', testTeamSeasonStatsAndHistory],
