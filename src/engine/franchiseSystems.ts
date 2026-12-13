@@ -9244,6 +9244,13 @@ const DEV_ORIGINS = [
 
 export function ensureSeasonDevelopmentalMarket(career: CareerSave, forceRefresh = false): void {
   const curList = career.developmentalMarket ?? [];
+  // 진행 중인 세이브: 아직 영입하지 않은 후보만 새 능력치 분포로 1회 하향 (영입한 선수는 그대로)
+  for (const c of curList) {
+    if (c.signed || c.ratingRevision === 2 || !c.id.startsWith('dev-cand-')) continue;
+    c.ability = Math.max(42, c.ability - 7);
+    c.potential = Math.max(c.ability + 8, Math.round(58 + (c.potential - 65) * 0.65));
+    c.ratingRevision = 2;
+  }
   if (!forceRefresh && curList.length > 0 && curList[0].season === career.season) {
     return;
   }
@@ -9251,8 +9258,8 @@ export function ensureSeasonDevelopmentalMarket(career: CareerSave, forceRefresh
   const rng = new SeededRng(career.seed + career.season * 31337 + 911);
   const existingNames = new Set(Object.values(career.players).map((p) => p.name));
   const specs: { role: '투수' | '타자'; pos: Position; note: string }[] = [
-    { role: '투수', pos: 'SP', note: '148km/h 직구와 높은 잠재력을 지닌 선발 원석 — 투수코치 강력 추천' },
-    { role: '투수', pos: 'RP', note: '독립리그 탈삼진 1위 출신 강속구 불펜 — 즉시 2군 전력감' },
+    { role: '투수', pos: 'SP', note: '148km/h 직구를 지닌 선발 원석 — 제구 보완에 시간이 필요한 장기 육성 자원' },
+    { role: '투수', pos: 'RP', note: '독립리그 탈삼진 상위권 출신 불펜 — 2군 경쟁 자원' },
     { role: '타자', pos: 'SS', note: '넓은 내야 수비 범위와 빠른 발이 강점인 유틸리티 내야 유망주' },
     { role: '타자', pos: 'CF', note: '정교한 컨택과 주루 센스가 뛰어난 외야 육성 기대주' },
     { role: '타자', pos: 'C', note: '우수한 프레이밍과 강한 송구 능력을 갖춘 포수 육성 자원' },
@@ -9275,9 +9282,9 @@ export function ensureSeasonDevelopmentalMarket(career: CareerSave, forceRefresh
     }
     if (!name) name = `신예${career.season}${i + 1}`;
     const age = sp.pos === 'SP' && i === 0 ? 19 : rng.int(19, 24);
-    // Realistic KBO developmental player ratings: OVR 49~57, POT 65~78 (rare gem up to 81)
-    const ability = rng.int(49, 57);
-    const potential = i === 0 ? rng.int(75, 81) : rng.int(65, 78);
+    // 드래프트 미지명 선수 수준: OVR 42~50, POT 58~68 (드물게 5%만 숨은 원석 71~75)
+    const ability = rng.int(42, 50);
+    const potential = rng.next() < 0.05 ? rng.int(71, 75) : rng.int(58, 68);
     const signingCostBillion = Number((0.15 + rng.int(0, 2) * 0.05).toFixed(2));
     pool.push({
       id: `dev-cand-${career.season}-${i + 1}`,
@@ -9292,6 +9299,7 @@ export function ensureSeasonDevelopmentalMarket(career: CareerSave, forceRefresh
       coachNote: sp.note,
       season: career.season,
       signed: false,
+      ratingRevision: 2,
     });
   }
 

@@ -12,7 +12,11 @@ import {
 } from 'lucide-react';
 import { getActiveTeamIds, KBO_TEAMS, normalizeChampionHistory } from '../data/kboTeams';
 import {
+  buildSeasonPositionUsage,
   checkGoldenGloveEligibility,
+  getReliablePositionUsage,
+  goldenGloveGroupLabel,
+  resolveGoldenGloveHitterGroup,
   computeNormalizedRegularAwardScore,
   computeOfficialRegularTitles,
   confirmAwardsCeremonyAndEnterOffseason,
@@ -120,13 +124,20 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
       { label: '외야수', posList: ['LF', 'CF', 'RF'], slotType: 'FIELDER' },
       { label: '지명타자', posList: ['DH'], slotType: 'DH' },
     ];
+    const usageMap = buildSeasonPositionUsage(career);
     const usedOf = new Set<string>();
     const ggLeaders: { label: string; playerId: string; name: string; teamId: TeamId; score: number; eligText: string }[] = [];
     for (const slot of ggPreviewSlots) {
       const count = slot.label === '외야수' ? 3 : 1;
       for (let i = 0; i < count; i++) {
         const slotCandidates = scored.filter(
-          (x) => slot.posList.includes(x.player.position) && !usedOf.has(x.player.id)
+          (x) =>
+            !usedOf.has(x.player.id) &&
+            (slot.slotType === 'P'
+              ? slot.posList.includes(x.player.position)
+              : goldenGloveGroupLabel(
+                  resolveGoldenGloveHitterGroup(x.player, getReliablePositionUsage(x.player, usageMap))
+                ) === slot.label)
         );
         const qualifiedCand = slotCandidates.find((x) => {
           const titles =
@@ -137,7 +148,8 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
             x.player,
             slot.slotType,
             titles,
-            career.totalRegularGames
+            career.totalRegularGames,
+            getReliablePositionUsage(x.player, usageMap)
           ).eligible;
         });
         const cand = qualifiedCand ?? slotCandidates[0];
@@ -151,7 +163,8 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
           cand.player,
           slot.slotType,
           titles,
-          career.totalRegularGames
+          career.totalRegularGames,
+          getReliablePositionUsage(cand.player, usageMap)
         );
         ggLeaders.push({
           label: slot.label === '외야수' ? `외야수 ${i + 1}` : slot.label,

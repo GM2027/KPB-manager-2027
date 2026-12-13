@@ -4,6 +4,7 @@ import {
   BatterStats,
   BoxscoreBatterLine,
   CareerSave,
+  LineupRestPolicy,
   Player,
   Position,
   TeamId,
@@ -45,6 +46,34 @@ export interface ManagerBatterProfile {
   defensiveSubAggression: number; // 0.7..1.35
   blowoutYouthAggression: number; // 0.8..1.4
   starterRestThreshold: number; // fatigue threshold ~44..56
+}
+
+/**
+ * 계획 휴식 확률: 연속 선발 경기 수가 나이·포지션별 주기를 넘으면 점점 높아짐
+ * (피로가 한계에 닿기 전에 미리 쉬게 하는 실제 감독의 체력 안배)
+ */
+export function getPlannedRestProbability(
+  player: Player,
+  position: Position,
+  policy: LineupRestPolicy = '균형'
+): number {
+  const streak = player.overuse?.consecutiveStarts ?? 0;
+  let cycle = position === 'C' ? 5 : position === 'SS' || position === 'CF' || position === '2B' ? 20 : 25;
+  if (position !== 'C') {
+    if (player.age >= 36) cycle = 7;
+    else if (player.age >= 33) cycle = 12;
+  } else if (player.age >= 34) {
+    cycle = 4;
+  }
+  if (position === 'DH') cycle *= 1.6;
+  // 팀의 핵심 타자는 조금 더 길게 기용
+  if (player.ability >= 83) cycle *= 1.4;
+  if (policy === '주전 우선') cycle *= 1.9;
+  else if (policy === '휴식 우선') cycle *= 0.6;
+  if (player.fatigue >= 60) cycle *= 0.6;
+  else if (player.fatigue >= 45) cycle *= 0.8;
+  if (streak < cycle) return 0;
+  return Math.min(0.75, 0.3 + (streak - cycle) * 0.08);
 }
 
 const INFIELD_POSITIONS: Position[] = ['1B', '2B', '3B', 'SS'];
@@ -482,6 +511,33 @@ export function buildRealisticGameLineupAndBench(
     }
   }
 
+  // AI 구단: 주전 포수가 지쳤는데 1군에 백업 포수가 없으면 비주전 야수 1명과 2군 포수를 맞바꿔 혹사 방지
+  if (!isPostseason && teamId !== career.playerTeamId) {
+    const clubHitters = Object.values(career.players).filter(
+      (p) => p.teamId === teamId && p.role === '타자' && isBatterEligibleForGame(career, p, false, isOnNationalDuty)
+    );
+    const firstCatchers = clubHitters.filter((p) => p.rosterTier === '1군' && p.position === 'C');
+    if (firstCatchers.length === 1 && firstCatchers[0].fatigue >= 45) {
+      const call = clubHitters
+        .filter((p) => p.rosterTier === '2군' && p.position === 'C' && p.category === '국내')
+        .sort((a, b) => b.ability - a.ability)[0];
+      const spareHitters = clubHitters
+        .filter(
+          (p) =>
+            p.rosterTier === '1군' && p.position !== 'C' && p.category === '국내' && !tState.lineupOrder.includes(p.id)
+        )
+        .sort((a, b) => a.ability - b.ability);
+      if (call && spareHitters.length >= 3) {
+        const down = spareHitters[0];
+        call.rosterTier = '1군';
+        call.gameDayActive = down.gameDayActive;
+        down.rosterTier = '2군';
+        down.gameDayActive = false;
+        tState.benchOrder = [...tState.benchOrder.filter((id) => id !== down.id && id !== call.id), call.id];
+      }
+    }
+  }
+
   const firstTeamHitters = Object.values(career.players).filter(
     (p) =>
       p.teamId === teamId &&
@@ -562,7 +618,8 @@ export function buildRealisticGameLineupAndBench(
   // 2) Natural Pre-Game Starting Rotation (Rest / Backup Catcher / Selective Platoon)
   // 주전 야수 128~140경기 정상 출전 보장 (포수 ~110~125경기) — 유망주·저기량 후보의 과도한 주전 대체 방지
   const isUserTeam = teamId === career.playerTeamId;
-  const maxPreGameSwaps = isPostseason ? 1 : isDoubleheaderGame2 ? 2 : 1;
+  const restPolicy: LineupRestPolicy = isUserTeam ? career.lineupRestPolicy ?? '균형' : '균형';
+  const maxPreGameSwaps = isPostseason ? 1 : isDoubleheaderGame2 ? 3 : 2;
   let swapsDone = 0;
 
   if (benchPool.length > 0 && starters.length === 9) {
@@ -596,6 +653,12 @@ export function buildRealisticGameLineupAndBench(
           rotateProb += 0.03;
         }
 
+        if (!isPostseason) {
+          rotateProb = Math.max(rotateProb, getPlannedRestProbability(startC, 'C', restPolicy));
+          // 체력이 한계에 가까우면 사실상 휴식 확정
+          if (cFatigue >= 80) rotateProb = 0.75;
+        }
+
         if (rotateProb > 0 && rng.next() < Math.min(0.75, rotateProb)) {
           const reason =
             isDoubleheaderGame2
@@ -614,6 +677,10 @@ export function buildRealisticGameLineupAndBench(
           rotationNotes.push(`${KBO_TEAMS[teamId].shortName} 선발 포수 로테이션: ${startC.name} 휴식 → ${backupC.name} 선발 (${reason})`);
           swapsDone++;
         }
+      } else if (!isPostseason && isUserTeam && startC.fatigue >= 60) {
+        rotationNotes.push(
+          `${KBO_TEAMS[teamId].shortName} 포수 ${startC.name} 피로 ${Math.round(startC.fatigue)}% — 1군에 백업 포수가 없어 휴식 불가`
+        );
       }
     }
 
@@ -623,6 +690,9 @@ export function buildRealisticGameLineupAndBench(
       .filter(({ s }) => s.position !== 'C')
       .sort((a, b) => {
         // 피로도가 높거나 고령인 하위 주전부터 점검 (핵심 주전은 최대한 선발 유지)
+        const planA = getPlannedRestProbability(a.s.player, a.s.position, restPolicy);
+        const planB = getPlannedRestProbability(b.s.player, b.s.position, restPolicy);
+        if (!isPostseason && planA !== planB) return planB - planA;
         const scoreA = a.s.player.fatigue + (a.s.player.age >= 36 ? 8 : 0) - a.s.player.form * 3 - (a.s.player.ability >= 80 ? 20 : a.s.player.ability >= 75 ? 10 : 0);
         const scoreB = b.s.player.fatigue + (b.s.player.age >= 36 ? 8 : 0) - b.s.player.form * 3 - (b.s.player.ability >= 80 ? 20 : b.s.player.ability >= 75 ? 10 : 0);
         return scoreB - scoreA;
@@ -673,6 +743,8 @@ export function buildRealisticGameLineupAndBench(
           bestBench = b;
           if (reg.fatigue >= profile.starterRestThreshold + 8 || isDoubleheaderGame2) {
             bestReason = isProspectBench ? '주전 휴식 · 유망주 선발 기회' : '체력 안배 로테이션';
+          } else if (!isPostseason && getPlannedRestProbability(reg, pos, restPolicy) > 0) {
+            bestReason = `체력 안배 (${reg.overuse?.consecutiveStarts ?? 0}경기 연속 선발)`;
           } else if (platoonGain >= 3.8) {
             bestReason = `상대 ${oppStarter.pitchRepertoire?.throws ?? '투수'} 플래툰 기용`;
           } else if ((b.benchIdleGames ?? 0) >= 10) {
@@ -694,7 +766,8 @@ export function buildRealisticGameLineupAndBench(
       const benchIdle = bestBench.benchIdleGames ?? 0;
 
       // 저기량 백업·미완성 유망주(주전 대비 OVR 10+ 하락)는 주전이 극심한 피로(68+)가 아니면 선발 교체 차단
-      if (abilityDrop > 10 && regFatigue < 68 && !isDoubleheaderGame2) continue;
+      const plannedRest = isPostseason ? 0 : getPlannedRestProbability(reg, pos, restPolicy);
+      if (abilityDrop > (plannedRest > 0 ? 18 : 10) && regFatigue < 68 && !isDoubleheaderGame2) continue;
 
       let swapProb = 0;
       if (isPostseason) {
@@ -720,6 +793,9 @@ export function buildRealisticGameLineupAndBench(
         if (isSuperstar && regFatigue < 68 && !isDoubleheaderGame2) swapProb *= 0.15;
         else if (isCoreRegular && regFatigue < 58 && !isDoubleheaderGame2) swapProb *= 0.42;
       }
+
+      // 계획 휴식: 대체 선수와 격차가 크면 조금 더 버티게 하되 결국은 쉬게 함
+      swapProb = Math.max(swapProb, abilityDrop > 12 ? plannedRest * 0.6 : plannedRest);
 
       if (swapProb > 0 && rng.next() < Math.min(0.65, swapProb)) {
         starters[idx] = {
@@ -1705,7 +1781,17 @@ export function updateBatterWorkloadAndMoraleAfterGameInPlace(
       } else if (wasPulledEarly) {
         fatigueAdd = (isCatcher ? 5 : 3) + dhExtra;
       } else {
-        fatigueAdd = (isCatcher ? 9 : 5) + (p.age >= 35 ? 1 : 0) + dhExtra;
+        // 포지션별 수비 부담 + 나이 + 장기 연속 선발 누적
+        const base = isCatcher
+          ? 9
+          : line.position === 'DH'
+          ? 3
+          : line.position === 'SS' || line.position === 'CF' || line.position === '2B'
+          ? 6
+          : 5;
+        const streak = p.overuse?.consecutiveStarts ?? 0;
+        const streakAdd = isCatcher ? 0 : streak >= 30 ? 2 : streak >= 15 ? 1 : 0;
+        fatigueAdd = base + (p.age >= 36 ? 2 : p.age >= 33 ? 1 : 0) + streakAdd + dhExtra;
       }
       p.fatigue = Math.min(100, p.fatigue + fatigueAdd);
 
@@ -1764,6 +1850,32 @@ export function evaluateBatterCompetitionAndMoraleInPlace(
     if (!team) continue;
     const isUser = tid === career.playerTeamId;
     const lineupSet = new Set(team.lineupOrder);
+
+    // 우리 구단 주전 포수가 지쳤는데 1군 백업 포수가 없으면 콜업 검토 알림 (로스터는 단장이 직접 결정)
+    if (isUser) {
+      const catchers = Object.values(career.players).filter(
+        (p) => p.teamId === tid && p.role === '타자' && p.position === 'C' && !p.injury && !isMilitaryServing(p.militaryStatus)
+      );
+      const firstC = catchers.filter((p) => p.rosterTier === '1군');
+      const newsId = `news-user-catcher-rest-${career.season}-${Math.floor(career.gamesPlayed / 24)}`;
+      if (firstC.length === 1 && firstC[0].fatigue >= 60 && !(career.newsFeed ?? []).some((n) => n.id === newsId)) {
+        const call = catchers.filter((p) => p.rosterTier === '2군').sort((a, b) => b.ability - a.ability)[0];
+        career.newsFeed = [
+          {
+            id: newsId,
+            season: career.season,
+            date,
+            category: '구단사건',
+            headline: `[체력 경고] 포수 ${firstC[0].name} 피로 ${Math.round(firstC[0].fatigue)}%, 1군 백업 포수 없음`,
+            body: call
+              ? `주전 포수를 쉬게 할 선수가 1군에 없습니다. 2군 포수 ${call.name}(OVR ${call.ability}) 콜업을 검토해 보세요.`
+              : '주전 포수를 쉬게 할 선수가 1군에 없습니다. 트레이드나 영입으로 포수를 보강해 보세요.',
+            teamId: tid,
+          },
+          ...(career.newsFeed ?? []),
+        ];
+      }
+    }
 
     const benchHitters = Object.values(career.players).filter(
       (p) =>

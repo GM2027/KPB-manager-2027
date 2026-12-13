@@ -1841,6 +1841,9 @@ export interface NationalTeamDuty {
   returnDate: string;
 }
 
+/** 우리 구단 선발 라인업 체력 안배 방침 */
+export type LineupRestPolicy = '주전 우선' | '균형' | '휴식 우선';
+
 export interface DevelopmentalCandidate {
   id: string;
   name: string;
@@ -1854,6 +1857,8 @@ export interface DevelopmentalCandidate {
   coachNote: string;
   season: number;
   signed?: boolean;
+  /** 능력치 분포 조정 적용 여부 (2 = 미지명 선수 수준으로 하향) */
+  ratingRevision?: number;
 }
 
 export type CoachRole = '감독' | '수석코치' | '투수코치' | '타격코치' | '배터리코치' | '수비코치';
@@ -3624,6 +3629,8 @@ export interface CareerSave {
   activeKboRules?: KboRuleItem[];
   ruleChangeHistory?: KboRuleChangeLog[];
   developmentalMarket?: DevelopmentalCandidate[];
+  /** 선발 라인업 체력 안배 방침 (미설정 = 균형) */
+  lineupRestPolicy?: LineupRestPolicy;
   activeNationalTeamDuty?: {
     tournamentName: string;
     startRound: number;

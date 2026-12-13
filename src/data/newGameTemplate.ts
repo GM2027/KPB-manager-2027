@@ -166,7 +166,7 @@ export function createNewCareer(params: {
   injectUndraftedUlsanPlayersIntoDraft(created, created.draftState);
   ensureGlobalPlayerRegistryInPlace(created);
   // ensureFranchiseState 이후에 합류한 육성선수에게도 실제 평균 구속 반영
-  for (const p of Object.values(created.players)) applyVerifiedPitcherVelocityInPlace(p, false);
+  for (const p of Object.values(created.players)) applyVerifiedPitcherVelocityInPlace(p, false, true);
   ensureLeagueLifeStateInPlace(created);
   ensureStadiumSystemInPlace(created);
   sanitizePlayerAgeAndServiceYearsInPlace(created.players, 2027);

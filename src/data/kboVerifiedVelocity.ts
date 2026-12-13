@@ -154,7 +154,7 @@ const round1 = (v: number) => Number(v.toFixed(1));
  * - 기존 세이브: (실제 - 예전 기본값) 차이만 더해 훈련·노쇠화로 바뀐 구속을 보존
  * - 에디터로 수정한 선수: 구속이 예전 기본값 그대로일 때만 반영
  */
-export function applyVerifiedPitcherVelocityInPlace(p: Player, userEdited: boolean): void {
+export function applyVerifiedPitcherVelocityInPlace(p: Player, userEdited: boolean, isNewGame = false): void {
   if (p.role !== '투수' || p.originType === 'virtual') return;
   const done = p.verifiedVelocityVersion ?? (p.verifiedVelocityApplied ? 1 : 0);
   if (done >= VELOCITY_BATCHES.length) return;
@@ -176,7 +176,8 @@ export function applyVerifiedPitcherVelocityInPlace(p: Player, userEdited: boole
   let max = pit?.maxVelocityKmh ?? p.pitchRepertoire?.maxVelocityKmh ?? current + 5;
   for (const entry of pending) {
     if (isEdited && Math.abs(avg - entry.prevAvg) >= 0.05) continue;
-    const delta = entry.avg - entry.prevAvg;
+    // 새 게임은 성장분이 없으므로 생성된 기본값과 무관하게 실제 평균 구속으로 맞춤
+    const delta = entry.avg - (isNewGame ? avg : entry.prevAvg);
     avg = round1(avg + delta);
     max = round1(Math.max(avg + 2.8, entry.keepMax ? max : max + delta));
   }

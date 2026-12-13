@@ -142,6 +142,7 @@ import {
   BatterStats,
   CareerSave,
   GmMeetingAction,
+  LineupRestPolicy,
   OverseasTrainingRecord,
   PitcherStats,
   PitchTypeName,
@@ -178,6 +179,12 @@ interface RosterLineupViewProps {
   onUpdateCareer: (next: CareerSave, backup?: CareerSave) => void;
   onSelectPlayer?: (playerId: string) => void;
 }
+
+const LINEUP_REST_POLICIES: { value: LineupRestPolicy; desc: string }[] = [
+  { value: '주전 우선', desc: '주전을 최대한 매일 기용합니다.' },
+  { value: '균형', desc: '나이·포지션에 맞춰 가끔 하루씩 쉬게 합니다.' },
+  { value: '휴식 우선', desc: '고참과 포수를 자주 쉬게 하고 후보 출전을 늘립니다.' },
+];
 
 const TRAINING_OPTIONS: TrainingFocus[] = [null, '타격', '수비', '주루', '구위', '제구', '체력'];
 
@@ -1038,6 +1045,40 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
               </div>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-300">{managerPreGameRec.briefing}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold">주전 체력 안배</span>
+              <div className="inline-flex rounded border border-slate-300 dark:border-slate-700 overflow-hidden">
+                {LINEUP_REST_POLICIES.map((opt) => {
+                  const active = (career.lineupRestPolicy ?? '균형') === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onUpdateCareer({ ...career, lineupRestPolicy: opt.value })}
+                      className={`px-2.5 py-1 font-bold ${active ? 'team-accent-btn' : 'bg-white dark:bg-slate-900'}`}
+                    >
+                      {opt.value}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                {LINEUP_REST_POLICIES.find((o) => o.value === (career.lineupRestPolicy ?? '균형'))?.desc}
+              </span>
+              {career.phase !== 'OFFSEASON' &&
+                Object.values(career.players).filter(
+                  (p) =>
+                    p.teamId === career.playerTeamId &&
+                    p.rosterTier === '1군' &&
+                    !p.injury &&
+                    (p.position === 'C' || p.secondaryPositions?.includes('C'))
+                ).length < 2 && (
+                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    1군에 백업 포수가 없어 주전 포수를 쉬게 할 수 없습니다.
+                  </span>
+                )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {managerPreGameRec.recommendedLineup.map((item) => {
                 const batShort = item.bats === '좌타' ? '좌' : item.bats === '양타' ? '양' : '우';

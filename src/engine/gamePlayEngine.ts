@@ -531,6 +531,17 @@ export function bringInReliever(
   return true;
 }
 
+/** 승부가 사실상 갈린 상황 (8회 이후 6점 차, 7회 8점 차 이상) */
+export function isGarbageTime(inning: number, scoreDiff: number): boolean {
+  const gap = Math.abs(scoreDiff);
+  return (inning >= 8 && gap >= 6) || (inning >= 7 && gap >= 8);
+}
+
+/** 점수 차가 클 때 먼저 쉬게 할 주전 (피로·고참·핵심 선수) */
+function needsGarbageTimeRest(p: Player): boolean {
+  return p.fatigue >= 35 || p.age >= 33 || p.ability >= 80;
+}
+
 export function maybePinchHit(
   batSide: SideRuntime,
   slotIdx: number,
@@ -538,7 +549,8 @@ export function maybePinchHit(
   ownScore: number,
   oppScore: number,
   runnersCount: number,
-  rng: SeededRng
+  rng: SeededRng,
+  pitcher?: Player
 ): void {
   if (inning < 7 || batSide.benchPool.length === 0) return;
   const curSlot = batSide.activeLineup[slotIdx];
@@ -548,12 +560,25 @@ export function maybePinchHit(
 
   // 접전 후반(7~9회+, -3..+1점, 주자 있음) 하위 타선 또는 피로한 타자 대타 교체
   const isCloseClutch = Math.abs(diff) <= 3 && diff <= 1 && (runnersCount > 0 || inning >= 8) && slotIdx >= 5;
-  // 대량 점수차(6점 이상, 8회+) 후보 선수 실전 기회 부여
-  const isBlowout = Math.abs(diff) >= 6 && inning >= 8;
+  // 대량 점수차(8회 6점 이상, 7회 8점 이상) 주전 휴식 + 후보 선수 실전 기회 부여
+  const isBlowout = isGarbageTime(inning, diff);
 
   if (!isCloseClutch && !isBlowout) return;
   if (isCloseClutch && rng.next() > 0.34) return;
-  if (isBlowout && rng.next() > 0.30) return;
+  if (isBlowout && rng.next() > (needsGarbageTimeRest(curPlayer) ? 0.45 : 0.2)) return;
+  // 이미 교체로 들어온 선수를 다시 빼지 않음 (벤치 소모 방지)
+  if (isBlowout && batSide.batterMap.get(curPlayer.id)?.isSubstitute) return;
+
+  // 상대 투수 좌/우 상성까지 반영한 타격 기대치
+  const pitcherHand = pitcher ? pitcher.pitchRepertoire?.throws ?? '우투' : null;
+  const hitValue = (p: Player): number => {
+    const base = p.ability + p.form * 0.9 - p.fatigue * 0.08;
+    if (!pitcherHand) return base;
+    const sk = getBatterSkills(p, 0, 0);
+    const isLeft = pitcherHand === '좌투';
+    const handEdge = sk.batsHand === '양타' ? 1 : (sk.batsHand === '좌타') === isLeft ? -1.5 : 1.5;
+    return base + (isLeft ? sk.vsLHP - sk.vsRHP : sk.vsRHP - sk.vsLHP) * 0.12 + handEdge;
+  };
 
   const candidates = batSide.benchPool.filter((b) => !batSide.removedIds.has(b.id) && !b.injury);
   if (candidates.length === 0) return;
@@ -569,13 +594,13 @@ export function maybePinchHit(
       const gB = ((b.stats as { G?: number } | undefined)?.G ?? 0) * 0.4;
       return (a.age + gA - penA * 0.25) - (b.age + gB - penB * 0.25);
     }
-    const scoreA = a.ability + a.form * 0.9 - a.fatigue * 0.08 + penA + profA * 0.08;
-    const scoreB = b.ability + b.form * 0.9 - b.fatigue * 0.08 + penB + profB * 0.08;
+    const scoreA = hitValue(a) + penA + profA * 0.08;
+    const scoreB = hitValue(b) + penB + profB * 0.08;
     return scoreB - scoreA;
   });
   const sub = candidates[0];
   if (curSlot.pos === 'C' && getPositionProficiency(sub, 'C') < 45) return;
-  if (isCloseClutch && sub.ability < curPlayer.ability - 2 && curPlayer.fatigue < 65) return;
+  if (isCloseClutch && hitValue(sub) < hitValue(curPlayer) - 1 && curPlayer.fatigue < 65) return;
 
   // 재출전 금지: 기존 타자 영구 제외, 교체 타자 타순 승계
   batSide.removedIds.add(curPlayer.id);
@@ -673,21 +698,23 @@ export function maybeDefensiveSub(
   oppScore: number,
   rng: SeededRng
 ): void {
-  if (inning < 8 || defSide.benchPool.length === 0) return;
+  if (inning < 7 || defSide.benchPool.length === 0) return;
   const diff = ownScore - oppScore;
-  if (diff < 1 || diff > 3) return;
-  if (rng.next() > 0.34) return;
+  if (isGarbageTime(inning, diff)) {
+    restRegularInGarbageTime(defSide, inning, rng);
+    return;
+  }
+  if (inning < 8 || diff < 1 || diff > 3) return;
+  if (rng.next() > (inning >= 9 ? 0.5 : 0.34)) return;
 
-  // 수비력이 가장 낮은 주전(DH 제외 · 포지션 숙련도 페널티 반영) 1명을 주/보조 포지션 수비형 벤치 선수로 교체
+  // 수비력이 가장 낮은 주전(DH 제외 · 포지션 숙련도 페널티 반영)부터 3명까지 살펴 1명을 주/보조 포지션 수비형 벤치 선수로 교체
   const fieldSlots = defSide.activeLineup.filter((s) => s.pos !== 'DH' && s.pos !== 'SP');
   fieldSlots.sort(
     (a, b) =>
       computeEffectiveFieldingAtPosition(a.player, a.pos).effectiveFielding -
       computeEffectiveFieldingAtPosition(b.player, b.pos).effectiveFielding
   );
-  const weakSlot = fieldSlots[0];
-  if (!weakSlot) return;
-
+  for (const weakSlot of fieldSlots.slice(0, 3)) {
   const weakDef = computeEffectiveFieldingAtPosition(weakSlot.player, weakSlot.pos).effectiveFielding;
   const sub = defSide.benchPool
     .filter(
@@ -701,10 +728,49 @@ export function maybeDefensiveSub(
         computeEffectiveFieldingAtPosition(b, weakSlot.pos).effectiveFielding -
         computeEffectiveFieldingAtPosition(a, weakSlot.pos).effectiveFielding
     )[0];
-  if (!sub) return;
+  if (!sub) continue;
   const subDef = computeEffectiveFieldingAtPosition(sub, weakSlot.pos).effectiveFielding;
-  if (subDef < weakDef + 2) return;
+  if (subDef < weakDef + 2) continue;
 
+  applyDefensiveSub(defSide, weakSlot, sub, inning, '');
+  return;
+  }
+}
+
+/** 대량 점수차에서 지친 주전·고참 야수 1명을 같은 포지션 수비가 가능한 후보로 교체 (이닝당 1명) */
+function restRegularInGarbageTime(defSide: SideRuntime, inning: number, rng: SeededRng): void {
+  if (rng.next() > 0.5) return;
+  const tired = defSide.activeLineup
+    .filter(
+      (s) =>
+        s.pos !== 'DH' &&
+        s.pos !== 'SP' &&
+        !defSide.batterMap.get(s.player.id)?.isSubstitute &&
+        needsGarbageTimeRest(s.player)
+    )
+    .sort((a, b) => b.player.fatigue + b.player.age * 1.2 - (a.player.fatigue + a.player.age * 1.2));
+  for (const slot of tired) {
+    const sub = defSide.benchPool
+      .filter(
+        (b) =>
+          !defSide.removedIds.has(b.id) &&
+          !b.injury &&
+          getPositionProficiency(b, slot.pos) >= (slot.pos === 'C' ? 60 : 52)
+      )
+      .sort((a, b) => a.fatigue - b.fatigue || a.age - b.age)[0];
+    if (!sub) continue;
+    applyDefensiveSub(defSide, slot, sub, inning, ' · 주전 휴식');
+    return;
+  }
+}
+
+function applyDefensiveSub(
+  defSide: SideRuntime,
+  weakSlot: SideRuntime['activeLineup'][number],
+  sub: Player,
+  inning: number,
+  noteSuffix: string
+): void {
   defSide.removedIds.add(weakSlot.player.id);
   defSide.benchPool = defSide.benchPool.filter((b) => b.id !== sub.id);
   defSide.activeLineup[weakSlot.slotIndex] = {
@@ -717,7 +783,7 @@ export function maybeDefensiveSub(
     defSide.batterMap.set(sub.id, line);
     defSide.batterOrder.push(sub.id);
   }
-  defSide.substitutionNotes.push(`${inning}회 대수비: ${weakSlot.player.name} → ${sub.name} (${weakSlot.pos})`);
+  defSide.substitutionNotes.push(`${inning}회 대수비: ${weakSlot.player.name} → ${sub.name} (${weakSlot.pos}${noteSuffix})`);
 }
 
 export interface TeamDefenseMetrics {
@@ -1120,7 +1186,7 @@ export function simulateRealisticBaseballGame(
       // 타순 슬롯 및 승부처 대타 점검
       if (batSide.activeLineup.length === 0) break;
       const slotIdx = batSide.nextSlotIdx % batSide.activeLineup.length;
-      maybePinchHit(batSide, slotIdx, inning, batScoreNow, defScoreNow, countRunners(), rng);
+      maybePinchHit(batSide, slotIdx, inning, batScoreNow, defScoreNow, countRunners(), rng, defSide.currentPitcher.player);
 
       const batterSlot = batSide.activeLineup[slotIdx];
       const batter = batterSlot.player;

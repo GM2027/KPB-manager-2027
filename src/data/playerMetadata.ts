@@ -4551,6 +4551,9 @@ export function appendTeamDevelopmentalSquad(
     const pid = `${tid}-육성-${idx + 1}-${s.name}`;
     const num = allocateTeamUniformNumber(players, tid, true, s.uniformNumber);
     const estDraftYear = Math.max(2022, targetSeason - Math.max(0, s.age - 19));
+    // 시드 값(OVR 51~55 · POT 71~81)을 서열은 유지한 채 육성선수 수준(OVR 47~51 · POT 62~72)으로 환산
+    const devAbility = s.ability - 4;
+    const devPotential = Math.max(devAbility + 8, s.potential - 9);
     players[pid] = {
       id: pid,
       name: s.name,
@@ -4560,8 +4563,8 @@ export function appendTeamDevelopmentalSquad(
       position: s.position,
       pitchRole: s.pitchRole,
       age: s.age,
-      ability: s.ability,
-      potential: s.potential,
+      ability: devAbility,
+      potential: devPotential,
       abilityStatus: '확정',
       form: 0,
       fatigue: 0,

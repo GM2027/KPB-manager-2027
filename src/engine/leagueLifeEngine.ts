@@ -1,6 +1,13 @@
 import { buildCoachSubRatings } from '../data/coachesData';
 import { calculateKoreanFullAge, parseIsoDate } from './ageEngine';
-import { computeLiveMvpRace, computeLiveRookieRace } from './kboAwardsEngine';
+import {
+  buildSeasonPositionUsage,
+  computeLiveMvpRace,
+  computeLiveRookieRace,
+  getReliablePositionUsage,
+  goldenGloveGroupLabel,
+  resolveGoldenGloveHitterGroup,
+} from './kboAwardsEngine';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   BASELINE_2026_ROOKIE_BONUS_TOP10,
@@ -49,7 +56,7 @@ import { evolvePlayerOotpSubRatingsInPlace } from './ootpRatingsEngine';
 import { advanceStadiumSystemOnDateInPlace } from './stadiumManagementEngine';
 import { SeededRng } from './rng';
 import { getCurrentCareerDate } from './salaryCapEngine';
-import { calcAVG, calcERA, calcOPS, formatIP } from './stats';
+import { calcAVG, calcERA, calcOPS, emptyBatterStats, formatIP, getPlayerSeasonBatterStats } from './stats';
 
 function pushLifeNews(
   career: CareerSave,
@@ -1051,7 +1058,7 @@ export function computeLiveAwardRaces(career: CareerSave): LiveAwardRaces {
   );
 
   const scoreBatter = (p: Player): { score: number; statSummary: string; qualified: boolean } => {
-    const st = p.stats as BatterStats;
+    const st = getPlayerSeasonBatterStats(p) ?? emptyBatterStats(false);
     const g = st.G ?? 0;
     const pa = st.PA ?? 0;
     const ab = st.AB ?? 0;
@@ -1178,9 +1185,22 @@ export function computeLiveAwardRaces(career: CareerSave): LiveAwardRaces {
     { label: '지명타자', positions: ['DH'], limit: 3 },
   ];
 
+  // 야수·지명타자는 실제로 가장 많이 뛴 포지션 기준 (투타겸업 투수의 타격 성적도 포함)
+  const usageMap = buildSeasonPositionUsage(career);
+  const hitterEvaluated = allPlayers
+    .filter((p) => p.role === '타자' || (p.isTwoWay && (getPlayerSeasonBatterStats(p)?.PA ?? 0) > 0))
+    .map((p) => ({
+      player: p,
+      ggLabel: goldenGloveGroupLabel(resolveGoldenGloveHitterGroup(p, getReliablePositionUsage(p, usageMap))),
+      ...scoreBatter(p),
+    }));
+
   const goldenGloveByPos = ggGroups.map((grp) => {
-    const candidates = evaluated
-      .filter((item) => grp.positions.includes(item.player.position))
+    const pool =
+      grp.label === '투수'
+        ? evaluated.filter((item) => grp.positions.includes(item.player.position))
+        : hitterEvaluated.filter((item) => item.ggLabel !== null && grp.label.startsWith(item.ggLabel));
+    const candidates = [...pool]
       .sort(sortLiveCandidates)
       .slice(0, grp.limit)
       .map<LiveAwardCandidate>((item, idx) => ({

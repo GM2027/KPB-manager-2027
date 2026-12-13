@@ -764,7 +764,7 @@ export class LiveBaseballGame {
     // 2) 승부처 대타 (AI 구단 / 위임 시 사용자 구단)
     if (!userBat || this.autoManageUser) {
       const before = batSide.substitutionNotes.length;
-      maybePinchHit(batSide, this.currentSlotIdx, this.inning, batScore, defScore, this.runnersCount(), this.rng);
+      maybePinchHit(batSide, this.currentSlotIdx, this.inning, batScore, defScore, this.runnersCount(), this.rng, defSide.currentPitcher.player);
       this.flushSubstitutionNotes(batSide, before);
       // 3) 후반 대주자
       if (this.inning >= 7 && (this.base2 || this.base1)) {

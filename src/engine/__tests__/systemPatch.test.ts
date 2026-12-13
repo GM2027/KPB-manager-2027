@@ -53,6 +53,11 @@ import {
 } from '../foreignLifecycleEngine';
 import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
 import { simulateNextRegularGame } from '../simulator';
+import { getPlannedRestProbability } from '../batterUsageEngine';
+import { isGarbageTime } from '../gamePlayEngine';
+import { ensureSeasonDevelopmentalMarket } from '../franchiseSystems';
+import { buildSeasonPositionUsage, getReliablePositionUsage, runOfficialSeasonAwardsCeremonyInPlace } from '../kboAwardsEngine';
+import { computeLiveAwardRaces } from '../leagueLifeEngine';
 import {
   advanceToNextSeason,
   autoCompleteRemainingDraft,
@@ -1638,6 +1643,85 @@ function testUlsanWhales2027RealRoster() {
   assert.equal(JSON.stringify(lu.roster.map((p) => p.id)), before);
 }
 
+function testGoldenGloveUsesActualPosition() {
+  const c = createNewCareer({ teamId: 'LG', gmName: '골글', seed: 4242 });
+  const hitters = Object.values(c.players).filter((p) => p.teamId === 'LG' && p.role === '타자' && p.rosterTier === '1군');
+  const p = hitters.find((x) => x.position === 'RF')!;
+  const line = (position: string, extra: object = {}) =>
+    ({ playerId: p.id, name: p.name, position, PA: 4, AB: 4, H: 2, B2: 0, B3: 0, HR: 1, BB: 0, HBP: 0, SF: 0, SO: 0, R: 1, RBI: 2, SB: 0, TB: 5, ...extra });
+  const setSeason = (dh: number, rf: number) => {
+    const g = dh + rf;
+    c.gamesLedger = Array.from({ length: g }, (_, i) => ({
+      id: `g${i}`, round: i + 1, isPostseason: false,
+      boxscore: { awayBatters: [line(i < dh ? 'DH' : 'RF')], homeBatters: [], awayPitchers: [], homePitchers: [] },
+    })) as never;
+    p.stats = { G: g, PA: g * 4, AB: g * 4, H: g * 2, B2: 0, B3: 0, HR: g, BB: 0, HBP: 0, SF: 0, SO: 0, R: g, RBI: g * 2, SB: 0, TB: g * 5 };
+  };
+  const winnersOf = () => {
+    const x = structuredClone(c);
+    x.phase = 'OFFSEASON';
+    return runOfficialSeasonAwardsCeremonyInPlace(x).awards.goldenGloves.filter((g) => g.playerId === p.id).map((g) => g.positionLabel);
+  };
+  for (const twoWay of [false, true]) {
+    p.isTwoWay = twoWay || undefined;
+    setSeason(130, 5);
+    assert.deepEqual(winnersOf(), ['지명타자'], '등록 포지션이 우익수여도 지명타자로 뛰면 지명타자 부문');
+    setSeason(5, 130);
+    assert.deepEqual(winnersOf(), ['외야수']);
+    const usage = getReliablePositionUsage(p, buildSeasonPositionUsage(c))!;
+    assert.equal(usage.innings.OF, 130 * 9);
+    assert.equal(usage.dhPA, 20);
+  }
+  setSeason(130, 5);
+  const live = computeLiveAwardRaces(c).goldenGloveByPos;
+  assert.ok(live.find((g) => g.positionLabel === '지명타자')!.candidates.some((x) => x.playerId === p.id));
+  assert.equal(live.find((g) => g.positionLabel.startsWith('외야수'))!.candidates.some((x) => x.playerId === p.id), false);
+  // 경기 기록이 없는 예전 세이브는 등록 포지션으로 판정
+  c.gamesLedger = [];
+  assert.equal(getReliablePositionUsage(p, buildSeasonPositionUsage(c)), undefined);
+}
+
+function testLineupRestAndDevelopmentalRatings() {
+  const c = createNewCareer({ teamId: 'LG', gmName: '체력', seed: 4243 });
+  const p = Object.values(c.players).find((x) => x.teamId === 'LG' && x.role === '타자' && x.position === 'SS')!;
+  const at = (age: number, streak: number, fatigue = 10) => {
+    p.age = age;
+    p.ability = 75;
+    p.fatigue = fatigue;
+    p.overuse = { consecutiveStarts: streak, consecutivePitchDays: 0, highPitchCountGames: 0, recent7dPitches: 0, riskLevel: '정상' };
+    return p;
+  };
+  assert.equal(getPlannedRestProbability(at(26, 10), 'SS'), 0, '젊은 주전은 10경기 연속 선발로 쉬지 않음');
+  assert.ok(getPlannedRestProbability(at(37, 10), 'SS') > 0.4, '고참은 10경기 연속 선발이면 휴식 대상');
+  assert.ok(
+    getPlannedRestProbability(at(37, 8), 'SS', '주전 우선') < getPlannedRestProbability(at(37, 8), 'SS', '휴식 우선')
+  );
+  assert.ok(getPlannedRestProbability(at(26, 14, 65), 'SS') > 0, '피로가 쌓이면 더 일찍 휴식');
+  assert.equal(isGarbageTime(8, -6), true);
+  assert.equal(isGarbageTime(7, 6), false);
+
+  // 육성선수 시장: 미지명 선수 수준, POT 76 이상 없음
+  let total = 0;
+  let gems = 0;
+  for (let s = 1; s <= 40; s++) {
+    c.seed = s * 77;
+    c.developmentalMarket = [];
+    ensureSeasonDevelopmentalMarket(c, true);
+    for (const x of c.developmentalMarket!) {
+      total += 1;
+      if (x.potential > 68) gems += 1;
+      assert.ok(x.ability >= 42 && x.ability <= 50 && x.potential >= 58 && x.potential <= 75);
+    }
+  }
+  assert.ok(gems / total < 0.12, `고잠재 육성 후보 비율 ${gems}/${total}`);
+  // 진행 중 세이브: 미영입 후보만 1회 하향, 다시 불러도 그대로
+  const base = { ...c.developmentalMarket![0], ratingRevision: undefined, ability: 57, potential: 81 };
+  c.developmentalMarket = [base, { ...base, id: 'dev-cand-x-2', signed: true }];
+  ensureSeasonDevelopmentalMarket(c);
+  ensureSeasonDevelopmentalMarket(c);
+  assert.deepEqual(c.developmentalMarket.map((x) => [x.ability, x.potential]), [[50, 68], [57, 81]]);
+}
+
 function testUlsanWhalesRealProfiles() {
   const c = createNewCareer({ teamId: 'LG', gmName: '울산프로필', seed: 1303 });
   const uw = c.ulsanWhales!;
@@ -2128,6 +2212,8 @@ function runSystemPatchTests() {  testRotationLineupBullpenReordering();
 
   testUlsanWhales2027RealRoster();
   testUlsanWhalesRealProfiles();
+  testGoldenGloveUsesActualPosition();
+  testLineupRestAndDevelopmentalRatings();
   console.log('[PASS] 16. Ulsan Whales 2027 Real Roster (Foreign Re-signings, Rookies, Save Migration Keeps Transfers)');
 
   testRookieDraftProEntryOvr();

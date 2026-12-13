@@ -171,6 +171,81 @@ export function getRegularDefensiveInnings(player: Player): number {
   return Math.round(g * innPerGame);
 }
 
+/** 골든글러브 야수 부문 구분 (외야 3개 포지션은 '외야수' 하나로 합산) */
+export type GoldenGloveHitterGroup = 'C' | '1B' | '2B' | '3B' | 'SS' | 'OF' | 'DH';
+
+const GG_GROUP_BY_POSITION: Partial<Record<string, GoldenGloveHitterGroup>> = {
+  C: 'C', '1B': '1B', '2B': '2B', '3B': '3B', SS: 'SS', LF: 'OF', CF: 'OF', RF: 'OF', DH: 'DH',
+};
+
+export interface SeasonPositionUsage {
+  /** 기록이 남아 있는 정규시즌 타자 출전 경기 수 */
+  games: number;
+  /** 부문별 수비이닝 (DH는 지명타자로 뛴 이닝) */
+  innings: Partial<Record<GoldenGloveHitterGroup, number>>;
+  /** 지명타자로 출전한 경기의 타석 수 */
+  dhPA: number;
+}
+
+/**
+ * 정규시즌 전 경기 박스스코어에서 선수별 실제 출전 포지션(수비이닝·DH 타석)을 집계
+ * - 선발은 교체될 때까지, 교체 선수는 투입 이닝부터 경기 끝까지 (9이닝 기준)
+ */
+export function buildSeasonPositionUsage(career: CareerSave): Map<string, SeasonPositionUsage> {
+  const map = new Map<string, SeasonPositionUsage>();
+  for (const game of career.gamesLedger ?? []) {
+    if (game.isPostseason || !game.boxscore) continue;
+    for (const lines of [game.boxscore.awayBatters, game.boxscore.homeBatters]) {
+      const exitInning = new Map<string, number>();
+      for (const l of lines) {
+        if (l.isSubstitute && l.replacedPlayerId && l.enteredInning) exitInning.set(l.replacedPlayerId, l.enteredInning);
+      }
+      for (const l of lines) {
+        const u = map.get(l.playerId) ?? { games: 0, innings: {}, dhPA: 0 };
+        map.set(l.playerId, u);
+        u.games += 1;
+        const group = GG_GROUP_BY_POSITION[l.position];
+        if (!group) continue;
+        const from = l.isSubstitute ? l.enteredInning ?? 8 : 1;
+        const to = exitInning.get(l.playerId) ?? 10;
+        u.innings[group] = (u.innings[group] ?? 0) + Math.max(0, Math.min(9, to - from));
+        if (group === 'DH') u.dhPA += l.PA;
+      }
+    }
+  }
+  return map;
+}
+
+/** 출전 기록이 시즌 성적과 맞을 때만 사용 (경기 기록이 일부만 남은 예전 세이브는 기존 방식으로 판정) */
+export function getReliablePositionUsage(
+  player: Player,
+  usageMap: Map<string, SeasonPositionUsage>
+): SeasonPositionUsage | undefined {
+  const usage = usageMap.get(player.id);
+  if (!usage || usage.games < (getRegularBatterStats(player).G ?? 0) * 0.9) return undefined;
+  return Object.keys(usage.innings).length > 0 ? usage : undefined;
+}
+
+const GG_GROUP_LABELS: Record<GoldenGloveHitterGroup, string> = {
+  C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', OF: '외야수', DH: '지명타자',
+};
+
+export function goldenGloveGroupLabel(group: GoldenGloveHitterGroup | null): string | null {
+  return group ? GG_GROUP_LABELS[group] : null;
+}
+
+/** 골든글러브 후보 부문: 실제로 가장 많이 뛴 포지션 (기록이 없으면 등록 포지션, 투타겸업 투수는 지명타자) */
+export function resolveGoldenGloveHitterGroup(
+  player: Player,
+  usage?: SeasonPositionUsage
+): GoldenGloveHitterGroup | null {
+  const top = usage
+    ? (Object.entries(usage.innings) as [GoldenGloveHitterGroup, number][]).sort((a, b) => b[1] - a[1])[0]
+    : undefined;
+  if (top) return top[0];
+  return GG_GROUP_BY_POSITION[player.position] ?? (player.isTwoWay ? 'DH' : null);
+}
+
 /**
  * 해외 프로야구 기구(MLB·NPB·CPBL·MiLB 등) 소속 경력 여부 판정
  */
@@ -1485,12 +1560,14 @@ export function computeOfficialRegularTitles(career: CareerSave): {
  * - 투수: 규정이닝(144IP) OR 10승 OR 30세이브 OR 30홀드 OR 공식 투수 타이틀홀더 예외
  * - 야수/포수: 해당 포지션 720수비이닝 이상 OR 공식 타격 타이틀홀더 예외
  * - 지명타자: DH 297타석 이상 OR 공식 타격 타이틀홀더 예외
+ * - usage가 있으면 실제 출전 포지션의 수비이닝·DH 타석으로 판정 (등록 포지션만 같은 경우는 자격 없음)
  */
 export function checkGoldenGloveEligibility(
   player: Player,
   slotType: 'P' | 'FIELDER' | 'DH',
   titleHolderLabels: string[],
-  totalRegularGames = 144
+  totalRegularGames = 144,
+  usage?: SeasonPositionUsage
 ): GoldenGloveEligibilityResult {
   const hasTitle = titleHolderLabels.length > 0;
   const rules = getSeasonGoldenGloveThresholds(totalRegularGames);
@@ -1546,8 +1623,10 @@ export function checkGoldenGloveEligibility(
 
   if (slotType === 'DH') {
     const b = getRegularBatterStats(player);
-    const pa = b.PA ?? 0;
-    const isDhEligiblePlayer = player.position === 'DH' || Boolean(player.isTwoWay);
+    const pa = usage ? usage.dhPA : b.PA ?? 0;
+    const isDhEligiblePlayer = usage
+      ? resolveGoldenGloveHitterGroup(player, usage) === 'DH'
+      : player.position === 'DH' || Boolean(player.isTwoWay);
     if (isDhEligiblePlayer && pa >= rules.dhMinPa) {
       return {
         eligible: true,
@@ -1570,7 +1649,16 @@ export function checkGoldenGloveEligibility(
   }
 
   // 포수 및 야수 (C, 1B, 2B, 3B, SS, OF)
-  const defInn = getRegularDefensiveInnings(player);
+  const usedGroup = usage ? resolveGoldenGloveHitterGroup(player, usage) : null;
+  if (usedGroup === 'DH') {
+    return {
+      eligible: false,
+      reason: `지명타자 위주 출전 (DH ${usage?.dhPA ?? 0}타석)`,
+      isTitleHolderException: false,
+      defensiveInnings: 0,
+    };
+  }
+  const defInn = usage && usedGroup ? Math.round(usage.innings[usedGroup] ?? 0) : getRegularDefensiveInnings(player);
   if (defInn >= rules.fielderMinDefensiveInnings) {
     return {
       eligible: true,
@@ -1716,6 +1804,8 @@ export function runOfficialSeasonAwardsCeremonyInPlace(
     { slotKey: 'DH', categoryLabel: '골든글러브 지명타자', positionLabel: '지명타자', posList: ['DH'], slotType: 'DH' },
   ];
 
+  const usageMap = buildSeasonPositionUsage(career);
+  const usageOf = (p: Player) => getReliablePositionUsage(p, usageMap);
   const usedOutfielders = new Set<string>();
   const usedNonDhWinners = new Set<string>();
   const goldenGloves: AwardEntry[] = [];
@@ -1725,9 +1815,11 @@ export function runOfficialSeasonAwardsCeremonyInPlace(
     const posPool = pool.filter((p) => {
       if (slot.slotKey.startsWith('OF') && usedOutfielders.has(p.id)) return false;
       if (slot.slotType === 'DH' && usedNonDhWinners.has(p.id)) return false;
-      if (slot.slotType === 'DH' && p.isTwoWay) return true;
-      if (slot.slotType === 'P' && p.isTwoWay) return true;
-      return slot.posList.includes(p.position);
+      if (slot.slotType === 'P') return Boolean(p.isTwoWay) || slot.posList.includes(p.position);
+      // 야수·지명타자는 등록 포지션이 아니라 실제로 가장 많이 뛴 포지션 기준
+      const usage = usageOf(p);
+      if (!usage && slot.slotType === 'DH' && p.isTwoWay) return true;
+      return resolveGoldenGloveHitterGroup(p, usage) === GG_GROUP_BY_POSITION[slot.posList[0]];
     });
 
     const getSlotScore = (p: Player) =>
@@ -1740,7 +1832,7 @@ export function runOfficialSeasonAwardsCeremonyInPlace(
         slot.slotType === 'P'
           ? pitchingTitleHolderMap.get(p.id) ?? []
           : battingTitleHolderMap.get(p.id) ?? [];
-      const elig = checkGoldenGloveEligibility(p, slot.slotType, titles, seasonRegularGames);
+      const elig = checkGoldenGloveEligibility(p, slot.slotType, titles, seasonRegularGames, usageOf(p));
       return { player: p, elig, score: getSlotScore(p) };
     });
 
@@ -1755,7 +1847,12 @@ export function runOfficialSeasonAwardsCeremonyInPlace(
     if (!chosen) {
       // 예외적 단축/특수 세이브에서 공식 충족자가 0명일 때만 해당 포지션 최우수 성적자 보완
       if (slot.slotType === 'DH') {
-        const dhFallbackPool = allBatters
+        // 실제 지명타자로 가장 많이 뛴 선수를 우선 (기준 타석에 조금 못 미치는 경우)
+        const dhRegulars = evaluated
+          .map((x) => x.player)
+          .filter((p) => (usageOf(p)?.dhPA ?? 0) >= seasonGgRules.dhMinPa / 2)
+          .sort((a, b) => getSlotScore(b) - getSlotScore(a));
+        const dhFallbackPool = dhRegulars.length > 0 ? dhRegulars : allBatters
           .filter((p) => (p.position === 'DH' || !usedNonDhWinners.has(p.id)) && (getRegularBatterStats(p).PA ?? 0) >= seasonGgRules.dhMinPa)
           .sort((a, b) => getSlotScore(b) - getSlotScore(a));
         const fallbackPlayer =
@@ -1765,7 +1862,7 @@ export function runOfficialSeasonAwardsCeremonyInPlace(
           [...evaluated].sort((a, b) => b.score - a.score)[0]?.player ??
           [...allBatters].sort((a, b) => getSlotScore(b) - getSlotScore(a))[0];
         if (fallbackPlayer) {
-          const pa = getRegularBatterStats(fallbackPlayer).PA ?? 0;
+          const pa = usageOf(fallbackPlayer)?.dhPA ?? getRegularBatterStats(fallbackPlayer).PA ?? 0;
           chosen = {
             player: fallbackPlayer,
             score: getSlotScore(fallbackPlayer),
