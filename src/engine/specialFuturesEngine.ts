@@ -1,8 +1,10 @@
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
+  applyReal2027UlsanRosterInPlace,
   buildInitialUlsanWhalesState,
   REAL_2026_SANGMU_PHOENIX_ROSTER,
   SangmuRealPlayerSeed,
+  ULSAN_REAL_ROSTER_REVISION,
   VERIFIED_SANGMU_BIRTHDATES_BY_KEY,
 } from '../data/specialFuturesRosters';
 import { calculateKoreanFullAge, getCareerCurrentIsoDate, syncEntityAgeInPlace } from './ageEngine';
@@ -534,6 +536,115 @@ export function evaluateUlsanTransferEligibility(
   };
 }
 
+/** '우투좌타' 같은 실제 투타 표기를 선수 데이터 형식으로 변환 (우사·우언은 우투로 처리) */
+function parseUlsanHandedness(handedness: string | undefined): { throws?: 'L' | 'R'; bats?: 'L' | 'R' | 'S' } {
+  if (!handedness) return {};
+  return {
+    throws: handedness.startsWith('좌') ? 'L' : 'R',
+    bats: handedness.endsWith('양타') ? 'S' : handedness.endsWith('좌타') ? 'L' : 'R',
+  };
+}
+
+const ULSAN_DRAFT_SCHOOL = '울산 웨일즈 (드래프트 참가)';
+
+function getUlsanUndraftedPlayers(career: CareerSave): UlsanWhalesPlayer[] {
+  return (career.ulsanWhales?.roster ?? []).filter(
+    (p) => !p.isForeign && !p.hasKboDraftHistory && !p.transferredToTeamId
+  );
+}
+
+/**
+ * 울산 웨일즈 현실 선수단 개정분을 기존 세이브에 1회 반영합니다.
+ * - 2027 시즌: 실제 명단으로 교체 (이적 기록·퓨처스 기록 보존) / 이후 시즌: 남아 있는 선수의 프로필만 정정
+ * - 이미 KBO 구단으로 이적·지명된 울산 출신 선수는 생년월일·체격만 정정 (에디터 수정 선수 제외)
+ * - 아직 지명이 시작되지 않은 드래프트 풀의 울산 후보도 새 명단과 맞춤
+ */
+export function applyUlsanRealRosterRevisionInPlace(career: CareerSave): void {
+  const uw = career.ulsanWhales;
+  if (!uw || (uw.realRosterRevision ?? 1) >= ULSAN_REAL_ROSTER_REVISION) return;
+  const iso = getCareerCurrentIsoDate(career);
+  if (career.season === 2027) applyReal2027UlsanRosterInPlace(uw);
+
+  const real = buildInitialUlsanWhalesState().roster;
+  const realById = new Map(real.map((p) => [p.id, p]));
+  for (const p of uw.roster) {
+    const r = realById.get(p.id);
+    if (!r) continue;
+    p.name = r.name;
+    p.birthDate = r.birthDate;
+    p.birthYear = r.birthYear;
+    p.handedness = r.handedness;
+    p.heightCm = r.heightCm;
+    p.weightKg = r.weightKg;
+    p.previousClub = r.previousClub;
+    p.hasKboDraftHistory = r.hasKboDraftHistory;
+    p.isOverseasUnentered = r.isOverseasUnentered;
+    p.scoutingNote = r.scoutingNote;
+    if (!p.transferredToTeamId) syncEntityAgeInPlace(p, iso);
+  }
+  for (const tx of uw.transferHistory ?? []) {
+    tx.playerName = realById.get(tx.playerId)?.name ?? tx.playerName;
+  }
+
+  const fromUlsan = [...Object.values(career.players), ...(career.pendingDraftedRookies ?? []).map((e) => e.player)];
+  for (const p of fromUlsan) {
+    if (career.editorOriginals?.players?.[p.id]) continue;
+    const r = p.id.startsWith('kbo-from-ulsan-')
+      ? real.find((x) => p.id.startsWith(`kbo-from-ulsan-${x.id}-`))
+      : (p.rookieInfo?.school ?? '').startsWith('울산 웨일즈')
+      ? real.find((x) => x.name === p.name)
+      : undefined;
+    if (!r) continue;
+    p.name = r.name;
+    p.birthDate = r.birthDate;
+    p.birthYear = r.birthYear;
+    p.heightCm = r.heightCm;
+    p.weightKg = r.weightKg;
+    if (p.rosterTier !== '은퇴') syncEntityAgeInPlace(p, iso);
+  }
+
+  ensureSpecialFuturesRosters(career);
+
+  const ds = career.draftState;
+  if (ds?.candidates) {
+    const undraftedByName = new Map(getUlsanUndraftedPlayers(career).map((p) => [p.name, p]));
+    const notStarted = !ds.completed && (ds.picks?.length ?? 0) === 0;
+    if (notStarted) {
+      ds.candidates = ds.candidates.filter(
+        (c) => c.school !== ULSAN_DRAFT_SCHOOL || c.draftedBy || undraftedByName.has(c.name)
+      );
+    }
+    for (const c of ds.candidates) {
+      const r = c.school === ULSAN_DRAFT_SCHOOL && !c.draftedBy ? undraftedByName.get(c.name) : undefined;
+      if (!r) continue;
+      Object.assign(c, buildUlsanDraftBio(career, r));
+      c.potential = r.potential;
+      c.scoutGrade = getUlsanScoutGrade(r.potential);
+    }
+    if (notStarted) injectUndraftedUlsanPlayersIntoDraft(career, ds);
+  }
+  uw.realRosterRevision = ULSAN_REAL_ROSTER_REVISION;
+}
+
+function getUlsanScoutGrade(potential: number): DraftCandidate['scoutGrade'] {
+  return potential >= 81 ? 'A' : potential >= 78 ? 'B+' : 'B';
+}
+
+function buildUlsanDraftBio(
+  career: CareerSave,
+  up: UlsanWhalesPlayer
+): Pick<DraftCandidate, 'age' | 'birthYear' | 'birthDate' | 'bats' | 'throws' | 'heightCm' | 'weightKg'> {
+  const birthYear = up.birthYear ?? career.season - up.age;
+  return {
+    age: up.age,
+    birthYear,
+    birthDate: up.birthDate ?? `${birthYear}-06-15`,
+    ...parseUlsanHandedness(up.handedness),
+    heightCm: up.heightCm,
+    weightKg: up.weightKg,
+  };
+}
+
 function getUlsanTransferCycleSeason(career: CareerSave): number {
   return career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason !== career.season
     ? career.season + 1
@@ -584,6 +695,9 @@ function buildKboPlayerFromUlsan(
     age: up.age,
     birthYear: up.birthYear ?? career.season - up.age,
     birthDate: up.birthDate ?? `${(up.birthYear ?? career.season - up.age)}-06-15`,
+    ...parseUlsanHandedness(up.handedness),
+    heightCm: up.heightCm,
+    weightKg: up.weightKg,
     ability: up.ability,
     potential: up.potential,
     abilityStatus: '확정',
@@ -915,10 +1029,7 @@ export function injectUndraftedUlsanPlayersIntoDraft(
   draftState: DraftState
 ): void {
   ensureSpecialFuturesRosters(career);
-  const uw = career.ulsanWhales!;
-  const undraftedActive = uw.roster.filter(
-    (p) => !p.isForeign && !p.hasKboDraftHistory && !p.transferredToTeamId
-  );
+  const undraftedActive = getUlsanUndraftedPlayers(career);
   if (undraftedActive.length === 0) return;
 
   const existingNames = new Set(draftState.candidates.map((c) => c.name));
@@ -938,16 +1049,14 @@ export function injectUndraftedUlsanPlayersIntoDraft(
     const cand: DraftCandidate = {
       id: maxId,
       name: up.name,
-      age: up.age,
-      birthYear: up.birthYear ?? career.season - up.age,
-      birthDate: up.birthDate ?? `${(up.birthYear ?? career.season - up.age)}-06-15`,
+      ...buildUlsanDraftBio(career, up),
       originType: '독립리그',
-      school: '울산 웨일즈 (드래프트 참가)',
+      school: ULSAN_DRAFT_SCHOOL,
       role: up.role,
       position: up.position,
       ability: up.ability,
       potential: up.potential,
-      scoutGrade: up.potential >= 81 ? 'A' : up.potential >= 78 ? 'B+' : 'B',
+      scoutGrade: getUlsanScoutGrade(up.potential),
       scoutTag: '울산 웨일즈 드래프트 경유',
       amateurSummary: `${fStatStr} · ${up.scoutingNote}`,
       signingBonusBillion: up.potential >= 80 ? 0.9 : 0.5,

@@ -1766,6 +1766,10 @@ export interface UlsanWhalesPlayer {
   /** 외국인 선수 연봉·계약금·옵션·이적료 포함 총액(USD, 최대 $100,000) */
   totalCapUsd?: number;
   uniformNumber: number;
+  /** 실제 투타 표기 (예: 우투우타 · 우사좌타 · 우언우타) */
+  handedness?: string;
+  heightCm?: number;
+  weightKg?: number;
   scoutingNote: string;
   futuresStats?: FuturesPlayerStats;
   /** 이적 완료 시 대상 구단 */
@@ -1788,6 +1792,8 @@ export interface UlsanWhalesTransferRecord {
 }
 
 export interface UlsanWhalesState {
+  /** 현실 선수단 데이터 반영 개정 번호 (없으면 개정 전 세이브) */
+  realRosterRevision?: number;
   managerName: string;
   coachesSummary: string;
   roster: UlsanWhalesPlayer[];
@@ -2368,6 +2374,11 @@ export interface DraftCandidate {
   permanentId?: string;
   birthYear?: number;
   birthDate?: string | null;
+  /** 실제 프로필이 확인된 후보(울산 웨일즈)만 기록 */
+  bats?: Player['bats'];
+  throws?: Player['throws'];
+  heightCm?: number;
+  weightKg?: number;
   /** 해외파 복귀 신청 후 자격 심사 통과 여부 */
   isOverseasReturnee?: boolean;
   overseasReturnNote?: string;

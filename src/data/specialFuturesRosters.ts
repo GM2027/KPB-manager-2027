@@ -53,19 +53,75 @@ export const VERIFIED_SANGMU_BIRTHDATES_BY_KEY: Record<string, string> = {
   '김규민|SSG': '2002-08-23',
 };
 
+/**
+ * 울산 웨일즈 선수 실제 프로필 (생년월일·투타·신장·체중)
+ * - 출처: 구단 공식 사이트(uswhales.com) 선수 소개. 공식 사이트에 아직 없는 2027 합류 선수
+ *   (2027 신인 10명·울산 쿼터 이강혁/박동규·노석진·조경민)는 나무위키 '울산 웨일즈/선수단' (2026-12-10 기준)
+ * - 남호 투타: 공식 사이트는 '우투좌타'로 적혀 있으나 LG·두산 시절부터 좌완 투수이므로 좌투좌타로 반영
+ */
+export const ULSAN_REAL_PROFILES_BY_ID: Record<
+  string,
+  { birthDate: string; handedness: string; heightCm: number; weightKg: number }
+> = {
+  'ulsan-okada': { birthDate: '1993-10-18', handedness: '우투좌타', heightCm: 183, weightKg: 100 },
+  'ulsan-kobayashi': { birthDate: '2001-05-07', handedness: '우투우타', heightCm: 184, weightKg: 90 },
+  'ulsan-alex-hall': { birthDate: '1999-06-08', handedness: '우투양타', heightCm: 180, weightKg: 92 },
+  'ulsan-naga-yuto': { birthDate: '1999-09-15', handedness: '우투우타', heightCm: 188, weightKg: 86 },
+  'ulsan-shono-yuto': { birthDate: '2000-07-20', handedness: '우투우타', heightCm: 185, weightKg: 88 },
+  'ulsan-kim-dogyu': { birthDate: '1998-07-11', handedness: '우투우타', heightCm: 192, weightKg: 107 },
+  'ulsan-shim-jaemin': { birthDate: '1994-02-18', handedness: '좌투좌타', heightCm: 182, weightKg: 92 },
+  'ulsan-nam-ho': { birthDate: '2000-07-20', handedness: '좌투좌타', heightCm: 182, weightKg: 85 },
+  'ulsan-jo-jeyoung': { birthDate: '2001-02-12', handedness: '우투우타', heightCm: 183, weightKg: 93 },
+  'ulsan-park-sungwoong': { birthDate: '1999-08-20', handedness: '좌투좌타', heightCm: 178, weightKg: 100 },
+  'ulsan-cho-junhyeok': { birthDate: '1999-05-12', handedness: '좌투좌타', heightCm: 177, weightKg: 83 },
+  'ulsan-seo-youngjoon': { birthDate: '2002-08-27', handedness: '우투우타', heightCm: 175, weightKg: 78 },
+  'ulsan-cho-kyungmin': { birthDate: '2004-09-17', handedness: '우언우타', heightCm: 179, weightKg: 78 },
+  'ulsan-kim-dongyeop': { birthDate: '1990-07-24', handedness: '우투우타', heightCm: 186, weightKg: 101 },
+  'ulsan-ha-jaehoon': { birthDate: '1990-10-29', handedness: '우투우타', heightCm: 183, weightKg: 90 },
+  'ulsan-kim-suin': { birthDate: '1997-10-19', handedness: '우투우타', heightCm: 177, weightKg: 85 },
+  'ulsan-shin-junwoo': { birthDate: '2001-06-21', handedness: '우투우타', heightCm: 177, weightKg: 80 },
+  'ulsan-park-minseok': { birthDate: '2000-04-13', handedness: '우투우타', heightCm: 178, weightKg: 70 },
+  'ulsan-bae-yeongbin': { birthDate: '2000-06-26', handedness: '우투좌타', heightCm: 178, weightKg: 70 },
+  'ulsan-noh-seokjin': { birthDate: '2003-06-26', handedness: '우투우타', heightCm: 187, weightKg: 95 },
+  'ulsan-lee-minseok': { birthDate: '2001-11-01', handedness: '우투우타', heightCm: 182, weightKg: 88 },
+  'ulsan-kim-sungkyun': { birthDate: '2001-07-06', handedness: '좌투좌타', heightCm: 186, weightKg: 98 },
+  'ulsan-ye-jinwon': { birthDate: '1999-03-16', handedness: '좌투좌타', heightCm: 172, weightKg: 84 },
+  'ulsan-kim-siwan': { birthDate: '2004-01-28', handedness: '우투우타', heightCm: 177, weightKg: 85 },
+  'ulsan-park-jebeom': { birthDate: '2001-03-12', handedness: '우투우타', heightCm: 171, weightKg: 79 },
+  'ulsan-no-kangmin': { birthDate: '2007-06-04', handedness: '우투우타', heightCm: 187, weightKg: 84 },
+  'ulsan-jin-hyunwoo': { birthDate: '1998-12-22', handedness: '우투우타', heightCm: 183, weightKg: 94 },
+  'ulsan-lee-seunggeun': { birthDate: '2006-06-30', handedness: '우투우타', heightCm: 186, weightKg: 94 },
+  'ulsan-seo-boseok': { birthDate: '2003-06-28', handedness: '우사좌타', heightCm: 190, weightKg: 86 },
+  'ulsan-lee-seojin': { birthDate: '2007-03-08', handedness: '우투우타', heightCm: 187, weightKg: 84 },
+  'ulsan-seol-jaewook': { birthDate: '1999-11-19', handedness: '우투우타', heightCm: 188, weightKg: 100 },
+  'ulsan-song-hyunjun': { birthDate: '2003-05-07', handedness: '우투우타', heightCm: 180, weightKg: 85 },
+  'ulsan-shin-jihoo': { birthDate: '2007-02-05', handedness: '우투우타', heightCm: 180, weightKg: 86 },
+  'ulsan-kim-seowon': { birthDate: '2000-10-08', handedness: '우투좌타', heightCm: 183, weightKg: 81 },
+  'ulsan-choi-joonseo': { birthDate: '1999-01-17', handedness: '우투좌타', heightCm: 178, weightKg: 82 },
+  'ulsan-park-jaehyoung': { birthDate: '2003-02-12', handedness: '우투우타', heightCm: 178, weightKg: 75 },
+  'ulsan-park-moonsoon': { birthDate: '2003-01-06', handedness: '우투좌타', heightCm: 182, weightKg: 80 },
+  'ulsan-lee-ganghyuk': { birthDate: '2003-10-25', handedness: '우투우타', heightCm: 189, weightKg: 80 },
+  'ulsan-park-donggyu': { birthDate: '2008-08-27', handedness: '우투우타', heightCm: 179, weightKg: 83 },
+  'ulsan-2027-seo-jungmin': { birthDate: '2004-04-11', handedness: '우투우타', heightCm: 192, weightKg: 93 },
+  'ulsan-2027-shin-eungyu': { birthDate: '2006-10-03', handedness: '우투우타', heightCm: 180, weightKg: 90 },
+  'ulsan-2027-kim-hyunwoo': { birthDate: '2006-04-03', handedness: '우투우타', heightCm: 185, weightKg: 95 },
+  'ulsan-2027-kim-beomseo': { birthDate: '2004-03-02', handedness: '우투우타', heightCm: 183, weightKg: 90 },
+  'ulsan-2027-lee-jaebaek': { birthDate: '2006-07-06', handedness: '우투우타', heightCm: 188, weightKg: 100 },
+  'ulsan-2027-jung-yegun': { birthDate: '2004-10-27', handedness: '우투우타', heightCm: 182, weightKg: 85 },
+  'ulsan-2027-jung-minjun': { birthDate: '2004-04-14', handedness: '우투우타', heightCm: 180, weightKg: 82 },
+  'ulsan-2027-kim-sejung': { birthDate: '2005-03-21', handedness: '우투우타', heightCm: 185, weightKg: 90 },
+  'ulsan-2027-bae-hanjun': { birthDate: '2002-07-18', handedness: '우투좌타', heightCm: 179, weightKg: 79 },
+  'ulsan-2027-choi-jaeyoung': { birthDate: '2004-10-01', handedness: '우투우타', heightCm: 172, weightKg: 72 },
+};
+
+/** 울산 웨일즈 선수단 현실 데이터 개정 번호 (올리면 기존 2027 세이브에도 1회 다시 반영) */
+export const ULSAN_REAL_ROSTER_REVISION = 2;
+
 export const VERIFIED_ULSAN_BIRTHDATES_BY_ID: Record<string, string> = {
-  'ulsan-okada': '1993-10-18',
-  'ulsan-kobayashi': '2001-06-19',
-  'ulsan-alex-hall': '1999-06-08',
-  'ulsan-kim-dogyu': '1998-07-11',
-  'ulsan-shim-jaemin': '1994-02-18',
-  'ulsan-nam-ho': '2000-07-20',
   'ulsan-ko-hyojun': '1983-02-08',
   'ulsan-byun-sangkwon': '1997-04-04',
-  'ulsan-park-sungwoong': '1999-08-20',
-  'ulsan-jo-jeyoung': '2001-02-12',
-  'ulsan-kim-suin': '1997-10-19',
   'ulsan-choi-bosung': '1998-10-16',
+  ...Object.fromEntries(Object.entries(ULSAN_REAL_PROFILES_BY_ID).map(([id, v]) => [id, v.birthDate])),
 };
 
 /**
@@ -580,7 +636,7 @@ export const REAL_2026_SANGMU_PHOENIX_ROSTER: SangmuRealPlayerSeed[] = [
 /**
  * 2027시즌 울산 웨일즈 (울산광역시 시민프로야구단 · 퓨처스 남부리그) 현실 선수단
  * - 기준: 2026-12-01 구단 선수단 + 2026-12-02 외국인 5명 전원 재계약 + 2026-10-26 2027 신인 10명 계약
- * - 2026시즌 후 은퇴(변상권·고효준 등)·이적·군입대·트라이아웃 탈락(심재민) 선수 제외
+ * - 2026시즌 후 은퇴(변상권·고효준 등)·이적·군입대·코치 전향(민성우) 선수 제외
  * - 경력·나이가 공개되지 않은 선수의 능력치·나이·임시 등번호는 추정치
  * - 자율 선발 (해외 진출 후 KBO 미입단 선수 포함)
  * - 외국인 최대 6명 등록, 1인당 연봉·계약금·옵션·이적료 총액 10만 달러 이내
@@ -632,7 +688,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 75,
       isForeign: true,
       nationality: '일본',
-      previousClub: 'NPB 히로시마 도요 카프 (1차지명 · 일본 대표)',
+      previousClub: 'NPB 히로시마 도요 카프 · 메이지야스다생명',
       hasKboDraftHistory: false,
       salaryKrwBillion: 1.18,
       totalCapUsd: 85_000,
@@ -650,7 +706,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 78,
       isForeign: true,
       nationality: '일본',
-      previousClub: 'NPB 후쿠오카 소프트뱅크 호크스',
+      previousClub: 'NPB 소프트뱅크 · 오이식스 니가타 알비렉스',
       hasKboDraftHistory: false,
       salaryKrwBillion: 1.18,
       totalCapUsd: 85_000,
@@ -686,7 +742,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 76,
       isForeign: true,
       nationality: '일본',
-      previousClub: '일본 독립리그 출신',
+      previousClub: '홋카이도대 · 독립리그 군마 다이아몬드 페가수스',
       hasKboDraftHistory: false,
       salaryKrwBillion: 1.04,
       totalCapUsd: 75_000,
@@ -695,7 +751,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
     },
     {
       id: 'ulsan-shono-yuto',
-      name: '쇼노 유토',
+      name: '소노 유토',
       age: 25,
       role: '투수',
       position: 'RP',
@@ -704,12 +760,12 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 72,
       isForeign: true,
       nationality: '일본',
-      previousClub: '일본 출신 (세부 경력 미확인)',
+      previousClub: '조사이대 · 독립리그 군마 다이아몬드 페가수스',
       hasKboDraftHistory: false,
       salaryKrwBillion: 0.83,
       totalCapUsd: 60_000,
-      uniformNumber: 41,
-      scoutingNote: '일본인 투수 · 2027시즌 재계약 ($60,000) · 나이·등번호는 미확인 추정치',
+      uniformNumber: 4,
+      scoutingNote: '일본인 우완 투수 · 2027시즌 재계약 ($60,000)',
     },
 
     // --- 국내 선수: KBO 드래프트 참가 이력 보유 (시즌 중 10개 구단 이적 가능) ---
@@ -779,7 +835,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       hasKboDraftHistory: true,
       salaryKrwBillion: 0.36,
       uniformNumber: 27,
-      scoutingNote: '장신 좌완 선발 · 제구 안정 시 반등 가능',
+      scoutingNote: '좌완 선발 · 제구 안정 시 반등 가능',
     },
     {
       id: 'ulsan-kim-dongyeop',
@@ -823,7 +879,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 70,
       isForeign: false,
       nationality: '한국',
-      previousClub: '前 키움 히어로즈',
+      previousClub: '대구고 · 前 키움 히어로즈',
       hasKboDraftHistory: true,
       salaryKrwBillion: 0.35,
       uniformNumber: 7,
@@ -839,7 +895,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 69,
       isForeign: false,
       nationality: '한국',
-      previousClub: '前 KT 위즈 (2025-12 방출)',
+      previousClub: '장충고 · 前 KT 위즈 (2025-12 방출)',
       hasKboDraftHistory: true,
       salaryKrwBillion: 0.33,
       uniformNumber: 2,
@@ -855,28 +911,19 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 68,
       isForeign: false,
       nationality: '한국',
-      previousClub: '前 키움 히어로즈',
+      previousClub: '前 키움 히어로즈 · KIA 타이거즈',
       hasKboDraftHistory: true,
       salaryKrwBillion: 0.35,
       uniformNumber: 23,
       scoutingNote: '키움 출신 외야수',
     },
-    {
-      id: 'ulsan-min-sungwoo',
-      name: '민성우',
-      age: 26,
-      role: '타자',
-      position: 'C',
-      ability: 62,
-      potential: 70,
-      isForeign: false,
-      nationality: '한국',
-      previousClub: 'KBO 드래프트 참가 · 퓨처스 경력',
-      hasKboDraftHistory: true,
-      salaryKrwBillion: 0.32,
-      uniformNumber: 38,
-      scoutingNote: '투수 리드와 블로킹이 장점인 포수',
-    },
+    { id: 'ulsan-shim-jaemin', name: '심재민', age: 32, role: '투수', position: 'RP', pitchRole: '필승조', ability: 67, potential: 67, isForeign: false, nationality: '한국', previousClub: '前 KT 위즈 · 롯데 자이언츠 (2014 우선지명)', hasKboDraftHistory: true, salaryKrwBillion: 0.4, uniformNumber: 34, scoutingNote: '1군 경험이 풍부한 좌완 불펜' },
+    { id: 'ulsan-cho-junhyeok', name: '조준혁', age: 27, role: '투수', position: 'RP', pitchRole: '중간', ability: 59, potential: 64, isForeign: false, nationality: '한국', previousClub: '광주제일고-인하대 · 前 롯데 자이언츠 · 성남 맥파이스', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 14, scoutingNote: '좌완 불펜 · 능력치 추정' },
+    { id: 'ulsan-seo-youngjoon', name: '서영준', age: 24, role: '투수', position: 'RP', pitchRole: '추격조', ability: 59, potential: 66, isForeign: false, nationality: '한국', previousClub: '백송고-홍익대 · 화성 코리요 · 前 KT 위즈', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 15, scoutingNote: '우완 불펜 · 능력치 추정' },
+    { id: 'ulsan-cho-kyungmin', name: '조경민', age: 22, role: '투수', position: 'RP', pitchRole: '추격조', ability: 59, potential: 68, isForeign: false, nationality: '한국', previousClub: '前 롯데 자이언츠 (2026-11 방출 후 영입)', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 65, scoutingNote: '언더핸드 투수 · 등번호 미발표(임시) · 능력치 추정' },
+    { id: 'ulsan-ha-jaehoon', name: '하재훈', age: 36, role: '타자', position: 'RF', ability: 62, potential: 62, isForeign: false, nationality: '한국', previousClub: '前 시카고 컵스 마이너 · SK/SSG (2026-06 방출)', hasKboDraftHistory: true, salaryKrwBillion: 0.4, uniformNumber: 24, scoutingNote: '2019 KBO 세이브왕 출신 외야수 · 2026-07 울산 입단' },
+    { id: 'ulsan-bae-yeongbin', name: '배영빈', age: 26, role: '타자', position: '2B', ability: 59, potential: 64, isForeign: false, nationality: '한국', previousClub: '서울고-홍익대 · 前 롯데 자이언츠 · 성남 맥파이스', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 52, scoutingNote: '내야수 · 능력치 추정' },
+    { id: 'ulsan-noh-seokjin', name: '노석진', age: 23, role: '타자', position: '3B', ability: 59, potential: 68, isForeign: false, nationality: '한국', previousClub: '前 한화 이글스 (2022 입단 · 2026-11 영입)', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 33, scoutingNote: '내야수 · 능력치 추정' },
     {
       id: 'ulsan-lee-seunggeun',
       name: '이승근',
@@ -888,8 +935,8 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 72,
       isForeign: false,
       nationality: '한국',
-      previousClub: 'KBO 드래프트 참가 · 대학/독립 경력',
-      hasKboDraftHistory: true,
+      previousClub: '청주고 (2026 울산 입단)',
+      hasKboDraftHistory: false,
       salaryKrwBillion: 0.3,
       uniformNumber: 67,
       scoutingNote: '구위 성장 중인 우완',
@@ -906,7 +953,7 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       potential: 80,
       isForeign: false,
       nationality: '한국',
-      previousClub: '울산 공개 트라이아웃 선발 (드래프트 미참가)',
+      previousClub: '북일고 (2026 울산 입단)',
       hasKboDraftHistory: false,
       salaryKrwBillion: 0.3,
       uniformNumber: 6,
@@ -919,14 +966,14 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       role: '타자',
       position: 'C',
       ability: 60,
-      potential: 76,
+      potential: 70,
       isForeign: false,
       nationality: '한국',
-      previousClub: '울산 공개 트라이아웃 선발 (드래프트 미참가)',
-      hasKboDraftHistory: false,
+      previousClub: '인상고 · 前 SK/SSG (2021 입단) · 성남 맥파이스',
+      hasKboDraftHistory: true,
       salaryKrwBillion: 0.3,
       uniformNumber: 26,
-      scoutingNote: '강견 포수 유망주 · KBO 신인 드래프트 경유 이적 대상',
+      scoutingNote: 'SSG 출신 포수',
     },
     {
       id: 'ulsan-jin-hyunwoo',
@@ -936,37 +983,41 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       position: 'SP',
       pitchRole: '선발',
       ability: 64,
-      potential: 82,
+      potential: 70,
       isForeign: false,
       nationality: '한국',
-      previousClub: '해외 진출 후 KBO 미입단 (드래프트 미참가)',
+      previousClub: '전주고-경남대 · 가평 웨일스 · 연천 미라클',
       hasKboDraftHistory: false,
-      isOverseasUnentered: true,
       salaryKrwBillion: 0.3,
       uniformNumber: 1,
-      scoutingNote: '해외 진출 후 KBO 미입단 자율 선발 우완 · 신인 드래프트 대상',
+      scoutingNote: '독립리그 출신 우완 선발 · 신인 드래프트 대상',
     },
-    { id: 'ulsan-seo-boseok', name: '서보석', age: 24, role: '투수', position: 'RP', pitchRole: '중간', ability: 60, potential: 70, isForeign: false, nationality: '한국', previousClub: '울산 공개 트라이아웃 선발 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 39, scoutingNote: '2026 창단 트라이아웃 합격 투수 · 능력치 추정' },
-    { id: 'ulsan-lee-seojin', name: '이서진', age: 23, role: '투수', position: 'RP', pitchRole: '추격조', ability: 59, potential: 71, isForeign: false, nationality: '한국', previousClub: '울산 공개 트라이아웃 선발 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 18, scoutingNote: '2026 창단 트라이아웃 합격 투수 · 능력치 추정' },
-    { id: 'ulsan-lee-ganghyuk', name: '이강혁', age: 23, role: '투수', position: 'RP', pitchRole: '추격조', ability: 57, potential: 69, isForeign: false, nationality: '한국', previousClub: '울산 웨일즈 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 63, scoutingNote: '등번호 미발표(임시) · 능력치 추정' },
-    { id: 'ulsan-park-donggyu', name: '박동규', age: 23, role: '투수', position: 'RP', pitchRole: '추격조', ability: 57, potential: 69, isForeign: false, nationality: '한국', previousClub: '울산 웨일즈 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 64, scoutingNote: '등번호 미발표(임시) · 능력치 추정' },
-    { id: 'ulsan-song-hyunjun', name: '송현준', age: 23, role: '타자', position: 'C', ability: 57, potential: 67, isForeign: false, nationality: '한국', previousClub: '울산 웨일즈 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 32, scoutingNote: '포수 · 능력치 추정' },
-    { id: 'ulsan-shin-jihoo', name: '신지후', age: 23, role: '타자', position: 'C', ability: 56, potential: 67, isForeign: false, nationality: '한국', previousClub: '울산 웨일즈 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 25, scoutingNote: '포수 · 능력치 추정' },
-    { id: 'ulsan-lee-minseok', name: '이민석', age: 24, role: '타자', position: '1B', ability: 59, potential: 68, isForeign: false, nationality: '한국', previousClub: '울산 공개 트라이아웃 선발 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 13, scoutingNote: '2026 창단 트라이아웃 합격 내야수 · 능력치 추정' },
-    { id: 'ulsan-kim-sungkyun', name: '김성균', age: 23, role: '타자', position: '2B', ability: 58, potential: 68, isForeign: false, nationality: '한국', previousClub: '울산 웨일즈 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 10, scoutingNote: '내야수 · 능력치 추정' },
-    { id: 'ulsan-kim-siwan', name: '김시완', age: 24, role: '타자', position: 'LF', ability: 60, potential: 69, isForeign: false, nationality: '한국', previousClub: '울산 공개 트라이아웃 선발 (경력 미확인)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 37, scoutingNote: '2026 창단 트라이아웃 합격 외야수 · 능력치 추정' },
+    { id: 'ulsan-seo-boseok', name: '서보석', age: 24, role: '투수', position: 'RP', pitchRole: '중간', ability: 60, potential: 70, isForeign: false, nationality: '한국', previousClub: '서울컨벤션고-호원대', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 39, scoutingNote: '우완 사이드암 · 능력치 추정' },
+    { id: 'ulsan-lee-seojin', name: '이서진', age: 23, role: '투수', position: 'RP', pitchRole: '추격조', ability: 59, potential: 71, isForeign: false, nationality: '한국', previousClub: '야로고BC (2026 울산 입단)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 18, scoutingNote: '고졸 우완 투수 · 능력치 추정' },
+    { id: 'ulsan-lee-ganghyuk', name: '이강혁', age: 23, role: '투수', position: 'RP', pitchRole: '추격조', ability: 57, potential: 69, isForeign: false, nationality: '한국', previousClub: '울산공고-수성대 (2027 울산 쿼터)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 63, scoutingNote: '등번호 미발표(임시) · 능력치 추정' },
+    { id: 'ulsan-park-donggyu', name: '박동규', age: 23, role: '투수', position: 'RP', pitchRole: '추격조', ability: 57, potential: 69, isForeign: false, nationality: '한국', previousClub: '울산BC (2027 울산 쿼터)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 64, scoutingNote: '등번호 미발표(임시) · 능력치 추정' },
+    { id: 'ulsan-song-hyunjun', name: '송현준', age: 23, role: '타자', position: 'C', ability: 57, potential: 67, isForeign: false, nationality: '한국', previousClub: '상원고-동원과학기술대', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 32, scoutingNote: '포수 · 능력치 추정' },
+    { id: 'ulsan-shin-jihoo', name: '신지후', age: 23, role: '타자', position: 'C', ability: 56, potential: 67, isForeign: false, nationality: '한국', previousClub: '경북고 (2026 울산 입단)', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 25, scoutingNote: '포수 · 능력치 추정' },
+    { id: 'ulsan-lee-minseok', name: '이민석', age: 24, role: '타자', position: '1B', ability: 59, potential: 68, isForeign: false, nationality: '한국', previousClub: '부산공고 · 파주 챌린저스 · 前 두산 베어스', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 13, scoutingNote: '두산 출신 내야수 · 능력치 추정' },
+    { id: 'ulsan-kim-sungkyun', name: '김성균', age: 23, role: '타자', position: '1B', ability: 58, potential: 68, isForeign: false, nationality: '한국', previousClub: '신일고 · 前 KT 위즈 (2020 입단) · 성남 맥파이스', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 10, scoutingNote: '좌투좌타 내야수 · 능력치 추정' },
+    { id: 'ulsan-kim-siwan', name: '김시완', age: 24, role: '타자', position: 'LF', ability: 60, potential: 69, isForeign: false, nationality: '한국', previousClub: '경동고 · 前 두산 베어스 (2022 입단)', hasKboDraftHistory: true, salaryKrwBillion: 0.3, uniformNumber: 37, scoutingNote: '두산 출신 외야수 · 능력치 추정' },
+    { id: 'ulsan-seol-jaewook', name: '설재욱', age: 27, role: '투수', position: 'RP', pitchRole: '추격조', ability: 58, potential: 63, isForeign: false, nationality: '한국', previousClub: '김해고-세한대 · 성남 맥파이스', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 61, scoutingNote: '우완 투수 · 능력치 추정' },
+    { id: 'ulsan-kim-seowon', name: '김서원', age: 26, role: '타자', position: 'CF', ability: 60, potential: 66, isForeign: false, nationality: '한국', previousClub: '충훈고-인하대 · 성남 맥파이스', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 3, scoutingNote: '외야수 · 능력치 추정' },
+    { id: 'ulsan-choi-joonseo', name: '최준서', age: 27, role: '타자', position: 'RF', ability: 58, potential: 62, isForeign: false, nationality: '한국', previousClub: '휘문고-강릉영동대-사이버외대 · 성남 맥파이스', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 8, scoutingNote: '외야수 · 능력치 추정' },
+    { id: 'ulsan-park-jaehyoung', name: '박재형', age: 23, role: '타자', position: 'LF', ability: 57, potential: 65, isForeign: false, nationality: '한국', previousClub: '부경고-성균관대 · 안산 웨이브스', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 42, scoutingNote: '외야수 · 능력치 추정' },
+    { id: 'ulsan-park-moonsoon', name: '박문순', age: 23, role: '타자', position: 'RF', ability: 57, potential: 66, isForeign: false, nationality: '한국', previousClub: '북일고-단국대', hasKboDraftHistory: false, salaryKrwBillion: 0.3, uniformNumber: 53, scoutingNote: '외야수 · 능력치 추정' },
 
-    // --- 2027 신인 10명 (2026-10-26 구단 발표 · 전원 대졸 · 연봉 3,300만 원 · 등번호 미발표로 임시 배정) ---
+    // --- 2027 신인 10명 (2026-10-26 구단 발표, 김경환 → 최재영 교체 반영 · 전원 대졸 · 연봉 3,300만 원 · 등번호 미발표로 임시 배정) ---
     { id: 'ulsan-2027-seo-jungmin', name: '서정민', age: 22, role: '투수', position: 'RP', pitchRole: '중간', ability: 55, potential: 70, isForeign: false, nationality: '한국', previousClub: '동국대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 50, scoutingNote: '2027 울산 신인 · 능력치 추정' },
     { id: 'ulsan-2027-shin-eungyu', name: '신은규', age: 22, role: '투수', position: 'RP', pitchRole: '추격조', ability: 54, potential: 69, isForeign: false, nationality: '한국', previousClub: '동의과학대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 51, scoutingNote: '2027 울산 신인 · 능력치 추정' },
-    { id: 'ulsan-2027-kim-hyunwoo', name: '김현우', age: 22, role: '타자', position: 'C', ability: 53, potential: 67, isForeign: false, nationality: '한국', previousClub: '강릉영동대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 52, scoutingNote: '2027 울산 신인 포수 · 능력치 추정' },
-    { id: 'ulsan-2027-kim-beomseo', name: '김범서', age: 22, role: '타자', position: 'C', ability: 54, potential: 68, isForeign: false, nationality: '한국', previousClub: '계명대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 53, scoutingNote: '2027 울산 신인 포수 · 능력치 추정' },
+    { id: 'ulsan-2027-kim-hyunwoo', name: '김현우', age: 22, role: '타자', position: 'C', ability: 53, potential: 67, isForeign: false, nationality: '한국', previousClub: '강릉영동대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 60, scoutingNote: '2027 울산 신인 포수 · 능력치 추정' },
+    { id: 'ulsan-2027-kim-beomseo', name: '김범서', age: 22, role: '타자', position: 'C', ability: 54, potential: 68, isForeign: false, nationality: '한국', previousClub: '계명대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 62, scoutingNote: '2027 울산 신인 포수 · 능력치 추정' },
     { id: 'ulsan-2027-lee-jaebaek', name: '이재백', age: 22, role: '타자', position: '2B', ability: 54, potential: 68, isForeign: false, nationality: '한국', previousClub: '강릉영동대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 54, scoutingNote: '2027 울산 신인 내야수 · 능력치 추정' },
     { id: 'ulsan-2027-jung-yegun', name: '정예건', age: 22, role: '타자', position: 'SS', ability: 55, potential: 70, isForeign: false, nationality: '한국', previousClub: '영남대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 55, scoutingNote: '2027 울산 신인 내야수 · 능력치 추정' },
     { id: 'ulsan-2027-jung-minjun', name: '정민준', age: 22, role: '타자', position: '3B', ability: 54, potential: 69, isForeign: false, nationality: '한국', previousClub: '건국대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 56, scoutingNote: '2027 울산 신인 내야수 · 능력치 추정' },
     { id: 'ulsan-2027-kim-sejung', name: '김세정', age: 22, role: '타자', position: 'CF', ability: 54, potential: 69, isForeign: false, nationality: '한국', previousClub: '강릉영동대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 57, scoutingNote: '2027 울산 신인 외야수 · 능력치 추정' },
     { id: 'ulsan-2027-bae-hanjun', name: '배한준', age: 22, role: '타자', position: 'RF', ability: 53, potential: 68, isForeign: false, nationality: '한국', previousClub: '용인예술과학대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 58, scoutingNote: '2027 울산 신인 외야수 · 능력치 추정' },
-    { id: 'ulsan-2027-kim-kyunghwan', name: '김경환', age: 22, role: '타자', position: 'LF', ability: 53, potential: 68, isForeign: false, nationality: '한국', previousClub: '동국대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 59, scoutingNote: '2027 울산 신인 외야수 · 능력치 추정' },
+    { id: 'ulsan-2027-choi-jaeyoung', name: '최재영', age: 22, role: '타자', position: 'LF', ability: 53, potential: 68, isForeign: false, nationality: '한국', previousClub: '단국대 (2027 신인)', hasKboDraftHistory: false, salaryKrwBillion: 0.33, uniformNumber: 59, scoutingNote: '2027 울산 신인 외야수 · 능력치 추정' },
   ];
 
   for (const p of roster) {
@@ -979,6 +1030,10 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
       const m = Number(verifiedDob.slice(5, 7));
       const d = Number(verifiedDob.slice(8, 10));
       p.age = 2027 - y - (m > 1 || (m === 1 && d > 1) ? 1 : 0);
+      const prof = ULSAN_REAL_PROFILES_BY_ID[p.id];
+      p.handedness = prof?.handedness;
+      p.heightCm = prof?.heightCm;
+      p.weightKg = prof?.weightKg;
     } else {
       p.birthDate = null;
       p.birthYear = 2027 - p.age;
@@ -986,8 +1041,9 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
   }
 
   return {
+    realRosterRevision: ULSAN_REAL_ROSTER_REVISION,
     managerName: '장원진',
-    coachesSummary: '장원진 감독 · 최기문 수석·배터리코치 · 박명환 투수코치 · 김대익 타격코치 · 오선진 수비코치',
+    coachesSummary: '장원진 감독 · 최기문 수석·배터리코치 · 정재복 투수코치 · 신재웅 불펜코치 · 김대익 타격코치 · 오선진 수비코치',
     roster,
     seasonTransfersUsed: 0,
     maxTransfersPerSeason: 5,

@@ -1273,7 +1273,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                     울산 웨일즈 (Ulsan Whales · 퓨처스 남부리그 시민프로야구단)
                   </h3>
                   <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {career.ulsanWhales?.coachesSummary ?? '장원진 감독 · 박명환 투수코치 · 황선일 타격코치'} · 홈구장: 울산 문수야구장
+                    {career.ulsanWhales?.coachesSummary ?? '장원진 감독 · 정재복 투수코치 · 김대익 타격코치'} · 홈구장: 울산 문수야구장
                   </div>
                 </div>
               </div>
@@ -1412,6 +1412,17 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                             )}
                           </div>
                           <div className="text-[11px] text-slate-500 mt-0.5">{up.scoutingNote}</div>
+                          {up.birthDate && (
+                            <div className="text-[11px] text-slate-500 mt-0.5">
+                              {[
+                                `${up.birthDate.replace(/-/g, '.')} 생`,
+                                up.handedness,
+                                up.heightCm ? `${up.heightCm}cm ${up.weightKg}kg` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </div>
+                          )}
                         </td>
                         <td className="py-2.5 px-2 font-semibold">{up.position}</td>
                         <td className="py-2.5 px-2 text-right font-mono-stats">{up.age}</td>

@@ -4130,6 +4130,8 @@ function addDraftedCandidateToCareer(
     permanentId: permId,
     birthYear: candBirthYear,
     birthDate: candBirthDate,
+    ...(cand.throws ? { throws: cand.throws, bats: cand.bats } : {}),
+    ...(cand.heightCm ? { heightCm: cand.heightCm, weightKg: cand.weightKg } : {}),
     firstRoundSpotlight: isFirstRounder,
     isOneClubMan: true,
     previousAnnualSalary: 0,

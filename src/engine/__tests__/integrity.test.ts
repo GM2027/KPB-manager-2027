@@ -2549,7 +2549,7 @@ function runAllTests() {
   assert.ok(uw.roster.some((p) => p.name === '알렉스 홀'));
   assert.ok(uw.roster.some((p) => p.name === '김도규' && p.hasKboDraftHistory));
   assert.ok(uw.roster.some((p) => p.name === '노강민' && !p.hasKboDraftHistory));
-  assert.ok(uw.roster.some((p) => p.name === '진현우' && !p.hasKboDraftHistory && p.isOverseasUnentered));
+  assert.ok(uw.roster.some((p) => p.name === '진현우' && !p.hasKboDraftHistory && p.birthDate === '1998-12-22'));
 
   // Non-drafted Ulsan players must appear in KBO Rookie Draft pool
   assert.ok(

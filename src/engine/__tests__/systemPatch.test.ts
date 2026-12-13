@@ -1592,15 +1592,15 @@ function testUlsanWhales2027RealRoster() {
   const c = createNewCareer({ teamId: 'LG', gmName: '울산검증', seed: 56056 });
   const uw = c.ulsanWhales!;
   const names = new Set(uw.roster.map((p) => p.name));
-  for (const n of ['오카다 아키타케', '고바야시 주이', '알렉스 홀', '나가 타이세이', '쇼노 유토']) {
+  for (const n of ['오카다 아키타케', '고바야시 주이', '알렉스 홀', '나가 타이세이', '소노 유토']) {
     assert.ok(names.has(n), `foreign ${n} re-signed for 2027`);
   }
   assert.equal(uw.roster.filter((p) => p.isForeign).length, 5);
   assert.equal(uw.roster.filter((p) => p.isForeign).reduce((s, p) => s + (p.totalCapUsd ?? 0), 0), 395_000);
-  for (const n of ['서정민', '신은규', '김현우', '김범서', '이재백', '정예건', '정민준', '김세정', '배한준', '김경환']) {
+  for (const n of ['서정민', '신은규', '김현우', '김범서', '이재백', '정예건', '정민준', '김세정', '배한준', '최재영']) {
     assert.ok(names.has(n), `2027 rookie ${n}`);
   }
-  for (const n of ['변상권', '고효준', '심재민', '마르코스 산체스', '김서원', '강태윤', '유성민', '나가 유토']) {
+  for (const n of ['변상권', '고효준', '민성우', '김경환', '마르코스 산체스', '강태윤', '유성민', '나가 유토', '쇼노 유토']) {
     assert.equal(names.has(n), false, `${n} must not be on the 2027 Ulsan roster`);
   }
   const nums = uw.roster.map((p) => p.uniformNumber);
@@ -1625,7 +1625,7 @@ function testUlsanWhales2027RealRoster() {
   assert.equal(legacy.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
   const lu = legacy.ulsanWhales!;
   assert.equal(lu.roster.some((p) => p.name === '고효준'), false);
-  assert.ok(lu.roster.some((p) => p.name === '쇼노 유토'));
+  assert.ok(lu.roster.some((p) => p.name === '소노 유토'));
   assert.equal(lu.roster.filter((p) => p.id === 'ulsan-kim-dogyu').length, 1, '이적 선수는 중복 없이 1명');
   assert.equal(lu.roster.find((p) => p.id === 'ulsan-kim-dogyu')!.transferredToTeamId, '한화', '이적 기록 보존');
   assert.equal(lu.transferHistory.length, 1);
@@ -1636,6 +1636,71 @@ function testUlsanWhales2027RealRoster() {
   const before = JSON.stringify(lu.roster.map((p) => p.id));
   applyReal2027UlsanRosterInPlace(lu);
   assert.equal(JSON.stringify(lu.roster.map((p) => p.id)), before);
+}
+
+function testUlsanWhalesRealProfiles() {
+  const c = createNewCareer({ teamId: 'LG', gmName: '울산프로필', seed: 1303 });
+  const uw = c.ulsanWhales!;
+  const get = (name: string) => uw.roster.find((p) => p.name === name)!;
+  assert.ok(uw.roster.every((p) => p.birthDate && p.handedness && p.heightCm && p.weightKg), '전원 실제 프로필 보유');
+  assert.equal(get('진현우').birthDate, '1998-12-22');
+  assert.equal(get('진현우').age, 28);
+  assert.equal(get('노강민').birthDate, '2007-06-04');
+  assert.equal(get('노강민').age, 19);
+  assert.equal(get('고바야시 주이').birthDate, '2001-05-07');
+  // 하재훈: SSG가 아니라 울산 소속, 중복 없음
+  assert.ok(get('하재훈'));
+  assert.equal(c.players['v15-0193'].rosterTier, '제외후보');
+  const noh = c.draftState.candidates.find((x) => x.name === '노강민')!;
+  assert.equal(noh.birthDate, '2007-06-04');
+  assert.equal(noh.throws, 'R');
+  assert.equal(c.draftState.candidates.some((x) => x.name === '박제범'), false, 'SSG 지명 경력 선수는 드래프트 대상 아님');
+
+  // 개정 전 세이브 정정: 생년월일·명단·드래프트 후보·이적 선수, 기록 보존, 멱등
+  const old = structuredClone(c);
+  const ouw = old.ulsanWhales!;
+  delete ouw.realRosterRevision;
+  ouw.roster = ouw.roster.filter((p) => p.name !== '하재훈' && p.name !== '심재민');
+  const jin = ouw.roster.find((p) => p.id === 'ulsan-jin-hyunwoo')!;
+  Object.assign(jin, { birthDate: null, birthYear: 2004, age: 23, isOverseasUnentered: true, futuresStats: { G: 7 } });
+  ouw.roster.push({ ...jin, id: 'ulsan-min-sungwoo', name: '민성우', uniformNumber: 38 });
+  ouw.transferHistory = [{ id: 't', season: 2027, date: '2027-06-01', playerId: 'ulsan-shono-yuto', playerName: '쇼노 유토' } as never];
+  const ha = old.players['v15-0193'];
+  ha.rosterTier = '2군';
+  ha.releaseNote = undefined;
+  const oldNoh = old.draftState.candidates.find((x) => x.name === '노강민')!;
+  Object.assign(oldNoh, { birthDate: '2005-06-15', birthYear: 2005, age: 21 });
+  old.draftState.candidates.push({ ...oldNoh, id: 9001, name: '김경환' });
+  const moved = structuredClone(Object.values(old.players).find((p) => p.teamId === '한화' && p.rosterTier === '2군')!);
+  Object.assign(moved, { id: 'kbo-from-ulsan-ulsan-ye-jinwon-2027', name: '예진원', birthDate: '1999-06-15' });
+  old.players[moved.id] = moved;
+  sanitizeCareerOvrPotInPlace(old);
+  const nuw = old.ulsanWhales!;
+  const njin = nuw.roster.find((p) => p.name === '진현우')!;
+  assert.equal(njin.birthDate, '1998-12-22');
+  assert.equal(njin.age, 28);
+  assert.equal(njin.isOverseasUnentered, undefined);
+  assert.equal((njin.futuresStats as { G?: number }).G, 7, '퓨처스 기록 보존');
+  assert.equal(nuw.roster.some((p) => p.name === '민성우'), false);
+  assert.ok(nuw.roster.some((p) => p.name === '심재민') && nuw.roster.some((p) => p.name === '하재훈'));
+  assert.equal(old.players['v15-0193'].rosterTier, '제외후보');
+  assert.equal(nuw.transferHistory[0].playerName, '소노 유토');
+  assert.equal(old.draftState.candidates.find((x) => x.name === '노강민')!.birthDate, '2007-06-04');
+  assert.equal(old.draftState.candidates.some((x) => x.name === '김경환'), false);
+  assert.equal(old.players[moved.id].birthDate, '1999-03-16');
+  assert.equal(nuw.roster.some((p) => p.name === '예진원'), false, 'KBO 이적 선수 중복 없음');
+  const once = JSON.stringify(nuw);
+  sanitizeCareerOvrPotInPlace(old);
+  assert.equal(JSON.stringify(old.ulsanWhales), once);
+
+  // 시즌 중 세이브: 하재훈이 SSG에 남아 있으면 울산에 중복 등록하지 않음
+  const mid = structuredClone(c);
+  delete mid.ulsanWhales!.realRosterRevision;
+  mid.gamesPlayed = 30;
+  mid.players['v15-0193'].rosterTier = '2군';
+  sanitizeCareerOvrPotInPlace(mid);
+  assert.equal(mid.players['v15-0193'].rosterTier, '2군');
+  assert.equal(mid.ulsanWhales!.roster.some((p) => p.name === '하재훈'), false);
 }
 
 function testRookieDraftProEntryOvr() {
@@ -2062,6 +2127,7 @@ function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 15. Interactive GM Inauguration Choices (One-Time Apply, Small Effects, Titles)');
 
   testUlsanWhales2027RealRoster();
+  testUlsanWhalesRealProfiles();
   console.log('[PASS] 16. Ulsan Whales 2027 Real Roster (Foreign Re-signings, Rookies, Save Migration Keeps Transfers)');
 
   testRookieDraftProEntryOvr();

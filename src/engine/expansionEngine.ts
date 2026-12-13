@@ -951,6 +951,7 @@ export function isReleasedOrUncontractedDomestic(p: Player): boolean {
   return (
     p.category === '국내' &&
     !isMilitaryServing(p.militaryStatus) &&
+    !(p.releaseNote ?? '').includes('울산 웨일즈 입단') && // 울산 웨일즈 선수단에 이미 등록된 선수 (하재훈)
     (p.rosterTier === '제외후보' || (p.rosterTier === 'FA' && Boolean(p.releasedAfter2026)))
   );
 }

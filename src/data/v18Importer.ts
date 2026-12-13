@@ -27,6 +27,7 @@ import {
 } from '../engine/positionEngine';
 import { reconcileAllTeamsLineupPositionsInPlace } from '../engine/lineupValidationEngine';
 import { syncSeasonRookieEligibilityInPlace } from '../engine/kboAwardsEngine';
+import { applyUlsanRealRosterRevisionInPlace } from '../engine/specialFuturesEngine';
 import {
   ensureCareerOotpRatingsInPlace,
   ensurePlayerOotpRatingsInPlace,
@@ -37,6 +38,7 @@ import {
   applyReal2027UlsanRosterInPlace,
   REAL_2026_SANGMU_PHOENIX_ROSTER,
   VERIFIED_SANGMU_BIRTHDATES_BY_KEY,
+  ULSAN_REAL_ROSTER_REVISION,
   VERIFIED_ULSAN_BIRTHDATES_BY_ID,
 } from './specialFuturesRosters';
 import { emptyBatterStats, emptyPitcherStats } from '../engine/stats';
@@ -293,6 +295,52 @@ export function applyReal2027ReserveExclusionsToPlayersInPlace(
     changed.push(p.id);
   }
   return changed;
+}
+
+/**
+ * 2026 시즌 중 방출되어 울산 웨일즈에 입단한 선수를 KBO 구단 명단에서 제외 (하재훈: 2026-06-30 SSG 방출 → 2026-07-11 울산 입단 발표)
+ * - 선수 기록은 지우지 않고 '제외후보'로만 전환 / SSG 소속이 아니거나 에디터에서 수정된 선수는 그대로 유지
+ */
+function applyReal2027UlsanJoinersInPlace(
+  players: Record<string, Player>,
+  editorTouchedIds: ReadonlySet<string> = new Set()
+): string | null {
+  const p = players['v15-0193'] ?? Object.values(players).find((x) => x.v18SourceId === 'v15-0193');
+  if (!p || p.name !== '하재훈' || p.teamId !== 'SSG' || editorTouchedIds.has(p.id)) return null;
+  if (p.rosterTier === 'FA' || p.rosterTier === '은퇴' || p.rosterTier === '해외이적' || p.rosterTier === '제외후보') return null;
+  const note = 'SSG 방출(2026-06-30) 후 울산 웨일즈 입단 (2026-07-11 발표)';
+  p.formerTeamId = 'SSG';
+  p.rosterTier = '제외후보';
+  p.gameDayActive = false;
+  p.uniformNumber = undefined;
+  p.releaseDate = '2026-06-30';
+  p.releaseNote = note;
+  p.contract.status = '만료';
+  p.contract.yearsRemaining = 0;
+  p.contract.isFAEligible = false;
+  p.contract.note = note;
+  p.careerTeamHistory = (p.careerTeamHistory ?? []).map((h) => (!h.toSeason ? { ...h, toSeason: 2026 } : { ...h }));
+  return p.id;
+}
+
+/** 기존 세이브의 울산 웨일즈 현실 선수단 정정 (개정 번호당 1회). 하재훈 이동은 2027 개막 전 세이브만 */
+function reviseUlsanWhalesInPlace(career: CareerSave): void {
+  if (!career.ulsanWhales || (career.ulsanWhales.realRosterRevision ?? 1) >= ULSAN_REAL_ROSTER_REVISION) return;
+  if (career.season === 2027 && career.gamesPlayed === 0) {
+    const pid = applyReal2027UlsanJoinersInPlace(
+      career.players,
+      new Set(Object.keys(career.editorOriginals?.players ?? {}))
+    );
+    const ts = career.teams['SSG'];
+    if (pid && ts) {
+      ts.lineupOrder = ts.lineupOrder.filter((id) => id !== pid);
+      ts.benchOrder = ts.benchOrder.filter((id) => id !== pid);
+      delete ts.lineupPositions[pid];
+      rebalancePreSeason2027ClubRosterInPlace(career, ['SSG']);
+      reconcileAllTeamsLineupPositionsInPlace(career);
+    }
+  }
+  applyUlsanRealRosterRevisionInPlace(career);
 }
 
 function allocateFreeTeamJersey(players: Record<string, Player>, teamId: TeamId, excludePlayerId: string): number {
@@ -3444,6 +3492,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     // 실제 FA 계약 표 신규 항목 자동 반영 (표에 추가만 하면 기존 세이브에도 적용)
     applyPendingRealFaSigningsInPlace(career);
     restoreSonAhSeopToNcInPlace(career);
+    reviseUlsanWhalesInPlace(career);
     // 개별 선수 능력치 재평가 (선수별 1회 증분 · 에디터 수정 선수 제외)
     applyRealPlayerRatingAdjustmentsInPlace(career.players, new Set(Object.keys(career.editorOriginals?.players ?? {})));
     if (career.season === 2027 && career.gamesPlayed === 0) {
@@ -4246,6 +4295,7 @@ export function buildAll10TeamsFromV18Dataset(): {
   applyReal2027ConfirmedFaSigningsToPlayersInPlace(players);
   applyReal2027NonFaExtensionsToPlayersInPlace(players);
   applyReal2027ReserveExclusionsToPlayersInPlace(players);
+  applyReal2027UlsanJoinersInPlace(players);
   applyRealPlayerRatingAdjustmentsInPlace(players);
 
   // 구단별 1군(28명) / 선발 5 / 불펜 8 / 주전 9 / 벤치 6 자동 균형 구성

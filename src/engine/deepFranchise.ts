@@ -325,12 +325,12 @@ const KNOWN_LEFTY_PITCHERS = new Set([
 ]);
 
 const KNOWN_UNDERHAND_PITCHERS = new Set([
-  '고영표', '박종훈',
+  '고영표', '박종훈', '조경민',
 ]);
 
 const KNOWN_SIDEARM_PITCHERS = new Set([
   '엄상백', '임기영', '정우영', '최원준', '강재민', '박치국', '우규민', '이재학',
-  '한현희', '박명근', '우강훈', '최하늘', '양현', '윤중현', '이채호', '배민서', '윤태현', '박기호',
+  '한현희', '박명근', '우강훈', '최하늘', '양현', '윤중현', '이채호', '배민서', '윤태현', '박기호', '서보석',
 ]);
 
 const KNOWN_SWITCH_BATTERS = new Set([
