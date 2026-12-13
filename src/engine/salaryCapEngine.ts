@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
 import { getActiveTeamIds, isExpansionCareer, KBO_TEAMS } from '../data/kboTeams';
 import { KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT } from './expansionRules';
@@ -562,7 +563,7 @@ export function migrateAndValidateCareerSave(
   career: CareerSave,
   options?: { mutateInPlace?: boolean }
 ): { career: CareerSave; migrated: boolean; warnings: string[] } {
-  const target = options?.mutateInPlace ? career : structuredClone(career);
+  const target = options?.mutateInPlace ? career : cloneCareerState(career);
   const warnings: string[] = [];
   let migrated = false;
 
@@ -954,7 +955,7 @@ export function executeAtomicCareerMutation<T>(
   mutator: (draft: CareerSave) => T
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; result: T } {
   const backupSnapshot = career;
-  const working = structuredClone(career);
+  const working = cloneCareerState(career);
   const result = mutator(working);
 
   const invariantErrors = validateContractAndFinanceInvariants(working);

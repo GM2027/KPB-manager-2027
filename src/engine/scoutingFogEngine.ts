@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { getLiveCareerStats } from '../data/playerMetadata';
 import { BatterStats, CareerSave, PitcherStats, Player } from '../types/kbo';
@@ -201,7 +202,7 @@ export function dispatchScoutForPlayer(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const dateStr = getCareerCurrentIsoDate(next);
 
   if (next.finances.cashBalanceBillion !== null) {

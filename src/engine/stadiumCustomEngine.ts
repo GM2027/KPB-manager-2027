@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { DEFAULT_INVESTMENTS } from '../data/financesData';
 import {
@@ -149,7 +150,7 @@ export function remodelHomeStadiumFence(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const dateStr = getCareerCurrentIsoDate(next);
 
   next.finances.cashBalanceBillion = Number(
@@ -272,7 +273,7 @@ export function buildNewDomeStadium(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const dateStr = getCareerCurrentIsoDate(next);
   const defaultDomeName =
     tid === 'SSG'

@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
 import { syncAllAgesToDateInPlace } from './ageEngine';
@@ -180,7 +181,7 @@ import {
 } from './stats';
 
 function cloneCareer(career: CareerSave): CareerSave {
-  return structuredClone(career);
+  return cloneCareerState(career);
 }
 
 function bumpVersion(version: string): string {

@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import type { CareerSave, ClubInvestmentId, ClubInvestmentState } from '../types/kbo';
 import { isMilitaryServing } from './militaryEngine';
 import { evolvePlayerOotpSubRatingsInPlace } from './ootpRatingsEngine';
@@ -134,7 +135,7 @@ export function setClubInvestmentLevel(
     throw new Error('먼저 구단 기본 운영자금을 편성하세요.');
   }
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const st = ensureState(next);
   const paidLevel = getPaidLevelThisSeason(next, id);
   const charge =

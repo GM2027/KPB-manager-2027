@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { ALL_TEAM_IDS, getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { syncExpansionClubIdentity } from '../utils/expansionClubSync';
 import { REAL_KBO_HISTORICAL_LEGENDS } from '../data/playerMetadata';
@@ -593,7 +594,7 @@ export function updateTeamTicketPricing(
   career: CareerSave,
   nextPricing: TicketPricingConfig
 ): { nextCareer: CareerSave; message: string } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const tid = next.playerTeamId;
   const ops = sys.teamOps[tid];
@@ -1215,7 +1216,7 @@ export function startStadiumFacilityAction(
   if (!meta) throw new Error('유효하지 않은 시설 항목입니다.');
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const tid = next.playerTeamId;
   const ops = sys.teamOps[tid];
@@ -1355,7 +1356,7 @@ export function startStadiumExpansionProject(
   if (!avail.allowed) throw new Error(avail.reason);
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const tid = next.playerTeamId;
   const ops = sys.teamOps[tid];
@@ -1572,7 +1573,7 @@ export function saveNewStadiumDraft(
   specPatch: Partial<NewStadiumCustomSpec>,
   nextStep?: NewStadiumWorkflowStep
 ): { nextCareer: CareerSave; project: NewStadiumProject } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const tid = next.playerTeamId;
   const ops = sys.teamOps[tid];
@@ -1678,7 +1679,7 @@ export function saveNewStadiumDraft(
 export function requestNewStadiumOwnerApproval(
   career: CareerSave
 ): { nextCareer: CareerSave; approved: boolean; reason: string; score: number } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const tid = next.playerTeamId;
   const ops = sys.teamOps[tid];
@@ -1727,7 +1728,7 @@ export function requestNewStadiumOwnerApproval(
 export function requestNewStadiumMunicipalReview(
   career: CareerSave
 ): { nextCareer: CareerSave; approved: boolean; grantBillion: number; reason: string } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const tid = next.playerTeamId;
   const ops = sys.teamOps[tid];
@@ -1767,7 +1768,7 @@ export function updateNewStadiumFundingPlan(
   clubCashBillion: number,
   loanYears = 15
 ): { nextCareer: CareerSave; fundingPlan: NewStadiumFundingPlan } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const ops = sys.teamOps[next.playerTeamId];
   const draft = ops.draftNewStadiumProject;
@@ -1809,7 +1810,7 @@ export function confirmAndStartNewStadiumConstruction(
   career: CareerSave
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; message: string } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const tid = next.playerTeamId;
   const ops = sys.teamOps[tid];
@@ -2606,7 +2607,7 @@ export function acknowledgeNewStadiumOpeningEvent(
   career: CareerSave,
   eventId: string
 ): CareerSave {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const sys = ensureStadiumSystemInPlace(next);
   const ev = sys.openingEvents.find((e) => e.id === eventId);
   if (ev) ev.acknowledged = true;

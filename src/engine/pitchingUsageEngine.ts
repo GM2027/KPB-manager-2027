@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
 import { syncPlayerMoraleFromDissatisfaction } from './dissatisfactionEngine';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
@@ -2019,7 +2020,7 @@ export function setTeamBullpenPitcherRole(
   playerId: string,
   newRole: BullpenRoleType
 ): CareerSave {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const p = next.players[playerId];
   if (!p || p.teamId !== next.playerTeamId || p.role !== '투수') {
     throw new Error('보직을 변경할 투수를 찾을 수 없습니다.');

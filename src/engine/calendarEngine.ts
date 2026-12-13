@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { CareerSave } from '../types/kbo';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
 import { markInjuryDemotedPlayerForRecallInPlace } from './injuryRecallEngine';
@@ -314,7 +315,7 @@ export function advanceGameDateByDays(
   days: number
 ): { nextCareer: CareerSave; eventsTriggered: string[] } {
   const safeDays = Math.max(1, Math.min(14, Math.round(days)));
-  let next: CareerSave = structuredClone(career);
+  let next: CareerSave = cloneCareerState(career);
   const startInfo = getCurrentCareerDate(next);
   const startIso = startInfo.isoDate;
   const yearEndIso = `${next.season}-12-31`;

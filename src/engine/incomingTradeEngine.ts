@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
 import { freeGameDayActiveSlotInPlace, getKboFirstTeamLimits } from './expansionRules';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
@@ -354,7 +355,7 @@ export function togglePlayerTradeBlocked(
   playerId: string,
   blocked?: boolean
 ): { nextCareer: CareerSave; blocked: boolean; prunedOffersCount: number } {
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   const p = next.players[playerId];
   if (!p || p.teamId !== next.playerTeamId) {
     throw new Error('우리 구단 소속 선수만 트레이드 불가 설정을 변경할 수 있습니다.');
@@ -774,7 +775,7 @@ export function solicitIncomingTradeOffers(career: CareerSave): {
     throw new Error('현재 트레이드 마감 이후이거나 포스트시즌 기간이어서 타 구단 제안을 받을 수 없습니다.');
   }
   const backupSnapshot: CareerSave = career;
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   if (!next.incomingTradeOffers) next.incomingTradeOffers = [];
 
@@ -828,7 +829,7 @@ export function acceptIncomingTradeOffer(
   offerId: string
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; summary: string } {
   const backupSnapshot: CareerSave = career;
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   ensureDeepFranchiseState(next);
 
   const offer = (next.incomingTradeOffers ?? []).find((o) => o.id === offerId);
@@ -1266,7 +1267,7 @@ export function rejectIncomingTradeOffer(
   offerId: string
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot: CareerSave = career;
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   const offer = (next.incomingTradeOffers ?? []).find((o) => o.id === offerId);
   if (!offer) throw new Error('해당 트레이드 제안을 찾을 수 없습니다.');
   offer.status = '거절';
@@ -1316,7 +1317,7 @@ export function togglePlayerOnTradeBlock(
     }
   }
 
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const dateStr = getCurrentCareerDate(next).isoDate;
   const nextIds = exists ? curIds.filter((id) => id !== playerId) : [...curIds, playerId];
   next.tradeBlock = {
@@ -1333,7 +1334,7 @@ export function setTradeBlockPreference(
   career: CareerSave,
   preference: TradeBlockPreference
 ): CareerSave {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   next.tradeBlock = {
     playerIds: (next.tradeBlock?.playerIds ?? []).filter((id) => {
       const pl = next.players[id];
@@ -1357,7 +1358,7 @@ export function setTradeBlockMode(
   career: CareerSave,
   mode: TradeBlockMode
 ): CareerSave {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   next.tradeBlock = {
     playerIds: (next.tradeBlock?.playerIds ?? []).filter((id) => {
       const pl = next.players[id];
@@ -1421,7 +1422,7 @@ export function solicitTradeBlockCompetingOffers(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   if (!next.incomingTradeOffers) next.incomingTradeOffers = [];
   // 보이지 않는 유령/트레이드불가 대기 제안을 먼저 정리해 수신함 슬롯 점유를 원천 방지

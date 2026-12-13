@@ -1,3 +1,4 @@
+import { cloneCareerState } from '../engine/cloneCareerState';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeftRight, ArrowUp, ExternalLink, GripVertical, Lock, MessageSquare, Plane, ShieldAlert, Sparkles, TrendingUp, UserMinus, Users, X } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
@@ -595,7 +596,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
   const handleReleaseAllRecommended = () => {
     if (releaseRecommendations.length === 0) return;
     let cur = career;
-    const backup = structuredClone(career);
+    const backup = cloneCareerState(career);
     const releasedNames: string[] = [];
     for (const rec of releaseRecommendations) {
       const pl = cur.players[rec.player.id];

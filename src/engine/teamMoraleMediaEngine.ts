@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { CareerSave, MoraleMediaActionRecord } from '../types/kbo';
 import { getCareerCurrentIsoDate } from './ageEngine';
@@ -140,7 +141,7 @@ export function holdLockerRoomTeamMeeting(
   if (!opt) throw new Error('유효하지 않은 라커룸 미팅 유형입니다.');
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const tid = next.playerTeamId;
   const dateStr = getCareerCurrentIsoDate(next);
 
@@ -237,7 +238,7 @@ export function holdGmPressConference(
   if (!opt) throw new Error('유효하지 않은 기자회견 유형입니다.');
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const tid = next.playerTeamId;
   const dateStr = getCareerCurrentIsoDate(next);
 

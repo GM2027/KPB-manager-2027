@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   applyReal2027UlsanRosterInPlace,
@@ -197,8 +198,10 @@ export function ensureSpecialFuturesRosters(career: CareerSave): void {
   if (!career.ulsanWhales) {
     career.ulsanWhales = buildInitialUlsanWhalesState();
   }
+  // 이름이 같은 선수가 있을 때만 상세 비교 (경기 진행마다 전 선수 반복 탐색 방지)
+  const playerNames = new Set(Object.values(career.players).map((p) => p.name));
   career.ulsanWhales.roster = career.ulsanWhales.roster.filter(
-    (up) => up.transferredToTeamId || !findDuplicateActiveKboPlayerForUlsan(career, up)
+    (up) => up.transferredToTeamId || !playerNames.has(up.name) || !findDuplicateActiveKboPlayerForUlsan(career, up)
   );
 
   // 2) 상무 피닉스 2026 현실 선수단 1회 시딩 (전역 후 재입대 방지)
@@ -783,7 +786,7 @@ export function transferPlayerFromUlsanWhales(
   offeredTransferFeeBillion?: number
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; player: Player; transferFeeBillion: number } {
   const backupSnapshot: CareerSave = career;
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   ensureSpecialFuturesRosters(next);
 
   const check = evaluateUlsanTransferEligibility(

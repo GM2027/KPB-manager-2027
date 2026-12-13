@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { getTeamForeignQuotaLimits } from './expansionRules';
 import {
@@ -377,7 +378,7 @@ export function submitPostseasonRoster(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const dateStr = getCareerCurrentIsoDate(next);
 
   // Sync 1군/2군 status for our club so the submitted 30-man roster is strictly active

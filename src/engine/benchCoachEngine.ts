@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { buildCoachSubRatings, COACH_ROLE_METADATA, ensureBenchCoachesInPlace } from '../data/coachesData';
 import { KBO_TEAMS } from '../data/kboTeams';
 import {
@@ -42,7 +43,7 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 function cloneCareer(career: CareerSave): CareerSave {
-  return structuredClone(career);
+  return cloneCareerState(career);
 }
 
 export function getClubBenchCoach(career: CareerSave, teamId: TeamId): Coach | null {

@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { isExpansionCareer, KBO_TEAMS } from '../data/kboTeams';
 import { recordExpansionMilestoneInPlace } from './expansionRules';
 import {
@@ -467,7 +468,7 @@ export function triggerKboAllStarEvent(career: CareerSave): {
     );
   }
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const record = runKboAllStarEventInPlace(next);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, backupSnapshot, record };

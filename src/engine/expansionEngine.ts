@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import {
   computeExpansionSpecialSupportForSeason,
   EXPANSION_FOUNDING_FUND_BREAKDOWN,
@@ -535,7 +536,7 @@ export function confirmExpansionSpecialDraft(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const exp = next.expansion!;
   const nowIso = new Date().toISOString();
   const dateStr = next.currentDate ?? '2027-01-25';
@@ -1148,7 +1149,7 @@ export function negotiateExpansionOfficialFa(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const p = next.players[playerId];
   const dateStr = next.currentDate ?? '2027-02-05';
   const nextAttempts = (next.expansion!.faNegotiationAttempts?.[playerId] ?? 0) + 1;
@@ -1343,7 +1344,7 @@ export function signExpansionFreeAgent(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const p = next.players[playerId];
 
   p.teamId = '신생';
@@ -1418,7 +1419,7 @@ export function createExpansionVirtualFreeAgent(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const rng = new SeededRng((next.rngState || next.seed) + Object.keys(next.players).length * 37);
   const existingNames = new Set(Object.values(next.players).map((p) => p.name));
   let name = '김민수';
@@ -1630,7 +1631,7 @@ export function setExpansionSetupStep(
   markCompleted?: ExpansionWizardStepId
 ): CareerSave {
   if (!career.expansion) return career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   if (markCompleted && !next.expansion!.completedSteps.includes(markCompleted)) {
     next.expansion!.completedSteps.push(markCompleted);
   }
@@ -1644,7 +1645,7 @@ export function setExpansionSetupStep(
  */
 export function autoOrganizeExpansionRosterAndLineup(career: CareerSave): CareerSave {
   if (!career.expansion) return career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const clubPlayers = Object.values(next.players)
     .filter(
       (p) =>
@@ -1714,7 +1715,7 @@ export function autoOrganizeExpansionRosterAndLineup(career: CareerSave): Career
  */
 export function runExpansionSpringCamp(career: CareerSave): CareerSave {
   if (!career.expansion) return career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   if (!next.expansion!.completedSteps.includes('SPRING_CAMP')) {
     const rng = new SeededRng((next.rngState || next.seed) + 202702);
     for (const p of Object.values(next.players)) {
@@ -1749,7 +1750,7 @@ export function runExpansionSpringCamp(career: CareerSave): CareerSave {
  */
 export function runExpansionExhibitionSeries(career: CareerSave): CareerSave {
   if (!career.expansion) return career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   if (!next.expansion!.exhibitionSummary) {
     const rng = new SeededRng((next.rngState || next.seed) + 202703);
     const my1st = Object.values(next.players).filter((p) => p.teamId === '신생' && p.rosterTier === '1군');
@@ -1806,7 +1807,7 @@ export function launchExpansion2027RegularSeason(career: CareerSave): {
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const ts = next.teams['신생'];
   if (!ts.lineupOrder || ts.lineupOrder.length < 9 || !ts.rotationOrder || ts.rotationOrder.length < 5) {
     const organized = autoOrganizeExpansionRosterAndLineup(next);

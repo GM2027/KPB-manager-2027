@@ -630,6 +630,26 @@ export function evaluateCompletedOverseasSeason(
 }
 
 /**
+ * 현 소속 구단 합류 후 지난 일수 (승격·강등·같은 팀 재계약은 제외, 기록이 없으면 Infinity)
+ */
+export function daysSinceJoinedOverseasClub(ov: OverseasPlayerRecord, isoDate: string): number {
+  const clubOf = (s?: string) => (s ?? '').split(' (')[0].trim();
+  let latest = '';
+  for (const h of ov.transferHistory ?? []) {
+    if (!['계약', '이적', '트레이드', '재계약'].includes(h.eventType) || !h.date) continue;
+    const to = clubOf(h.toClub);
+    if (!to || to === 'FA/방출' || to === clubOf(h.fromClub)) continue;
+    if (h.date > latest) latest = h.date;
+  }
+  return latest ? daysBetweenIso(latest, isoDate) : Infinity;
+}
+
+/** 이적 후 이 기간에는 부진 이적(DFA)을 다시 검토하지 않음 — 이적 전 누적 성적으로 매달 팀을 옮기던 문제 방지 */
+export const OVERSEAS_DFA_GRACE_DAYS = 180;
+/** 합류 후 이 기간에는 구단 간 트레이드를 하지 않음 */
+export const OVERSEAS_TRADE_COOLDOWN_DAYS = 540;
+
+/**
  * MLB 구단 간 트레이드 · 웨이버 클레임 · FA 이적 공용 처리
  */
 export function executeMlbClubTransferInPlace(
@@ -1392,11 +1412,15 @@ export function processBiweeklyOverseasProgressionInPlace(
         });
       }
     } else if (verdict.action === 'DFA_RISK') {
+      // 이적 직후에는 이전 팀 누적 성적으로 다시 방출·이적되지 않도록 적응 기간 보장
+      if (daysSinceJoinedOverseasClub(ov, isoDate) < OVERSEAS_DFA_GRACE_DAYS) continue;
       // 다년 메이저 보장 계약(잔여 2년 이상)을 보유한 선수는 1년 부진만으로 즉시 방출하지 않고 타 MLB 구단 트레이드/유지 우선 처리
       const hasMultiYearMajorGuarantee =
         ov.contractType === '메이저보장' && ov.contractYearsRemaining >= 2;
       // 옵션 없는 MLB 부진 선수 -> 타 구단 트레이드/클레임, 마이너(AAA) 강등 수락, 또는 방출(KBO 복귀/FA)
       const dfaRoll = rng.next();
+      // 다년 보장 계약 선수는 부진해도 대부분 현 구단이 안고 감 (2주마다 검토하므로 1회 확률은 낮게)
+      if (hasMultiYearMajorGuarantee && dfaRoll >= 0.04) continue;
       if (ov.ability >= 73 && (hasMultiYearMajorGuarantee || dfaRoll < 0.44)) {
         const destPool = MLB_30_CLUBS_SEED.filter(
           (c) => c.clubName !== ov.clubName && inferClubRosterCompetition(c.clubName) !== '치열'
@@ -1519,9 +1543,10 @@ export function processBiweeklyOverseasProgressionInPlace(
       }
     }
 
-    // 시즌 중 MLB 구단 간 트레이드 (6~7월 트레이드 마감 집중 · 최근 150일 내 중복 트레이드 방지)
+    // 시즌 중 MLB 구단 간 트레이드 (6~7월 트레이드 마감 집중 · 합류 후 약 1년 반 동안은 트레이드 없음)
     const recentlyMoved =
-      ov.lastMovementDate ? daysBetweenIso(ov.lastMovementDate, isoDate) < 150 : false;
+      daysSinceJoinedOverseasClub(ov, isoDate) < OVERSEAS_TRADE_COOLDOWN_DAYS ||
+      (ov.lastMovementDate ? daysBetweenIso(ov.lastMovementDate, isoDate) < 150 : false);
     const isTradeDeadlineWindow = monthNum === 6 || monthNum === 7;
     const isBlockedInAaa =
       activeLevel === 'AAA' && ov.rosterCompetition === '치열' && ov.ability >= 75;
@@ -1529,11 +1554,11 @@ export function processBiweeklyOverseasProgressionInPlace(
     let inSeasonTradeProb = 0;
     if (!recentlyMoved) {
       if (isTradeDeadlineWindow) {
-        inSeasonTradeProb = 0.035;
-        if (isExpiring) inSeasonTradeProb += 0.06;
-        if (isBlockedInAaa) inSeasonTradeProb += 0.075;
+        inSeasonTradeProb = 0.008;
+        if (isExpiring) inSeasonTradeProb += 0.022;
+        if (isBlockedInAaa) inSeasonTradeProb += 0.03;
         if (activeLevel === 'MLB' && ov.ability >= 81 && ov.seasonFormOffset !== undefined && ov.seasonFormOffset >= 0.5) {
-          inSeasonTradeProb += 0.02;
+          inSeasonTradeProb += 0.005;
         }
       } else if ((monthNum === 4 || monthNum === 5 || monthNum === 8) && isBlockedInAaa) {
         inSeasonTradeProb = 0.012;

@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
 import { isInjuryPlayingTimeExcused } from './injuryRecallEngine';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
@@ -34,7 +35,7 @@ export const GM_MEETING_ACTIONS: GmMeetingAction[] = [
 ];
 
 function cloneCareer(career: CareerSave): CareerSave {
-  return structuredClone(career);
+  return cloneCareerState(career);
 }
 
 function clamp(v: number, min: number, max: number): number {

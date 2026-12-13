@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds } from '../data/kboTeams';
 import { CareerSave, Player, Position, TeamId } from '../types/kbo';
 import { isMilitaryServing } from './militaryEngine';
@@ -575,7 +576,7 @@ export function fixMyTeamLineupPositions(career: CareerSave): {
   changed: boolean;
 } {
   const backupSnapshot: CareerSave = career;
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   const { changed, report } = reconcileTeamLineupPositionsInPlace(next, next.playerTeamId, {
     forceResolveIfValid: false,
   });

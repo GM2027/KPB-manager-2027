@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits, restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
 import { markInjuryDemotedPlayerForRecallInPlace } from './injuryRecallEngine';
@@ -1263,7 +1264,7 @@ export function setTeamCaptain(
   playerId: string
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const p = next.players[playerId];
   if (!p || p.teamId !== next.playerTeamId) {
@@ -1331,7 +1332,7 @@ export function repairFacility(
   target: keyof Omit<FacilityConditionState, 'lastMaintSeason'>
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; costBillion: number } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const fc = next.finances.facilityCondition!;
   const cur = fc[target];
@@ -1601,7 +1602,7 @@ export function decideMedicalReturn(
   mode: 'early' | 'full'
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; message: string } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const p = next.players[playerId];
   if (!p || p.teamId !== next.playerTeamId || !p.injury) {
@@ -2167,7 +2168,7 @@ export function confirmFaProtectionList(
   summary: string;
 } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const res = applyConfirmFaProtectionInPlace(next, protectedIds);
   return {
     nextCareer: next,
@@ -2394,7 +2395,7 @@ export function resolveUserFaCompensationPick(
   summary: string;
 } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const res = applyUserFaCompensationPickInPlace(next, pendingPickId, decision);
   return { nextCareer: next, backupSnapshot, ...res };
 }
@@ -2727,7 +2728,7 @@ export function changePlayerUniformNumber(
   newNumber: number
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const p = next.players[playerId];
   if (!p || p.teamId !== next.playerTeamId) {
@@ -3517,7 +3518,7 @@ export function runSpringCamp(
   options?: { focusProgram?: SpringCampFocusProgram }
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const focusProgram: SpringCampFocusProgram = options?.focusProgram ?? '밸런스';
   const campSeason =
@@ -3744,7 +3745,7 @@ export function playExhibitionGames(
   count = 4
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const rng = new SeededRng((next.rngState + 31337) >>> 0);
   const opponents = getActiveTeamIds(next).filter((t) => t !== next.playerTeamId);
@@ -3885,7 +3886,7 @@ export function acceptGmJobOffer(
   offerId: string
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const offer = (next.gmJobOffers ?? []).find((o) => o.id === offerId);
   if (!offer) {
@@ -3978,7 +3979,7 @@ export function acknowledgeRetirementCeremony(
   retireUniformNumber: boolean
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const cer = (next.retirementCeremonies ?? []).find((c) => c.id === ceremonyId);
   if (!cer) throw new Error('해당 은퇴식 기록을 찾을 수 없습니다.');
@@ -4946,7 +4947,7 @@ export function resolveDeepClubEvent(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const ev = (next.clubEvents ?? []).find((e) => e.id === eventId)!;
   let summary = '결정을 완료했습니다.';
@@ -6343,7 +6344,7 @@ export function setOffseasonStep12(
   step: OffseasonStep12
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   ensureDeepFranchiseState(next);
   const prevStep = next.offseasonStep12;
   if (prevStep && !(next.completedOffseasonSteps12 ?? []).includes(prevStep)) {

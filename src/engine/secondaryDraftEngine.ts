@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
@@ -126,7 +127,7 @@ export function initSecondaryDraftState(career: CareerSave): CareerSave {
       const curUserProt = career.secondaryDraft.protectedByTeam[tid] ?? [];
       const prunedUserProt = pruneUserProtectedIds(career, tid, curUserProt);
       if (prunedUserProt.length !== curUserProt.length || career.secondaryDraft.season !== refSeason) {
-        const next = structuredClone(career);
+        const next = cloneCareerState(career);
         next.secondaryDraft!.season = refSeason;
         next.secondaryDraft!.protectedByTeam[tid] = prunedUserProt;
         next.updatedAt = new Date().toISOString();
@@ -136,7 +137,7 @@ export function initSecondaryDraftState(career: CareerSave): CareerSave {
     return career;
   }
 
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const draftOrder = computeSecondaryDraftOrder(next);
   const protectedByTeam: Partial<Record<TeamId, string[]>> = {};
   for (const tid of getActiveTeamIds(career)) {
@@ -188,7 +189,7 @@ export function toggleSecondaryDraftProtection(
     throw new Error(`보호선수는 최대 ${SECONDARY_DRAFT_PROTECT_LIMIT}명까지만 지정할 수 있습니다.`);
   }
 
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   next.secondaryDraft!.protectedByTeam[tid] = exists
     ? cur.filter((id) => id !== playerId)
     : [...cur, playerId];
@@ -201,7 +202,7 @@ export function applyAutoRecommendedProtection(career: CareerSave): CareerSave {
   if (!sd || !isMatchingSecondaryDraftCycle(career) || sd.stage !== 'PROTECT') {
     throw new Error('보호명단 지정 단계가 아닙니다.');
   }
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   next.secondaryDraft!.protectedByTeam[next.playerTeamId] = buildRecommendedProtectionIds(
     next,
     next.playerTeamId
@@ -527,7 +528,7 @@ export function startSecondaryDraft(career: CareerSave): {
     throw new Error('2차 드래프트 보호명단 단계가 아닙니다.');
   }
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   // 드래프트 개시 직전: 사용자 보호명단 유령 ID 정리 + AI 9개 구단 최신 로스터(FA 신규 영입 포함) 기준 35인 보호명단 갱신
   const myTid = next.playerTeamId;
   next.secondaryDraft!.protectedByTeam[myTid] = pruneUserProtectedIds(
@@ -575,7 +576,7 @@ export function makeUserSecondaryDraftPick(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const pick = executeSingleSecondaryPickInPlace(next, next.playerTeamId, playerId);
   advancePointerInPlace(next.secondaryDraft!);
   advanceAiPicksUntilUserOrDoneInPlace(next, false);
@@ -607,7 +608,7 @@ export function autoCompleteSecondaryDraft(career: CareerSave): {
     throw new Error('진행 중인 2차 드래프트가 없습니다.');
   }
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   advanceAiPicksUntilUserOrDoneInPlace(next, true);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, backupSnapshot };

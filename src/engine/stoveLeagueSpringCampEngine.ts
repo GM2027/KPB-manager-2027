@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds, KBO_TEAMS, NPB_CLUBS } from '../data/kboTeams';
 import {
   CareerSave,
@@ -344,7 +345,7 @@ export function executeStoveLeagueProgram(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const myTeam = next.playerTeamId;
   const rng = new SeededRng(((next.rngState || next.seed) + targetSeason * 409 + existing.length * 37) >>> 0);
   const dateStr =
@@ -1086,7 +1087,7 @@ function executeSecondCampMatchesInternal(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const myTeam = next.playerTeamId;
   const rng = new SeededRng(((next.rngState || next.seed) + campSeason * 733 + existingMatches.length * 97) >>> 0);
 

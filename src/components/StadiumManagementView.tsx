@@ -1,3 +1,4 @@
+import { cloneCareerState } from '../engine/cloneCareerState';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -154,7 +155,7 @@ const StadiumManagementViewInner: React.FC<StadiumManagementViewProps> = ({
   // Ensure stadium system is hydrated for read-only rendering without mutating prop directly
   const stadiumSys = useMemo(() => {
     if (career.stadiumSystem) return career.stadiumSystem;
-    const temp = structuredClone(career);
+    const temp = cloneCareerState(career);
     return ensureStadiumSystemInPlace(temp);
   }, [career]);
 

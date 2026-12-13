@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import {
   generateVirtualBirthDate,
   getCareerCurrentIsoDate,
@@ -306,7 +307,7 @@ import {
 } from './stats';
 
 function cloneCareer(c: CareerSave): CareerSave {
-  return structuredClone(c);
+  return cloneCareerState(c);
 }
 
 function bumpVersion(v: string): string {
@@ -11046,7 +11047,7 @@ export function signExternalFaPlayer(
  * - 투구/타격 양면 시즌 성적과 세부 능력치를 모두 보존하며, 로테이션·라인업 충돌을 자동 정리합니다.
  */
 export function switchTwoWayPlayerRole(career: CareerSave, playerId: string): CareerSave {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const p = next.players[playerId];
   if (!p || !p.isTwoWay) return career;
 
@@ -11240,7 +11241,7 @@ export function switchTwoWayPlayerRole(career: CareerSave, playerId: string): Ca
  *   비등판일엔 지명타자(DH)/외야수로 자동 출전하며 투구·타격 양면 성적이 동시에 누적됩니다.
  */
 export function toggleTwoWayAutoDualMode(career: CareerSave, playerId: string): CareerSave {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const p = next.players[playerId];
   if (!p || !p.isTwoWay) return career;
 
@@ -11309,7 +11310,7 @@ export function autoRebalanceUserClubRoster(
   career: CareerSave
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; summary: string } {
   const backupSnapshot = career;
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   const tid = next.playerTeamId;
   const t = next.teams[tid];
   const dateIso = getCurrentCareerDate(next).isoDate;

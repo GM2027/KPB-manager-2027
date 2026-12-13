@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { computeTravelDistanceKm, TEAM_IDS } from '../data/kboTeams';
 import { CareerSave, ScheduledSeries, TeamId } from '../types/kbo';
 import { getScheduleTradeDeadlineRound } from './deepFranchise';
@@ -306,7 +307,7 @@ export function applyImportedOfficialSchedule(
     throw new Error('유효한 공식 일정 경기 행이 없습니다. (열 형식: date/날짜, away/원정, home/홈)');
   }
 
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   const playedRegularGames = next.gamesLedger.filter((g) => !g.isPostseason);
   const lastPlayedDate =
     playedRegularGames.length > 0

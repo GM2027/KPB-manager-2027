@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import {
   BatterStats,
@@ -994,7 +995,7 @@ export function applyOptimizedBattingLineup(
   options?: OptimizeLineupOptions
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; result: LineupOptimizationResult } {
   const backupSnapshot: CareerSave = career;
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   const result = optimizeBattingLineup(next, teamId, options);
 
   if (result.lineupOrder.length === 0) {

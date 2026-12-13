@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
 import {
   AMATEUR_POSITIONS,
@@ -65,6 +66,8 @@ import {
   ensureOverseasProgressionFieldsInPlace,
   evaluateCompletedOverseasSeason,
   executeMlbClubTransferInPlace,
+  daysSinceJoinedOverseasClub,
+  OVERSEAS_TRADE_COOLDOWN_DAYS,
   inferClubRosterCompetition,
   normalizeOverseasLeagueLevel,
   processBiweeklyOverseasProgressionInPlace,
@@ -839,7 +842,7 @@ export function applyOverseasPlayerForDraft(
   career: CareerSave,
   permanentId: string
 ): { nextCareer: CareerSave; approved: boolean; message: string } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const state = ensureAmateurAndOverseasStateInPlace(next);
   const ov = state.overseasPlayers.find((o) => o.permanentId === permanentId);
   if (!ov) throw new Error('대상 해외파 선수를 찾을 수 없습니다.');
@@ -1365,7 +1368,7 @@ export function signEligibleKboAlumniReturnee(
   career: CareerSave,
   permanentId: string
 ): { nextCareer: CareerSave; message: string } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const state = ensureAmateurAndOverseasStateInPlace(next);
   const ov = state.overseasPlayers.find((o) => o.permanentId === permanentId);
   if (!ov) throw new Error('대상 해외파 선수를 찾을 수 없습니다.');
@@ -2457,7 +2460,10 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             `[MLB 논텐더·방출] ${ov.name}(전 ${ov.clubName}), 성적 부진 결별 — KBO 복귀·타팀 이적 주목`,
             `전 시즌 ${prevEval.summary}로 부진했던 ${ov.name}(${ov.age}세 · ${ov.position}) 선수가 ${ov.clubName}와 결별했습니다.`
           );
-        } else if (rng.next() < 0.48) {
+        } else if (
+          daysSinceJoinedOverseasClub(ov, isoDate) >= OVERSEAS_TRADE_COOLDOWN_DAYS &&
+          rng.next() < 0.2
+        ) {
           // 고액 보장 스타 부진 시 타 구단으로 분위기 쇄신 트레이드
           const destPool = MLB_30_CLUBS_SEED.filter((c) => c.clubName !== ov.clubName);
           const newClub = rng.pick(destPool).clubName;
@@ -2497,11 +2503,14 @@ export function advanceAmateurAndOverseasSeasonInPlace(
           const blockedAaa =
             afterLv === 'AAA' && ov.rosterCompetition === '치열' && ov.ability >= 75;
           const winterTradeProb = blockedAaa
-            ? 0.24
+            ? 0.12
             : ov.contractYearsRemaining === 1
-              ? 0.17
-              : 0.09;
-          if (rng.next() < winterTradeProb) {
+              ? 0.07
+              : 0.03;
+          if (
+            daysSinceJoinedOverseasClub(ov, isoDate) >= OVERSEAS_TRADE_COOLDOWN_DAYS &&
+            rng.next() < winterTradeProb
+          ) {
             const destPool = blockedAaa
               ? MLB_30_CLUBS_SEED.filter(
                   (c) => c.clubName !== ov.clubName && inferClubRosterCompetition(c.clubName) !== '치열'
@@ -2535,7 +2544,7 @@ export function advanceAmateurAndOverseasSeasonInPlace(
           (prevEval.grade === '표본부족' && ov.ability >= 80));
 
       if (goodMlbYear && ov.ability >= 75) {
-        // 호성적/무난 MLB 시즌 -> 높은 확률로 MLB FA 다년/단년 계약 (단, 65%는 MLB 타 구단 이적!)
+        // 호성적/무난 MLB 시즌 -> 높은 확률로 MLB FA 다년/단년 계약 (약 45%는 타 구단 이적, 합류 1년 반 미만이면 25%)
         const kboHomeReturnRoll =
           ov.originCategory !== '아마추어직행' && ov.age >= 33
             ? 0.22
@@ -2564,7 +2573,9 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             )
           );
           const otherClubs = MLB_30_CLUBS_SEED.filter((c) => c.clubName !== ov.clubName);
-          const moved = rng.next() < 0.65;
+          const moved =
+            rng.next() <
+            (daysSinceJoinedOverseasClub(ov, isoDate) < OVERSEAS_TRADE_COOLDOWN_DAYS ? 0.25 : 0.45);
           const newClub = moved ? rng.pick(otherClubs).clubName : ov.clubName;
           const oldClub = ov.clubName;
           const totalM = ((newSalaryK * extYears) / 1000).toFixed(1);
@@ -2614,7 +2625,9 @@ export function advanceAmateurAndOverseasSeasonInPlace(
           const preferred = MLB_30_CLUBS_SEED.filter(
             (c) => c.clubName !== ov.clubName && inferClubRosterCompetition(c.clubName) !== '치열'
           );
-          const moved = rng.next() < 0.78;
+          const moved =
+            rng.next() <
+            (daysSinceJoinedOverseasClub(ov, isoDate) < OVERSEAS_TRADE_COOLDOWN_DAYS ? 0.3 : 0.5);
           const newClub = moved
             ? rng.pick(preferred.length > 0 ? preferred : MLB_30_CLUBS_SEED.filter((c) => c.clubName !== ov.clubName)).clubName
             : ov.clubName;
@@ -2634,7 +2647,9 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             contractType: targetLv === 'MLB' ? '스플릿' : '마이너계약',
             minorOptionsRemaining: 2,
             note: `${newClub}(${targetLv}) 1년 스플릿·마이너 재도전 계약 (${prevEval.summary})`,
-            headline: `[MLB 재도전 이적] ${ov.name}, ${oldClub} 떠나 ${newClub}(${targetLv})과 1년 계약`,
+            headline: moved
+              ? `[MLB 재도전 이적] ${ov.name}, ${oldClub} 떠나 ${newClub}(${targetLv})과 1년 계약`
+              : `[MLB 재도전 계약] ${ov.name}, ${newClub}(${targetLv})과 1년 재계약`,
             body: `전 시즌 ${prevEval.summary}로 아쉬웠던 ${ov.name}(${ov.position}) 선수가 ${newClub} 산하 ${targetLv}에서 빅리그 재도전에 나섭니다.`,
             isHighlight: true,
           });
@@ -2707,7 +2722,7 @@ export function toggleAmateurProspectWatchlist(
   career: CareerSave,
   permanentId: string
 ): CareerSave {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const state = ensureAmateurAndOverseasStateInPlace(next);
   const target = state.prospects.find((p) => p.permanentId === permanentId);
   if (target) {

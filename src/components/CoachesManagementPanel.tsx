@@ -1,3 +1,4 @@
+import { cloneCareerState } from '../engine/cloneCareerState';
 import { getCurrentManagerRecord } from '../engine/managerTenureEngine';
 import React, { useMemo, useState } from 'react';
 import {
@@ -182,7 +183,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
     if (!currentManager) return;
     try {
       const backupSnapshot = career;
-      const next = structuredClone(career);
+      const next = cloneCareerState(career);
       const rec = fireAndReplaceClubManager(
         next,
         myTeam,

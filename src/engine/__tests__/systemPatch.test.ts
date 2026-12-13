@@ -36,6 +36,8 @@ import {
   setClubInvestmentLevel,
 } from '../clubInvestmentEngine';
 import { SeededRng } from '../rng';
+import { processBiweeklyOverseasProgressionInPlace } from '../overseasProgressionEngine';
+import { advanceAmateurAndOverseasSeasonInPlace } from '../amateurOverseasEngine';
 import { USER_PROVIDED_PITCHER_VELOCITY, VERIFIED_PITCHER_VELOCITY } from '../../data/kboVerifiedVelocity';
 import { settleAndAllocateSeasonBudgetsInPlace, SEASON_BUDGET_MAX_BILLION, getAiDiscretionaryBudgetBillion } from '../seasonBudgetEngine';
 import { ensureClubFinancesInPlace } from '../clubFinancesEngine';
@@ -53,6 +55,9 @@ import {
 } from '../foreignLifecycleEngine';
 import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
 import { simulateNextRegularGame } from '../simulator';
+import { computeStandings } from '../stats';
+import { cloneCareerState } from '../cloneCareerState';
+import { serializeCareerInSlices } from '../../storage/careerSerializer';
 import { getPlannedRestProbability } from '../batterUsageEngine';
 import { isGarbageTime } from '../gamePlayEngine';
 import { ensureSeasonDevelopmentalMarket } from '../franchiseSystems';
@@ -1722,6 +1727,61 @@ function testLineupRestAndDevelopmentalRatings() {
   assert.deepEqual(c.developmentalMarket.map((x) => [x.ability, x.potential]), [[50, 68], [57, 81]]);
 }
 
+function testOverseasClubMovesAreRare() {
+  // MLB 진출 선수: 부진해도 한 시즌에 여러 번 팀을 옮기지 않음
+  const clubOf = (s?: string) => (s ?? '').split(' (')[0];
+  let playerSeasons = 0;
+  let moves = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const c = createNewCareer({ teamId: 'LG', gmName: '해외', seed });
+    const rng = new SeededRng(seed * 77);
+    for (let y = 2027; y < 2031; y++) {
+      c.season = y;
+      const active = c.amateurAndOverseas!.overseasPlayers.filter((o) => o.status === '현역');
+      for (let m = 4; m <= 9; m++) {
+        for (const d of ['01', '15']) processBiweeklyOverseasProgressionInPlace(c, rng, `${y}-0${m}-${d}`);
+      }
+      for (const o of active) {
+        const inSeason = o.transferHistory.filter(
+          (h) => h.eventType === '트레이드' && h.date >= `${y}-04` && clubOf(h.fromClub) !== clubOf(h.toClub)
+        ).length;
+        assert.ok(inSeason <= 1, `${o.name} ${y}시즌 중 ${inSeason}회 이적`);
+        playerSeasons++;
+        moves += inSeason;
+      }
+      c.season = y + 1;
+      advanceAmateurAndOverseasSeasonInPlace(c, rng);
+    }
+  }
+  assert.ok(playerSeasons > 50);
+  assert.ok(moves / playerSeasons < 0.25, `시즌 중 이적 빈도 ${(moves / playerSeasons).toFixed(2)}`);
+}
+
+async function testSaveSlicesAndStandingsCache() {
+  let c = createNewCareer({ teamId: 'LG', gmName: '속도', seed: 4244 });
+  c.phase = 'REGULAR_SEASON';
+  const before = c;
+  for (let i = 0; i < 3; i++) c = simulateNextRegularGame(c).nextCareer;
+  // 나눠 만든 세이브 문자열은 JSON.stringify와 완전히 같음 (경기 기록 캐시 재사용 후에도 동일)
+  for (let i = 0; i < 2; i++) assert.equal((await serializeCareerInSlices(c)).join(''), JSON.stringify(c));
+  // 경기 진행이 이전 상태의 경기 목록을 바꾸지 않음
+  assert.equal(before.gamesLedger.length, 0);
+  const cloned = cloneCareerState(c);
+  cloned.gamesLedger.pop();
+  cloned.players[Object.keys(cloned.players)[0]].fatigue = 99;
+  assert.equal(c.gamesLedger.length, 15);
+  assert.notEqual(c.players[Object.keys(c.players)[0]].fatigue, 99);
+  // 순위표 캐시: 받은 행을 고쳐도 다음 결과에 영향 없고, 경기가 바뀌면 다시 계산
+  const rows = computeStandings(c.gamesLedger);
+  const saved = structuredClone(rows);
+  rows[0].wins = 999;
+  assert.deepEqual(computeStandings(c.gamesLedger), saved);
+  const g = structuredClone(c.gamesLedger.find((x) => !x.isDraw)!);
+  c.gamesLedger[c.gamesLedger.findIndex((x) => x.id === g.id)] = { ...g, winner: g.loser, loser: g.winner, awayRuns: g.homeRuns, homeRuns: g.awayRuns };
+  assert.notDeepEqual(computeStandings(c.gamesLedger), saved);
+  assert.deepEqual(computeStandings(c.gamesLedger), computeStandings([...c.gamesLedger]));
+}
+
 function testUlsanWhalesRealProfiles() {
   const c = createNewCareer({ teamId: 'LG', gmName: '울산프로필', seed: 1303 });
   const uw = c.ulsanWhales!;
@@ -2165,7 +2225,7 @@ function testVerifiedPitcherVelocity() {
   assert.equal(won.ootpRatings!.pitching!.avgVelocityKmh, 142.8, 'pre -9 save applies both batches in order');
 }
 
-function runSystemPatchTests() {  testRotationLineupBullpenReordering();
+async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 1. Starting Rotation (1~5), Lineup (1~9), Bullpen Drag/Direct Reordering & Turn Preservation');
 
   testMultiYearFaLimitAndSeasonRollover();
@@ -2240,7 +2300,13 @@ function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testFullRecoveryRequiresNoRemainingDays();
   console.log('[PASS] 24. Full Recovery Approval Requires 0 Remaining Days');
 
+  await testSaveSlicesAndStandingsCache();
+  console.log('[PASS] 25. Sliced Save Serialization, Shared Game Records & Standings Cache');
+
+  testOverseasClubMovesAreRare();
+  console.log('[PASS] 26. Overseas Players Rarely Change MLB Clubs');
+
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }
 
-runSystemPatchTests();
+await runSystemPatchTests();

@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { buildCoachSubRatings } from '../data/coachesData';
 import { calculateKoreanFullAge, parseIsoDate } from './ageEngine';
 import {
@@ -1413,7 +1414,7 @@ export function togglePlayerOffseasonReleaseMark(
   career: CareerSave,
   playerId: string
 ): { nextCareer: CareerSave; marked: boolean; error?: string } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const p = next.players[playerId];
   if (!p) return { nextCareer: career, marked: false, error: '선수를 찾을 수 없습니다.' };
   if (p.teamId !== next.playerTeamId) {
@@ -1433,7 +1434,7 @@ export function togglePlayerOffseasonReleaseMark(
 export function executeMarkedOffseasonReleases(
   career: CareerSave
 ): { nextCareer: CareerSave; releasedNames: string[]; error?: string } {
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const markedPlayers = Object.values(next.players).filter(
     (p) =>
       p.teamId === next.playerTeamId &&
@@ -3305,7 +3306,7 @@ export function completeAndAdvanceOffseason8Step(
   targetStep: OffseasonStep8
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave; aiSummary: string[] } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
 
   const prevStep: OffseasonStep8 = next.offseasonStep8 ?? 'SETTLEMENT';
   const isFirstVisitToTarget =

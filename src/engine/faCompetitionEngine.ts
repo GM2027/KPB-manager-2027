@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { getAiDiscretionaryBudgetBillion } from './seasonBudgetEngine';
 import { isMilitaryServing } from './militaryEngine';
@@ -398,7 +399,7 @@ export interface RealisticFaValuation {
 export const MAX_EXTERNAL_FA_PER_CLUB = 2;
 
 function cloneCareer(career: CareerSave): CareerSave {
-  return structuredClone(career);
+  return cloneCareerState(career);
 }
 
 function clamp(v: number, min: number, max: number): number {

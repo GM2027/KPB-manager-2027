@@ -22,6 +22,7 @@ import { AppSettings, CareerSave, GamePhase, LeagueMode, TeamId } from '../types
 import { getActiveTeamIds, isExpansionCareer, KBO_TEAMS } from '../data/kboTeams';
 import { syncExpansionClubIdentity } from '../utils/expansionClubSync';
 import { compressSavePayload, decompressSavePayload } from './saveCompression';
+import { serializeCareerInSlices, yieldToMain } from './careerSerializer';
 
 const LEGACY_CAREERS_KEY = 'kbo_gm_2026_careers_v1';
 const LEGACY_BACKUPS_KEY = 'kbo_gm_2026_backups_v1';
@@ -184,17 +185,26 @@ function isBrowserAsyncIdbMode(): boolean {
   return typeof window !== 'undefined' && hasIndexedDb() && !idbOpenFailed;
 }
 
-async function gzipTextAsync(text: string): Promise<Uint8Array | null> {
+async function gzipPartsAsync(parts: string[]): Promise<Uint8Array | null> {
   if (typeof CompressionStream === 'undefined' || typeof TextEncoder === 'undefined') return null;
   try {
     const cs = new CompressionStream('gzip');
     const writer = cs.writable.getWriter();
-    const writePromise = writer
-      .write(new TextEncoder().encode(text))
-      .then(() => writer.close())
-      .catch(() => {});
+    const encoder = new TextEncoder();
     const readPromise = new Response(cs.readable).arrayBuffer();
-    const [, buf] = await Promise.all([writePromise, readPromise]);
+    const writeAll = async () => {
+      // 약 25만 자씩 압축하고 매번 화면에 양보
+      let buffered = '';
+      for (let i = 0; i < parts.length; i++) {
+        buffered += parts[i];
+        if (buffered.length < 250_000 && i < parts.length - 1) continue;
+        await writer.write(encoder.encode(buffered));
+        buffered = '';
+        await yieldToMain();
+      }
+      await writer.close();
+    };
+    const [, buf] = await Promise.all([writeAll(), readPromise]);
     return new Uint8Array(buf);
   } catch {
     return null;
@@ -264,11 +274,13 @@ async function persistTaskToIdbAsync(task: PendingIdbSaveTask): Promise<void> {
   inFlightIdbSaveTasks.set(cid, task);
   try {
     if (slotMutationEpoch.get(cid) !== task.epoch) return;
-    const rawJson = JSON.stringify(task.career);
-    const rawBytes = byteLengthUtf16(rawJson);
-    const gz = await gzipTextAsync(rawJson);
+    // 화면이 멈추지 않도록 직렬화를 잘게 나눠 실행 (도중에 더 새로운 저장이 들어오면 중단)
+    const jsonParts = await serializeCareerInSlices(task.career);
     if (slotMutationEpoch.get(cid) !== task.epoch) return;
-    const payload: string | Uint8Array = gz ?? rawJson;
+    const rawBytes = jsonParts.reduce((sum, part) => sum + part.length * 2, 0);
+    const gz = await gzipPartsAsync(jsonParts);
+    if (slotMutationEpoch.get(cid) !== task.epoch) return;
+    const payload: string | Uint8Array = gz ?? jsonParts.join('');
     const storageFormat: IdbCompressedCareerRecord['storageFormat'] = gz ? 'gzip_v3' : 'raw_json_v3';
     const compressedBytes = gz ? gz.byteLength : rawBytes;
 
@@ -291,11 +303,14 @@ async function persistTaskToIdbAsync(task: PendingIdbSaveTask): Promise<void> {
     if (task.mode === 'auto' && task.backupSnapshots && task.backupSnapshots.length > 0 && !task.skipAutoBackup) {
       const newRecords: AutoBackupRecord[] = [];
       for (const snap of task.backupSnapshots.slice(0, MAX_AUTO_SAVE_BACKUPS)) {
-        const snapJson = JSON.stringify(snap);
-        const snapGz = await gzipTextAsync(snapJson);
+        const snapParts = await serializeCareerInSlices(snap);
         if (slotMutationEpoch.get(cid) !== task.epoch) return;
-        const snapPayload: string | Uint8Array = snapGz ?? snapJson;
-        const snapBytes = snapGz ? snapGz.byteLength : byteLengthUtf16(snapJson);
+        const snapGz = await gzipPartsAsync(snapParts);
+        if (slotMutationEpoch.get(cid) !== task.epoch) return;
+        const snapPayload: string | Uint8Array = snapGz ?? snapParts.join('');
+        const snapBytes = snapGz
+          ? snapGz.byteLength
+          : snapParts.reduce((sum, part) => sum + part.length * 2, 0);
         newRecords.push({
           backupKey: `${cid}__auto_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
           careerId: cid,

@@ -153,7 +153,30 @@ export function formatRate2(val: number | null): string {
   return val.toFixed(2);
 }
 
-export function computeStandings(
+const standingsCache = new WeakMap<GameRecord[], { signature: string; rows: StandingsRow[] }>();
+
+/** 순위에 영향을 주는 값만 모은 가벼운 서명 (경기 추가·결과 수정 시 달라짐) */
+function buildStandingsSignature(gamesLedger: GameRecord[], activeTeamIds?: TeamId[]): string {
+  let h = 0;
+  for (const g of gamesLedger) {
+    const result = g.isDraw ? 0 : g.winner === g.awayTeam ? 1 : 2;
+    h = (Math.imul(h, 31) + g.round * 1009 + g.awayRuns * 97 + g.homeRuns * 13 + result * 3 + (g.isPostseason ? 1 : 0)) | 0;
+  }
+  return `${gamesLedger.length}|${h}|${activeTeamIds?.join(',') ?? ''}`;
+}
+
+/** 정규시즌 순위표. 같은 경기 기록으로 반복 호출하면 이전 계산을 재사용하고 행은 복사해 반환합니다. */
+export function computeStandings(gamesLedger: GameRecord[], activeTeamIds?: TeamId[]): StandingsRow[] {
+  const signature = buildStandingsSignature(gamesLedger, activeTeamIds);
+  let cached = standingsCache.get(gamesLedger);
+  if (!cached || cached.signature !== signature) {
+    cached = { signature, rows: computeStandingsUncached(gamesLedger, activeTeamIds) };
+    standingsCache.set(gamesLedger, cached);
+  }
+  return cached.rows.map((r) => ({ ...r }));
+}
+
+function computeStandingsUncached(
   gamesLedger: GameRecord[],
   activeTeamIds?: TeamId[]
 ): StandingsRow[] {

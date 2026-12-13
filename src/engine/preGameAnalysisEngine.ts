@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { getTeamForeignQuotaLimits, restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
 import {
@@ -310,7 +311,7 @@ function projectPreGameSnapshot(
     skipRecoveryTeamIds?: Set<TeamId>;
   }
 ): CareerSave {
-  const snap = structuredClone(career);
+  const snap = cloneCareerState(career);
 
   if (!params.isPostseason && params.startOffset === 0) {
     if (params.isAllStarBreakBefore) {

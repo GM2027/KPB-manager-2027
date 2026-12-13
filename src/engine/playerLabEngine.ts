@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import {
   CareerSave,
@@ -170,7 +171,7 @@ export function runPlayerLabProgram(
   }
 
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
   const p = next.players[playerId];
   const dateStr = getCareerCurrentIsoDate(next);
 

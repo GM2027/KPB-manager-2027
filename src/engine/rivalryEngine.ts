@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { getCareerCurrentIsoDate } from './ageEngine';
 import {
@@ -516,7 +517,7 @@ export function toggleUserFocusRivalry(
   if (targetTeamId === career.playerTeamId) {
     throw new Error('우리 구단을 라이벌로 지정할 수 없습니다.');
   }
-  const next: CareerSave = structuredClone(career);
+  const next: CareerSave = cloneCareerState(career);
   const list = ensureRivalryState(next);
   const myTeam = next.playerTeamId;
 

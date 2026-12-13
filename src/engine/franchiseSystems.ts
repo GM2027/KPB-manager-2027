@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { applyVerifiedPitcherVelocityInPlace } from '../data/kboVerifiedVelocity';
 import { getCurrentManagerRecord } from './managerTenureEngine';
@@ -233,7 +234,7 @@ import {
 } from './stats';
 
 function cloneCareer(c: CareerSave): CareerSave {
-  return structuredClone(c);
+  return cloneCareerState(c);
 }
 
 function bumpVersion(v: string): string {

@@ -1,3 +1,4 @@
+import { cloneCareerState } from './cloneCareerState';
 import { ALL_TEAM_IDS, getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { recordExpansionMilestoneInPlace } from './expansionRules';
 import { archiveCareerSeasonStatsToHistoricalInPlace } from '../data/playerMetadata';
@@ -2167,7 +2168,7 @@ export function confirmAwardsCeremonyAndEnterOffseason(career: CareerSave): {
   backupSnapshot: CareerSave;
 } {
   const backupSnapshot = career;
-  const next = structuredClone(career);
+  const next = cloneCareerState(career);
 
   const curAwards = next.awardsHistory.find((a) => a.season === next.season);
   if (curAwards) {
