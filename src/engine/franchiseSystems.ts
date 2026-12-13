@@ -1,3 +1,4 @@
+import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { applyVerifiedPitcherVelocityInPlace } from '../data/kboVerifiedVelocity';
@@ -2748,12 +2749,12 @@ export function processSeriesEventsAndComplaints(
       next.phase === 'OFFSEASON' && next.offseasonRolledOverSeason === next.season
         ? next.season - 1
         : next.season;
-    const clubAlreadyUsedPostingThisSeason = (next.postingRecords ?? []).some(
+    const clubAlreadyUsedPostingThisSeason = (next.postingRecords ?? []).filter(
       (r) =>
         r.teamId === myTeam &&
         (r.status === '협상중' ||
           (r.cycleSeason ?? Number(r.requestedDate?.slice(0, 4) ?? NaN)) === userPostingCycleSeason)
-    );
+    ).length >= getMlbPostingSeasonLimit(next);
     const postedPlayerIdsEver = new Set((next.postingRecords ?? []).map((r) => r.playerId));
     const postingStar = clubAlreadyUsedPostingThisSeason
       ? undefined
@@ -8177,17 +8178,20 @@ export function processOffseasonOtherClubMlbPostings(
   const contractStartSeason = faCycleSeason;
   const dateStr = options?.postingDate ?? `${seasonKey}-12-05`;
 
-  // AI 구단 포스팅: 구단 시즌당 최대 1회 · 선수당 통산 1회 제한 적용 (나머지 8시즌+ FA 대상은 해외 FA로 MLB 진출)
+  // AI 구단 포스팅: 구단별·리그 합산 모두 시즌 한도(기본 1회, 에디터에서 변경) · 선수당 통산 1회 제한 적용 (나머지 8시즌+ FA 대상은 해외 FA로 MLB 진출)
+  const postingLimit = getMlbPostingSeasonLimit(next);
   const postedPlayerIdsEver = new Set((next.postingRecords ?? []).map((r) => r.playerId));
-  const postedTeamsThisSeason = new Set<TeamId>(
-    (next.postingRecords ?? [])
-      .filter(
-        (r) =>
-          r.status === '협상중' ||
-          (r.cycleSeason ?? Number(r.requestedDate?.slice(0, 4) ?? NaN)) === seasonKey
-      )
-      .map((r) => r.teamId)
-  );
+  const postedCountByTeam = new Map<TeamId, number>();
+  const countTeamPosting = (tid: TeamId) => postedCountByTeam.set(tid, (postedCountByTeam.get(tid) ?? 0) + 1);
+  const isTeamPostingFull = (tid: TeamId) => (postedCountByTeam.get(tid) ?? 0) >= postingLimit;
+  for (const r of next.postingRecords ?? []) {
+    if (
+      r.status === '협상중' ||
+      (r.cycleSeason ?? Number(r.requestedDate?.slice(0, 4) ?? NaN)) === seasonKey
+    ) {
+      countTeamPosting(r.teamId);
+    }
+  }
   const candidates = Object.values(next.players)
     .filter((p) => {
       if (
@@ -8199,7 +8203,7 @@ export function processOffseasonOtherClubMlbPostings(
         p.postingBlockedUntilNextNov ||
         p.mlbPostingAttempted ||
         postedPlayerIdsEver.has(p.id) ||
-        postedTeamsThisSeason.has(p.teamId)
+        isTeamPostingFull(p.teamId)
       ) {
         return false;
       }
@@ -8235,11 +8239,11 @@ export function processOffseasonOtherClubMlbPostings(
 
   const postedPlayers: Player[] = [];
   let aiPostingAttempts = 0;
-  for (const target of candidates.slice(0, 3)) {
-    // 실제 KBO처럼 AI 구단 전체 합산 시즌당 최대 1회(성사·결렬 포함)만 MLB 포스팅 도전
-    if (aiPostingAttempts >= 1 || postedPlayers.length >= 1) break;
+  for (const target of candidates.slice(0, 2 + postingLimit)) {
+    // 기본값은 실제 KBO처럼 AI 구단 전체 합산 시즌당 최대 1회(성사·결렬 포함)만 MLB 포스팅 도전
+    if (aiPostingAttempts >= postingLimit) break;
     const fromTeamId = target.teamId;
-    if (postedTeamsThisSeason.has(fromTeamId)) continue;
+    if (isTeamPostingFull(fromTeamId)) continue;
     const statDelta = getRecentMlbStatScoreForAiPosting(target);
     const ageAdj = target.age <= 27 ? 2 : target.age >= 30 ? -2 : 0;
     const interestAdj =
@@ -8261,7 +8265,7 @@ export function processOffseasonOtherClubMlbPostings(
       target.postedThisYear = true;
       target.mlbPostingAttempted = true;
       target.postingBlockedUntilNextNov = true;
-      postedTeamsThisSeason.add(fromTeamId);
+      countTeamPosting(fromTeamId);
       pushNews(next, {
         date: dateStr,
         category: 'MLB소식',
@@ -8270,7 +8274,7 @@ export function processOffseasonOtherClubMlbPostings(
         teamId: fromTeamId,
         isHighlight: false,
       });
-      break;
+      continue;
     }
 
     const mlbTeam = MLB_CLUBS[rng.int(0, MLB_CLUBS.length - 1)];
@@ -8289,7 +8293,7 @@ export function processOffseasonOtherClubMlbPostings(
     target.rosterTier = '해외이적';
     target.postedThisYear = true;
     target.mlbPostingAttempted = true;
-    postedTeamsThisSeason.add(fromTeamId);
+    countTeamPosting(fromTeamId);
     target.signedAsFaSeason = faCycleSeason;
     const guaranteedUsdRaw = Math.round(usdM * 1_000_000);
     target.contract = {
@@ -8547,12 +8551,12 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
     next.phase === 'OFFSEASON' && next.offseasonRolledOverSeason === next.season
       ? next.season - 1
       : next.season;
-  const clubUsedPosting = (next.postingRecords ?? []).some(
+  const clubUsedPosting = (next.postingRecords ?? []).filter(
     (r) =>
       r.teamId === myTeam &&
       (r.status === '협상중' ||
         (r.cycleSeason ?? Number(r.requestedDate?.slice(0, 4) ?? NaN)) === cycleSeason)
-  );
+  ).length >= getMlbPostingSeasonLimit(next);
   if (clubUsedPosting) return [];
 
   const postedPlayerIdsEver = new Set((next.postingRecords ?? []).map((r) => r.playerId));

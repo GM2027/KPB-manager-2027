@@ -1,3 +1,4 @@
+import { REAL_COACH_ADDITIONS_20261213 } from './realCoachAdditions20261213';
 import { CareerSave, Coach, CoachRole, CoachSubRatings, TeamId } from '../types/kbo';
 import { getActiveTeamIds, TEAM_IDS } from './kboTeams';
 
@@ -725,7 +726,23 @@ export const HANWHA_MASTER_COACHES: CoachSeed[] = [
 ];
 
 // 100% 실존 인물 FA 감독·수석·투수·타격·배터리·수비 코치 풀 (가상 인물 0명)
+/** 추가 명단의 연봉은 기존 FA 지도자 시세(능력치 77~79 → 1.2~1.4억)에 맞춰 산정 */
+function toAdditionalCoachSeed([role, name, ability, careerNote, nationality]: (typeof REAL_COACH_ADDITIONS_20261213)[number]): CoachSeed {
+  const isManager = role === '감독';
+  return {
+    role,
+    name,
+    ability,
+    contractYears: 2,
+    annualSalaryBillion: isManager ? 2.5 : Number((0.8 + Math.max(0, ability - 72) * 0.08).toFixed(1)),
+    signingBonusBillion: isManager ? 0.5 : ability >= 76 ? 0.3 : 0.2,
+    careerNote,
+    ...(nationality ? { nationality } : {}),
+  };
+}
+
 export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
+  ...REAL_COACH_ADDITIONS_20261213.map(toAdditionalCoachSeed),
   // ===================== FA 감독 (11명, 실존 인물 · 현장 활동 지도자만) =====================
   {
     role: '감독',

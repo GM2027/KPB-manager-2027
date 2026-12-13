@@ -1,3 +1,4 @@
+import { MAX_MLB_POSTINGS_PER_SEASON, normalizeMlbPostingLimit } from '../engine/mlbPostingLimit';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -1021,6 +1022,27 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       enabled ? '새 게임에 해고 금지 모드를 적용합니다.' : '새 게임의 해고 금지 모드를 해제했습니다.',
       'success'
     );
+  };
+
+  const mlbPostingLimit = normalizeMlbPostingLimit(
+    mode === 'INGAME' ? activeCareer.maxMlbPostingsPerSeason : preGameStore.maxMlbPostingsPerSeason
+  );
+  const handleChangeMlbPostingLimit = (value: number) => {
+    const limit = normalizeMlbPostingLimit(value);
+    if (limit === mlbPostingLimit) return;
+    if (mode === 'INGAME') {
+      const nextCareer: CareerSave = structuredClone(activeCareer);
+      nextCareer.maxMlbPostingsPerSeason = limit;
+      nextCareer.updatedAt = new Date().toISOString();
+      onUpdateCareer?.(nextCareer, activeCareer);
+      notify(`한 시즌 MLB 포스팅 한도를 ${limit}명으로 변경했습니다.`, 'success');
+      return;
+    }
+    persistPreGameUpdate(
+      { ...activeCareer, maxMlbPostingsPerSeason: limit },
+      { ...preGameStore, maxMlbPostingsPerSeason: limit, updatedAt: new Date().toISOString() }
+    );
+    notify(`새 게임의 한 시즌 MLB 포스팅 한도를 ${limit}명으로 설정했습니다.`, 'success');
   };
 
   const historyList = mode === 'INGAME' ? activeCareer.editorHistory ?? [] : preGameStore.history;
@@ -3983,6 +4005,30 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
             >
               {gmDismissalDisabled ? '켜짐' : '꺼짐'}
             </button>
+          </div>
+          <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-sm font-black">한 시즌 MLB 포스팅 한도</h3>
+              <p className="text-slate-600 dark:text-slate-300">
+                한 시즌에 포스팅을 신청할 수 있는 최대 인원입니다. 기본값은 구단당 1명입니다.
+              </p>
+              <p className="text-[11px] text-slate-500">
+                AI 구단은 모든 구단을 합쳐 이 인원까지 도전합니다. 7시즌 자격과 선수당 통산 1회 제한은 그대로입니다.
+                {mode === 'PREGAME' ? ' 앞으로 시작하는 새 게임에 적용되며 창단 모드도 포함됩니다.' : ''}
+              </p>
+            </div>
+            <select
+              aria-label="한 시즌 MLB 포스팅 한도"
+              value={mlbPostingLimit}
+              onChange={(e) => handleChangeMlbPostingLimit(Number(e.target.value))}
+              className="shrink-0 px-3 py-2 rounded-lg font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+            >
+              {Array.from({ length: MAX_MLB_POSTINGS_PER_SEASON }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n}명{n === 1 ? ' (기본)' : ''}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       )}

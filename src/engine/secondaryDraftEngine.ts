@@ -56,14 +56,27 @@ export function getSecondaryDraftReferenceSeason(career: CareerSave): number {
 }
 
 /**
- * 2차 드래프트 보호 명단 지정 대상 여부 (국내 정식 1·2군 선수 중 입단 당해 신인·군복무 제외)
- * 당해 신인(0년차), 외국인/아시아쿼터, 육성선수, 상무 복무자는 자동 보호 대상입니다.
+ * 이번 오프시즌 FA 계약 선수 여부 (타 구단 이적·원소속 잔류 모두 포함).
+ * FA 시장은 종료 시즌 다음 해를 기준 시즌으로 기록하므로 2차 드래프트 기준 시즌 + 1과 비교합니다.
  */
-export function isSecondaryDraftProtectEligible(p: Player): boolean {
+export function isSecondaryDraftFaAutoProtected(career: CareerSave, p: Player): boolean {
+  const faCycleSeason = getSecondaryDraftReferenceSeason(career) + 1;
+  if (p.signedAsFaSeason === faCycleSeason) return true;
+  if (career.faCompetition?.season !== faCycleSeason) return false;
+  const status = career.faCompetition.negotiations?.[p.id]?.status;
+  return status === '계약완료' || status === '입찰중' || status === '단장승인대기';
+}
+
+/**
+ * 2차 드래프트 보호 명단 지정 대상 여부 (국내 정식 1·2군 선수 중 입단 당해 신인·군복무 제외)
+ * 당해 신인(0년차), 당해 FA 계약 선수, 외국인/아시아쿼터, 육성선수, 상무 복무자는 자동 보호 대상입니다.
+ */
+export function isSecondaryDraftProtectEligible(career: CareerSave, p: Player): boolean {
   if (p.category !== '국내') return false;
   if (p.rosterTier !== '1군' && p.rosterTier !== '2군') return false;
   if (isMilitaryServing(p.militaryStatus)) return false;
   if ((p.serviceYears ?? 0) <= 0) return false;
+  if (isSecondaryDraftFaAutoProtected(career, p)) return false;
   return true;
 }
 
@@ -75,7 +88,7 @@ function scoreProtectionValue(p: Player): number {
 
 export function buildRecommendedProtectionIds(career: CareerSave, teamId: TeamId): string[] {
   return Object.values(career.players)
-    .filter((p) => p.teamId === teamId && isSecondaryDraftProtectEligible(p))
+    .filter((p) => p.teamId === teamId && isSecondaryDraftProtectEligible(career, p))
     .sort((a, b) => scoreProtectionValue(b) - scoreProtectionValue(a))
     .slice(0, SECONDARY_DRAFT_PROTECT_LIMIT)
     .map((p) => p.id);
@@ -104,7 +117,7 @@ function pruneUserProtectedIds(career: CareerSave, tid: TeamId, ids: string[]): 
   for (const id of ids) {
     if (seen.has(id)) continue;
     const p = career.players[id];
-    if (!p || p.teamId !== tid || !isSecondaryDraftProtectEligible(p)) continue;
+    if (!p || p.teamId !== tid || !isSecondaryDraftProtectEligible(career, p)) continue;
     seen.add(id);
     cleaned.push(id);
   }
@@ -180,7 +193,7 @@ export function toggleSecondaryDraftProtection(
   const rawCur = sd.protectedByTeam[tid] ?? [];
   const cur = pruneUserProtectedIds(career, tid, rawCur);
   const p = career.players[playerId];
-  if (!p || p.teamId !== tid || !isSecondaryDraftProtectEligible(p)) {
+  if (!p || p.teamId !== tid || !isSecondaryDraftProtectEligible(career, p)) {
     throw new Error('보호명단 지정 대상 선수가 아닙니다.');
   }
 
@@ -222,7 +235,7 @@ export function getUnprotectedSecondaryDraftPool(
 
   for (const p of Object.values(career.players)) {
     if (excludeTeamId && p.teamId === excludeTeamId) continue;
-    if (!isSecondaryDraftProtectEligible(p)) continue;
+    if (!isSecondaryDraftProtectEligible(career, p)) continue;
     if (pickedIds.has(p.id)) continue;
     const lost = sd.lostCountByTeam[p.teamId] ?? 0;
     if (lost >= MAX_SECONDARY_DRAFT_LOSSES_PER_TEAM) continue;

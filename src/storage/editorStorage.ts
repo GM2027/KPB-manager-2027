@@ -1,3 +1,4 @@
+import { normalizeMlbPostingLimit } from '../engine/mlbPostingLimit';
 import { PreGameEditorStore } from '../types/kbo';
 
 const PREGAME_EDITOR_STORAGE_KEY = 'kbo_gm_2027_pregame_editor_v1';
@@ -46,6 +47,7 @@ export function loadPreGameEditorStore(): PreGameEditorStore {
       clubNameOverrides: parsed.clubNameOverrides ?? {},
       coachPatches: parsed.coachPatches ?? {},
       gmDismissalDisabled: Boolean(parsed.gmDismissalDisabled),
+      maxMlbPostingsPerSeason: normalizeMlbPostingLimit(parsed.maxMlbPostingsPerSeason),
       history: Array.isArray(parsed.history) ? parsed.history : [],
     };
   } catch {
@@ -93,6 +95,7 @@ export function countPreGameEditorChanges(store: PreGameEditorStore): number {
     Object.keys(store.clubLogoOverrides ?? {}).length +
     Object.keys(store.clubNameOverrides ?? {}).length +
     Object.keys(store.coachPatches ?? {}).length +
-    (store.gmDismissalDisabled ? 1 : 0)
+    (store.gmDismissalDisabled ? 1 : 0) +
+    (normalizeMlbPostingLimit(store.maxMlbPostingsPerSeason) > 1 ? 1 : 0)
   );
 }

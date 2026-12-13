@@ -1,3 +1,4 @@
+import { normalizeMlbPostingLimit } from './mlbPostingLimit';
 import { cloneCareerState } from './cloneCareerState';
 import {
   computeExpansionSpecialSupportForSeason,
@@ -786,8 +787,11 @@ export function createExpansionCareer(
   base.gmName = profile.gmName || '창단 단장';
   base.leagueMode = 'EXPANSION_11';
   base.activeTeamIds = [...ALL_TEAM_IDS];
-  // 창단 모드는 프리게임 선수 수정은 적용하지 않지만 해고 금지 모드는 반영
-  if (loadPreGameEditorStore().gmDismissalDisabled) base.gmDismissalDisabled = true;
+  // 창단 모드는 프리게임 선수 수정은 적용하지 않지만 해고 금지 모드·포스팅 한도는 반영
+  const preGameRules = loadPreGameEditorStore();
+  if (preGameRules.gmDismissalDisabled) base.gmDismissalDisabled = true;
+  const postingLimit = normalizeMlbPostingLimit(preGameRules.maxMlbPostingsPerSeason);
+  if (postingLimit > 1) base.maxMlbPostingsPerSeason = postingLimit;
   base.playerTeamId = '신생';
   base.phase = 'EXPANSION_SETUP';
   base.season = 2027;

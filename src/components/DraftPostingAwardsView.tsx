@@ -1,3 +1,4 @@
+import { getMlbPostingSeasonLimit } from '../engine/mlbPostingLimit';
 import React, { useEffect, useState } from 'react';
 import { Lock, Plane, Sparkles, Trophy, Wallet } from 'lucide-react';
 import { getRookieDraftScheduleInfo } from '../engine/calendarEngine';
@@ -7,7 +8,7 @@ import {
   calculateMlbPostingFeeUsd,
   claimPostingFeeToCash,
   evaluateMlbPostingReadiness,
-  getClubSeasonMlbPostingRecord,
+  getClubSeasonMlbPostingRecords,
   getMlbPostingCycleSeason,
   getPlayerPostingQualification,
   hasPlayerAttemptedMlbPosting,
@@ -47,7 +48,10 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
   }, [focusDraftNonce]);
 
   const postingCycleSeason = getMlbPostingCycleSeason(career);
-  const clubSeasonPosting = getClubSeasonMlbPostingRecord(career, career.playerTeamId);
+  const clubSeasonPostings = getClubSeasonMlbPostingRecords(career, career.playerTeamId);
+  const postingLimit = getMlbPostingSeasonLimit(career);
+  const postingUsed = clubSeasonPostings.length;
+  const isPostingQuotaFull = postingUsed >= postingLimit;
 
   const postingCandidates = Object.values(career.players)
     .filter(
@@ -78,7 +82,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
         isOverseasFaEligible(p) ||
         p.rosterTier === 'FA' ||
         (qual.qualifiedSeasons >= 7 &&
-          (hasPlayerAttemptedMlbPosting(career, p) || Boolean(clubSeasonPosting && clubSeasonPosting.playerId !== p.id)))
+          (hasPlayerAttemptedMlbPosting(career, p) || (isPostingQuotaFull && !clubSeasonPostings.some((r) => r.playerId === p.id))))
       );
     })
     .sort((a, b) => {
@@ -109,7 +113,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
       .map((r) => r.playerId)
   );
 
-  const postingRequestedPlayers = clubSeasonPosting
+  const postingRequestedPlayers = isPostingQuotaFull
     ? []
     : postingCandidates.filter(
         (p) =>
@@ -295,7 +299,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
 
             <div
               className={`p-3 rounded border text-xs flex flex-wrap items-center justify-between gap-2 ${
-                clubSeasonPosting
+                isPostingQuotaFull
                   ? 'border-amber-500/45 bg-amber-500/10 text-amber-900 dark:text-amber-200'
                   : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
               }`}
@@ -303,23 +307,24 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
               <div className="space-y-0.5">
                 <div className="font-extrabold flex items-center gap-1.5">
                   <Plane className="w-3.5 h-3.5 shrink-0" />
-                  {clubSeasonPosting ? (
+                  {postingUsed > 0 ? (
                     <span>
-                      {postingCycleSeason}시즌 MLB 포스팅 신청 완료 (1 / 1회 사용 · {clubSeasonPosting.playerName} · {clubSeasonPosting.status})
+                      {postingCycleSeason}시즌 MLB 포스팅 신청 {isPostingQuotaFull ? '완료' : '가능'} ({postingUsed} / {postingLimit}회 사용 ·{' '}
+                      {clubSeasonPostings.map((r) => `${r.playerName} ${r.status}`).join(', ')})
                     </span>
                   ) : (
-                    <span>{postingCycleSeason}시즌 MLB 포스팅 신청 가능 (0 / 1회)</span>
+                    <span>{postingCycleSeason}시즌 MLB 포스팅 신청 가능 (0 / {postingLimit}회)</span>
                   )}
                 </div>
                 <p className="text-[11px] opacity-85">
-                  MLB 포스팅은 <strong>시즌당 1회 · 선수당 통산 1회</strong>만 신청 가능합니다.
-                  {clubSeasonPosting
+                  MLB 포스팅은 <strong>시즌당 {postingLimit}회 · 선수당 통산 1회</strong>만 신청 가능합니다.
+                  {isPostingQuotaFull
                     ? ' 이번 시즌 포스팅 기회를 모두 사용했으므로, 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 MLB에 진출할 수 있습니다.'
                     : ' 포스팅에 신청하지 않거나 결렬된 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 MLB에 진출할 수 있습니다.'}
                 </p>
               </div>
               <span className="px-2 py-0.5 rounded-full font-mono-stats text-[11px] font-extrabold border border-current/25 shrink-0">
-                포스팅 {clubSeasonPosting ? '1 / 1 완료' : '0 / 1 가능'}
+                포스팅 {postingUsed} / {postingLimit} {isPostingQuotaFull ? '완료' : '가능'}
               </span>
             </div>
 
@@ -349,9 +354,8 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                     const isNegotiating = activePostingPlayerIds.has(p.id);
                     const isSignedThisSeason = signedPostingPlayerIds.has(p.id);
                     const attemptedEver = hasPlayerAttemptedMlbPosting(career, p);
-                    const blockedBySeasonLimit = Boolean(
-                      clubSeasonPosting && clubSeasonPosting.playerId !== p.id
-                    );
+                    const blockedBySeasonLimit =
+                      isPostingQuotaFull && !clubSeasonPostings.some((r) => r.playerId === p.id);
                     const isPostingPeriodOpen =
                       career.phase !== 'REGULAR_SEASON' && career.phase !== 'POSTSEASON';
                     const canSubmitNow =
@@ -443,7 +447,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                                 : attemptedEver
                                 ? '기사용 · FA 진출'
                                 : blockedBySeasonLimit
-                                ? '시즌 1회 완료 · FA'
+                                ? `시즌 ${postingLimit}회 완료 · FA`
                                 : p.postingBlockedUntilNextNov
                                 ? '재신청 불가 · FA'
                                 : '공시 완료'

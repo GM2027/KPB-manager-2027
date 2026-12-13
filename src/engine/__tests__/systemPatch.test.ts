@@ -1,4 +1,17 @@
 import assert from 'node:assert/strict';
+import { EXTRA_REAL_SCOUT_COACH_SEEDS, REAL_FA_COACH_SEEDS, REMOVED_REAL_COACH_NAMES } from '../../data/coachesData';
+import { REAL_COACH_ADDITIONS_20261213 } from '../../data/realCoachAdditions20261213';
+import { processOffseasonOtherClubMlbPostings } from '../franchiseSystems';
+import { isMilitaryServing } from '../militaryEngine';
+import { normalizeMlbPostingLimit } from '../mlbPostingLimit';
+import {
+  getUnprotectedSecondaryDraftPool,
+  initSecondaryDraftState,
+  isSecondaryDraftProtectEligible,
+  makeUserSecondaryDraftPick,
+  toggleSecondaryDraftProtection,
+} from '../secondaryDraftEngine';
+import { evaluateMlbPostingReadiness, getClubSeasonMlbPostingRecords, submitMlbPosting } from '../transactions';
 import { TEAM_IDS } from '../../data/kboTeams';
 import { createPreservedHanwhaCareer } from '../../data/masterImport';
 import { createNewCareer } from '../../data/newGameTemplate';
@@ -2311,6 +2324,115 @@ function testGmDismissalProtection() {
   assert.equal(createNewCareer({ teamId: 'LG', seed: 1, preGameEditorStoreOverride: store }).gmDismissalDisabled, true);
 }
 
+function testFaSignedPlayersExcludedFromSecondaryDraft() {
+  for (const rolledOver of [false, true]) {
+    const c = createNewCareer({ teamId: 'LG', gmName: '2차드래프트FA', seed: 611 });
+    c.phase = 'OFFSEASON';
+    if (rolledOver) {
+      c.season = 2028;
+      c.offseasonRolledOverSeason = 2028;
+    }
+    const pick = (teamId: string) =>
+      Object.values(c.players)
+        .filter((p) => p.teamId === teamId && isSecondaryDraftProtectEligible(c, p))
+        .sort((a, b) => a.ability - b.ability);
+    const kt = pick('KT');
+    const [signed, oldFa, normal] = kt;
+    const mine = pick('LG')[0];
+    signed.signedAsFaSeason = 2028; // 이번 오프시즌 FA 계약
+    oldFa.signedAsFaSeason = 2027; // 지난 오프시즌 FA 계약은 종전처럼 대상
+    mine.signedAsFaSeason = 2028;
+    let d = initSecondaryDraftState(c);
+    assert.ok(!d.secondaryDraft!.protectedByTeam.KT!.includes(signed.id), '자동 보호 선수는 35인 명단을 차지하지 않음');
+    assert.throws(() => toggleSecondaryDraftProtection(d, mine.id), /보호명단 지정 대상/);
+    d = structuredClone(d);
+    d.secondaryDraft!.stage = 'DRAFTING';
+    d.secondaryDraft!.draftOrder = ['LG', ...d.secondaryDraft!.draftOrder.filter((x) => x !== 'LG')];
+    d.secondaryDraft!.protectedByTeam.KT = [];
+    d.finances.cashBalanceBillion = 100;
+    const pool = getUnprotectedSecondaryDraftPool(d, 'LG').map((p) => p.id);
+    assert.ok(!pool.includes(signed.id), 'FA 계약 직후 선수는 지명 불가');
+    assert.ok(pool.includes(oldFa.id) && pool.includes(normal.id));
+    assert.throws(() => makeUserSecondaryDraftPick(d, signed.id), /지명 가능한/);
+    assert.equal(makeUserSecondaryDraftPick(d, normal.id).nextCareer.players[normal.id].teamId, 'LG');
+  }
+}
+
+function testMlbPostingSeasonLimitSetting() {
+  const setup = (limit?: number) => {
+    const c = createNewCareer({ teamId: 'LG', gmName: '포스팅한도', seed: 612 });
+    c.phase = 'OFFSEASON';
+    if (limit !== undefined) c.maxMlbPostingsPerSeason = limit;
+    const stars = Object.values(c.players)
+      .filter((p) => p.teamId === 'LG' && p.category === '국내' && p.rosterTier === '1군' && !isMilitaryServing(p.militaryStatus))
+      .slice(0, 3);
+    for (const p of stars) {
+      p.serviceYears = 7;
+      p.age = 27;
+      p.ability = 92;
+      p.postedThisYear = false;
+      p.mlbPostingAttempted = false;
+      p.postingBlockedUntilNextNov = false;
+    }
+    return { c, ids: stars.map((p) => p.id) };
+  };
+  const base = setup();
+  const one = submitMlbPosting(base.c, base.ids[0]).nextCareer;
+  assert.throws(() => submitMlbPosting(one, base.ids[1]), /신청 기회\(1회\)/, '기본값은 종전처럼 시즌 1회');
+
+  const two = setup(2);
+  let c = submitMlbPosting(two.c, two.ids[0]).nextCareer;
+  assert.equal(evaluateMlbPostingReadiness(c.players[two.ids[1]], c).eligible, true);
+  c = submitMlbPosting(c, two.ids[1]).nextCareer;
+  assert.equal(getClubSeasonMlbPostingRecords(c).length, 2);
+  assert.equal(evaluateMlbPostingReadiness(c.players[two.ids[2]], c).eligible, false);
+  assert.throws(() => submitMlbPosting(c, two.ids[2]), /신청 기회\(2회\)/);
+
+  // AI 구단 합산 도전 횟수도 한도를 따름
+  const aiAttempts = (limit: number | undefined, seed: number) => {
+    const { c: a } = setup(limit);
+    for (const tid of ['KT', 'NC', 'KIA', '두산', '롯데', '삼성'] as const) {
+      const star = Object.values(a.players).find(
+        (p) => p.teamId === tid && p.category === '국내' && p.rosterTier === '1군' && !isMilitaryServing(p.militaryStatus)
+      )!;
+      Object.assign(star, { serviceYears: 7, age: 26, ability: 94, postedThisYear: false, mlbPostingAttempted: false });
+      star.contract.yearsRemaining = 3;
+    }
+    const before = new Set(Object.values(a.players).filter((p) => p.mlbPostingAttempted).map((p) => p.id));
+    processOffseasonOtherClubMlbPostings(a, new SeededRng(seed));
+    return Object.values(a.players).filter((p) => p.mlbPostingAttempted && !before.has(p.id)).length;
+  };
+  const seeds = Array.from({ length: 12 }, (_, i) => i * 101 + 7);
+  assert.ok(Math.max(...seeds.map((x) => aiAttempts(undefined, x))) === 1);
+  const raised = seeds.map((x) => aiAttempts(3, x));
+  assert.ok(Math.max(...raised) > 1 && Math.max(...raised) <= 3);
+
+  assert.deepEqual([undefined, 0, 2.7, 99, NaN].map(normalizeMlbPostingLimit), [1, 1, 2, 10, 1]);
+  const store = createEmptyPreGameEditorStore();
+  assert.equal(createNewCareer({ teamId: 'LG', seed: 1, preGameEditorStoreOverride: store }).maxMlbPostingsPerSeason, undefined);
+  store.maxMlbPostingsPerSeason = 4;
+  assert.equal(createNewCareer({ teamId: 'LG', seed: 1, preGameEditorStoreOverride: store }).maxMlbPostingsPerSeason, 4);
+}
+
+function testRealCoachAdditions() {
+  const names = [...REAL_FA_COACH_SEEDS, ...EXTRA_REAL_SCOUT_COACH_SEEDS].map((s) => s.name);
+  assert.equal(new Set(names).size, names.length, '지도자 시드 이름 중복 없음');
+  assert.ok(REAL_COACH_ADDITIONS_20261213.every(([, n]) => !REMOVED_REAL_COACH_NAMES.has(n)));
+  const c = createNewCareer({ teamId: 'LG', gmName: '코치추가', seed: 613 });
+  const added = new Set(REAL_COACH_ADDITIONS_20261213.map(([, n]) => n));
+  assert.ok([...added].every((n) => c.faCoaches!.some((f) => f.name === n)));
+  // 기존 세이브: 이미 고용된 코치·구단 스태프는 그대로 두고 빠진 인물만 보충
+  const old = structuredClone(c);
+  old.faCoaches = old.faCoaches!.filter((f) => !added.has(f.name));
+  const staffBefore = JSON.stringify(old.coaches);
+  purgeVirtualCoachesAndBackfillRealInPlace(old);
+  assert.equal(JSON.stringify(old.coaches), staffBefore);
+  assert.equal(old.faCoaches!.length, c.faCoaches!.length);
+  const len = old.faCoaches!.length;
+  purgeVirtualCoachesAndBackfillRealInPlace(old);
+  assert.equal(old.faCoaches!.length, len);
+}
+
 function testBullpenRotationAndRoleRank() {
   // 1군 30명 등록으로 '출장 제외'가 된 불펜 투수도 자동 진행 중 교대로 등판
   let c = createNewCareer({ teamId: 'LG', gmName: '불펜테스트', seed: 515 });
@@ -2713,6 +2835,10 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testGmDismissalProtection();
   console.log('[PASS] 20. GM Dismissal Protection (Editor Mode, Expansion 3-Season Grace, Revoke Existing Firing)');
 
+  testFaSignedPlayersExcludedFromSecondaryDraft();
+  testMlbPostingSeasonLimitSetting();
+  testRealCoachAdditions();
+  console.log('[PASS] FA 2nd-Draft Auto Protection, MLB Posting Limit Setting & Real Coach Additions');
   testBullpenRotationAndRoleRank();
   console.log('[PASS] 21. Bullpen Game-Day Rotation (No Season-Long Idle Reliever) & Per-Role Rank');
 

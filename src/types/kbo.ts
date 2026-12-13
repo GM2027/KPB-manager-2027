@@ -3856,6 +3856,8 @@ export interface CareerSave {
   injuryReturnNotices?: InjuryReturnNotice[];
   /** 에디터 해고 금지 모드: 시즌 평가가 낮아도 단장이 해임되지 않음 (경고·예산 삭감은 그대로) */
   gmDismissalDisabled?: boolean;
+  /** 에디터: 한 시즌 MLB 포스팅 최대 인원 (미설정 시 기본 1명) */
+  maxMlbPostingsPerSeason?: number;
   /** 인게임 에디터 원본 복구용 스냅샷 (최초 수정 전 원본 보관 · 신규 생성 선수는 null) */
   editorOriginals?: {
     players?: Record<string, Player | null>;
@@ -4312,6 +4314,8 @@ export interface PreGameEditorStore {
   coachPatches?: Record<string, CoachEditorPatch>;
   /** 새 게임에 해고 금지 모드 적용 */
   gmDismissalDisabled?: boolean;
+  /** 새 게임에 적용할 한 시즌 MLB 포스팅 최대 인원 (미설정 시 기본 1명) */
+  maxMlbPostingsPerSeason?: number;
   history: EditorChangeLogEntry[];
 }
 

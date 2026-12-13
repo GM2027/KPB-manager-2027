@@ -53,9 +53,9 @@ export const SecondaryDraftPanel: React.FC<SecondaryDraftPanelProps> = ({
 
   const myEligiblePlayers = useMemo(() => {
     return Object.values(career.players)
-      .filter((p) => p.teamId === career.playerTeamId && isSecondaryDraftProtectEligible(p))
+      .filter((p) => p.teamId === career.playerTeamId && isSecondaryDraftProtectEligible(career, p))
       .sort((a, b) => b.ability - a.ability || b.potential - a.potential);
-  }, [career.players, career.playerTeamId]);
+  }, [career]);
 
   const myEligibleIdSet = useMemo(
     () => new Set(myEligiblePlayers.map((p) => p.id)),
@@ -133,7 +133,7 @@ export const SecondaryDraftPanel: React.FC<SecondaryDraftPanelProps> = ({
             </span>
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            당해 신인·육성·외국인·군보류는 자동 보호 · 나머지 국내 1·2군 선수 중 최대 {SECONDARY_DRAFT_PROTECT_LIMIT}인 보호 · 양도금 1R 4억 / 2R 3억 / 3R 2억 · 구단당 피지명 상한 {MAX_SECONDARY_DRAFT_LOSSES_PER_TEAM}명
+            당해 신인·당해 FA 계약·육성·외국인·군보류는 자동 보호 · 나머지 국내 1·2군 선수 중 최대 {SECONDARY_DRAFT_PROTECT_LIMIT}인 보호 · 양도금 1R 4억 / 2R 3억 / 3R 2억 · 구단당 피지명 상한 {MAX_SECONDARY_DRAFT_LOSSES_PER_TEAM}명
           </p>
         </div>
 

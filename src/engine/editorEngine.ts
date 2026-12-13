@@ -1,3 +1,4 @@
+import { normalizeMlbPostingLimit } from './mlbPostingLimit';
 import { getDefaultTeamName, TEAM_NAME_LIMITS } from '../utils/customTeamNameRegistry';
 import { DEFAULT_INVESTMENTS } from '../data/financesData';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
@@ -2120,6 +2121,12 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
   // 3-2) 해고 금지 모드
   if (store.gmDismissalDisabled) {
     career.gmDismissalDisabled = true;
+    appliedCount += 1;
+  }
+  // 3-3) 한 시즌 MLB 포스팅 최대 인원
+  const postingLimit = normalizeMlbPostingLimit(store.maxMlbPostingsPerSeason);
+  if (postingLimit > 1) {
+    career.maxMlbPostingsPerSeason = postingLimit;
     appliedCount += 1;
   }
   // 4) 선택한 구단의 초기 자금 · 예산 상한 · 시설 레벨 적용

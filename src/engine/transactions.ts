@@ -1,3 +1,4 @@
+import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import { cloneCareerState } from './cloneCareerState';
 import { processOffseasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import {
@@ -5914,12 +5915,13 @@ export function hasPlayerAttemptedMlbPosting(career: CareerSave, player: Player)
   return (career.postingRecords ?? []).some((r) => r.playerId === player.id);
 }
 
-export function getClubSeasonMlbPostingRecord(
+/** 이번 시즌 해당 구단의 MLB 포스팅 신청 기록 (성사·결렬·협상중 모두 한도에 포함) */
+export function getClubSeasonMlbPostingRecords(
   career: CareerSave,
   teamId: TeamId = career.playerTeamId
-): PostingRecord | null {
+): PostingRecord[] {
   const cycleSeason = getMlbPostingCycleSeason(career);
-  const found = (career.postingRecords ?? []).find((r) => {
+  return (career.postingRecords ?? []).filter((r) => {
     if (r.teamId !== teamId) return false;
     if (r.status === '협상중') return true;
     const recCycle =
@@ -5928,7 +5930,6 @@ export function getClubSeasonMlbPostingRecord(
         : Number(r.requestedDate?.slice(0, 4) ?? NaN);
     return recCycle === cycleSeason;
   });
-  return found ?? null;
 }
 
 export function evaluateMlbPostingReadiness(
@@ -5946,8 +5947,10 @@ export function evaluateMlbPostingReadiness(
   const attemptedEver = career
     ? hasPlayerAttemptedMlbPosting(career, player)
     : Boolean(player.mlbPostingAttempted);
-  const clubSeasonRecord = career ? getClubSeasonMlbPostingRecord(career, player.teamId) : null;
-  const clubQuotaUsedByOther = Boolean(clubSeasonRecord && clubSeasonRecord.playerId !== player.id);
+  const clubSeasonRecords = career ? getClubSeasonMlbPostingRecords(career, player.teamId) : [];
+  const postingLimit = career ? getMlbPostingSeasonLimit(career) : 1;
+  const clubQuotaUsedByOther =
+    clubSeasonRecords.length >= postingLimit && !clubSeasonRecords.some((r) => r.playerId === player.id);
 
   if (
     player.category !== '국내' ||
@@ -5972,7 +5975,7 @@ export function evaluateMlbPostingReadiness(
         : attemptedEver
         ? '포스팅 기사용 · FA 진출'
         : clubQuotaUsedByOther
-        ? '시즌 1회 완료 · FA 진출'
+        ? `시즌 ${postingLimit}회 완료 · FA 진출`
         : player.postedThisYear
         ? '금시즌 공시 완료'
         : '자격 요건 미충족',
@@ -5983,7 +5986,7 @@ export function evaluateMlbPostingReadiness(
         : attemptedEver
         ? 'MLB 포스팅은 선수당 통산 1회만 신청 가능합니다. 추가 MLB 진출은 FA(해외 FA) 자격을 통해 진행할 수 있습니다.'
         : clubQuotaUsedByOther
-        ? `이번 시즌 구단 MLB 포스팅 신청(1회)을 이미 사용했습니다(${clubSeasonRecord?.playerName ?? ''}). 나머지 선수는 FA(해외 FA)로 MLB에 진출할 수 있습니다.`
+        ? `이번 시즌 구단 MLB 포스팅 신청(${postingLimit}회)을 이미 사용했습니다(${clubSeasonRecords.map((r) => r.playerName).join(', ')}). 나머지 선수는 FA(해외 FA)로 MLB에 진출할 수 있습니다.`
         : !qual.meetsSevenSeasonRule
         ? `KBO 규약상 1군 등록일수 7시즌(1,015일) 충족 필요 — 현재 ${qual.qualifiedSeasons}시즌(${qual.registrationDays}일)`
         : player.postingBlockedUntilNextNov
@@ -6114,10 +6117,11 @@ export function submitMlbPosting(
       `${p.name} 선수는 이미 MLB 포스팅을 신청한 이력이 있습니다. MLB 포스팅은 1회만 신청 가능하며, 이후 MLB 진출은 FA(해외 FA)로 진행할 수 있습니다.`
     );
   }
-  const clubSeasonRecord = getClubSeasonMlbPostingRecord(career, career.playerTeamId);
-  if (clubSeasonRecord) {
+  const clubSeasonRecords = getClubSeasonMlbPostingRecords(career, career.playerTeamId);
+  const postingLimit = getMlbPostingSeasonLimit(career);
+  if (clubSeasonRecords.length >= postingLimit) {
     throw new Error(
-      `이번 시즌 MLB 포스팅 신청 기회(1회)를 이미 사용했습니다 (${clubSeasonRecord.playerName}). 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 MLB에 진출할 수 있습니다.`
+      `이번 시즌 MLB 포스팅 신청 기회(${postingLimit}회)를 이미 사용했습니다 (${clubSeasonRecords.map((r) => r.playerName).join(', ')}). 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 MLB에 진출할 수 있습니다.`
     );
   }
   const qual = getPlayerPostingQualification(p);
@@ -6239,7 +6243,7 @@ export function submitMlbPosting(
     date: `${cycleSeason}-11-06`,
     type: '포스팅',
     teamId: next.playerTeamId,
-    summary: `${p.name} MLB 포스팅 공시 완료 (${readiness.tier} 평가 · 오퍼 ${offers.length}건 접수 · 시즌 1회 한도 사용)`,
+    summary: `${p.name} MLB 포스팅 공시 완료 (${readiness.tier} 평가 · 오퍼 ${offers.length}건 접수 · 시즌 한도 ${clubSeasonRecords.length + 1}/${postingLimit}회 사용)`,
   });
 
   next.rngState = rng.getState();
