@@ -1,4 +1,4 @@
-import { MilitaryStatus, Player } from '../types/kbo';
+import { PitchRepertoire, MilitaryStatus, Player } from '../types/kbo';
 
 /**
  * 병역 8대 공식 상태 판정 및 이벤트 제어 엔진.
@@ -11,8 +11,50 @@ import { MilitaryStatus, Player } from '../types/kbo';
  * - '예술·체육요원'  : 올림픽 메달 / 아시안게임 금메달 병역특례 (입대 이벤트 영구 차단)
  * - '면제'           : 전시근로역·병역면제 (입대 이벤트 영구 차단)
  * - '해당 없음'      : 외국인·아시아쿼터 선수 (입대 이벤트 영구 차단)
- * - '미확인'         : 실제 선수 병역 정보 미확인 (임의로 미필 처리하거나 입대 이벤트 발생 금지)
+ * - '미확인'         : 실제 병역 정보가 공개되지 않은 선수의 원자료 값.
+ *                      게임에서는 assumeUnknownMilitaryStatusInPlace가 '미필' 또는 '군필'로 바꿔 병역을 진행시킨다.
  */
+
+const ASSUMED_MILITARY_NOTE_PREFIX = '병역 정보 비공개';
+
+/** 실제 정보가 없어 게임에서 임의로 정한 병역 상태인지 (검증된 자료가 나오면 덮어쓸 수 있음) */
+export function isAssumedMilitaryStatus(player: Pick<Player, 'militaryStatus' | 'militaryNote'>): boolean {
+  return (
+    !player.militaryStatus ||
+    player.militaryStatus === '미확인' ||
+    ((player.militaryStatus === '미필' || player.militaryStatus === '군필') &&
+      Boolean(player.militaryNote?.startsWith(ASSUMED_MILITARY_NOTE_PREFIX)))
+  );
+}
+
+/** 공개 보도로 전역이 알려졌으나 출전 기록 공백만으로는 판정되지 않는 선수 */
+const KNOWN_DISCHARGED_PLAYER_NAMES: ReadonlySet<string> = new Set(['안현민', '문정빈']);
+
+/** 1군 기록 사이에 2시즌 이상 공백이 있으면 그 기간에 병역을 마친 것으로 본다 */
+function hasServiceLengthRecordGap(player: Pick<Player, 'historicalSeasons'>): boolean {
+  const seasons = [...new Set((player.historicalSeasons ?? []).map((h) => h.season))]
+    .filter((s) => s <= 2026)
+    .sort((a, b) => a - b);
+  return seasons.some((s, i) => i > 0 && s - seasons[i - 1] >= 3);
+}
+
+/**
+ * 병역 '미확인' 국내 선수의 게임 내 병역 상태 확정.
+ * - 2027년 기준 만 28세 이상, 1군 기록 공백 2시즌 이상, 전역 보도가 있는 선수 → '군필'
+ * - 나머지 → '미필' (상무 지원·만 28세 현역 입대·대표팀 병역특례 대상)
+ */
+export function assumeUnknownMilitaryStatusInPlace(player: Player, season: number): void {
+  if (player.category !== '국내') return;
+  if (player.militaryStatus && player.militaryStatus !== '미확인') return;
+  const ageIn2027 = player.age - Math.max(0, season - 2027);
+  const served =
+    ageIn2027 >= 28 ||
+    player.age >= 33 ||
+    hasServiceLengthRecordGap(player) ||
+    (player.originType !== 'virtual' && ageIn2027 >= 22 && KNOWN_DISCHARGED_PLAYER_NAMES.has(player.name));
+  player.militaryStatus = served ? '군필' : '미필';
+  player.militaryNote = `${ASSUMED_MILITARY_NOTE_PREFIX} — 게임에서는 ${served ? '군필' : '미필'}로 적용`;
+}
 
 export function isMilitaryServing(status?: MilitaryStatus | null): boolean {
   return status === '복무 중' || status === '상무복무';
@@ -162,9 +204,9 @@ export function getPlayerHandednessSummary(player: {
   throws?: 'L' | 'R' | null;
   bats?: 'L' | 'R' | 'S' | null;
   battingProfile?: { bats?: '우타' | '좌타' | '양타' } | null;
-  pitchRepertoire?: { throws?: '우투' | '좌투' | '우언' | '우사' } | null;
+  pitchRepertoire?: { throws?: PitchRepertoire['throws'] } | null;
 }): {
-  shortLabel: '우타' | '좌타' | '양타' | '우투' | '좌투' | '우언' | '우사';
+  shortLabel: '우타' | '좌타' | '양타' | PitchRepertoire['throws'];
   fullLabel: string;
   throwsCode: 'L' | 'R';
   batsCode: 'L' | 'R' | 'S';
@@ -217,7 +259,7 @@ export function formatThrowsBatsKorean(
     throws?: 'L' | 'R' | null;
     bats?: 'L' | 'R' | 'S' | null;
     battingProfile?: { bats?: '우타' | '좌타' | '양타' } | null;
-    pitchRepertoire?: { throws?: '우투' | '좌투' | '우언' | '우사' } | null;
+    pitchRepertoire?: { throws?: PitchRepertoire['throws'] } | null;
   }
 ): string {
   if (playerFallback) {

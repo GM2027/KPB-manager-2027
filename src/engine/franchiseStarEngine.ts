@@ -1018,6 +1018,16 @@ export function evaluateKboOneClubManStatus(player: Player): {
     collectHistory(realProfile.history);
   }
 
+  // 1군 데뷔 전에 트레이드로 떠난 구단은 원클럽맨 심사에서 제외 (유망주 시절 이적 허용)
+  const historyRows = player.careerTeamHistory ?? [];
+  const preDebutClubs = new Set(
+    historyRows
+      .filter((h) => h.leftBeforeFirstTeamDebut && h.teamId && h.teamId !== player.teamId)
+      .map((h) => h.teamId as TeamId)
+      .filter((id) => !historyRows.some((h) => h.teamId === id && !h.leftBeforeFirstTeamDebut))
+  );
+  for (const id of preDebutClubs) kboClubSet.delete(id);
+
   const kboClubs = Array.from(kboClubSet);
   if (kboClubs.length > 1) {
     const clubNames = kboClubs.map((id) => KBO_TEAMS[id]?.shortName ?? id).join('·');
@@ -1041,7 +1051,8 @@ export function evaluateKboOneClubManStatus(player: Player): {
   if (
     realProfile &&
     realProfile.expectedTeamId &&
-    realProfile.expectedTeamId !== player.teamId
+    realProfile.expectedTeamId !== player.teamId &&
+    !preDebutClubs.has(realProfile.expectedTeamId)
   ) {
     const clubNames = Array.from(new Set([realProfile.expectedTeamId, player.teamId]))
       .map((id) => KBO_TEAMS[id]?.shortName ?? id)

@@ -249,6 +249,15 @@ export function computeOotpDefenseForPosition(
   return rInt(raw, 1, 100);
 }
 
+function computeBaserunningScore(run: OotpBaserunningRatings): number {
+  return run.speed * 0.46 + run.stealAbility * 0.24 + run.baserunning * 0.30;
+}
+
+/** 주루 종합 점수 (타자 OVR 산출에 쓰는 값과 동일) */
+export function computeOotpBaserunningOverall(run: OotpBaserunningRatings): number {
+  return rInt(computeBaserunningScore(run), 1, 100);
+}
+
 /**
  * 포지션별 가중치 기반 타자 OVR / POT 산출 (단순 평균 금지)
  */
@@ -278,7 +287,7 @@ export function computeOotpBatterOverall(
 
   const defPos = computeOotpDefenseForPosition(def, pos, mode === 'cur' ? proficiency : undefined);
   const defScore = mode === 'pot' ? Math.max(defPos, Math.min(99, defPos + 4)) : defPos;
-  const runScore = run.speed * 0.46 + run.stealAbility * 0.24 + run.baserunning * 0.30;
+  const runScore = computeBaserunningScore(run);
 
   // 포지션별 수비·주루·타격 가중치 차등 적용
   let wOff: number;

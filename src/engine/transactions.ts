@@ -1,4 +1,6 @@
+import { computeStagnantSeasons, isRookieGrowthProtected, STAGNANT_SEASONS_FOR_POT_DECLINE } from './youngPlayerGrowth';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
+import { extendUnresolvedCoachContractsInPlace, processCoachMarketOffseasonInPlace } from './coachMarketEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { processOffseasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import {
@@ -7338,6 +7340,9 @@ export function openRolledOverRegularSeason(career: CareerSave): {
   const seasonNum = next.season;
   const rng = new SeededRng((next.rngState + seasonNum * 197) >>> 0);
 
+  // 0) 재계약을 결정하지 않은 우리 구단 코치는 1년 자동 연장
+  extendUnresolvedCoachContractsInPlace(next);
+
   // 1) 미계약 잔여 FA 및 해외 복귀 선수 최종 정리 (AI 구단 + 원클럽맨 레전드 원소속 잔류)
   resolveRemainingAiFaCompetitionInPlace(next, `${seasonNum}-03-10`);
   processExpiredFaCompensationDeadlinesInPlace(next, `${seasonNum}-03-12`, true);
@@ -7393,7 +7398,8 @@ export function openRolledOverRegularSeason(career: CareerSave): {
       }
       const lifetimeRetention = isLifetimeOneClubFaRetentionPlayer(next, p, originTeam);
       const aiCandidates = getActiveTeamIds(next).filter((t) => t !== next.playerTeamId);
-      const destTeam = lifetimeRetention.isLifetimeAnchor
+      // 사용자 구단이 재계약하지 않은 선수는 단장 승인 없이 되돌아오지 않고 타 구단과 계약
+      const destTeam = lifetimeRetention.isLifetimeAnchor && originTeam !== next.playerTeamId
         ? originTeam
         : aiCandidates
             .map((tid) => {
@@ -8551,6 +8557,13 @@ export function advanceToNextSeason(
         ? hitCoachDev
         : pitchCoachDev;
 
+    // 연속 성장 정체 시즌 (군 복무·데뷔 전 신인 제외) — 잠재력 하락은 여러 시즌 정체가 이어진 경우에만
+    const growthProtected = isRookieGrowthProtected(p, finishedSeasonNum);
+    const stagnantSeasons = computeStagnantSeasons(p, {
+      strongPerf: strong1stPerf || strong2ndPerf,
+      excluded: p.category !== '국내' || isMilitaryServing(p.militaryStatus) || p.draftYear === nextSeasonNum,
+    });
+
     let baseGrowthProb =
       curve === '조기개화'
         ? p.age <= 22
@@ -8569,7 +8582,8 @@ export function advanceToNextSeason(
     else if (hadMeaningful2nd) baseGrowthProb += strong2ndPerf ? 0.12 : 0.05;
     else if (isBenchStagnant) baseGrowthProb *= isTwoWayGrowth ? 0.72 : 0.42;
 
-    if (poor1stPerf) baseGrowthProb -= 0.14;
+    // 보호 기간 신인은 부진해도 1군 경험에 따른 성장 기회를 유지
+    if (poor1stPerf && !growthProtected) baseGrowthProb -= 0.14;
     if (p.trainingFocus) baseGrowthProb += isTwoWayGrowth ? 0.08 : 0.04;
     if (isTwoWayGrowth) baseGrowthProb += 0.22;
     baseGrowthProb += (workEthic - 60) * 0.0035 + (coachDev - 74) * 0.0035;
@@ -8679,25 +8693,25 @@ export function advanceToNextSeason(
       p.potentialTrend = gain >= 2 ? '급상승' : p.potentialTrend;
       offseasonGrownCount++;
     } else if (
-      p.age >= 24 &&
-      p.age <= 27 &&
-      headroom >= 8 &&
-      (isBenchStagnant || poor1stPerf || injHist >= 2 || workEthic < 50) &&
-      rng.next() < (injHist >= 2 ? 0.36 : isBenchStagnant ? 0.28 : 0.24)
+      p.age >= 23 &&
+      p.age <= 30 &&
+      headroom >= 5 &&
+      !growthProtected &&
+      (stagnantSeasons >= STAGNANT_SEASONS_FOR_POT_DECLINE || (injHist >= 2 && p.age >= 24 && p.age <= 27 && headroom >= 8)) &&
+      rng.next() < (injHist >= 2 ? 0.36 : stagnantSeasons >= 3 ? 0.7 : 0.5)
     ) {
-      // 현실적 유망주 정체·도태 리스크 (출전 부족·부진·반복 부상·훈련 태도 미흡 시 POT 완만 하향)
-      const potTrim = injHist >= 2 || (isBenchStagnant && workEthic < 52) ? -2 : -1;
+      // 현실적 유망주 정체·도태 리스크 (2시즌 이상 성장 정체 또는 반복 부상 시에만 POT 완만 하향)
+      const potTrim = injHist >= 2 || stagnantSeasons >= 3 ? -2 : -1;
       evolvePlayerOotpSubRatingsInPlace({
         player: p,
         season: nextSeasonNum,
         date: `${nextSeasonNum}-02-15`,
         ovrDelta: 0,
         potDelta: potTrim,
-        reason: isBenchStagnant
-          ? '1군 출전 기회 부족으로 비시즌 잠재력 정체'
-          : injHist >= 2
-            ? '반복 부상 영향 비시즌 잠재력 정체'
-            : '실전 부진·성장 한계로 비시즌 잠재력 조정',
+        reason:
+          stagnantSeasons >= STAGNANT_SEASONS_FOR_POT_DECLINE
+            ? `${stagnantSeasons}시즌 연속 성장 정체로 잠재력 조정`
+            : '반복 부상 영향 비시즌 잠재력 정체',
         rng,
       });
       p.potentialTrend = '정체';
@@ -8738,6 +8752,9 @@ export function advanceToNextSeason(
       p.potentialTrend = '하락';
       offseasonDeclinedCount++;
     }
+    const grewThisOffseason = p.growthBaselineOvr !== undefined && p.ability > p.growthBaselineOvr;
+    p.stagnantSeasons = grewThisOffseason ? 0 : stagnantSeasons;
+    p.growthBaselineOvr = p.ability;
     p.seasonArc = undefined;
     p.overuse = { consecutiveStarts: 0, consecutivePitchDays: 0, highPitchCountGames: 0, recent7dPitches: 0, riskLevel: '정상' };
     p.salaryNegotiationStatus = undefined;
@@ -8853,7 +8870,8 @@ export function advanceToNextSeason(
         })
         .sort((a, b) => b.score - a.score);
       // 김광현·류현진·양현종·최정·오지환 등 원클럽맨 상징 프랜차이즈 레전드는 타 구단 이적 없이 원소속팀 잔류 재계약
-      const destTeam = lifetimeRetention.isLifetimeAnchor
+      // (사용자 구단이 재계약하지 않은 선수는 단장 승인 없이 되돌아오지 않고 타 구단과 계약)
+      const destTeam = lifetimeRetention.isLifetimeAnchor && originTeam !== next.playerTeamId
         ? originTeam
         : scoredClubs[0]?.tid ?? activeTeams.find((t) => t !== next.playerTeamId) ?? originTeam;
       const stayedOriginal = destTeam === originTeam;
@@ -9217,7 +9235,7 @@ export function advanceToNextSeason(
     const isNotable = rp.ability >= 66 || rp.serviceYears >= 9;
     // 그해 은퇴자 중 최고참·최고 기량 1명은 (6년차+ 또는 OVR 60+) 지도자로 새 출발 (은퇴 감소 후에도 코치 데뷔 흐름 유지)
     const mustPickFirst = newCoachDebuts.length === 0 && (isNotable || rp.serviceYears >= 6 || rp.ability >= 60);
-    if (!mustPickFirst && (!isNotable || newCoachDebuts.length >= 3 || rng.next() > 0.55)) {
+    if (!mustPickFirst && (!isNotable || newCoachDebuts.length >= 5 || rng.next() > 0.65)) {
       continue;
     }
     const coachRole: Coach['role'] =
@@ -9377,6 +9395,10 @@ export function advanceToNextSeason(
     });
   }
 
+  // 코치 계약 1년 경과 · AI 구단 코치 교체 · 새 지도자 시장 합류
+  processCoachMarketOffseasonInPlace(next, rng, reverseOrder);
+  if (!enterOffseasonFirst) extendUnresolvedCoachContractsInPlace(next);
+
   // 새 시즌 개막 전 공석 코칭 보직(시즌 중 감독대행 내부 승격으로 빈 수석코치 등)을 중복 없는 FA·신임 코치로 보충
   const leagueCoachNames = new Set<string>(
     activeTeams.flatMap((t) => (next.coaches[t] ?? []).map((c) => c.name))
@@ -9530,6 +9552,7 @@ export function advanceToNextSeason(
                   p.role === '타자' &&
                   p.rosterTier === 'FA' &&
                   p.category === '국내' &&
+                  !(tid === next.playerTeamId && (p.formerTeamId ?? p.teamId) === tid) &&
                   !t.lineupOrder.includes(p.id) &&
                   !(next.unclaimedFreeAgents ?? []).some(
                     (u) =>
@@ -9708,6 +9731,7 @@ export function advanceToNextSeason(
                       p.rosterTier === 'FA' &&
                       p.category === '국내' &&
                       isNaturalSpForSeason(p) &&
+                      !(tid === next.playerTeamId && (p.formerTeamId ?? p.teamId) === tid) &&
                       !t.rotationOrder.includes(p.id) &&
                       !(next.unclaimedFreeAgents ?? []).some(
                         (u) =>

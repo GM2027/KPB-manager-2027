@@ -19,7 +19,7 @@ import {
   parseIsoDate,
   syncAllAgesToDateInPlace,
 } from '../engine/ageEngine';
-import { isMilitaryResolved, isMilitaryServing } from '../engine/militaryEngine';
+import { assumeUnknownMilitaryStatusInPlace, isMilitaryResolved, isMilitaryServing } from '../engine/militaryEngine';
 import {
   ALL_FIELD_POSITIONS,
   ALL_HITTER_LINEUP_POSITIONS,
@@ -1669,7 +1669,11 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
             p.militaryStatus === '면제') &&
           (verified.status === '미필' || verified.status === '복무 중' || verified.status === '미확인');
 
-        if (!alreadyInGameServing && !alreadyInGameCompleted) {
+        // 원자료가 '미확인'이면 게임에서 정한 병역 상태(미필·군필)를 되돌리지 않음
+        const keepAssumedStatus =
+          verified.status === '미확인' && Boolean(p.militaryStatus) && p.militaryStatus !== '미확인';
+
+        if (!alreadyInGameServing && !alreadyInGameCompleted && !keepAssumedStatus) {
           p.militaryStatus = verified.status;
           p.militaryNote = verified.note;
           if (verified.enlist_date) p.militaryEnlistDate = verified.enlist_date;
@@ -1693,11 +1697,10 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     } else if (p.category !== '국내') {
       p.militaryStatus = '해당 없음';
       if (!p.militaryNote) p.militaryNote = '외국인/아시아쿼터 선수 (병역 해당 없음)';
-    } else if (!p.militaryStatus) {
-      p.militaryStatus = '미확인';
     } else if (p.militaryStatus === '상무복무') {
       p.militaryStatus = '복무 중';
     }
+    if (p.category === '국내') assumeUnknownMilitaryStatusInPlace(p, career.season);
 
     if (p.category === '국내') {
       if (!p.nationality) p.nationality = '한국';

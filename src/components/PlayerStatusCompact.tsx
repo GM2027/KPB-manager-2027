@@ -212,7 +212,7 @@ export const PlayerHandednessBadge: React.FC<{
           : 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30'
       : info.shortLabel === '좌투'
         ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35'
-        : info.shortLabel === '우언' || info.shortLabel === '우사'
+        : /[언사]$/.test(info.shortLabel)
           ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35'
           : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300/70 dark:border-slate-700';
 

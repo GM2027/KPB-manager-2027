@@ -3031,7 +3031,7 @@ export function resolveRemainingAiFaCompetitionInPlace(
     const lifetimeRetention = isLifetimeOneClubFaRetentionPlayer(career, p, neg.formerTeamId);
     if (lifetimeRetention.isLifetimeAnchor) {
       if (neg.formerTeamId === career.playerTeamId) {
-        // 유저 구단 소속 원클럽맨 레전드는 AI 타 구단이 가로채지 않음 (시즌 개막 시 원소속 잔류 처리)
+        // 유저 구단 소속 원클럽맨 레전드는 협상 기간 동안 AI 타 구단이 가로채지 않음 (끝까지 미계약이면 시즌 전환 때 타 구단 계약)
         continue;
       }
       const origBid =

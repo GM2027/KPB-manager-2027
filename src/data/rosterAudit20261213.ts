@@ -2,7 +2,7 @@ import { CareerSave, Player, TeamId } from '../types/kbo';
 import { KBO_TEAMS } from './kboTeams';
 import { ensurePlayerOotpRatingsInPlace } from '../engine/ootpRatingsEngine';
 import { ensurePlayerPositionProficiencyInPlace } from '../engine/positionEngine';
-import { isMilitaryResolved, isMilitaryServing } from '../engine/militaryEngine';
+import { isAssumedMilitaryStatus, isMilitaryResolved, isMilitaryServing } from '../engine/militaryEngine';
 import {
   AUDIT_BIO_FIXES,
   AUDIT_DEPARTURES,
@@ -169,7 +169,8 @@ function applyStatus(p: Player): boolean {
   const mil = militaryById.get(p.id);
   if (mil) {
     if (p.teamId !== mil.teamId || !ACTIVE_TIERS.has(p.rosterTier)) return false;
-    if (p.militaryChangedInGame || isMilitaryServing(p.militaryStatus) || isMilitaryResolved(p.militaryStatus)) return false;
+    if (p.militaryChangedInGame || isMilitaryServing(p.militaryStatus)) return false;
+    if (isMilitaryResolved(p.militaryStatus) && !isAssumedMilitaryStatus(p)) return false;
     p.militaryStatus = '복무 중';
     p.militaryServiceBranch = mil.branch;
     p.militaryEnlistDate = mil.enlistDate;
@@ -187,7 +188,7 @@ function applyStatus(p: Player): boolean {
     p.gameDayActive = false;
     return true;
   }
-  if (completedIds.has(p.id) && p.militaryStatus === '미확인') {
+  if (completedIds.has(p.id) && !p.militaryChangedInGame && isAssumedMilitaryStatus(p)) {
     p.militaryStatus = '군필';
     p.militaryNote = '2025-05 상무 입대 후 전역 · 2027 보류선수 명단 복귀 (군필)';
     return false;

@@ -141,6 +141,8 @@ export function getPitcherSkills(
     : clamp(19 + (stamina - 45) * 0.25 - num(p.fatigue, 0) * 0.1, 15, 34);
   const liveFatiguePen = Math.min(8, Math.max(0, livePitchCount - freshLimit) * (isStarter ? 0.28 : 0.45));
 
+  // 1이닝 전력투구 보정: 능력치 70 초과 구원투수일수록 구위·제구가 더 살아남 (75 +3 · 80 +6 · 84 이상 +8)
+  const relieverEdge = isStarter ? 0 : clamp((base - 70) * 0.6, 0, 8);
   const focusStuff = p.trainingFocus === '구위' ? 0.7 : 0;
   const focusCtrl = p.trainingFocus === '제구' ? 0.7 : 0;
   const formAdj =
@@ -148,7 +150,8 @@ export function getPitcherSkills(
     preFatiguePen -
     rehabSharpnessPen -
     adaptPen -
-    liveFatiguePen;
+    liveFatiguePen +
+    relieverEdge;
 
   // 구종 완성도(상위 구종)를 구위(Stuff) 축에 1회 통합 반영 (중복 반영 방지)
   let arsenalEdge = 0;

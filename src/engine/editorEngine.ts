@@ -22,6 +22,7 @@ import {
   OotpPlayerRatings,
   OverseasLeagueLevel,
   OverseasPlayerRecord,
+  PitchingArmSlot,
   Player,
   PlayerCategory,
   PlayerRole,
@@ -151,6 +152,11 @@ export interface PlayerEditorDraft {
   weightKg: number | '';
   throws: 'L' | 'R' | '';
   bats: 'L' | 'R' | 'S' | '';
+  /** 투구폼 (투수 · 빈 값이면 기본 표기) */
+  armSlot?: PitchingArmSlot | '';
+  school?: string;
+  debutYear?: number | '';
+  draftYear?: number | '';
   uniformNumber: number | '';
   role: PlayerRole;
   ability: number;
@@ -176,6 +182,8 @@ export interface PlayerEditorDraft {
   teamId: TeamId;
   rosterTier: RosterTier;
   militaryStatus: MilitaryStatus;
+  /** 복무 형태 (복무 중일 때만 사용) */
+  militaryServiceBranch?: '상무' | '현역';
   militaryDischargeDate: string;
   annualSalary: number;
   signingBonus: number;
@@ -273,6 +281,16 @@ function cloneObj<T>(val: T): T {
   return structuredClone(val);
 }
 
+export const ALL_ARM_SLOTS: PitchingArmSlot[] = ['오버핸드', '쓰리쿼터', '사이드암', '언더핸드'];
+
+/** 현재 투구폼 (직접 지정한 값 → 기존 언더·사이드 표기 → 미지정) */
+export function getPitcherArmSlot(p: Player): PitchingArmSlot | '' {
+  const rep = p.pitchRepertoire;
+  if (!rep) return '';
+  if (rep.armSlot) return rep.armSlot;
+  return rep.throws.endsWith('언') ? '언더핸드' : rep.throws.endsWith('사') ? '사이드암' : '';
+}
+
 export function playerToEditorDraft(p: Player): PlayerEditorDraft {
   const ootpCopy = cloneObj(ensurePlayerOotpRatingsInPlace(p));
   const bat = p.v18Ratings?.batting;
@@ -287,6 +305,10 @@ export function playerToEditorDraft(p: Player): PlayerEditorDraft {
     weightKg: p.weightKg ?? '',
     throws: p.throws ?? '',
     bats: p.bats ?? '',
+    armSlot: getPitcherArmSlot(p),
+    school: p.school ?? '',
+    debutYear: p.debutYear ?? '',
+    draftYear: p.draftYear ?? p.acquisitionInfo?.draftYear ?? '',
     uniformNumber: p.uniformNumber ?? '',
     role: p.role,
     ability: p.ability,
@@ -308,6 +330,7 @@ export function playerToEditorDraft(p: Player): PlayerEditorDraft {
     teamId: p.teamId,
     rosterTier: p.rosterTier,
     militaryStatus: p.militaryStatus === '상무복무' ? '복무 중' : (p.militaryStatus ?? '미확인'),
+    militaryServiceBranch: p.militaryServiceBranch ?? '상무',
     militaryDischargeDate: p.militaryDischargeDate ?? '',
     annualSalary: Number((p.contract.annualSalary ?? 0.33).toFixed(2)),
     signingBonus: Number((p.contract.signingBonus ?? 0).toFixed(2)),
@@ -360,6 +383,15 @@ export function validatePlayerEditorDraft(
   }
   if (draft.uniformNumber !== '' && (!Number.isFinite(Number(draft.uniformNumber)) || draft.uniformNumber < 0 || draft.uniformNumber > 199)) {
     errors.push('등번호는 0~199 범위여야 합니다.');
+  }
+  for (const [label, y] of [
+    ['1군 데뷔 연도', draft.debutYear],
+    ['입단(드래프트) 연도', draft.draftYear],
+  ] as const) {
+    if (y === undefined || y === '') continue;
+    if (!Number.isInteger(Number(y)) || Number(y) < 1982 || Number(y) > (career.season || 2027) + 1) {
+      errors.push(`${label}는 1982~${(career.season || 2027) + 1} 사이여야 합니다.`);
+    }
   }
   if (!Number.isFinite(draft.ability) || draft.ability < 1 || draft.ability > 99) errors.push('오버롤은 1~99 범위여야 합니다.');
   if (!Number.isFinite(draft.potential) || draft.potential < 1 || draft.potential > 99) errors.push('포텐셜은 1~99 범위여야 합니다.');
@@ -474,6 +506,10 @@ export function validatePlayerEditorDraft(
   pushDiff('weightKg', '체중(kg)', origDraft.weightKg, draft.weightKg);
   pushDiff('throws', '투구손', origDraft.throws, draft.throws);
   pushDiff('bats', '타격손', origDraft.bats, draft.bats);
+  if (draft.armSlot !== undefined) pushDiff('armSlot', '투구폼', origDraft.armSlot || '기본', draft.armSlot || '기본');
+  if (draft.school !== undefined) pushDiff('school', '출신 학교', origDraft.school, draft.school.trim());
+  if (draft.debutYear !== undefined) pushDiff('debutYear', '1군 데뷔 연도', origDraft.debutYear, draft.debutYear);
+  if (draft.draftYear !== undefined) pushDiff('draftYear', '입단(드래프트) 연도', origDraft.draftYear, draft.draftYear);
   pushDiff('uniformNumber', '등번호', origDraft.uniformNumber, draft.uniformNumber);
   pushDiff('ability', '오버롤(OVR)', origDraft.ability, draft.ability);
   pushDiff('potential', '포텐셜(POT)', origDraft.potential, draft.potential);
@@ -518,6 +554,14 @@ export function validatePlayerEditorDraft(
   }
   pushDiff('rosterTier', '로스터 등급', origDraft.rosterTier, draft.rosterTier);
   pushDiff('militaryStatus', '병역 상태', origDraft.militaryStatus, draft.militaryStatus);
+  if (draft.militaryServiceBranch && isMilitaryServing(draft.militaryStatus)) {
+    pushDiff(
+      'militaryServiceBranch',
+      '복무 형태',
+      isMilitaryServing(origDraft.militaryStatus) ? origDraft.militaryServiceBranch : '',
+      draft.militaryServiceBranch
+    );
+  }
   pushDiff('militaryDischargeDate', '전역 예정일', origDraft.militaryDischargeDate, draft.militaryDischargeDate);
   const salUnit = draft.category === '국내' ? '억' : '$';
   pushDiff('annualSalary', `연봉(${salUnit})`, origDraft.annualSalary, draft.annualSalary);
@@ -791,6 +835,28 @@ export function applyPlayerEditToCareer(
       };
     }
   }
+  const isChanged = (field: string) => check.diffs.some((d) => d.field === field);
+  if (p.pitchRepertoire && draft.armSlot !== undefined && (isChanged('armSlot') || isChanged('throws'))) {
+    const left = p.pitchRepertoire.throws.startsWith('좌');
+    const slot = draft.armSlot || undefined;
+    p.pitchRepertoire = {
+      ...p.pitchRepertoire,
+      armSlot: slot,
+      throws:
+        slot === '언더핸드'
+          ? left ? '좌언' : '우언'
+          : slot === '사이드암'
+          ? left ? '좌사' : '우사'
+          : left ? '좌투' : '우투',
+    };
+  }
+  if (isChanged('school')) p.school = draft.school?.trim() || null;
+  if (isChanged('debutYear')) p.debutYear = draft.debutYear === '' ? null : Number(draft.debutYear);
+  if (isChanged('draftYear')) {
+    const year = draft.draftYear === '' ? null : Number(draft.draftYear);
+    p.draftYear = year;
+    if (p.acquisitionInfo) p.acquisitionInfo = { ...p.acquisitionInfo, draftYear: year ?? undefined };
+  }
   p.uniformNumber = draft.uniformNumber === '' ? undefined : Math.round(Number(draft.uniformNumber));
   const trimmedPhotoUrl = (draft.licensedPhotoUrl ?? '').trim();
   p.licensedPhotoUrl = trimmedPhotoUrl.length > 0 ? trimmedPhotoUrl : undefined;
@@ -962,6 +1028,7 @@ export function applyPlayerEditToCareer(
   p.militaryDischargeDate = draft.militaryDischargeDate || undefined;
   if (isMilitaryServing(p.militaryStatus)) {
     p.rosterTier = '대기';
+    p.militaryServiceBranch = draft.militaryServiceBranch ?? p.militaryServiceBranch ?? '상무';
     p.militaryEnlistDate = p.militaryEnlistDate ?? dateIso;
     p.militaryEnlistedSeason = p.militaryEnlistedSeason ?? next.season;
     p.militaryEnlistedRound = p.militaryEnlistedRound ?? next.gamesPlayed;
@@ -976,9 +1043,10 @@ export function applyPlayerEditToCareer(
       Number.isFinite(dischargeMonth) && dischargeMonth > 3
         ? Math.min(144, Math.round((dischargeMonth - 3) * 20))
         : 0;
-    p.militaryNote = `에디터 군 복무 설정 (${p.militaryDischargeDate ? `${p.militaryDischargeDate} 전역 예정` : '군보류'})`;
+    p.militaryNote = `에디터 ${p.militaryServiceBranch} 복무 설정 (${p.militaryDischargeDate ? `${p.militaryDischargeDate} 전역 예정` : '군보류'})`;
   } else {
     p.rosterTier = draft.rosterTier;
+    p.militaryServiceBranch = undefined;
     p.militaryEnlistDate = undefined;
     p.militaryDischargeDate = undefined;
     p.militaryEnlistedSeason = undefined;

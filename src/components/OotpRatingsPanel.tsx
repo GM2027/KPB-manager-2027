@@ -17,6 +17,7 @@ import {
   ALL_FIELD_POSITIONS,
   computeEffectiveFieldingAtPosition,
 } from '../engine/positionEngine';
+import { getFirstTeamAdaptation, getGrowthTypeLabel } from '../engine/youngPlayerGrowth';
 import { BattingProfile, CareerSave, GrowthLog, PitchRepertoire, Player } from '../types/kbo';
 
 type OotpDetailTab = 'batting' | 'pitching' | 'defense' | 'baserunning' | 'personality' | 'growth';
@@ -488,8 +489,11 @@ export const OotpRatingsPanel: React.FC<OotpRatingsPanelProps> = ({
               <div className="px-2.5 py-1.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                 <span className="text-slate-400">성장 유형: </span>
                 <strong className="text-slate-800 dark:text-slate-100">
-                  {player.growthCurveProfile ?? '표준'}
+                  {getGrowthTypeLabel(player.growthCurveProfile)}
                 </strong>
+                {(player.stagnantSeasons ?? 0) >= 1 && (
+                  <span className="ml-1 text-amber-600 dark:text-amber-400">· 성장 정체 {player.stagnantSeasons}시즌</span>
+                )}
               </div>
               <div className="px-2.5 py-1.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                 <span className="text-slate-400">선수 특성: </span>
@@ -503,6 +507,12 @@ export const OotpRatingsPanel: React.FC<OotpRatingsPanelProps> = ({
                   {player.trainingFocus ?? '균형(자동)'}
                 </strong>
               </div>
+              {player.category === '국내' && player.age <= 25 && (
+                <div className="px-2.5 py-1.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <span className="text-slate-400">1군 적응도: </span>
+                  <strong className="text-emerald-700 dark:text-emerald-300">{getFirstTeamAdaptation(player)}%</strong>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -1634,8 +1634,8 @@ export function decideMedicalReturn(
     return { nextCareer: next, backupSnapshot, message: msg };
   }
 
-  // 완전 회복 승인은 잔여일수가 모두 끝난 선수만 가능 (1~3일 남은 선수는 자연 회복 대기)
-  if (p.injury.daysRemaining > 3) {
+  // 완전 회복 승인은 잔여일수가 모두 끝난 선수만 가능 (집중 재활은 2일 이상 남으면 가능, 마지막 1일은 자연 회복)
+  if (p.injury.daysRemaining > 1) {
     if (hasUsedIntensiveRehabToday(next, p)) {
       throw new Error(`${p.name} 선수는 오늘 집중 재활을 이미 받았습니다. 집중 재활은 선수당 하루 1번만 가능합니다.`);
     }

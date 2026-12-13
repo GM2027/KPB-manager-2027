@@ -28,6 +28,7 @@ import { createNewCareer } from '../data/newGameTemplate';
 import {
   BATTER_EDITOR_HIDDEN_TRAITS,
   PITCHER_EDITOR_HIDDEN_TRAITS,
+  ALL_ARM_SLOTS,
   ALL_MILITARY_STATUSES,
   ALL_MORALE_STATES,
   ALL_OVERSEAS_LEAGUES,
@@ -56,6 +57,8 @@ import { revokeGmDismissalIfProtectedInPlace } from '../engine/franchiseSystems'
 import { isMilitaryServing } from '../engine/militaryEngine';
 import {
   computeDerivedContactPair,
+  computeOotpBaserunningOverall,
+  computeOotpDefenseForPosition,
   computeOotpBatterOverall,
   computeOotpPitcherOverall,
   evaluatePitcherRoleFit,
@@ -1725,6 +1728,56 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                         <option value="S">양타 (S)</option>
                       </select>
                     </label>
+                    {activeCareer.players[playerDraft.id]?.pitchRepertoire && (
+                      <label className="space-y-1">
+                        <span className="font-bold text-slate-600 dark:text-slate-300">투구폼</span>
+                        <select
+                          value={playerDraft.armSlot ?? ''}
+                          onChange={(e) =>
+                            setPlayerDraft({ ...playerDraft, armSlot: e.target.value as PlayerEditorDraft['armSlot'] })
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        >
+                          <option value="">기본 (오버핸드·쓰리쿼터 구분 없음)</option>
+                          {ALL_ARM_SLOTS.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <label className="space-y-1">
+                      <span className="font-bold text-slate-600 dark:text-slate-300">출신 학교</span>
+                      <input
+                        type="text"
+                        value={playerDraft.school ?? ''}
+                        onChange={(e) => setPlayerDraft({ ...playerDraft, school: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-bold text-slate-600 dark:text-slate-300">입단(드래프트) 연도</span>
+                      <input
+                        type="number"
+                        value={playerDraft.draftYear ?? ''}
+                        onChange={(e) =>
+                          setPlayerDraft({ ...playerDraft, draftYear: e.target.value === '' ? '' : Number(e.target.value) })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-bold text-slate-600 dark:text-slate-300">1군 데뷔 연도</span>
+                      <input
+                        type="number"
+                        value={playerDraft.debutYear ?? ''}
+                        onChange={(e) =>
+                          setPlayerDraft({ ...playerDraft, debutYear: e.target.value === '' ? '' : Number(e.target.value) })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
+                      />
+                    </label>
                     </div>
                   </div>
                 )}
@@ -2353,6 +2406,20 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
 
                     {/* OOTP 수비 세부 편집 */}
                     {ootpEditTab === 'defense' && (
+                      <div className="px-3 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-indigo-700 dark:text-indigo-300">수비 총능력치 (포지션별 자동 산출)</span>
+                        <span className="font-mono-stats font-extrabold text-indigo-700 dark:text-indigo-300">
+                          {(playerDraft.role === '투수'
+                            ? []
+                            : [playerDraft.position, ...playerDraft.secondaryPositions.filter((s) => s !== playerDraft.position)]
+                          )
+                            .filter((pos) => pos !== 'DH')
+                            .map((pos) => `${pos} ${computeOotpDefenseForPosition(ootp.defense, pos, playerDraft.positionProficiency[pos])}`)
+                            .join(' · ') || '수비 포지션 없음'}
+                        </span>
+                      </div>
+                    )}
+                    {ootpEditTab === 'defense' && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                         {(
                           [
@@ -2393,6 +2460,14 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                     )}
 
                     {/* OOTP 주루 세부 편집 */}
+                    {ootpEditTab === 'baserunning' && (
+                      <div className="px-3 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-indigo-700 dark:text-indigo-300">주루 총능력치 (자동 산출)</span>
+                        <span className="font-mono-stats font-extrabold text-indigo-700 dark:text-indigo-300">
+                          {computeOotpBaserunningOverall(ootp.baserunning)}
+                        </span>
+                      </div>
+                    )}
                     {ootpEditTab === 'baserunning' && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {(
@@ -2690,6 +2765,21 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                         </select>
                       </label>
 
+                      {isMilitaryServing(playerDraft.militaryStatus) && (
+                        <label className="space-y-1">
+                          <span className="font-bold">복무 형태</span>
+                          <select
+                            value={playerDraft.militaryServiceBranch ?? '상무'}
+                            onChange={(e) =>
+                              setPlayerDraft({ ...playerDraft, militaryServiceBranch: e.target.value as '상무' | '현역' })
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                          >
+                            <option value="상무">상무 (퓨처스리그 출전·성장)</option>
+                            <option value="현역">현역 (경기 출전 없음)</option>
+                          </select>
+                        </label>
+                      )}
                       {isMilitaryServing(playerDraft.militaryStatus) && (
                         <label className="space-y-1">
                           <span className="font-bold">전역 예정일 (YYYY-MM-DD)</span>

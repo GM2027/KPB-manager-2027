@@ -982,6 +982,7 @@ export function processForeignPlayersMlbExportInPlace(
   const MAX_LEAGUE_ASIAN_QUOTA_EXPORTS = 2;
   const MAX_LEAGUE_TOTAL_OVERSEAS_EXPORTS = 5;
   const finishedSeasonNum = nextSeasonNum - 1;
+  settleEarlyForeignRenewalsInPlace(career, nextSeasonNum);
 
   // 같은 오프시즌(기존 세이브 포함)에 이미 MLB·NPB 역수출된 인원을 합산해 상한 준수
   const alreadyExportedCount = (career.newsFeed ?? []).filter(
@@ -1516,6 +1517,48 @@ export function reconcileAiForeignSlotsInPlace(
 }
 
 /**
+ * 시즌 중 미리 재계약한 외국인·아시아쿼터의 총액을 최종 시즌 성적으로 재산정 (인상만 적용, 1회).
+ */
+export function settleEarlyForeignRenewalsInPlace(career: CareerSave, nextSeasonNum: number): void {
+  for (const p of Object.values(career.players)) {
+    const baseUsd = p.contract.earlyRenewalBaseUsd;
+    if (baseUsd === undefined || p.contract.startSeason !== nextSeasonNum) continue;
+    p.contract.earlyRenewalBaseUsd = undefined;
+    if (p.category === '국내' || p.contract.status !== '확정') continue;
+    const finalQuote = quoteForeignPlayerRenewal(
+      career,
+      { ...p, contract: { ...p.contract, totalValue: baseUsd, years: 1 } },
+      { finishedSeason: nextSeasonNum - 1, targetSeason: nextSeasonNum }
+    );
+    const raise = finalQuote.suggestedTotalUsd - p.contract.totalValue;
+    if (raise <= 0) continue;
+    const before = p.contract.totalValue;
+    p.contract.totalValue = finalQuote.suggestedTotalUsd;
+    p.contract.annualSalary += raise;
+    p.contract.note = `${nextSeasonNum} ${p.category} 계약 유지 (최종 성적 반영 ${finalQuote.adjustmentLabel} · $${p.contract.totalValue.toLocaleString()})`;
+    if (p.teamId !== career.playerTeamId) continue;
+    const dateStr = getCurrentCareerDate(career).isoDate;
+    const summary = `[외국인 총액 재산정] ${p.name} ${nextSeasonNum}시즌 $${before.toLocaleString()} → $${p.contract.totalValue.toLocaleString()} (${finalQuote.evaluation.statSummary})`;
+    career.transactionLogs.unshift({
+      id: `tx-for-settle-${nextSeasonNum}-${p.id}`,
+      date: dateStr,
+      type: '계약',
+      teamId: p.teamId,
+      summary,
+    });
+    (career.newsFeed ??= []).unshift({
+      id: `news-for-settle-${nextSeasonNum}-${p.id}`,
+      season: nextSeasonNum,
+      date: dateStr,
+      category: '이적·계약',
+      headline: summary,
+      body: `시즌 중 미리 재계약한 ${p.name} 선수의 총액을 최종 성적에 맞춰 다시 산정했습니다. 오른 금액은 연봉에 반영됩니다.`,
+      teamId: p.teamId,
+    });
+  }
+}
+
+/**
  * 사용자 구단 외국인·아시아쿼터 계약 유지(재계약) 체결
  * - 부진 선수라도 단장 판단에 따라 할인 조건으로 계약 유지(재계약) 가능!
  */
@@ -1657,8 +1700,16 @@ export function renewForeignPlayerContract(
     }
 
     const dateStr = getCurrentCareerDate(next).isoDate;
+    // 시즌이 끝나기 전의 조기 재계약은 최종 성적으로 총액을 다시 산정 (성적 상승분 미반영 편법 방지)
+    const earlyRenewalBaseUsd =
+      next.phase !== 'OFFSEASON' && quote.targetSeason > next.season
+        ? p.contract.currency === 'USD' && (p.contract.totalValue ?? 0) >= 50_000
+          ? Math.round(p.contract.totalValue / Math.max(1, p.contract.years || 1))
+          : quote.suggestedTotalUsd
+        : undefined;
     p.contract = {
       ...p.contract,
+      earlyRenewalBaseUsd,
       status: '확정',
       currency: 'USD',
       years: 1,

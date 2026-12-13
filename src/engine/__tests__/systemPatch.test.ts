@@ -215,9 +215,12 @@ function testFullRecoveryRequiresNoRemainingDays(): void {
   };
   const activeLg = (x: CareerSave) =>
     Object.values(x.players).filter((q) => q.teamId === 'LG' && q.rosterTier === '1군' && q.gameDayActive).length;
-  for (const left of [1, 2, 3]) {
-    setDays(left, 300);
-    assert.throws(() => decideMedicalReturn(c, p.id, 'full'), /완전 회복을 승인할 수 없습니다/);
+  setDays(1, 300);
+  assert.throws(() => decideMedicalReturn(c, p.id, 'full'), /완전 회복을 승인할 수 없습니다/);
+  // 경미 부상(2~5일)도 집중 재활로 하루 남김까지 단축
+  for (const left of [2, 3, 5]) {
+    setDays(left, 5);
+    assert.equal(decideMedicalReturn(c, p.id, 'full').nextCareer.players[p.id].injury!.daysRemaining, 1);
   }
   // 집중 재활은 일수만 단축하고 부상 상태는 유지 · 99% 반올림으로 완전회복 표시되지 않음
   setDays(6, 300);

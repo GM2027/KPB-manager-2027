@@ -19,6 +19,7 @@ import { CareerSave, PostseasonRound, TeamId } from '../types/kbo';
 import { LeaderboardsView } from './LeaderboardsView';
 import { SeasonTrendsChart } from './SeasonTrendsChart';
 import { TeamLogo } from './TeamLogo';
+import { CurrentTeamStatRanking, PastSeasonStandings } from './TeamSeasonTables';
 
 interface StandingsAndScheduleViewProps {
   career: CareerSave;
@@ -48,7 +49,7 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
   onSelectPlayer,
   initialSubTab = 'standings',
 }) => {
-  const [viewMode, setViewMode] = useState<'standings' | 'leaders'>(initialSubTab);
+  const [viewMode, setViewMode] = useState<'standings' | 'leaders' | 'history'>(initialSubTab);
   useEffect(() => {
     setViewMode(initialSubTab);
   }, [initialSubTab]);
@@ -128,10 +129,24 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
           <Award className="w-3.5 h-3.5" />
           <span>리그 타이틀 TOP 10</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('history')}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            viewMode === 'history'
+              ? 'team-accent-bg shadow-xs'
+              : 'bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+          }`}
+        >
+          <Trophy className="w-3.5 h-3.5" />
+          <span>지난 시즌 순위</span>
+        </button>
       </div>
 
       {viewMode === 'leaders' ? (
         <LeaderboardsView career={career} onSelectPlayer={onSelectPlayer} />
+      ) : viewMode === 'history' ? (
+        <PastSeasonStandings career={career} />
       ) : (
       <div className="space-y-4">
       {/* Postseason Stepladder Bracket Banner if active or finished */}
@@ -507,6 +522,8 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
           </table>
         </div>
       </div>
+
+      <CurrentTeamStatRanking career={career} />
 
       {/* Interactive Season Standings Bump Chart & Win-Loss Margin Trends */}
       <SeasonTrendsChart career={career} />

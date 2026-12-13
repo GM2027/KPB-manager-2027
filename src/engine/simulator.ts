@@ -165,6 +165,18 @@ import {
 import { refreshIncomingTradeOffers } from './incomingTradeEngine';
 import { evaluateUnexpectedStarCheckpointsInPlace } from './unexpectedStarEngine';
 import { SeededRng } from './rng';
+import {
+  advanceFirstTeamAdaptationInPlace,
+  getExperienceGrowthChance,
+  getFirstTeamExperienceBonus,
+  getFuturesLevelFitBonus,
+  getGrowthTypeAgeBias,
+  isRookieGrowthProtected,
+  ROOKIE_MAX_SEASON_DECLINE,
+  STAGNANT_SEASONS_FOR_POT_DECLINE,
+  tracksFirstTeamAdaptation,
+} from './youngPlayerGrowth';
+import { accumulateTeamSeasonStatsInPlace } from './teamSeasonStatsEngine';
 import { applyClubInvestmentPeriodicEffectsInPlace, createClubInvestmentRng } from './clubInvestmentEngine';
 import {
   finalizeCompletedSeasonRegistrationInPlace,
@@ -2394,6 +2406,12 @@ function simulateSingleGame(
     p.form = Math.max(-5, Math.min(5, p.form + fDelta));
   };
 
+  if (!isPostseason) {
+    accumulateTeamSeasonStatsInPlace(career, [
+      { teamId: awayTeam, batters: awayBatBox.lines, pitchers: awayPitchLines },
+      { teamId: homeTeam, batters: homeBatBox.lines, pitchers: homePitchLines },
+    ]);
+  }
   awayBatBox.lines.forEach(accumulateBatter);
   homeBatBox.lines.forEach(accumulateBatter);
   awayPitchLines.forEach(accumulatePitcher);
@@ -2857,6 +2875,7 @@ function runTenGameGrowthEvaluation(
       let sampleText = '';
       let playingTimeNote = '';
       let isFuturesOnly = false;
+      const growthProtected = isRookieGrowthProtected(p, career.season);
 
       const isTwoWayPlayer = Boolean(p.isTwoWay);
       const isFuturesDevEligible =
@@ -3051,8 +3070,33 @@ function runTenGameGrowthEvaluation(
       const durabilityEdge = p.age >= 32 ? (ootpPers.durability - 65) * 0.009 : 0;
 
       const twoWayGrowthMomentum = isTwoWayPlayer && p.age <= 27 && headroom >= 2 ? 0.35 : 0;
+
+      // 1군 출전량(0~1)·적응도, 성장 유형, 2군 수준 적합도 반영
+      const batPaFor = (s: Player['stats'] | Player['twoWayAltStats']) => (s && 'AB' in s ? (s.PA ?? 0) : 0);
+      const pitOutsFor = (s: Player['stats'] | Player['twoWayAltStats']) => (s && 'outs' in s ? (s.outs ?? 0) : 0);
+      const firstTeamWorkload = isFuturesOnly
+        ? 0
+        : Math.min(
+            1,
+            Math.max(batPaFor(p.stats), batPaFor(p.twoWayAltStats)) / (teamGames * 2.4) +
+              Math.max(pitOutsFor(p.stats), pitOutsFor(p.twoWayAltStats)) / (teamGames * 1.5)
+          );
+      if (!isFuturesOnly && p.rosterTier === '1군' && tracksFirstTeamAdaptation(p, career.season)) {
+        advanceFirstTeamAdaptationInPlace(p, {
+          regular: firstTeamWorkload >= 0.5,
+          adaptability: ootpPers.adaptability ?? 60,
+          clubSupport: career.teams[teamId].leadership?.rookieAdaptationBonus ?? 0,
+        });
+      }
+      const growthTypeBias = getGrowthTypeAgeBias(p.growthCurveProfile, p.age);
+      const experienceBonus = getFirstTeamExperienceBonus(p, headroom, firstTeamWorkload);
+      const futuresFitBonus = isFuturesOnly ? getFuturesLevelFitBonus(p.ability, Boolean(p.trainingFocus)) : 0;
+
       const combined =
         perfScore +
+        growthTypeBias +
+        experienceBonus +
+        futuresFitBonus +
         ageBias +
         potentialBonus +
         trainingBonus +
@@ -3098,7 +3142,23 @@ function runTenGameGrowthEvaluation(
         } else if (combined >= posThreshold && p.age <= 34) delta = 1;
         else if (combined >= Math.max(2.15, posThreshold + 0.4) && p.age >= 35) delta = 1;
         else if (combined <= -2.05 && p.age >= 33) delta = -2;
-        else if (combined <= -1.05 || (p.age >= 32 && combined <= -0.85)) delta = -1;
+        else if (combined <= (growthProtected ? -2.1 : -1.05) || (p.age >= 32 && combined <= -0.85)) delta = -1;
+      }
+
+      // 성적이 부진해도 1군에서 꾸준히 뛰는 유망주는 30경기마다 경험 성장 기회를 얻고, 그 구간에는 하락하지 않음
+      let isExperienceGrowth = false;
+      if (!isFuturesOnly && delta <= 0 && perfScore < 0 && teamGames % 30 === 0) {
+        const expChance = getExperienceGrowthChance({
+          player: p,
+          headroom,
+          workload: firstTeamWorkload,
+          trainingMatched: Boolean(focusMatched),
+          coachBonus: coachContribution,
+        });
+        if (expChance > 0 && rng.next() < expChance) {
+          delta = 1;
+          isExperienceGrowth = true;
+        }
       }
 
       if (delta === 0) continue;
@@ -3121,7 +3181,7 @@ function runTenGameGrowthEvaluation(
           : p.ability >= 80
             ? Math.min(basePosCap, isTwoWayPlayer && p.age <= 27 ? 3 : 2)
             : basePosCap;
-      const maxNegCap = p.age >= 35 ? -5 : -4;
+      const maxNegCap = growthProtected ? -ROOKIE_MAX_SEASON_DECLINE : p.age >= 35 ? -5 : -4;
       if (p.seasonRatingDelta + delta > maxPosCap) delta = Math.max(0, maxPosCap - p.seasonRatingDelta);
       if (p.seasonRatingDelta + delta < maxNegCap) delta = Math.min(0, maxNegCap - p.seasonRatingDelta);
       if (delta === 0) continue;
@@ -3129,14 +3189,16 @@ function runTenGameGrowthEvaluation(
       // #8: 성적·부상·출전기회·훈련환경에 따른 잠재력(potential) 자체 변동 (90+ 인플레이션 방지)
       const prevPotential = p.potential;
       let potDelta = 0;
+      // 단기 성적 부진만으로는 잠재력이 내려가지 않음 — 여러 시즌 연속 성장 정체가 확인된 선수만 허용
+      const longTermStagnant = (p.stagnantSeasons ?? 0) >= STAGNANT_SEASONS_FOR_POT_DECLINE && !growthProtected;
       if (!isFuturesOnly && perfScore >= 2.2 && p.age <= 26 && p.potential < 91 && rng.next() < 0.35) {
         const nextPot = Math.min(92, p.potential + 1);
         potDelta = nextPot - prevPotential;
         p.potential = nextPot;
         if (potDelta > 0) p.potentialTrend = '급상승';
       } else if (
-        (!isFuturesOnly && perfScore <= -1.55 && p.age <= 26 && rng.next() < 0.4) ||
-        (!isFuturesOnly && perfScore <= -1.7 && p.age >= 27) ||
+        (longTermStagnant && !isFuturesOnly && perfScore <= -1.55 && p.age <= 26 && rng.next() < 0.4) ||
+        (longTermStagnant && !isFuturesOnly && perfScore <= -1.7 && p.age >= 27) ||
         (delta < 0 && p.age >= 34) ||
         ((p.injuryHistoryCount ?? 0) >= 3 && delta < 0)
       ) {
@@ -3159,6 +3221,7 @@ function runTenGameGrowthEvaluation(
       p.seasonRatingDelta += delta;
 
       const reasonParts: string[] = [playingTimeNote];
+      if (isExperienceGrowth) reasonParts.push('1군 출전 경험 성장');
       if (potDelta !== 0) {
         reasonParts.push(`성적 반영 잠재력 ${potDelta > 0 ? `+${potDelta}` : potDelta} (현재 잠재 ${p.potential})`);
       }

@@ -1008,7 +1008,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         return;
       }
       const preview = previewContractSalaryCapImpact(career, {
-        title: `${fp.name} [${fp.category}] ${quote.targetSeason}시즌 계약 유지(재계약) 승인 ($${quote.suggestedTotalUsd.toLocaleString()} · ${quote.adjustmentLabel})`,
+        title: `${fp.name} [${fp.category}] ${quote.targetSeason}시즌 계약 유지(재계약) 승인 ($${quote.suggestedTotalUsd.toLocaleString()} · ${quote.adjustmentLabel}${career.phase === 'OFFSEASON' ? '' : ' · 시즌 종료 후 최종 성적이 더 좋으면 총액 인상'})`,
         items: [
           {
             playerName: fp.name,

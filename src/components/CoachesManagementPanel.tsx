@@ -35,6 +35,15 @@ import {
   getManagerRecommendedCoaches,
   scoutRealCoaches,
 } from '../engine/franchiseSystems';
+import {
+  canRenewCoachContract,
+  CoachContractTerms,
+  CoachOfferKind,
+  getCoachContractDemand,
+  getCoachNegotiationState,
+  negotiateCoachOffer,
+  renewCoachContract,
+} from '../engine/coachMarketEngine';
 import { computeStandings } from '../engine/stats';
 import {
   canRecruitOtherClubCoachPhase,
@@ -88,6 +97,50 @@ function getCoachSubRatingEntries(coach: Coach): { key: string; label: string; v
   }));
 }
 
+/** 협상 창에 표시하는 희망 조건·역제안·남은 협상 횟수 */
+const CoachNegotiationInfo: React.FC<{
+  career: CareerSave;
+  coach: Coach;
+  kind: CoachOfferKind;
+  targetRole?: CoachRole;
+  onUseTerms: (terms: CoachContractTerms) => void;
+}> = ({ career, coach, kind, targetRole, onUseTerms }) => {
+  const demand = getCoachContractDemand(coach, kind, targetRole ?? coach.role);
+  const state = getCoachNegotiationState(career, coach.id);
+  const fmt = (t: CoachContractTerms) =>
+    `${t.years}년 · 연봉 ${t.annualSalaryBillion.toFixed(1)}억 · 계약금 ${t.signingBonusBillion.toFixed(1)}억`;
+  const terms = state.counter ?? demand;
+  return (
+    <div
+      className={`p-3 rounded border space-y-1.5 ${
+        state.broken
+          ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span>
+          {state.counter ? '역제안' : '희망 조건'}: <strong className="font-mono-stats">{fmt(terms)}</strong>
+        </span>
+        {!state.broken && (
+          <button
+            type="button"
+            onClick={() => onUseTerms(terms)}
+            className="shrink-0 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            이 조건 입력
+          </button>
+        )}
+      </div>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+        {state.broken
+          ? '협상 결렬 — 이번 시즌에는 다시 협상할 수 없습니다.'
+          : `남은 협상 ${state.attemptsLeft}회 · 희망 조건에 못 미치면 거절하며, 크게 낮은 제안은 협상 2회를 소모합니다.`}
+      </div>
+    </div>
+  );
+};
+
 export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
   career,
   onUpdateCareer,
@@ -97,6 +150,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
   const [confirmFireId, setConfirmFireId] = useState<string | null>(null);
   const [replacingRole, setReplacingRole] = useState<CoachRole | null>(null);
   const [hiringTarget, setHiringTarget] = useState<Coach | null>(null);
+  const [hireKind, setHireKind] = useState<'FA' | '재계약'>('FA');
   const [hireYears, setHireYears] = useState(2);
   const [hireSalary, setHireSalary] = useState(2);
   const [hireBonus, setHireBonus] = useState(0.5);
@@ -244,11 +298,13 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
     }
   };
 
-  const openHireModal = (c: Coach) => {
+  const openHireModal = (c: Coach, kind: 'FA' | '재계약' = 'FA') => {
+    const demand = getCoachContractDemand(c, kind);
+    setHireKind(kind);
     setHiringTarget(c);
-    setHireYears(c.contractYears);
-    setHireSalary(c.annualSalaryBillion);
-    setHireBonus(c.signingBonusBillion);
+    setHireYears(demand.years);
+    setHireSalary(demand.annualSalaryBillion);
+    setHireBonus(demand.signingBonusBillion);
     setNotice(null);
   };
 
@@ -268,6 +324,23 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
     if (!hiringTarget) return;
     try {
       setNotice(null);
+      const offer = { years: hireYears, annualSalaryBillion: hireSalary, signingBonusBillion: hireBonus };
+      const nego = negotiateCoachOffer(career, hiringTarget, hireKind, offer);
+      if (!nego.result.accepted) {
+        if (nego.nextCareer !== career) onUpdateCareer(nego.nextCareer, career);
+        setNotice({ tone: 'err', text: nego.result.message });
+        return;
+      }
+      if (hireKind === '재계약') {
+        const renewed = renewCoachContract(career, hiringTarget.id, offer);
+        onUpdateCareer(renewed.nextCareer, renewed.backupSnapshot);
+        setNotice({
+          tone: 'ok',
+          text: `${hiringTarget.role} ${hiringTarget.name} 재계약 확정 (${hireYears}년 · 연봉 ${hireSalary.toFixed(1)}억 · 계약금 ${hireBonus.toFixed(1)}억)`,
+        });
+        setHiringTarget(null);
+        return;
+      }
       const occupied = myCoaches.some((c) => c.role === hiringTarget.role);
       const { nextCareer, backupSnapshot } = hireFaCoach(career, hiringTarget.id, {
         years: hireYears,
@@ -286,42 +359,45 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
     }
   };
 
-  const occupiedTarget = hiringTarget
+  const occupiedTarget = hiringTarget && hireKind === 'FA'
     ? myCoaches.find((c) => c.role === hiringTarget.role)
     : undefined;
+
+  const applyRivalTerms = (terms: CoachContractTerms) => {
+    setRivalYears(terms.years);
+    setRivalSalary(terms.annualSalaryBillion);
+    setRivalBonus(terms.signingBonusBillion);
+  };
 
   const openRecruitRivalModal = (sourceTeamId: TeamId, coach: Coach) => {
     setRecruitingRival({ sourceTeamId, coach });
     setRivalTargetRole(coach.role);
-    setRivalYears(Math.max(2, coach.contractYears || 2));
-    setRivalSalary(Number(Math.max(coach.annualSalaryBillion + 0.3, 1.5).toFixed(1)));
-    setRivalBonus(Number(Math.max(coach.signingBonusBillion || 0.3, 0.3).toFixed(1)));
+    applyRivalTerms(getCoachContractDemand(coach, '타구단', coach.role));
     setNotice(null);
   };
 
   const handleRivalRoleChange = (nextRole: CoachRole) => {
     setRivalTargetRole(nextRole);
     if (!recruitingRival) return;
-    const base = recruitingRival.coach;
-    if (nextRole === '감독') {
-      setRivalYears(3);
-      setRivalSalary(Number(Math.max(base.annualSalaryBillion + 1.2, 3.0).toFixed(1)));
-      setRivalBonus(1.0);
-    } else if (nextRole === '수석코치' && base.role !== '수석코치') {
-      setRivalYears(2);
-      setRivalSalary(Number(Math.max(base.annualSalaryBillion + 0.5, 2.0).toFixed(1)));
-      setRivalBonus(0.5);
-    } else {
-      setRivalYears(2);
-      setRivalSalary(Number(Math.max(base.annualSalaryBillion + 0.3, 1.5).toFixed(1)));
-      setRivalBonus(0.3);
-    }
+    applyRivalTerms(getCoachContractDemand(recruitingRival.coach, '타구단', nextRole));
   };
 
   const handleConfirmRecruitRival = () => {
     if (!recruitingRival) return;
     try {
       setNotice(null);
+      const nego = negotiateCoachOffer(
+        career,
+        recruitingRival.coach,
+        '타구단',
+        { years: rivalYears, annualSalaryBillion: rivalSalary, signingBonusBillion: rivalBonus },
+        rivalTargetRole
+      );
+      if (!nego.result.accepted) {
+        if (nego.nextCareer !== career) onUpdateCareer(nego.nextCareer, career);
+        setNotice({ tone: 'err', text: nego.result.message });
+        return;
+      }
       const occupied = myCoaches.some((c) => c.role === rivalTargetRole);
       const { nextCareer, backupSnapshot, buyoutBillion } = recruitOtherClubCoach(
         career,
@@ -602,11 +678,25 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                     <strong>{coach.devSpecialty ?? '팀케미·관리'}</strong>
                   </div>
                   <div className="font-mono-stats text-[11px] text-slate-500 dark:text-slate-400">
-                    계약 {coach.contractYears}년 · 총액 {coach.totalBillion.toFixed(1)}억 (연{' '}
-                    {coach.annualSalaryBillion}억)
+                    {coach.contractYears <= 0 ? (
+                      <strong className="text-rose-600 dark:text-rose-400">계약 만료 · 재계약 필요</strong>
+                    ) : (
+                      <>잔여 계약 {coach.contractYears}년</>
+                    )}{' '}
+                    · 연봉 {coach.annualSalaryBillion}억 (계약 총액 {coach.totalBillion.toFixed(1)}억)
                   </div>
                 </div>
 
+                {!isConfirming && canRenewCoachContract(coach) && (
+                  <button
+                    type="button"
+                    onClick={() => openHireModal(coach, '재계약')}
+                    className="w-full py-1.5 rounded border border-emerald-500/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-bold flex items-center justify-center gap-1"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>재계약 협상</span>
+                  </button>
+                )}
                 {!isConfirming ? (
                   <div className="flex gap-1.5">
                     <button
@@ -983,6 +1073,33 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
         )}
       </div>
 
+      {/* 5. 리그 코치 이동 기록 */}
+      <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-bold">
+          <ArrowRightLeft className="w-4 h-4 team-accent-text" />
+          <span>KBO 리그 코치 이동 기록 ({(career.coachMoves ?? []).length}건)</span>
+        </div>
+        {(career.coachMoves ?? []).length === 0 ? (
+          <div className="p-3 rounded border border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            아직 기록이 없습니다. 시즌이 바뀔 때 각 구단의 코치 계약 만료·이적·FA 영입이 이곳에 남습니다.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs max-h-80 overflow-y-auto">
+            {(career.coachMoves ?? []).slice(0, 60).map((m) => (
+              <div key={m.id} className="py-1.5 flex items-center justify-between gap-2">
+                <span>
+                  <strong>{m.coachName}</strong> · {m.role}
+                </span>
+                <span className="text-[11px] font-mono-stats text-slate-500">
+                  {m.season} · {m.fromTeamId === 'FA' ? 'FA' : KBO_TEAMS[m.fromTeamId].shortName}
+                  {m.kind === '재계약' ? ' 재계약' : ` → ${m.toTeamId === 'FA' ? 'FA' : KBO_TEAMS[m.toTeamId].shortName} (${m.kind})`}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Replace Role Candidate Picker Modal (Strictly Sorted by Ability Descending) */}
       {replacingRole && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
@@ -1092,7 +1209,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
             <div className="team-banner-grad px-5 py-3.5 flex items-center justify-between">
               <div>
                 <div className="text-xs font-bold text-white/90 flex items-center gap-1.5">
-                  <span>FA {hiringTarget.role} 영입 계약</span>
+                  <span>{hireKind === '재계약' ? `${hiringTarget.role} 재계약 협상` : `FA ${hiringTarget.role} 영입 계약`}</span>
                   <NationalityBadge
                     nationality={getNationalityDisplay(hiringTarget.nationality ?? '한국').label}
                     size="xs"
@@ -1133,6 +1250,23 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                 </div>
               )}
 
+              <CoachNegotiationInfo
+                career={career}
+                coach={hiringTarget}
+                kind={hireKind}
+                onUseTerms={(t) => {
+                  setHireYears(t.years);
+                  setHireSalary(t.annualSalaryBillion);
+                  setHireBonus(t.signingBonusBillion);
+                }}
+              />
+
+              {notice?.tone === 'err' && (
+                <div className="p-3 rounded border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 font-medium">
+                  {notice.text}
+                </div>
+              )}
+
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-slate-500 mb-1">기간(년)</label>
@@ -1152,7 +1286,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                   <input
                     type="number"
                     min={0.5}
-                    step={0.5}
+                    step={0.1}
                     value={hireSalary}
                     onChange={(e) =>
                       setHireSalary(Math.max(0.5, Number(e.target.value) || 0.5))
@@ -1165,7 +1299,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                   <input
                     type="number"
                     min={0}
-                    step={0.5}
+                    step={0.1}
                     value={hireBonus}
                     onChange={(e) => setHireBonus(Math.max(0, Number(e.target.value) || 0))}
                     className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
@@ -1189,10 +1323,11 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmHire}
-                  className="px-4 py-2 rounded team-accent-btn font-bold flex items-center gap-1"
+                  disabled={getCoachNegotiationState(career, hiringTarget.id).broken}
+                  className="px-4 py-2 rounded team-accent-btn font-bold flex items-center gap-1 disabled:opacity-40"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{occupiedTarget ? '교체 영입 확정' : '영입 계약 확정'}</span>
+                  <span>{hireKind === '재계약' ? '재계약 제안' : occupiedTarget ? '교체 영입 제안' : '영입 제안'}</span>
                 </button>
               </div>
             </div>
@@ -1279,6 +1414,20 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                 </div>
               )}
 
+              <CoachNegotiationInfo
+                career={career}
+                coach={recruitingRival.coach}
+                kind="타구단"
+                targetRole={rivalTargetRole}
+                onUseTerms={applyRivalTerms}
+              />
+
+              {notice?.tone === 'err' && (
+                <div className="p-3 rounded border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 font-medium">
+                  {notice.text}
+                </div>
+              )}
+
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-slate-500 mb-1">기간(년)</label>
@@ -1298,7 +1447,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                   <input
                     type="number"
                     min={0.5}
-                    step={0.5}
+                    step={0.1}
                     value={rivalSalary}
                     onChange={(e) =>
                       setRivalSalary(Math.max(0.5, Number(e.target.value) || 0.5))
@@ -1311,7 +1460,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                   <input
                     type="number"
                     min={0}
-                    step={0.5}
+                    step={0.1}
                     value={rivalBonus}
                     onChange={(e) => setRivalBonus(Math.max(0, Number(e.target.value) || 0))}
                     className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
@@ -1343,10 +1492,11 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmRecruitRival}
-                  className="px-4 py-2 rounded team-accent-btn font-bold flex items-center gap-1"
+                  disabled={getCoachNegotiationState(career, recruitingRival.coach.id).broken}
+                  className="px-4 py-2 rounded team-accent-btn font-bold flex items-center gap-1 disabled:opacity-40"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{rivalOccupiedTarget ? '교체 영입 확정' : '타 구단 코치 영입 확정'}</span>
+                  <span>{rivalOccupiedTarget ? '교체 영입 제안' : '타 구단 코치 영입 제안'}</span>
                 </button>
               </div>
             </div>

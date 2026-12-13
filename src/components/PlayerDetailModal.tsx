@@ -1042,6 +1042,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
               <span className="text-slate-400">투타: </span>
               <span className="font-semibold text-slate-800 dark:text-slate-200">
                 {formatThrowsBatsKorean(player.throws, player.bats, player)}
+                {player.role === '투수' && player.pitchRepertoire?.armSlot && ` · ${player.pitchRepertoire.armSlot}`}
               </span>
             </div>
             <div>
@@ -1056,6 +1057,12 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                 {player.acquisitionInfo?.label ?? (player.draftYear ? `${player.draftYear}년 입단` : '미확인')}
               </span>
             </div>
+            {player.debutYear && (
+              <div>
+                <span className="text-slate-400">1군 데뷔: </span>
+                <span className="font-mono-stats font-semibold text-slate-800 dark:text-slate-200">{player.debutYear}년</span>
+              </div>
+            )}
             <div>
               <span className="text-slate-400">등번호 · 구분: </span>
               <span className="font-mono-stats font-semibold text-slate-800 dark:text-slate-200">

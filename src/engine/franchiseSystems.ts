@@ -137,9 +137,11 @@ import {
   transferPlayerClubFinancesInPlace,
 } from './clubFinancesEngine';
 import { detachDepartedPlayerFromClubInPlace } from './departedPlayerCleanup';
+import { getTeamSeasonRows } from './teamSeasonStatsEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { ALL_HITTER_LINEUP_POSITIONS, getPositionProficiency } from './positionEngine';
 import {
+  assumeUnknownMilitaryStatusInPlace,
   canPlayerEnlistMilitary,
   isMandatoryActiveDutyOverdue,
   isMilitaryResolved,
@@ -804,9 +806,8 @@ export function ensureFranchiseState(career: CareerSave): void {
   for (const p of Object.values(career.players)) {
     if (p.category !== '국내') {
       p.militaryStatus = '해당 없음';
-    } else if (!p.militaryStatus) {
-      // 확인되지 않은 국내 선수를 임의로 '미필'로 단정하지 않고 '미확인'으로 유지
-      p.militaryStatus = '미확인';
+    } else if (!p.militaryStatus || p.militaryStatus === '미확인') {
+      assumeUnknownMilitaryStatusInPlace(p, career.season);
     }
     if ((p.category === '외국인' || p.category === '아시아쿼터') && p.kboAdaptation === undefined) {
       p.kboAdaptation = 86;
@@ -4185,7 +4186,8 @@ function computeNationalTeamSelectionScore(
   p: Player,
   prioritizeUnfulfilledMilitary: boolean
 ): number {
-  let score = p.ability * 1.0 + p.form * 1.4;
+  // 능력치를 중심으로 평가하고 일시적 컨디션은 작게 반영
+  let score = p.ability * 1.5 + p.form * 0.8;
   // 당해 시즌 1군 실전 성적 반영 (표본 충족 시 최대 ±4점)
   if (p.role === '타자') {
     const bs = getPlayerSeasonBatterStats(p);
@@ -4400,10 +4402,50 @@ function selectPositionalNationalTeamSquad(
     }
   };
 
+  // 0) 정포지션 우선 선발: 포지션 구분 없이 평가가 높은 선수부터 본인 포지션 자리를 배정
+  //    (포지션별로 차례로 뽑으면 앞 순서에서 구단 상한이 차서 포지션 1위 선수가 탈락하던 문제 방지)
+  const openExact: Record<string, number> = {
+    SP: quota.startingPitchers,
+    RP: quota.reliefPitchers,
+    C: quota.catchers,
+    '1B': quota.infield1B,
+    '2B': quota.infield2B,
+    '3B': quota.infield3B,
+    SS: quota.infieldSS,
+    LF: quota.outfieldLF,
+    CF: quota.outfieldCF,
+    RF: quota.outfieldRF,
+    IF: quota.infieldFlex,
+    OF: quota.outfieldFlex,
+  };
+  const groupOfSlot = (slot: string): NationalTeamRosterGroup =>
+    slot === 'SP'
+      ? '선발투수'
+      : slot === 'RP'
+        ? '불펜투수'
+        : slot === 'C'
+          ? '포수'
+          : slot === 'IF' || NT_INFIELD_POSITIONS.has(slot as Position)
+            ? '내야수'
+            : '외야수';
+  const rankedPrimary = primaryPool
+    .filter((p) => !options.prioritizeUnfulfilledMilitary || isPriorityMilitaryExemptionCandidate(p))
+    .map((p) => ({ p, score: computeNationalTeamSelectionScore(p, options.prioritizeUnfulfilledMilitary) }))
+    .sort((a, b) => b.score - a.score);
+  for (const { p } of rankedPrimary) {
+    if ((teamCounts.get(p.teamId) ?? 0) >= quota.maxPerClub || !canUseWildcard(p)) continue;
+    const own = p.role === '투수' ? (isStarterPitcher(p) ? 'SP' : 'RP') : p.position;
+    const flex = p.role === '투수' ? null : NT_INFIELD_OR_DH.has(p.position) ? 'IF' : NT_OUTFIELD_POSITIONS.has(p.position) ? 'OF' : null;
+    const slot = (openExact[own] ?? 0) > 0 ? own : flex && openExact[flex] > 0 ? flex : null;
+    if (!slot || (slot === 'C' && (teamCatcherCounts.get(p.teamId) ?? 0) >= 1)) continue;
+    openExact[slot] -= 1;
+    commitPick(p, groupOfSlot(slot));
+  }
+
   // 1) 포수 (희소 포지션이므로 최우선 확보)
   fillSlot(
     '포수',
-    quota.catchers,
+    openExact.C,
     (p) => p.role === '타자' && p.position === 'C',
     (p) => p.role === '타자' && Boolean(p.secondaryPositions?.includes('C')),
     (p) => p.role === '타자'
@@ -4412,14 +4454,14 @@ function selectPositionalNationalTeamSquad(
   // 2) 선발투수 & 불펜투수 분리 선발
   fillSlot(
     '선발투수',
-    quota.startingPitchers,
+    openExact.SP,
     isStarterPitcher,
     (p) => p.role === '투수' && p.pitchRole !== '마무리',
     (p) => p.role === '투수'
   );
   fillSlot(
     '불펜투수',
-    quota.reliefPitchers,
+    openExact.RP,
     isRelieverPitcher,
     (p) => p.role === '투수',
     (p) => p.role === '투수'
@@ -4427,10 +4469,10 @@ function selectPositionalNationalTeamSquad(
 
   // 3) 내야수 (1B / 2B / 3B / SS 정포지션 + 내야/DH 유틸리티)
   const infieldSlots: Array<{ pos: Position; count: number }> = [
-    { pos: 'SS', count: quota.infieldSS },
-    { pos: '3B', count: quota.infield3B },
-    { pos: '2B', count: quota.infield2B },
-    { pos: '1B', count: quota.infield1B },
+    { pos: 'SS', count: openExact.SS },
+    { pos: '3B', count: openExact['3B'] },
+    { pos: '2B', count: openExact['2B'] },
+    { pos: '1B', count: openExact['1B'] },
   ];
   for (const sl of infieldSlots) {
     fillSlot(
@@ -4445,7 +4487,7 @@ function selectPositionalNationalTeamSquad(
   }
   fillSlot(
     '내야수',
-    quota.infieldFlex,
+    openExact.IF,
     (p) => p.role === '타자' && NT_INFIELD_OR_DH.has(p.position),
     (p) => p.role === '타자' && p.position !== 'C',
     (p) => p.role === '타자'
@@ -4453,9 +4495,9 @@ function selectPositionalNationalTeamSquad(
 
   // 4) 외야수 (CF / LF / RF 정포지션 + 외야 백업)
   const outfieldSlots: Array<{ pos: Position; count: number }> = [
-    { pos: 'CF', count: quota.outfieldCF },
-    { pos: 'LF', count: quota.outfieldLF },
-    { pos: 'RF', count: quota.outfieldRF },
+    { pos: 'CF', count: openExact.CF },
+    { pos: 'LF', count: openExact.LF },
+    { pos: 'RF', count: openExact.RF },
   ];
   for (const sl of outfieldSlots) {
     fillSlot(
@@ -4470,7 +4512,7 @@ function selectPositionalNationalTeamSquad(
   }
   fillSlot(
     '외야수',
-    quota.outfieldFlex,
+    openExact.OF,
     (p) => p.role === '타자' && NT_OUTFIELD_POSITIONS.has(p.position),
     (p) => p.role === '타자' && (p.position === 'DH' || NT_OUTFIELD_POSITIONS.has(p.position)),
     (p) => p.role === '타자'
@@ -4538,7 +4580,7 @@ function pushMyTeamNationalCallupNotice(
   return true;
 }
 
-function executeNationalTeamTournament(
+export function executeNationalTeamTournament(
   next: CareerSave,
   rng: SeededRng,
   spec: NationalTournamentScheduleItem,
@@ -7042,6 +7084,9 @@ export function archiveCompletedSeasonRecords(
 
   const summary: SeasonHistorySummary = {
     season: next.season,
+    standings: standings.some((r) => r.games > 0)
+      ? getTeamSeasonRows(next)
+      : next.seasonHistory?.find((s) => s.season === next.season)?.standings,
     regularChampionTeamId: regularChampion,
     koreanSeriesChampionTeamId: ksChamp,
     runnerUpTeamId: ksRunnerUp,

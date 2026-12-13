@@ -418,6 +418,8 @@ export interface PlayerContract {
   optionBonusPaidBillion?: number;
   startSeason?: number;
   endSeason?: number;
+  /** 시즌 중 미리 재계약한 외국인의 재계약 전 총액(USD) — 시즌 종료 후 최종 성적으로 총액 재산정 */
+  earlyRenewalBaseUsd?: number;
   /** 당해 시즌 계약이 이미 완료된 상태에서 체결한 차기 시즌 발효 예정 연장계약 */
   pendingExtension?: PendingContractExtension;
 }
@@ -851,6 +853,12 @@ export interface Player {
   seasonArc?: PlayerSeasonArc;
   /** 유망주 성장 속도 · 베테랑 노쇠화 개인차 유형 */
   growthCurveProfile?: PlayerGrowthCurveProfile;
+  /** 국내 젊은 선수의 1군 적응도 (0~100, 1군 출전이 쌓일수록 상승) */
+  firstTeamAdaptation?: number;
+  /** 연속 성장 정체 시즌 수 (2시즌 이상부터 잠재력 하락 가능) */
+  stagnantSeasons?: number;
+  /** 직전 시즌 전환 완료 시점 OVR (성장 정체 판정 기준) */
+  growthBaselineOvr?: number;
   /** v18 재보정 DB 고유 원본 ID (중복 ID 방지 및 2024~2026 기록 연동) */
   v18SourceId?: string;
   /** 게임 내 가상 트레이드·FA·방출·웨이버 이력이 발생했는지 추적 (세이브 마이그레이션 시 가상 이적 보존용) */
@@ -1138,6 +1146,8 @@ export interface PlayerTeamHistoryEntry {
   transferDate?: string;
   /** 해당 구단 퇴단·이적·방출 날짜 (YYYY-MM-DD) */
   endDate?: string;
+  /** 1군 데뷔 전에 트레이드로 떠난 구단 (영구결번 원클럽맨 심사에서 제외) */
+  leftBeforeFirstTeamDebut?: boolean;
   /** 이동 유형 (입단 · 트레이드 · FA 이적 · 2차 드래프트 · 웨이버 클레임 · 자유계약 · 방출 등) */
   moveType?: string;
   note?: string;
@@ -1162,8 +1172,13 @@ export interface PitchGrade {
   usagePct: number; // %
 }
 
+/** 투구폼 (에디터에서 지정) */
+export type PitchingArmSlot = '오버핸드' | '쓰리쿼터' | '사이드암' | '언더핸드';
+
 export interface PitchRepertoire {
-  throws: '우투' | '좌투' | '우언' | '우사';
+  throws: '우투' | '좌투' | '우언' | '우사' | '좌언' | '좌사';
+  /** 사용자가 지정한 투구폼 (없으면 throws 표기만 사용) */
+  armSlot?: PitchingArmSlot;
   avgVelocityKmh: number;
   maxVelocityKmh: number;
   command: number; // 제구력 45..99
@@ -3044,8 +3059,65 @@ export interface ManagerFiringRecord {
   winPctAtFiring: number;
 }
 
+/** 리그 코치 이동 기록 */
+export interface CoachMoveRecord {
+  id: string;
+  season: number;
+  date: string;
+  coachName: string;
+  role: CoachRole;
+  fromTeamId: TeamId | 'FA';
+  toTeamId: TeamId | 'FA';
+  kind: '이적' | 'FA 영입' | '계약 종료' | '재계약';
+}
+
+/** 저장해 둔 1군·2군 로스터 구성 */
+export interface RosterPreset {
+  id: string;
+  name: string;
+  teamId: TeamId;
+  savedDate: string;
+  firstTeamIds: string[];
+  gameDayActiveIds: string[];
+  lineupOrder: string[];
+  lineupPositions: Record<string, Position>;
+  rotationOrder: string[];
+  bullpenOrder: string[];
+  benchOrder: string[];
+  pitchRoles: Record<string, { role: NonNullable<Player['pitchRole']>; locked?: boolean }>;
+}
+
+/** 정규시즌 구단 누적 기록 */
+export interface TeamSeasonStatTotals {
+  bat: { PA: number; AB: number; H: number; HR: number; BB: number; HBP: number; SF: number; SO: number; SB: number; TB: number };
+  pit: { outs: number; H: number; BB: number; SO: number; ER: number; HR: number; SV: number; HLD: number };
+}
+
+/** 시즌 순위표 + 구단 기록 1행 (기록이 없으면 null 또는 생략) */
+export interface ArchivedTeamSeasonRow {
+  teamId: TeamId;
+  rank: number;
+  games: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  pct: number;
+  gb: number;
+  runsScored?: number;
+  runsAllowed?: number;
+  avg?: number | null;
+  ops?: number | null;
+  hr?: number | null;
+  sb?: number | null;
+  era?: number | null;
+  whip?: number | null;
+  so?: number | null;
+}
+
 export interface SeasonHistorySummary {
   season: number;
+  /** 최종 순위표와 구단 기록 (2026-12-14 패치 이후 끝난 시즌부터 저장) */
+  standings?: ArchivedTeamSeasonRow[];
   regularChampionTeamId: TeamId;
   koreanSeriesChampionTeamId: TeamId | null;
   runnerUpTeamId: TeamId | null;
@@ -3670,6 +3742,20 @@ export interface CareerSave {
   scoutMissions?: ScoutDispatchMission[];
   overseasTrainings?: OverseasTrainingRecord[];
   managerFirings?: ManagerFiringRecord[];
+  /** 이번 시즌 구단별 정규시즌 누적 기록 */
+  teamSeasonStats?: { season: number; teams: Partial<Record<TeamId, TeamSeasonStatTotals>> };
+  coachMoves?: CoachMoveRecord[];
+  /** 코치 시장(계약 1년 경과·AI 구단 코치 교체)을 처리한 시즌 */
+  coachMarketProcessedSeason?: number;
+  /** 시즌별 코치 협상 횟수 (코치 id 기준) */
+  coachNegotiations?: Record<
+    string,
+    {
+      season: number;
+      attempts: number;
+      counter?: { years: number; annualSalaryBillion: number; signingBonusBillion: number };
+    }
+  >;
   /** 구단별 현 감독 재임 시작점 (시즌 중 교체 감독 성적 분리용) */
   managerTenures?: Partial<Record<TeamId, { managerId: string; managerName: string; season: number; startTeamGames: number }>>;
   otherClubSponsors?: Partial<Record<TeamId, string>>;
@@ -3692,6 +3778,8 @@ export interface CareerSave {
   developmentalMarket?: DevelopmentalCandidate[];
   /** 선발 라인업 체력 안배 방침 (미설정 = 균형) */
   lineupRestPolicy?: LineupRestPolicy;
+  /** 사용자가 저장한 로스터 구성 */
+  rosterPresets?: RosterPreset[];
   activeNationalTeamDuty?: {
     tournamentName: string;
     startRound: number;

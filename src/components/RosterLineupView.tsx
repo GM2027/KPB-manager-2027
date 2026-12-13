@@ -173,6 +173,7 @@ import {
   PlayerForeignFlag,
   PlayerHandednessBadge,
 } from './PlayerStatusCompact';
+import { RosterPresetPanel } from './RosterPresetPanel';
 import { TeamLogo } from './TeamLogo';
 
 interface RosterLineupViewProps {
@@ -983,6 +984,8 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
       {/* TAB 1: Vertical 1-line Lineup + Rotation */}
       {subTab === 'lineup' && (
         <div className="space-y-4">
+          <RosterPresetPanel career={career} onUpdateCareer={onUpdateCareer} onNotify={setNotice} />
+
           {/* #11: Manager Pre-Game Lineup & Rotation Recommendation */}
           <div className="border team-accent-surface rounded-xl p-4 space-y-2.5 text-xs shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3924,7 +3927,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
               <span>구단 의료진 재활 현황 · 복귀 승인 센터</span>
             </div>
             <span className="text-[11px] text-slate-500">
-              잔여일수가 끝나면 자동 완전 회복 · 4일 이상 남으면 집중 재활로 단축 (선수당 하루 1번) · 재활 60% 이상이면 조기 복귀 강행 가능 (재발·피로 위험)
+              잔여일수가 끝나면 자동 완전 회복 · 2일 이상 남으면 집중 재활로 단축 (선수당 하루 1번) · 재활 60% 이상이면 조기 복귀 강행 가능 (재발·피로 위험)
             </span>
           </div>
           {injuredPlayers.length === 0 ? (
@@ -3940,7 +3943,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                   ? 100
                   : Math.max(0, Math.min(99, Math.round(((inj.daysTotal - inj.daysRemaining) / Math.max(1, inj.daysTotal)) * 100)));
                 const canEarly = !healed && progress >= 60;
-                const waitingFinalDays = !healed && inj.daysRemaining <= 3;
+                const waitingFinalDays = !healed && inj.daysRemaining <= 1;
                 const rehabUsedToday = !healed && !waitingFinalDays && hasUsedIntensiveRehabToday(career, p);
                 return (
                   <div key={p.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
