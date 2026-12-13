@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Download, RotateCcw } from 'lucide-react';
-import { exportCareerJson, listContinueOptions, loadCareerById } from '../storage/careerStorage';
+import { exportCareerJson, listContinueOptions, loadCareerByIdAsync } from '../storage/careerStorage';
 
 interface AppErrorBoundaryState {
   hasError: boolean;
@@ -33,7 +33,7 @@ export class AppErrorBoundary extends React.Component<
     console.error('[KBO GM 2027 ErrorBoundary]', error, info.componentStack);
   }
 
-  handleEmergencyBackup = () => {
+  handleEmergencyBackup = async () => {
     try {
       const opts = listContinueOptions();
       const targetId = opts.lastPlayedCareer?.careerId ?? opts.savedCareers[0]?.careerId;
@@ -41,7 +41,7 @@ export class AppErrorBoundary extends React.Component<
         this.setState({ backupNote: '저장된 세이브 슬롯을 찾지 못했습니다.' });
         return;
       }
-      const loaded = loadCareerById(targetId);
+      const loaded = await loadCareerByIdAsync(targetId);
       if (!loaded) {
         this.setState({ backupNote: '세이브 데이터를 불러오지 못했습니다.' });
         return;

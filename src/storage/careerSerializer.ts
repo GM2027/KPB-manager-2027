@@ -41,10 +41,11 @@ export async function serializeCareerInSlices(career: CareerSave): Promise<strin
       parts.push('[');
       for (let i = 0; i < value.length; i++) {
         const game = value[i] as GameRecord;
-        let json = gameJsonCache.get(game);
+        let json = game && typeof game === 'object' ? gameJsonCache.get(game) : undefined;
         if (json === undefined) {
-          json = JSON.stringify(game);
-          gameJsonCache.set(game, json);
+          // 비어 있는 항목은 JSON.stringify(배열)와 동일하게 null로 기록 (잘못된 JSON 방지)
+          json = JSON.stringify(game) ?? 'null';
+          if (game && typeof game === 'object') gameJsonCache.set(game, json);
         }
         parts.push(i > 0 ? `,${json}` : json);
         if (i % 8 === 7) await breathe();
@@ -62,7 +63,7 @@ export async function serializeCareerInSlices(career: CareerSave): Promise<strin
       }
       parts.push('}');
     } else {
-      parts.push(JSON.stringify(value));
+      parts.push(JSON.stringify(value) ?? 'null');
     }
     await breathe();
   }

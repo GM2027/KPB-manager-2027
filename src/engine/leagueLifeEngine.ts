@@ -56,6 +56,7 @@ import { isMilitaryServing } from './militaryEngine';
 import { evolvePlayerOotpSubRatingsInPlace } from './ootpRatingsEngine';
 import { advanceStadiumSystemOnDateInPlace } from './stadiumManagementEngine';
 import { SeededRng } from './rng';
+import { tryJoinReleasedPlayerToUlsanInPlace } from './ulsanWhalesSeasonEngine';
 import { getCurrentCareerDate } from './salaryCapEngine';
 import { calcAVG, calcERA, calcOPS, emptyBatterStats, formatIP, getPlayerSeasonBatterStats } from './stats';
 
@@ -1400,7 +1401,8 @@ export function processOffseasonReleasedPlayersInPlace(career: CareerSave, rng: 
       }
     } else if (rng.next() < 0.42) {
       rec.status = '독립리그/울산';
-      rec.currentTeamLabel = rng.next() < 0.5 ? '울산 웨일즈 / 독립리그' : '경기도 독립야구단';
+      if (rng.next() < 0.5 && tryJoinReleasedPlayerToUlsanInPlace(career, p, rec.releasedFromTeamId)) continue;
+      rec.currentTeamLabel = '경기도 독립야구단';
       rec.statusUpdatedDate = today;
       rec.note = '독립야구단에서 KBO 재진입 도전 중';
     }

@@ -197,6 +197,7 @@ import {
   markUlsanPlayerDrafted,
   resetUlsanWhalesForNewSeason,
 } from './specialFuturesEngine';
+import { isReleasedPlayerBoundForUlsan, tryJoinReleasedPlayerToUlsanInPlace } from './ulsanWhalesSeasonEngine';
 import {
   appendPlayerTeamHistoryInPlace,
   assignRetiredPlayerCareerInPlace,
@@ -7375,6 +7376,14 @@ export function openRolledOverRegularSeason(career: CareerSave): {
         continue;
       }
       const originTeam = p.formerTeamId ?? p.teamId;
+      // 방출 후 새 팀을 못 찾은 선수 일부는 울산 웨일즈에서 재기 도전 (시즌 최대 4명)
+      if (
+        isReleasedPlayerBoundForUlsan(next, p) &&
+        tryJoinReleasedPlayerToUlsanInPlace(next, p, originTeam)
+      ) {
+        detachDepartedPlayerFromClubInPlace(next, p, p.teamId);
+        continue;
+      }
       const lifetimeRetention = isLifetimeOneClubFaRetentionPlayer(next, p, originTeam);
       const aiCandidates = getActiveTeamIds(next).filter((t) => t !== next.playerTeamId);
       const destTeam = lifetimeRetention.isLifetimeAnchor
@@ -8803,6 +8812,14 @@ export function advanceToNextSeason(
         continue;
       }
       const originTeam = p.formerTeamId ?? p.teamId;
+      // 방출 후 새 팀을 못 찾은 선수 일부는 울산 웨일즈에서 재기 도전 (시즌 최대 4명)
+      if (
+        isReleasedPlayerBoundForUlsan(next, p) &&
+        tryJoinReleasedPlayerToUlsanInPlace(next, p, originTeam)
+      ) {
+        detachDepartedPlayerFromClubInPlace(next, p, p.teamId);
+        continue;
+      }
       const lifetimeRetention = isLifetimeOneClubFaRetentionPlayer(next, p, originTeam);
       const aiCandidates = activeTeams.filter((t) => t !== next.playerTeamId);
       const countActiveClubRoster = (tid: TeamId): number =>

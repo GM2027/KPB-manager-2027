@@ -43,6 +43,7 @@ import {
   getUlsanTransferWindowStatus,
   transferPlayerFromUlsanWhales,
 } from '../engine/specialFuturesEngine';
+import { getUlsanWhalesDivisionRank, getUlsanWhalesLeaders } from '../engine/ulsanWhalesSeasonEngine';
 import { canPlayerEnlistMilitary, isMilitaryServing } from '../engine/militaryEngine';
 import { CareerSave, FuturesTeamId, Position, TeamId } from '../types/kbo';
 import { ClubUniformCard } from './ClubUniformCard';
@@ -112,6 +113,8 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
   const [retireNum, setRetireNum] = useState('99');
   const [retirePos, setRetirePos] = useState<Position>('1B');
   const [retireNote, setRetireNote] = useState('');
+  const [ulsanSort, setUlsanSort] = useState<'OVR' | 'POT' | 'AGE'>('OVR');
+  const [ulsanPosition, setUlsanPosition] = useState<'ALL' | '투수' | '포수' | '내야' | '외야'>('ALL');
   const [ulsanFilter, setUlsanFilter] = useState<'ALL' | 'FOREIGN' | 'DRAFTED' | 'UNDRAFTED'>('ALL');
   const [sangmuScope, setSangmuScope] = useState<'ALL' | 'MINE'>('ALL');
   const [futuresLbRole, setFuturesLbRole] = useState<'타자' | '투수'>('타자');
@@ -389,8 +392,20 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
     () => ulsanActiveRoster.filter((p) => p.isForeign).length,
     [ulsanActiveRoster]
   );
+  const ulsanLeaders = useMemo(() => getUlsanWhalesLeaders(career), [career]);
+  const ulsanRank = useMemo(() => getUlsanWhalesDivisionRank(career), [career.futuresStandings]);
   const ulsanFilteredRoster = useMemo(() => {
+    const matchesPosition = (pos: Position) =>
+      ulsanPosition === 'ALL' ||
+      (ulsanPosition === '투수'
+        ? ['SP', 'RP', 'CL'].includes(pos)
+        : ulsanPosition === '포수'
+        ? pos === 'C'
+        : ulsanPosition === '내야'
+        ? ['1B', '2B', '3B', 'SS', 'DH'].includes(pos)
+        : ['LF', 'CF', 'RF'].includes(pos));
     return ulsanActiveRoster
+      .filter((p) => matchesPosition(p.position))
       .filter((p) => {
         if (ulsanFilter === 'FOREIGN') return p.isForeign;
         if (ulsanFilter === 'DRAFTED') return !p.isForeign && p.hasKboDraftHistory;
@@ -398,14 +413,23 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
         return true;
       })
       .sort((a, b) => {
-        if (!fogOfWarScouting) return b.ability - a.ability || b.potential - a.potential;
+        if (ulsanSort === 'AGE' && a.age !== b.age) return a.age - b.age;
+        const potFirst = ulsanSort === 'POT';
+        if (!fogOfWarScouting) {
+          return potFirst
+            ? b.potential - a.potential || b.ability - a.ability
+            : b.ability - a.ability || b.potential - a.potential;
+        }
         const aOvr = getFoggedRatingBounds(`${career.careerId}:ulsan:${a.id}:ovr`, a.ability, 4).midpoint;
         const aPot = getFoggedRatingBounds(`${career.careerId}:ulsan:${a.id}:pot`, a.potential, 5).midpoint;
         const bOvr = getFoggedRatingBounds(`${career.careerId}:ulsan:${b.id}:ovr`, b.ability, 4).midpoint;
         const bPot = getFoggedRatingBounds(`${career.careerId}:ulsan:${b.id}:pot`, b.potential, 5).midpoint;
-        return bOvr - aOvr || bPot - aPot || a.name.localeCompare(b.name, 'ko');
+        return (
+          (potFirst ? bPot - aPot || bOvr - aOvr : bOvr - aOvr || bPot - aPot) ||
+          a.name.localeCompare(b.name, 'ko')
+        );
       });
-  }, [ulsanActiveRoster, ulsanFilter, fogOfWarScouting, career.careerId]);
+  }, [ulsanActiveRoster, ulsanFilter, ulsanPosition, ulsanSort, fogOfWarScouting, career.careerId]);
 
   const scheduledSeasonTournaments = useMemo(
     () => getScheduledNationalTournamentsForSeason(career.season),
@@ -1306,8 +1330,13 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               <div className="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-1">
                 <div className="font-bold text-slate-900 dark:text-white">이적 가능 기간 · 인원 · 이적료 규정</div>
                 <div className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  • 이적 개시: <strong>{career.season}년 5월 20일부터</strong><br />
-                  • 이적 기간: 포스트시즌 종료 익일 ~ <strong>7월 31일</strong><br />
+                  {career.season === 2026 && (
+                    <>
+                      • 이적 개시: <strong>2026년 5월 20일부터</strong>
+                      <br />
+                    </>
+                  )}
+                  • 이적 기간: 포스트시즌 종료 익일 ~ 다음 해 <strong>7월 31일</strong><br />
                   • 시즌 최대 <strong>5명</strong> (10개 구단 대상) · 이적료 <strong>≤ 해당 선수 연봉</strong>
                 </div>
               </div>
@@ -1329,6 +1358,101 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
             >
               {ulsanWindowStatus.reason}
             </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3">
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">{career.season} 시즌 팀 현황</h4>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
+              {[
+                {
+                  label: '남부리그 성적',
+                  value: ulsanRank ? `${ulsanRank}위` : '개막 전',
+                  sub: (() => {
+                    const r = career.futuresStandings?.['울산'];
+                    return r && r.games > 0 ? `${r.wins}승 ${r.draws}무 ${r.losses}패` : '-';
+                  })(),
+                },
+                {
+                  label: '타율 1위',
+                  value: ulsanLeaders.avg?.name ?? '-',
+                  sub: ulsanLeaders.avg?.futuresStats
+                    ? (ulsanLeaders.avg.futuresStats.H / ulsanLeaders.avg.futuresStats.AB).toFixed(3).replace(/^0/, '')
+                    : '-',
+                },
+                {
+                  label: '홈런 1위',
+                  value: ulsanLeaders.hr?.name ?? '-',
+                  sub: ulsanLeaders.hr?.futuresStats ? `${ulsanLeaders.hr.futuresStats.HR}개` : '-',
+                },
+                {
+                  label: '평균자책점 1위',
+                  value: ulsanLeaders.era?.name ?? '-',
+                  sub: ulsanLeaders.era?.futuresStats
+                    ? ((ulsanLeaders.era.futuresStats.ER * 27) / ulsanLeaders.era.futuresStats.outs).toFixed(2)
+                    : '-',
+                },
+              ].map((s) => (
+                <div
+                  key={s.label}
+                  className="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40"
+                >
+                  <div className="text-[11px] text-slate-500">{s.label}</div>
+                  <div className="font-bold text-slate-900 dark:text-white mt-0.5">{s.value}</div>
+                  <div className="font-mono-stats text-slate-600 dark:text-slate-300">{s.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            {career.ulsanWhales?.rosterMoves && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px]">
+                {[
+                  { label: '합류', list: career.ulsanWhales.rosterMoves.joined },
+                  { label: '이탈', list: career.ulsanWhales.rosterMoves.left },
+                ].map((g) => (
+                  <div key={g.label}>
+                    <div className="font-bold text-slate-900 dark:text-white">
+                      {career.ulsanWhales!.rosterMoves!.season} 시즌 {g.label} ({g.list.length}명)
+                    </div>
+                    <div className="text-slate-600 dark:text-slate-300 leading-relaxed mt-0.5">
+                      {g.list.length > 0
+                        ? g.list.map((m) => `${m.name}(${m.position}·${m.reason})`).join(', ')
+                        : '없음'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(career.ulsanWhales?.seasonHistory?.length ?? 0) > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="py-1.5 pr-2 text-left whitespace-nowrap">지난 시즌</th>
+                      <th className="py-1.5 px-2 text-left whitespace-nowrap">남부리그 성적</th>
+                      <th className="py-1.5 px-2 text-left whitespace-nowrap">타율 1위</th>
+                      <th className="py-1.5 px-2 text-left whitespace-nowrap">홈런 1위</th>
+                      <th className="py-1.5 px-2 text-left whitespace-nowrap">평균자책점 1위</th>
+                      <th className="py-1.5 pl-2 text-right whitespace-nowrap">KBO 이적</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    {career.ulsanWhales!.seasonHistory!.map((h) => (
+                      <tr key={h.season} className="whitespace-nowrap text-slate-700 dark:text-slate-200">
+                        <td className="py-1.5 pr-2 font-bold">{h.season}</td>
+                        <td className="py-1.5 px-2 font-mono-stats">
+                          {h.divisionRank}위 · {h.wins}승 {h.draws}무 {h.losses}패
+                        </td>
+                        <td className="py-1.5 px-2">{h.avgLeader ?? '-'}</td>
+                        <td className="py-1.5 px-2">{h.hrLeader ?? '-'}</td>
+                        <td className="py-1.5 px-2">{h.eraLeader ?? '-'}</td>
+                        <td className="py-1.5 pl-2 text-right font-mono-stats">{h.transfersToKbo}명</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
@@ -1362,6 +1486,28 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                     {f.label}
                   </button>
                 ))}
+                <select
+                  aria-label="울산 선수 포지션"
+                  value={ulsanPosition}
+                  onChange={(e) => setUlsanPosition(e.target.value as typeof ulsanPosition)}
+                  className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-900 dark:text-slate-100 font-semibold"
+                >
+                  <option value="ALL">전 포지션</option>
+                  <option value="투수">투수</option>
+                  <option value="포수">포수</option>
+                  <option value="내야">내야수</option>
+                  <option value="외야">외야수</option>
+                </select>
+                <select
+                  aria-label="울산 선수 정렬"
+                  value={ulsanSort}
+                  onChange={(e) => setUlsanSort(e.target.value as typeof ulsanSort)}
+                  className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] text-slate-900 dark:text-slate-100 font-semibold"
+                >
+                  <option value="OVR">능력치순</option>
+                  <option value="POT">잠재력순</option>
+                  <option value="AGE">어린 순</option>
+                </select>
               </div>
             </div>
 

@@ -92,6 +92,7 @@ import {
   listBackupsForCareer,
   listContinueOptions,
   loadCareerById,
+  loadCareerWithRecovery,
   MAX_AUTO_SAVE_BACKUPS,
   restoreCareerFromBackup,
   saveAutoCareer,
@@ -104,6 +105,9 @@ import { sanitizeCareerOvrPotInPlace } from '../../data/v18Importer';
 import { purgeVirtualCoachesAndBackfillRealInPlace } from '../../data/coachesData';
 import { resolveLicensedRealPlayerPhoto } from '../../data/playerPortraitRegistry';
 import { processCoachDevelopmentalDecisionsInPlace } from '../developmentalEngine';
+import { recordReleasedPlayerInPlace } from '../leagueLifeEngine';
+import { resetUlsanWhalesForNewSeason, transferPlayerFromUlsanWhales } from '../specialFuturesEngine';
+import { recordUlsanSeriesStatsInPlace, tryJoinReleasedPlayerToUlsanInPlace } from '../ulsanWhalesSeasonEngine';
 import { getTeamRetiredNumbers } from '../franchiseSystems';
 import { REAL_2027_RESERVE_ADDITIONS } from '../../data/real2027ReserveAdditions';
 import { BIRTH_DATE_CORRECTIONS_BY_ID, VERIFIED_PLAYER_BIOS_BY_ID } from '../../data/verifiedPlayerBios';
@@ -1647,6 +1651,74 @@ function testReserveExclusionsAndLateFaSignings() {
   assert.equal(Object.keys(v54Save.players).length, again, 'migration must be idempotent');
 }
 
+/** 29. 울산 웨일즈 시즌 운영: 성적 보관 · 성장/노쇠 · 충원 · 출전 배분 · 방출 선수 합류와 KBO 복귀 */
+function testUlsanWhalesSeasonOperation() {
+  const c = createNewCareer({ teamId: 'LG', gmName: '울산운영', seed: 2901 });
+  const uw = c.ulsanWhales!;
+
+  // 출전 배분: 시리즈 승패와 투수 승패 일치, 주전이 백업보다 많이 출전
+  const rng = new SeededRng(77);
+  for (let i = 0; i < 38; i++) recordUlsanSeriesStatsInPlace(uw.roster, rng, i % 2 ? 2 : 1, i % 2 ? 1 : 2);
+  const sum = (k: 'W' | 'L' | 'AB' | 'outs') => uw.roster.reduce((s, p) => s + (p.futuresStats?.[k] ?? 0), 0);
+  assert.equal(sum('W'), 57);
+  assert.equal(sum('L'), 57);
+  assert.ok(sum('AB') / 114 > 28 && sum('AB') / 114 < 44, `경기당 타수 ${sum('AB') / 114}`);
+  assert.ok(sum('outs') / 114 > 21 && sum('outs') / 114 < 31, `경기당 아웃 ${sum('outs') / 114}`);
+  Object.assign(c.futuresStandings!['울산'], { games: 114, wins: 57, losses: 57, draws: 0 });
+
+  // 10시즌 연속 전환: 인원·외국인·포지션·연령·능력치가 유지되고 이름 중복 없음
+  for (let season = 2028; season <= 2037; season++) {
+    const gone = uw.roster.find((p) => !p.transferredToTeamId && p.hasKboDraftHistory);
+    if (gone) gone.transferredToTeamId = 'KT';
+    resetUlsanWhalesForNewSeason(c, season);
+    const r = uw.roster;
+    assert.ok(r.length >= 46 && r.length <= 50, `${season} 인원 ${r.length}`);
+    assert.equal(r.filter((p) => p.transferredToTeamId).length, 0);
+    const foreigners = r.filter((p) => p.isForeign);
+    assert.ok(foreigners.length >= 5 && foreigners.length <= uw.maxForeignPlayers);
+    assert.ok(foreigners.every((p) => (p.totalCapUsd ?? 0) <= uw.foreignCapUsd));
+    assert.ok(r.every((p) => p.isForeign || p.salaryKrwBillion >= uw.domesticMinSalaryBillion));
+    assert.ok(r.filter((p) => p.role === '투수').length >= 18);
+    assert.ok(r.filter((p) => p.position === 'C').length >= 3);
+    assert.equal(new Set(r.map((p) => p.name)).size, r.length);
+    assert.equal(new Set(r.map((p) => p.id)).size, r.length);
+    const avg = (f: (p: (typeof r)[number]) => number) => r.reduce((s, p) => s + f(p), 0) / r.length;
+    assert.ok(avg((p) => p.age) >= 22 && avg((p) => p.age) <= 28, `${season} 평균 나이 ${avg((p) => p.age)}`);
+    assert.ok(avg((p) => p.ability) >= 57 && avg((p) => p.ability) <= 66, `${season} OVR ${avg((p) => p.ability)}`);
+    assert.ok(r.every((p) => p.potential >= p.ability && p.age < 40));
+  }
+  assert.equal(uw.seasonHistory?.[0].season, 2036);
+  assert.equal(uw.seasonHistory?.at(-1)?.wins, 57);
+  const frozen = JSON.stringify(uw.roster);
+  resetUlsanWhalesForNewSeason(c, 2037);
+  assert.equal(JSON.stringify(uw.roster), frozen, '같은 시즌을 다시 처리해도 명단이 바뀌지 않아야 함');
+
+  // KBO 방출 선수 합류 → 우리 구단이 재영입하면 원본 선수 기록 그대로 복귀
+  const j = createNewCareer({ teamId: 'LG', gmName: '방출합류', seed: 2902 });
+  j.phase = 'OFFSEASON';
+  j.finances.cashBalanceBillion = 50;
+  const released = Object.values(j.players).find(
+    (p) =>
+      p.teamId === 'KT' && p.category === '국내' && p.rosterTier === '2군' && !p.isTwoWay &&
+      p.age <= 30 && p.ability >= 55 && p.ability <= 68 && p.militaryStatus !== '복무 중'
+  )!;
+  const serviceYears = released.serviceYears;
+  released.rosterTier = 'FA';
+  recordReleasedPlayerInPlace(j, released, 'KT');
+  assert.equal(tryJoinReleasedPlayerToUlsanInPlace(j, released, 'KT'), true);
+  assert.equal(released.rosterTier, '제외후보');
+  const joined = j.ulsanWhales!.roster.find((p) => p.sourcePlayerId === released.id)!;
+  assert.equal(joined.name, released.name);
+  const back = transferPlayerFromUlsanWhales(j, joined.id);
+  assert.equal(back.player.id, released.id, '새 선수로 복제되지 않아야 함');
+  assert.equal(back.player.teamId, 'LG');
+  assert.equal(back.player.rosterTier, '2군');
+  assert.equal(back.player.serviceYears, serviceYears);
+  assert.deepEqual(back.player.careerStats, released.careerStats);
+  assert.equal(Object.values(back.nextCareer.players).filter((p) => p.name === released.name && p.birthDate === released.birthDate).length, 1);
+  assert.equal(back.nextCareer.releasedPlayersTracker![0].status, '타구단 이적');
+}
+
 function testUlsanWhales2027RealRoster() {
   // 새 게임: 2027 현실 명단 (외국인 5명 재계약 · 신인 10명 · 은퇴/탈락/가상 선수 제외)
   const c = createNewCareer({ teamId: 'LG', gmName: '울산검증', seed: 56056 });
@@ -2109,7 +2181,8 @@ function testInjuryDemotedPlayerAutoRecall() {
     career = simulateNextRegularGame(career).nextCareer;
     const p = career.players[target.id];
     if (p.rosterTier === '1군') recalledAt = career.gamesPlayed;
-    else if (career.gamesPlayed - demotedAt >= 4) assert.equal(p.injury, null, 'injury should heal');
+    // 부상 회복은 확률적으로 며칠 늦어질 수 있어 재등록 제한(10경기) 전 완치 여부만 확인
+    else if (career.gamesPlayed - demotedAt >= 8) assert.equal(p.injury, null, 'injury should heal');
   }
   assert.ok(recalledAt > 0, 'healed injury-demoted player must be auto recalled to 1군');
   assert.ok(recalledAt - demotedAt >= 10, `10-day re-registration rule kept (${recalledAt - demotedAt})`);
@@ -2342,6 +2415,51 @@ function testAiCompetitiveDevelopmentalConversion() {
   assert.equal(run(6, 2).length, 0, 'no conversion before May 1');
 }
 
+async function testSaveRecoveryFromBackup() {
+  // 비어 있는 경기 항목이 있어도 항상 올바른 JSON으로 저장되어야 함
+  const odd = { careerId: 'x', gamesLedger: [undefined, { gameId: 'g1' }], players: {} } as unknown as CareerSave;
+  assert.equal((await serializeCareerInSlices(odd)).join(''), JSON.stringify(odd));
+
+  const g = globalThis as Record<string, unknown>;
+  const prevLocalStorage = g.localStorage;
+  const mockLs = new MockLocalStorage(20 * 1024 * 1024);
+  g.localStorage = mockLs;
+  __resetStorageMemoryCacheForTests();
+  try {
+    let c = createNewCareer({ teamId: 'LG', gmName: '복구시험', seed: 91 });
+    const id = c.careerId;
+    assert.equal(saveAutoCareer(c).ok, true);
+    for (let i = 1; i <= 3; i++) {
+      const prev = c;
+      c = { ...c, gamesPlayed: i, updatedAt: new Date(Date.now() + i).toISOString() };
+      assert.equal(saveAutoCareer(c, prev).ok, true);
+    }
+    const slotKey = `kbo_gm_2026_slot_v2_${id}`;
+
+    // 정상 저장본은 그대로 불러옴
+    __resetStorageMemoryCacheForTests();
+    const normal = await loadCareerWithRecovery(id);
+    assert.equal(normal.career?.gamesPlayed, 3);
+    assert.equal(normal.recoveredFromBackup, false);
+
+    // 본 저장본이 손상되면 최신 자동 백업으로 복구하고, 저장소 내용은 건드리지 않음
+    const broken = mockLs.getItem(slotKey)!.slice(0, 5000);
+    mockLs.setItem(slotKey, broken);
+    __resetStorageMemoryCacheForTests();
+    const recovered = await loadCareerWithRecovery(id);
+    assert.equal(recovered.career?.gamesPlayed, 2, '가장 최근 자동 백업으로 복구되어야 함');
+    assert.equal(recovered.career?.careerId, id);
+    assert.equal(recovered.recoveredFromBackup, true);
+    assert.equal(mockLs.getItem(slotKey), broken);
+
+    const missing = await loadCareerWithRecovery('career_missing');
+    assert.equal(missing.career, null);
+  } finally {
+    __resetStorageMemoryCacheForTests();
+    g.localStorage = prevLocalStorage;
+  }
+}
+
 async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 1. Starting Rotation (1~5), Lineup (1~9), Bullpen Drag/Direct Reordering & Turn Preservation');
 
@@ -2428,6 +2546,10 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
 
   testAiCompetitiveDevelopmentalConversion();
   console.log('[PASS] 28. AI Clubs Convert Futures-Competitive Developmental Players (May 1 Rule, User Club Untouched)');
+  testUlsanWhalesSeasonOperation();
+  console.log('[PASS] 29. Ulsan Whales Season Operation (Development, Refill, Usage, Released KBO Players Return)');
+  await testSaveRecoveryFromBackup();
+  console.log('[PASS] 30. Damaged Save Slot Recovers From Latest Auto Backup');
 
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }

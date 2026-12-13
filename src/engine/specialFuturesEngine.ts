@@ -28,9 +28,11 @@ import { isMilitaryResolved, isMilitaryServing } from './militaryEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { adjustAiClubFinancesInPlace } from './clubFinancesEngine';
 import { recordLeagueAcquisitionInPlace } from './leagueAcquisitionsEngine';
-import { ensurePlayerOotpRatingsInPlace } from './ootpRatingsEngine';
+import { appendPlayerTeamHistoryInPlace, markReleasedPlayerSignedInPlace } from './leagueLifeEngine';
+import { ensurePlayerOotpRatingsInPlace, reconcilePlayerOotpRatingsWithOvrPotInPlace } from './ootpRatingsEngine';
 import { SeededRng } from './rng';
 import { emptyBatterStats, emptyPitcherStats } from './stats';
+import { recordUlsanSeriesStatsInPlace, rolloverUlsanWhalesRosterInPlace } from './ulsanWhalesSeasonEngine';
 import { createVirtualFuturesDepthPlayer } from './virtualPlayerGenerator';
 
 export const ULSAN_SPECIAL_RULES_SUMMARY = {
@@ -682,7 +684,10 @@ function buildKboPlayerFromUlsan(
     ? '아시아쿼터'
     : '외국인';
 
-  const id = `kbo-from-ulsan-${up.id}-${career.season}`;
+  // KBO 방출 후 울산에서 뛰던 선수는 새 선수로 만들지 않고 원본 기록을 이어받아 복귀
+  const source = up.sourcePlayerId ? career.players[up.sourcePlayerId] : undefined;
+  const returning = source?.rosterTier === '제외후보' ? source : undefined;
+  const id = returning?.id ?? `kbo-from-ulsan-${up.id}-${career.season}`;
   const annualUsd = up.totalCapUsd ?? 90_000;
   const domesticMinSal = contractSeason >= 2027 ? 0.33 : 0.3;
   const annualKrw = Math.max(domesticMinSal, up.salaryKrwBillion);
@@ -764,6 +769,30 @@ function buildKboPlayerFromUlsan(
     },
   };
 
+  if (returning) {
+    const { serviceYears, registrationDays, militaryStatus, acquisitionInfo, birthDate, birthYear } = returning;
+    const restored: Player = {
+      ...returning,
+      ...player,
+      serviceYears,
+      registrationDays,
+      militaryStatus,
+      acquisitionInfo,
+      birthDate,
+      birthYear,
+      formerTeamId: undefined,
+      releaseDate: undefined,
+      releaseNote: undefined,
+      releasedAfter2026: undefined,
+    };
+    appendPlayerTeamHistoryInPlace(restored, toTeamId, contractSeason, '울산 웨일즈에서 KBO 복귀', {
+      transferDate: getCurrentInGameDate(career),
+      fromTeamId: returning.teamId,
+    });
+    reconcilePlayerOotpRatingsWithOvrPotInPlace(restored);
+    markReleasedPlayerSignedInPlace(career, restored.id, toTeamId, '울산 웨일즈 양도 영입으로 KBO 복귀');
+    return restored;
+  }
   if (player.role === '투수') {
     player.pitchRepertoire = buildPitchRepertoire(player);
   } else {
@@ -917,46 +946,13 @@ export function simulateUlsanWhalesFuturesStats(
   next: CareerSave,
   rng: SeededRng,
   dateStr: string,
-  winsInSeries: number
+  winsInSeries: number,
+  lossesInSeries: number
 ): void {
   ensureSpecialFuturesRosters(next);
   const uw = next.ulsanWhales!;
   const activeRoster = uw.roster.filter((p) => !p.transferredToTeamId);
-
-  for (const up of activeRoster) {
-    if (!up.futuresStats) {
-      up.futuresStats = { G: 0, AB: 0, H: 0, HR: 0, RBI: 0, outs: 0, ER: 0, SO: 0, W: 0, L: 0 };
-    }
-    const fs = up.futuresStats;
-    if (up.role === '타자') {
-      const g = rng.int(2, 3);
-      const ab = g * rng.int(3, 4);
-      const hitRate = Math.max(0.2, Math.min(0.41, 0.255 + (up.ability - 63) * 0.0085));
-      const h = Math.min(ab, Math.max(0, Math.round(ab * hitRate + (rng.next() - 0.45) * 1.3)));
-      const hr = h > 0 && rng.next() < 0.14 + Math.max(0, (up.ability - 65) * 0.012) ? 1 : 0;
-      const rbi = hr + (h >= 2 && rng.next() < 0.55 ? rng.int(1, 2) : 0);
-      fs.G += g;
-      fs.AB += ab;
-      fs.H += h;
-      fs.HR += hr;
-      fs.RBI += rbi;
-    } else {
-      const isSp = up.pitchRole === '선발' || up.position === 'SP';
-      const g = isSp ? (rng.next() < 0.72 ? 1 : 0) : rng.int(1, 2);
-      if (g > 0) {
-        const outs = isSp ? rng.int(14, 20) : rng.int(3, 6);
-        const erBase = Math.max(0.06, 0.21 - (up.ability - 64) * 0.008);
-        const er = Math.max(0, Math.round((outs / 3) * erBase * 2.1 + (rng.next() - 0.5) * 1.2));
-        const so = Math.max(0, Math.round((outs / 3) * (0.82 + (up.ability - 64) * 0.028)));
-        fs.G += g;
-        fs.outs += outs;
-        fs.ER += er;
-        fs.SO += so;
-        if (winsInSeries >= 2 && rng.next() < (isSp ? 0.48 : 0.22)) fs.W += 1;
-        else if (winsInSeries === 0 && rng.next() < (isSp ? 0.35 : 0.18)) fs.L += 1;
-      }
-    }
-  }
+  recordUlsanSeriesStatsInPlace(uw.roster, rng, winsInSeries, lossesInSeries);
 
   // Rival KBO clubs occasionally sign 1 eligible Ulsan Whales player during open transfer window (preserving room for user)
   const winStatus = getUlsanTransferWindowStatus(next);
@@ -1102,7 +1098,7 @@ export function markUlsanPlayerDrafted(
 
 /**
  * 새 시즌 개막 시 울산 웨일즈 시즌 이적 카운터(0/5)를 초기화하고,
- * 이적한 자리만큼 새 자율 선발 선수로 뎁스를 보충합니다.
+ * 명단을 개편합니다 (성적 보관 · 성장/노쇠 · 은퇴/방출 · 신인·외국인 충원).
  */
 export function resetUlsanWhalesForNewSeason(career: CareerSave, nextSeason: number): void {
   ensureSpecialFuturesRosters(career);
@@ -1111,13 +1107,5 @@ export function resetUlsanWhalesForNewSeason(career: CareerSave, nextSeason: num
   uw.seasonTransfersUsed = (uw.transferHistory ?? []).filter(
     (h) => h.method === '시즌이적' && h.season === nextSeason
   ).length;
-  const nextIso = `${nextSeason}-01-01`;
-  for (const p of uw.roster) {
-    if (!p.transferredToTeamId) {
-      syncEntityAgeInPlace(p, nextIso);
-      p.futuresStats = { G: 0, AB: 0, H: 0, HR: 0, RBI: 0, outs: 0, ER: 0, SO: 0, W: 0, L: 0 };
-    }
-  }
-  // Remove already transferred players from active roster list after recording in transferHistory
-  uw.roster = uw.roster.filter((p) => !p.transferredToTeamId);
+  rolloverUlsanWhalesRosterInPlace(career, nextSeason);
 }

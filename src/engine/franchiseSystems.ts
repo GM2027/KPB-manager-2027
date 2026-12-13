@@ -152,6 +152,7 @@ import {
   injectUndraftedUlsanPlayersIntoDraft,
   simulateUlsanWhalesFuturesStats,
 } from './specialFuturesEngine';
+import { getUlsanWhalesFuturesStrength } from './ulsanWhalesSeasonEngine';
 import {
   BatterStats,
   CareerBatterStats,
@@ -1183,12 +1184,7 @@ export function simulateFuturesSeriesAndRehab(
       return 70.5; // 국군체육부대 상무는 전통적 남부 강호
     }
     if (fid === '울산') {
-      const uwActive = (next.ulsanWhales?.roster ?? []).filter((p) => !p.transferredToTeamId);
-      if (uwActive.length > 0) {
-        const avg = uwActive.reduce((s, p) => s + p.ability, 0) / uwActive.length;
-        return Math.max(64.5, avg);
-      }
-      return 66.0; // 울산 웨일즈
+      return getUlsanWhalesFuturesStrength(next); // 주전 9명·주축 투수 10명 기준
     }
     return roster.length > 0 ? roster.reduce((s, p) => s + p.ability, 0) / roster.length : 63;
   };
@@ -1346,8 +1342,8 @@ export function simulateFuturesSeriesAndRehab(
     updateFuturesTeam(rosterA, winsA, gamesInSeries);
     updateFuturesTeam(rosterB, winsB, gamesInSeries);
     if (gamesInSeries > 0) {
-      if (teamA === '울산') simulateUlsanWhalesFuturesStats(next, rng, dateStr, winsA);
-      if (teamB === '울산') simulateUlsanWhalesFuturesStats(next, rng, dateStr, winsB);
+      if (teamA === '울산') simulateUlsanWhalesFuturesStats(next, rng, dateStr, winsA, winsB);
+      if (teamB === '울산') simulateUlsanWhalesFuturesStats(next, rng, dateStr, winsB, winsA);
     }
   }
 

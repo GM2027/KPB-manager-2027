@@ -1772,6 +1772,8 @@ export interface UlsanWhalesPlayer {
   weightKg?: number;
   scoutingNote: string;
   futuresStats?: FuturesPlayerStats;
+  /** KBO 방출 후 합류한 선수의 원본 선수 ID (재영입 시 통산 기록 복원용) */
+  sourcePlayerId?: string;
   /** 이적 완료 시 대상 구단 */
   transferredToTeamId?: TeamId;
   transferredSeason?: number;
@@ -1791,7 +1793,32 @@ export interface UlsanWhalesTransferRecord {
   method: '시즌이적' | '신인드래프트';
 }
 
+/** 울산 웨일즈 시즌별 성적 요약 */
+export interface UlsanWhalesSeasonSummary {
+  season: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  /** 남부리그 순위 */
+  divisionRank: number;
+  avgLeader?: string;
+  hrLeader?: string;
+  eraLeader?: string;
+  transfersToKbo: number;
+}
+
+/** 울산 웨일즈 새 시즌 명단 변동 */
+export interface UlsanWhalesRosterMoves {
+  season: number;
+  joined: { name: string; position: Position; reason: string }[];
+  left: { name: string; position: Position; reason: string }[];
+}
+
 export interface UlsanWhalesState {
+  /** 지난 시즌 성적 (최신순) */
+  seasonHistory?: UlsanWhalesSeasonSummary[];
+  /** 가장 최근 시즌 전환 때의 합류·이탈 명단 */
+  rosterMoves?: UlsanWhalesRosterMoves;
   /** 현실 선수단 데이터 반영 개정 번호 (없으면 개정 전 세이브) */
   realRosterRevision?: number;
   managerName: string;

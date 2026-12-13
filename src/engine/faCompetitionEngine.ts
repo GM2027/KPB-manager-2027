@@ -45,6 +45,7 @@ import {
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { resolveRecordOps } from './ratingEvaluationEngine';
 import { SeededRng } from './rng';
+import { isReleasedPlayerBoundForUlsan } from './ulsanWhalesSeasonEngine';
 import {
   autoSettleUnpaidObligationsInPlace,
   computeSalaryCapSummary,
@@ -3023,6 +3024,8 @@ export function resolveRemainingAiFaCompetitionInPlace(
     if (neg.status === '계약완료') continue;
     const p = career.players[neg.playerId];
     if (!p || p.rosterTier !== 'FA' || p.signedAsFaSeason === faCycleSeason) continue;
+    // 방출 선수 일부는 KBO 재계약 대신 울산 웨일즈행 (실제 합류는 시즌 전환·개막 처리에서)
+    if (isReleasedPlayerBoundForUlsan(career, p)) continue;
 
     evaluateAiClubBidsForPlayerInPlace(career, state, neg, p, rankByTeam, dateStr, rng);
     const lifetimeRetention = isLifetimeOneClubFaRetentionPlayer(career, p, neg.formerTeamId);

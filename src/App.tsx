@@ -29,8 +29,7 @@ import {
   hydrateCareersFromIndexedDb,
   importCareerJson,
   listContinueOptions,
-  loadCareerById,
-  loadCareerByIdAsync,
+  loadCareerWithRecovery,
   loadSettings,
   renameSavedCareer,
   saveAutoCareer,
@@ -266,11 +265,20 @@ export default function App() {
     const reqId = ++continueReqIdRef.current;
     setGlobalError(null);
     try {
-      const loaded = loadCareerById(careerId) ?? (await loadCareerByIdAsync(careerId));
+      const { career: loaded, recoveredFromBackup, storageFailed } = await loadCareerWithRecovery(careerId);
       if (reqId !== continueReqIdRef.current) return;
       if (!loaded) {
-        setGlobalError('선택한 세이브 슬롯을 불러올 수 없습니다.');
+        setGlobalError(
+          storageFailed
+            ? '브라우저 저장소를 열지 못했습니다. 세이브가 지워진 것은 아니니 슬롯을 삭제하지 말고, 게임 탭을 모두 닫았다가 다시 열어 주세요.'
+            : '이 슬롯의 저장 데이터와 자동 백업을 이 브라우저에서 찾지 못했습니다. 슬롯을 지우지 말고 새로고침 후 다시 시도해 주세요. 계속 안 되면 저장된 커리어 목록의 다른 슬롯(수동·자동)이나 내보낸 JSON 파일로 이어서 할 수 있습니다.'
+        );
         return;
+      }
+      if (recoveredFromBackup) {
+        setGlobalError(
+          `마지막 저장본이 손상되어 최근 자동 백업(${loaded.season}시즌 ${loaded.gamesPlayed}경기 시점)으로 복구했습니다.`
+        );
       }
       setLastPlayedCareerId(loaded.careerId);
       if (!activeCareer || activeCareer.careerId !== loaded.careerId || screen !== 'CAREER') {
@@ -290,6 +298,11 @@ export default function App() {
   };
 
   const handleDeleteCareer = (careerId: string) => {
+    const slot = listContinueOptions().savedCareers.find((s) => s.careerId === careerId);
+    const ok = window.confirm(
+      `[${slot?.label ?? careerId}] 슬롯을 삭제할까요?\n자동 백업까지 함께 지워지며 되돌릴 수 없습니다.`
+    );
+    if (!ok) return;
     deleteSavedCareer(careerId);
     setRefreshTick((t) => t + 1);
   };

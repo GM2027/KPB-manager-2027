@@ -2,7 +2,6 @@ import { KBO_TEAMS } from '../data/kboTeams';
 import {
   exportCareerJson,
   formatStorageBytes,
-  loadCareerById,
   loadCareerByIdAsync,
 } from '../storage/careerStorage';
 import { CareerSave } from '../types/kbo';
@@ -120,8 +119,6 @@ export async function copyCareerSaveJsonToClipboard(
  * 메모리/LocalStorage/IndexedDB 어디에 있든 슬롯 ID로 전체 CareerSave를 비동기 로드합니다.
  */
 export async function loadCareerForExportAsync(careerId: string): Promise<CareerSave | null> {
-  const syncLoaded = loadCareerById(careerId);
-  if (syncLoaded) return syncLoaded;
   return await loadCareerByIdAsync(careerId);
 }
 
