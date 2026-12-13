@@ -436,6 +436,8 @@ export interface InjuryRecord {
   rehabProgress?: number; // 0..100
   medicalClearance?: '재활중' | '조기복귀가능' | '완전회복';
   rushedReturn?: boolean;
+  /** 마지막 집중 재활 실시일과 그 직후 잔여일수 (선수당 하루 1번 제한용) */
+  lastIntensiveRehab?: { date: string; daysRemaining: number };
 }
 
 export interface RookieProfile {

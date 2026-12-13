@@ -233,6 +233,7 @@ export const REAL_2027_CONFIRMED_FA_SIGNINGS: readonly Real2027FaSignedContract[
 
 /**
  * KBO 2027 보류선수 명단 제외 선수 중 DB에 아직 소속으로 남아 있던 국내 선수 (2026-11-30 KBO 공시 · 이투데이 보도 기준)
+ * - 손아섭은 두산 방출(2026-10-19) 뒤 NC와 계약(2026-10-28 발표)해 제외 대상이 아님 (기본 DB에 NC 소속으로 반영)
  * - 나머지 제외 선수(양현·홍건희·김준태 등)는 기본 DB에 이미 방출/은퇴로 반영되어 있음
  */
 export const REAL_2027_RESERVE_EXCLUSIONS: readonly {
@@ -250,7 +251,6 @@ export const REAL_2027_RESERVE_EXCLUSIONS: readonly {
     fromTeamId: '롯데',
     retiredNote: '2026-10-02 현역 은퇴 발표 · 2027 롯데 1군 수비코치 선임',
   },
-  { v18SourceId: 'v15-0118', name: '손아섭', fromTeamId: '두산' },
 ];
 
 /** 보류 제외 선수를 자유계약(FA) 신분으로 전환. 바뀐 선수 id 목록을 돌려줌 (이미 FA·은퇴·에디터 수정 선수는 제외) */
@@ -318,6 +318,74 @@ function allocateFreeTeamJersey(players: Record<string, Player>, teamId: TeamId,
     if (!used.has(n) && !retired.has(n)) return n;
   }
   return 98;
+}
+
+/**
+ * 손아섭 NC 복귀(1년 5,000만 원) 정정: 이전 패치가 두산 방출 자유계약으로 잘못 바꿔 둔 2027 시즌 세이브만 NC 2군으로 등록
+ * - 아직 어느 구단과도 계약하지 않은 상태일 때만 1회 적용 (게임 안에서 이미 영입·은퇴·에디터 수정된 경우 유지)
+ * - 정식선수 68명이 찬 경우: AI NC는 2군 최하위 국내 선수를 육성선수로 전환, 사용자 NC는 손아섭을 육성선수로 등록
+ */
+function restoreSonAhSeopToNcInPlace(career: CareerSave): void {
+  if (career.season !== 2027) return;
+  const p = career.players['v15-0118'] ?? Object.values(career.players).find((x) => x.v18SourceId === 'v15-0118');
+  if (
+    !p ||
+    p.name !== '손아섭' ||
+    p.rosterTier !== 'FA' ||
+    p.formerTeamId !== '두산' ||
+    p.releaseDate !== '2026-11-30' ||
+    career.editorOriginals?.players?.[p.id]
+  ) {
+    return;
+  }
+  const official = Object.values(career.players).filter(
+    (x) => x.teamId === 'NC' && (x.rosterTier === '1군' || x.rosterTier === '2군') && !isMilitaryServing(x.militaryStatus)
+  );
+  let tier: Player['rosterTier'] = '2군';
+  if (official.length >= 68) {
+    const lowest =
+      career.playerTeamId === 'NC'
+        ? undefined
+        : official.filter((x) => x.rosterTier === '2군' && x.category === '국내').sort((a, b) => a.ability - b.ability)[0];
+    if (lowest) {
+      lowest.rosterTier = '육성';
+      lowest.gameDayActive = false;
+    } else {
+      tier = '육성';
+    }
+  }
+  p.teamId = 'NC';
+  p.formerTeamId = undefined;
+  p.rosterTier = tier;
+  p.gameDayActive = false;
+  p.releasedAfter2026 = undefined;
+  p.releaseDate = undefined;
+  p.releaseNote = undefined;
+  p.uniformNumber = allocateFreeTeamJersey(career.players, 'NC', p.id);
+  p.clubTenureSeasons = 1;
+  p.salaryNegotiationStatus = '협상완료';
+  p.contract = {
+    ...p.contract,
+    status: '확정',
+    currency: 'KRW',
+    years: 1,
+    yearsRemaining: 1,
+    annualSalary: 0.5,
+    signingBonus: 0,
+    totalValue: 0.5,
+    startSeason: 2027,
+    endSeason: 2027,
+    isFAEligible: false,
+    faGrade: null,
+    note: 'NC 복귀 (1년 5,000만 원 · 2026-10-28 발표)',
+  };
+  p.careerTeamHistory = (p.careerTeamHistory ?? []).map((h) =>
+    h.teamId === 'NC' && h.fromSeason === 2027 ? { ...h, toSeason: undefined } : h
+  );
+  if (career.faCompetition?.negotiations?.[p.id]) delete career.faCompetition.negotiations[p.id];
+  if (Array.isArray(career.unclaimedFreeAgents)) {
+    career.unclaimedFreeAgents = career.unclaimedFreeAgents.filter((u) => u.player.id !== p.id);
+  }
 }
 
 /**
@@ -3375,6 +3443,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
 
     // 실제 FA 계약 표 신규 항목 자동 반영 (표에 추가만 하면 기존 세이브에도 적용)
     applyPendingRealFaSigningsInPlace(career);
+    restoreSonAhSeopToNcInPlace(career);
     // 개별 선수 능력치 재평가 (선수별 1회 증분 · 에디터 수정 선수 제외)
     applyRealPlayerRatingAdjustmentsInPlace(career.players, new Set(Object.keys(career.editorOriginals?.players ?? {})));
     if (career.season === 2027 && career.gamesPlayed === 0) {

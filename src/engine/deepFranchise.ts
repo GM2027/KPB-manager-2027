@@ -1585,6 +1585,16 @@ export function updateMedicalRehabProgress(p: Player): void {
   }
 }
 
+/** 오늘 이미 집중 재활을 받은 선수인지 (날짜가 바뀌거나 하루 회복이 진행되면 다시 가능) */
+export function hasUsedIntensiveRehabToday(career: CareerSave, p: Player): boolean {
+  const last = p.injury?.lastIntensiveRehab;
+  return Boolean(
+    last &&
+      last.date === getCurrentCareerDate(career).isoDate &&
+      p.injury!.daysRemaining >= last.daysRemaining
+  );
+}
+
 export function decideMedicalReturn(
   career: CareerSave,
   playerId: string,
@@ -1625,6 +1635,9 @@ export function decideMedicalReturn(
 
   // 완전 회복 승인은 잔여일수가 모두 끝난 선수만 가능 (1~3일 남은 선수는 자연 회복 대기)
   if (p.injury.daysRemaining > 3) {
+    if (hasUsedIntensiveRehabToday(next, p)) {
+      throw new Error(`${p.name} 선수는 오늘 집중 재활을 이미 받았습니다. 집중 재활은 선수당 하루 1번만 가능합니다.`);
+    }
     const rehabCost = 1.2;
     if ((next.finances.cashBalanceBillion ?? 0) < rehabCost) {
       throw new Error(`집중 재활 승인 비용(${rehabCost}억 원)이 부족합니다.`);
@@ -1632,6 +1645,10 @@ export function decideMedicalReturn(
     next.finances.cashBalanceBillion = Number(((next.finances.cashBalanceBillion ?? 0) - rehabCost).toFixed(2));
     next.finances.seasonExpenseBillion = Number((next.finances.seasonExpenseBillion + rehabCost).toFixed(2));
     p.injury.daysRemaining = Math.max(1, p.injury.daysRemaining - 5);
+    p.injury.lastIntensiveRehab = {
+      date: getCurrentCareerDate(next).isoDate,
+      daysRemaining: p.injury.daysRemaining,
+    };
     updateMedicalRehabProgress(p);
     const msg = `${p.name} 구단 메디컬 집중 재활 적용 — 잔여 복귀 기간 ${p.injury.daysRemaining}일로 단축 (재발 위험 최소화).`;
     next.updatedAt = new Date().toISOString();

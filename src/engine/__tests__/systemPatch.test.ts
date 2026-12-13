@@ -178,6 +178,16 @@ function testFullRecoveryRequiresNoRemainingDays(): void {
   setDays(6, 300);
   const rehab = decideMedicalReturn(c, p.id, 'full').nextCareer.players[p.id].injury!;
   assert.deepEqual([rehab.daysRemaining, rehab.rehabProgress, rehab.medicalClearance], [1, 99, '조기복귀가능']);
+  // 집중 재활은 선수당 하루 1번 · 비용도 1번만 · 다음 경기일에는 다시 가능
+  setDays(30, 40);
+  const once = decideMedicalReturn(c, p.id, 'full').nextCareer;
+  assert.equal(once.players[p.id].injury!.daysRemaining, 25);
+  assert.throws(() => decideMedicalReturn(once, p.id, 'full'), /하루 1번/);
+  once.phase = 'REGULAR_SEASON';
+  const nextDay = simulateNextRegularGame(once).nextCareer;
+  const before = nextDay.players[p.id].injury!.daysRemaining;
+  assert.ok(before < 25);
+  assert.equal(decideMedicalReturn(nextDay, p.id, 'full').nextCareer.players[p.id].injury!.daysRemaining, before - 5);
   // 잔여 0일이면 승인 → 부상 해제 · 출장 정원 유지
   setDays(0, 14);
   const full = decideMedicalReturn(c, p.id, 'full').nextCareer;
@@ -1433,7 +1443,7 @@ function testGmInaugurationChoices() {
 }
 
 function testReserveExclusionsAndLateFaSignings() {
-  const names = ['백정현', '함덕주', '손아섭'];
+  const names = ['백정현', '함덕주'];
   const findDomestic = (c: CareerSave, n: string) =>
     Object.values(c.players).find((p) => p.name === n && p.category === '국내')!;
   const inAnyOrder = (c: CareerSave, pid: string) =>
@@ -1447,7 +1457,33 @@ function testReserveExclusionsAndLateFaSignings() {
     assert.equal(p.rosterTier, 'FA', `${n} must be a free agent after 2027 reserve-list exclusion`);
     assert.equal(inAnyOrder(fresh, p.id), false, `${n} must not remain in any lineup/rotation/bullpen`);
   }
-  assert.equal(findDomestic(fresh, '손아섭').formerTeamId, '두산');
+  // 손아섭: 두산 방출 뒤 NC와 1년 5,000만 원 계약 (2026-10-28 발표)
+  const sasFresh = findDomestic(fresh, '손아섭');
+  assert.equal(sasFresh.teamId, 'NC');
+  assert.ok(['1군', '2군'].includes(sasFresh.rosterTier), sasFresh.rosterTier);
+  assert.equal(sasFresh.contract.annualSalary, 0.5);
+  // 이전 패치에서 두산 자유계약으로 풀린 세이브 → NC로 정정, 이미 다른 구단과 계약했으면 유지
+  for (const signed of [false, true]) {
+    const wrong = structuredClone(fresh);
+    wrong.gamesPlayed = 20;
+    const s = findDomestic(wrong, '손아섭');
+    for (const t of Object.values(wrong.teams)) {
+      t.lineupOrder = t.lineupOrder.filter((id) => id !== s.id);
+      t.benchOrder = t.benchOrder.filter((id) => id !== s.id);
+    }
+    s.teamId = signed ? 'KT' : '두산';
+    s.formerTeamId = '두산';
+    s.rosterTier = signed ? '2군' : 'FA';
+    s.releaseDate = '2026-11-30';
+    s.contract.yearsRemaining = 0;
+    sanitizeCareerOvrPotInPlace(wrong);
+    const after = findDomestic(wrong, '손아섭');
+    assert.equal(after.teamId, signed ? 'KT' : 'NC');
+    assert.equal(after.rosterTier, '2군');
+    if (!signed) assert.equal(after.contract.yearsRemaining, 1);
+    const ncOfficial = Object.values(wrong.players).filter((p) => p.teamId === 'NC' && ['1군', '2군'].includes(p.rosterTier));
+    assert.ok(ncOfficial.length <= 68);
+  }
   const kms = findDomestic(fresh, '김민성');
   assert.equal(kms.rosterTier, '은퇴', '김민성 retired (2026-10-02) and became a Lotte coach, not a free agent');
   assert.equal(inAnyOrder(fresh, kms.id), false);
@@ -1486,7 +1522,8 @@ function testReserveExclusionsAndLateFaSignings() {
   old.teams.KIA.benchOrder = old.teams.KIA.benchOrder.filter((id) => id !== ktgOld.id);
   sanitizeCareerOvrPotInPlace(old);
   assert.equal(old.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
-  for (const n of ['백정현', '손아섭']) {
+  assert.equal(findDomestic(old, '손아섭').teamId, 'NC');
+  for (const n of ['백정현']) {
     const p = findDomestic(old, n);
     assert.equal(p.rosterTier, 'FA', `${n} must be released when an old pre-season save loads`);
     assert.equal(inAnyOrder(old, p.id), false, `${n} must be removed from the old club's orders`);
