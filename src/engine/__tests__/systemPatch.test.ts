@@ -2468,6 +2468,36 @@ function testRealCoachAdditions() {
   assert.equal(old.faCoaches!.length, len);
 }
 
+/** 2026.12.14-7: QC·3루·주루·트레이닝 실존 코치 추가와 FA 보직 정정 */
+function testExtendedCoachAdditions1214() {
+  const c = createNewCareer({ teamId: 'LG', gmName: '코치보강', seed: 1214 });
+  const fa = (x: typeof c, n: string) => x.faCoaches!.find((f) => f.name === n);
+  const added = ['이대형', '안상준', '이호신', '이권엽', '김형욱', '고정환', '강민철', '박정욱', '서덕원', '이덕현', '엄강현'];
+  for (const n of added) assert.ok(fa(c, n), `${n} 영입 시장 등록`);
+  assert.equal(fa(c, '김재걸')!.role, '3루코치');
+  assert.equal(fa(c, '전상렬')!.role, '주루코치');
+  // 이전 버전 세이브: 새 인물은 보충, FA 보직은 정정(능력치 유지), 고용된 코치는 그대로
+  const old = structuredClone(c);
+  old.faCoaches = old.faCoaches!.filter((f) => !added.includes(f.name));
+  const jg = fa(old, '김재걸')!;
+  Object.assign(jg, { role: '수비코치', careerNote: 'FA · 전 LG·삼성 내야수비·작전주루코치', ability: 83 });
+  const sr = fa(old, '전상렬')!;
+  old.faCoaches = old.faCoaches!.filter((f) => f !== sr);
+  const lgDef = old.coaches.LG.findIndex((s) => s.role === '수비코치');
+  old.coaches.LG[lgDef] = { ...sr, teamId: 'LG', role: '수비코치', careerNote: '실존 · 2027 한화 퓨처스 1루·외야 수비코치 (전 NC 코치)' };
+  const staff = JSON.stringify(old.coaches);
+  purgeVirtualCoachesAndBackfillRealInPlace(old);
+  for (const n of added) assert.ok(fa(old, n), `${n} 기존 세이브 보충`);
+  assert.equal(fa(old, '김재걸')!.role, '3루코치');
+  assert.equal(fa(old, '김재걸')!.ability, 83);
+  assert.ok(fa(old, '김재걸')!.subRatings);
+  assert.equal(JSON.stringify(old.coaches), staff, '고용된 코치 유지');
+  assert.ok(!fa(old, '전상렬'), '고용된 인물 FA 중복 없음');
+  const snap = JSON.stringify(old.faCoaches);
+  purgeVirtualCoachesAndBackfillRealInPlace(old);
+  assert.equal(JSON.stringify(old.faCoaches), snap, '다시 불러와도 동일');
+}
+
 function testExtendedCoachRoles() {
   const c = createNewCareer({ teamId: 'LG', gmName: '신규보직', seed: 614 });
   const names = (x: typeof c) => Object.values(x.coaches).flat().map((s) => s.name);
@@ -2928,6 +2958,7 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testFaSignedPlayersExcludedFromSecondaryDraft();
   testMlbPostingSeasonLimitSetting();
   testRealCoachAdditions();
+  testExtendedCoachAdditions1214();
   testExtendedCoachRoles();
   console.log('[PASS] FA 2nd-Draft Auto Protection, MLB Posting Limit Setting & Real Coach Additions');
   testBullpenRotationAndRoleRank();

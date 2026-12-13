@@ -1446,13 +1446,13 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     careerNote: 'FA · 전 두산·롯데 1군 수비·주루코치 (넓은 수비 범위·기동력 야구)',
   },
   {
-    role: '수비코치',
+    role: '3루코치',
     name: '김재걸',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.4,
     signingBonusBillion: 0.4,
-    careerNote: 'FA · 전 LG·삼성 내야수비·작전주루코치',
+    careerNote: 'FA · 2026 APBC 대표팀 작전·3루코치 (전 한화 1군 3루코치 · LG·삼성 코치)',
   },
   {
     role: '3루코치',
@@ -2003,6 +2003,32 @@ function applyRealStaffRoleUpdatesInPlace(career: CareerSave): void {
   }
 }
 
+/**
+ * 실제 직함이 3루·1루 코치인 FA 지도자의 보직 정정 (2026.12.14-7, 기존 세이브에도 반영).
+ * FA 시장에 원래 이력 그대로 남아 있는 인물만 바꾸고, 구단에 고용된 코치는 건드리지 않음
+ */
+const FA_ROLE_CORRECTIONS: readonly { name: string; from: CoachRole; oldNote: string }[] = [
+  { name: '김재걸', from: '수비코치', oldNote: 'FA · 전 LG·삼성 내야수비·작전주루코치' },
+  { name: '전상렬', from: '수비코치', oldNote: '실존 · 2027 한화 퓨처스 1루·외야 수비코치 (전 NC 코치)' },
+];
+
+function applyFaRoleCorrectionsInPlace(career: CareerSave): void {
+  career.faCoaches = (career.faCoaches ?? []).map((c) => {
+    const fix = FA_ROLE_CORRECTIONS.find((f) => f.name === c.name && f.from === c.role && f.oldNote === c.careerNote);
+    const seed = fix && REAL_FA_COACH_SEEDS.find((s) => s.name === c.name);
+    if (!seed) return c;
+    // 능력치·요구 조건은 세이브 값을 유지하고 보직과 세부 능력만 새 보직에 맞춤
+    const base = toCoach({ ...seed, ability: c.ability }, 'FA', c.id, false, false);
+    return {
+      ...base,
+      contractYears: c.contractYears,
+      annualSalaryBillion: c.annualSalaryBillion,
+      signingBonusBillion: c.signingBonusBillion,
+      totalBillion: c.totalBillion,
+    };
+  });
+}
+
 export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): void {
   if (!career.coaches) return;
   if (!Array.isArray(career.faCoaches)) {
@@ -2011,6 +2037,7 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
 
   // 0. 실제 발표된 1군 보직 변경 반영 (NC 투수코치 등)
   applyRealStaffRoleUpdatesInPlace(career);
+  applyFaRoleCorrectionsInPlace(career);
 
   // 1. FA 시장에서 가상 감독·코치 및 제외 대상(별세·은퇴) 지도자 전면 제거
   career.faCoaches = career.faCoaches.filter((c) => !isPurgedCoach(c));
