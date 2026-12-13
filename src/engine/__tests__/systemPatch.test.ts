@@ -36,6 +36,8 @@ import {
   setClubInvestmentLevel,
 } from '../clubInvestmentEngine';
 import { SeededRng } from '../rng';
+import { runAiClubTradesInPlace } from '../aiClubTradeEngine';
+import { getAnnualKboCapManwon } from '../salaryCapEngine';
 import { processBiweeklyOverseasProgressionInPlace } from '../overseasProgressionEngine';
 import { advanceAmateurAndOverseasSeasonInPlace } from '../amateurOverseasEngine';
 import { USER_PROVIDED_PITCHER_VELOCITY, VERIFIED_PITCHER_VELOCITY } from '../../data/kboVerifiedVelocity';
@@ -1757,6 +1759,50 @@ function testOverseasClubMovesAreRare() {
   assert.ok(moves / playerSeasons < 0.25, `시즌 중 이적 빈도 ${(moves / playerSeasons).toFixed(2)}`);
 }
 
+function testAiClubTradesAndCapGrowth() {
+  // 샐러리캡: 2028년까지 공식 발표액, 2029년부터 매년 8% 상향
+  assert.equal(getAnnualKboCapManwon(2028), 1_587_294);
+  assert.equal(getAnnualKboCapManwon(2029), 1_714_278);
+  for (let y = 2029; y < 2045; y++) assert.ok(getAnnualKboCapManwon(y + 1) > getAnnualKboCapManwon(y) * 1.079);
+
+  // AI 구단 간 트레이드: 사용자 구단 제외, 1군·정식선수 인원 유지, 같은 선수 재이적 없음
+  const c = createNewCareer({ teamId: 'LG', gmName: '트레이드', seed: 5 });
+  c.phase = 'REGULAR_SEASON';
+  c.gamesPlayed = 40;
+  const count = (tier: string) => {
+    const m: Record<string, number> = {};
+    for (const p of Object.values(c.players)) if (p.rosterTier === tier) m[p.teamId] = (m[p.teamId] ?? 0) + 1;
+    return m;
+  };
+  const before1 = count('1군');
+  const before2 = count('2군');
+  const beforeTeam = new Map(Object.values(c.players).map((p) => [p.id, p.teamId]));
+  let deals = 0;
+  for (let i = 0; i < 8; i++) {
+    deals += runAiClubTradesInPlace(c, new SeededRng(100 + i), {
+      date: `2027-05-${String(10 + i)}`,
+      maxDeals: 1,
+      tag: '[리그 트레이드]',
+      allowPicks: true,
+    });
+  }
+  assert.ok(deals >= 3, `성사 ${deals}건`);
+  assert.deepEqual(count('1군'), before1);
+  assert.deepEqual(count('2군'), before2);
+  const moved = Object.values(c.players).filter((p) => beforeTeam.get(p.id) !== p.teamId);
+  assert.equal(moved.length, deals * 2);
+  for (const p of moved) {
+    assert.ok(p.teamId !== 'LG' && beforeTeam.get(p.id) !== 'LG');
+    assert.equal(p.category, '국내');
+    const old = c.teams[beforeTeam.get(p.id)!];
+    for (const o of [old.lineupOrder, old.benchOrder, old.rotationOrder, old.bullpenOrder]) assert.ok(!o.includes(p.id));
+  }
+  for (const t of Object.keys(c.teams) as (keyof typeof c.teams)[]) assert.equal(c.teams[t].lineupOrder.length, 9);
+  const perClub: Record<string, number> = {};
+  for (const p of moved) perClub[p.teamId] = (perClub[p.teamId] ?? 0) + 1;
+  assert.ok(Object.values(perClub).every((n) => n <= 2));
+}
+
 async function testSaveSlicesAndStandingsCache() {
   let c = createNewCareer({ teamId: 'LG', gmName: '속도', seed: 4244 });
   c.phase = 'REGULAR_SEASON';
@@ -2305,6 +2351,9 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
 
   testOverseasClubMovesAreRare();
   console.log('[PASS] 26. Overseas Players Rarely Change MLB Clubs');
+
+  testAiClubTradesAndCapGrowth();
+  console.log('[PASS] 27. AI Inter-Club Trades & Salary Cap Growth');
 
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }

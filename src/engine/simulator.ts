@@ -1,4 +1,5 @@
 import { cloneCareerState } from './cloneCareerState';
+import { processInSeasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
 import { syncAllAgesToDateInPlace } from './ageEngine';
@@ -4139,6 +4140,7 @@ function simulateRegularGames(
   if (completedWholeSeries) {
     syncManagerTenuresInPlace(next);
     processLeagueManagerFiringsAndOtherClubGms(next, rng, seriesDate);
+    processInSeasonAiClubTradesInPlace(next, seriesDate);
     syncManagerTenuresInPlace(next);
     simulateMlbExportsAndOtherClubNews(next, rng, seriesDate, allNewGames);
     refreshIncomingTradeOffers(next, rng, seriesDate);

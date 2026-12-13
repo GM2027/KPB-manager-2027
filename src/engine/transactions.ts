@@ -1,4 +1,5 @@
 import { cloneCareerState } from './cloneCareerState';
+import { processOffseasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import {
   generateVirtualBirthDate,
   getCareerCurrentIsoDate,
@@ -8237,6 +8238,8 @@ export function advanceToNextSeason(
     injectUndraftedUlsanPlayersIntoDraft(next, next.draftState);
     ensureDraftPickProvenanceInPlace(next);
   }
+  // 스토브리그 동안 AI 구단끼리 성사된 트레이드 (직전 시즌 최종 순위 기준)
+  processOffseasonAiClubTradesInPlace(next, [...reverseOrder].reverse());
   // 매년 신규 구단 유니폼 발표(#17) 및 고교/대학 최대어·드래프트 초청자 선정(#21)
   unveilAnnualClubUniformsInPlace(next);
   selectAnnualTopAmateurProspectsInPlace(next, true);

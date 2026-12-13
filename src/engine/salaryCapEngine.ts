@@ -180,15 +180,17 @@ export function getCurrentCareerDate(career: CareerSave): CareerCalendarDateInfo
  * - 2026년: 143억 9,723만 원
  * - 2027년: 151억 1,709만 원 (+5%)
  * - 2028년: 158억 7,294만 원 (+5%)
- * - 2029년 이후: 직전 연도 대비 매년 5% 상향
+ * - 2029년 이후: 직전 연도 대비 매년 8% 상향 (공식 발표가 없는 구간의 게임 설정 — 리그 연봉 상승 속도 반영)
  */
+export const KBO_CAP_GROWTH_AFTER_2028 = 1.08;
+
 export function getAnnualKboCapManwon(season: number): number {
   if (season <= 2026) return 1_439_723;
   if (season === 2027) return 1_511_709;
   if (season === 2028) return 1_587_294;
   let val = 1_587_294;
   for (let y = 2029; y <= season; y++) {
-    val = Math.round(val * 1.05);
+    val = Math.round(val * KBO_CAP_GROWTH_AFTER_2028);
   }
   return val;
 }

@@ -127,7 +127,7 @@ function isPlayerTradeable(career: CareerSave, p: Player): boolean {
  * - 구단 레전드/핵심 프랜차이즈, 전성기 국내 에이스 선발(OVR 80+), 리그 정상급 스타(OVR 82+),
  *   차세대 핵심 코어(25세 이하 & POT 86+ 또는 OVR 76+/POT 83+)는 본인 이적 요청 없이 AI가 먼저 내놓지 않음
  */
-function isAiOfferablePlayer(career: CareerSave, p: Player): boolean {
+export function isAiOfferablePlayer(career: CareerSave, p: Player): boolean {
   if (!isPlayerTradeable(career, p)) return false;
   if (p.tradeRequested) return true;
   const isLegendDiff = career.difficulty === '레전드';

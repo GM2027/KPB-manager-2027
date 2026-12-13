@@ -1395,10 +1395,10 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
         const eligibleExceptionPlayers = getEligibleFranchiseExceptionPlayers(career, career.playerTeamId);
         const leagueCapTable = computeLeagueSalaryCapTable(career);
         const seasonHistory = [...(career.competitiveBalance?.seasonHistory ?? [])].reverse();
-        const cap2026 = formatManwonKorean(getAnnualKboCapManwon(2026));
-        const cap2027 = formatManwonKorean(getAnnualKboCapManwon(2027));
-        const cap2028 = formatManwonKorean(getAnnualKboCapManwon(2028));
-        const floor2027 = formatManwonKorean(getAnnualKboFloorManwon(2027) ?? 606538);
+        const capBySeason = [0, 1, 2]
+          .map((d) => `${salaryCap.season + d} ${formatManwonKorean(getAnnualKboCapManwon(salaryCap.season + d))}`)
+          .join(' · ');
+        const floorManwon = getAnnualKboFloorManwon(salaryCap.season);
         const capRatioPct = Math.min(130, (salaryCap.teamTop40PayrollBillion / Math.max(1, salaryCap.capBillion)) * 100);
 
         const handleSetFranchiseException = (playerId: string | null) => {
@@ -1429,7 +1429,8 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
                   KBO 경쟁균형세(샐러리캡 · 하한액) 공식 관리 센터
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono-stats">
-                  상한: 2026 {cap2026} · 2027 {cap2027} · 2028 {cap2028} | 2027~ 하한 {floor2027}+ · 구단주 예산 {ownerCap.toFixed(0)}억
+                  상한(매년 상향): {capBySeason}
+                  {floorManwon !== null ? ` | ${salaryCap.season} 하한 ${formatManwonKorean(floorManwon)}` : ''} · 구단주 예산 {ownerCap.toFixed(0)}억
                 </div>
               </div>
               <div className="flex rounded border border-slate-200 dark:border-slate-700 overflow-hidden self-start">
@@ -1521,7 +1522,7 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
                 <div className="text-base font-black font-mono-stats text-slate-900 dark:text-white mt-0.5">
                   {salaryCap.floorEnabled && salaryCap.floorManwon !== null
                     ? formatManwonKorean(salaryCap.floorManwon)
-                    : `2027년 ${floor2027}`}
+                    : `2027년 ${formatManwonKorean(getAnnualKboFloorManwon(2027) ?? 606538)}`}
                 </div>
                 <div className="text-[11px] mt-0.5 font-mono-stats">
                   {salaryCap.floorEnabled ? (
