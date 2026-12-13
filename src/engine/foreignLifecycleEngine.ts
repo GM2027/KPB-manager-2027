@@ -27,6 +27,7 @@ import { recordLeagueAcquisitionInPlace } from './leagueAcquisitionsEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { ensurePlayerOotpRatingsInPlace } from './ootpRatingsEngine';
 import { SeededRng } from './rng';
+import { trySignUlsanForeignerForAiClubInPlace } from './specialFuturesEngine';
 import { executeAtomicCareerMutation, getCurrentCareerDate, getPlayerClubTenureSeasons } from './salaryCapEngine';
 import {
   calcAVG,
@@ -656,6 +657,9 @@ function spawnAiReplacementForeignPlayerInPlace(
   rng: SeededRng,
   reasonLabel: string
 ): Player {
+  const fromUlsan = trySignUlsanForeignerForAiClubInPlace(career, teamId, departed, nextSeasonNum, dateStr);
+  if (fromUlsan) return fromUlsan;
+
   const isP = departed.role === '투수';
   const isAsian = departed.category === '아시아쿼터';
   const repId = `ai-for-rep-${nextSeasonNum}-${teamId}-${departed.id.slice(-4)}-${rng.int(100, 999)}`;

@@ -1821,6 +1821,8 @@ export interface UlsanWhalesState {
   rosterMoves?: UlsanWhalesRosterMoves;
   /** 현실 선수단 데이터 반영 개정 번호 (없으면 개정 전 세이브) */
   realRosterRevision?: number;
+  /** 실제 성적 기반 능력치 반영 개정 번호 (없으면 반영 전 세이브) */
+  ratingRevision?: number;
   managerName: string;
   coachesSummary: string;
   roster: UlsanWhalesPlayer[];

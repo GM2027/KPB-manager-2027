@@ -116,6 +116,8 @@ export const ULSAN_REAL_PROFILES_BY_ID: Record<
 
 /** 울산 웨일즈 선수단 현실 데이터 개정 번호 (올리면 기존 2027 세이브에도 1회 다시 반영) */
 export const ULSAN_REAL_ROSTER_REVISION = 2;
+/** 울산 선수 능력치 개정 번호 (2026 퓨처스리그 실제 성적 반영) */
+export const ULSAN_RATING_REVISION = 1;
 
 export const VERIFIED_ULSAN_BIRTHDATES_BY_ID: Record<string, string> = {
   'ulsan-ko-hyojun': '1983-02-08',
@@ -674,6 +676,78 @@ export function applyReal2027UlsanRosterInPlace(state: UlsanWhalesState): { adde
   return { added, removed };
 }
 
+/**
+ * 2026 퓨처스리그 공식 기록(KBO 홈페이지) 기준 능력치
+ * - 같은 리그 타 구단 2군 선수의 게임 내 OVR과 같은 눈금으로 환산하고, 출전이 적은 선수는 이전 경력을 함께 고려
+ * - record가 없는 선수는 2026 울산 기록이 없어 추정치 (신인·2026-11 이후 영입 선수 등)
+ */
+const ULSAN_RATINGS_FROM_2026: Record<
+  string,
+  Pick<UlsanWhalesPlayer, 'ability' | 'potential'> &
+    Partial<Pick<UlsanWhalesPlayer, 'position' | 'pitchRole'>> & { record?: string; note?: string }
+> = {
+  'ulsan-okada': { ability: 70, potential: 71, record: '17G 90이닝 6승 4패 ERA 2.40 75K' },
+  'ulsan-kobayashi': { ability: 70, potential: 75, record: '23G 122.1이닝 9승 5패 ERA 2.94 95K' },
+  'ulsan-alex-hall': { ability: 66, potential: 70, record: '96G 타율 .265 6홈런 70타점 OPS .751 (남부리그 타점왕)' },
+  'ulsan-naga-yuto': { ability: 69, potential: 75, record: '22G 121이닝 8승 3패 ERA 3.57 100K (퓨처스 탈삼진 1위)', position: 'SP', pitchRole: '선발', note: '일본인 우완 선발 · 2027시즌 재계약 ($75,000)' },
+  'ulsan-shono-yuto': { ability: 66, potential: 71, record: '12G 14.2이닝 1승 1패 1세이브 ERA 1.23' },
+  'ulsan-kim-dogyu': { ability: 63, potential: 66, record: '54G 59.2이닝 19세이브 ERA 3.47 (퓨처스 세이브 1위)' },
+  'ulsan-nam-ho': { ability: 57, potential: 64, record: '20G 13.2이닝 1승 1패 2홀드 ERA 6.59', position: 'RP', pitchRole: '중간' },
+  'ulsan-jo-jeyoung': { ability: 62, potential: 67, record: '10G 34.2이닝 2패 ERA 3.38 30K', position: 'SP', pitchRole: '선발' },
+  'ulsan-park-sungwoong': { ability: 62, potential: 66, record: '20G 93.1이닝 5승 5패 ERA 3.86 83K' },
+  'ulsan-kim-dongyeop': { ability: 58, potential: 58, record: '79G 타율 .237 6홈런 39타점 OPS .665' },
+  'ulsan-kim-suin': { ability: 54, potential: 57, record: '91G 타율 .198 2홈런 21타점 OPS .552' },
+  'ulsan-shin-junwoo': { ability: 53, potential: 58, record: '61G 타율 .153 8타점 OPS .408' },
+  'ulsan-park-minseok': { ability: 56, potential: 61, record: '76G 타율 .222 출루율 .373 18도루' },
+  'ulsan-ye-jinwon': { ability: 58, potential: 61, record: '88G 타율 .276 27타점 OPS .710' },
+  'ulsan-shim-jaemin': { ability: 61, potential: 61, record: '30G 26이닝 3승 4홀드 ERA 4.85', pitchRole: '중간' },
+  'ulsan-cho-junhyeok': { ability: 58, potential: 61, record: '16G 17이닝 1홀드 ERA 2.12' },
+  'ulsan-seo-youngjoon': { ability: 53, potential: 60, record: '28G 27이닝 5홀드 ERA 6.67' },
+  'ulsan-cho-kyungmin': { ability: 54, potential: 62 },
+  'ulsan-ha-jaehoon': { ability: 57, potential: 57, record: '49G 타율 .218 4홈런 28타점 OPS .667' },
+  'ulsan-bae-yeongbin': { ability: 54, potential: 58, record: '60G 타율 .218 10도루 OPS .627' },
+  'ulsan-noh-seokjin': { ability: 53, potential: 62 },
+  'ulsan-lee-seunggeun': { ability: 53, potential: 62, record: '18G 35.1이닝 4승 1패 ERA 6.88' },
+  'ulsan-no-kangmin': { ability: 57, potential: 74, record: '75G 타율 .291 38타점 OPS .694 (팀 내 100타석 이상 타율 1위)' },
+  'ulsan-park-jebeom': { ability: 55, potential: 62, record: '52G 타율 .286 출루율 .433 14타점' },
+  'ulsan-jin-hyunwoo': { ability: 58, potential: 64, record: '31G 31.2이닝 5승 2세이브 6홀드 ERA 4.26', position: 'RP', pitchRole: '필승조', note: '독립리그 출신 우완 불펜 · 신인 드래프트 대상' },
+  'ulsan-seo-boseok': { ability: 52, potential: 62 },
+  'ulsan-lee-seojin': { ability: 49, potential: 63, record: '2G 0.1이닝 ERA 81.00' },
+  'ulsan-lee-ganghyuk': { ability: 50, potential: 62 },
+  'ulsan-park-donggyu': { ability: 50, potential: 62 },
+  'ulsan-song-hyunjun': { ability: 50, potential: 60, record: '10G 타율 .182' },
+  'ulsan-shin-jihoo': { ability: 49, potential: 61, record: '6G 타율 .100' },
+  'ulsan-lee-minseok': { ability: 53, potential: 61, record: '46G 타율 .200 2홈런 OPS .587' },
+  'ulsan-kim-sungkyun': { ability: 51, potential: 60, record: '74G 타율 .178 OPS .528' },
+  'ulsan-kim-siwan': { ability: 55, potential: 63, record: '55G 타율 .221 3홈런 OPS .692' },
+  'ulsan-seol-jaewook': { ability: 54, potential: 58, record: '12G 26.2이닝 3승 2패 ERA 5.74' },
+  'ulsan-kim-seowon': { ability: 57, potential: 61, record: '76G 타율 .288 3홈런 39타점 18도루 OPS .755' },
+  'ulsan-choi-joonseo': { ability: 50, potential: 54 },
+  'ulsan-park-jaehyoung': { ability: 51, potential: 58, record: '17G 타율 .200 OPS .590' },
+  'ulsan-park-moonsoon': { ability: 54, potential: 61, record: '74G 타율 .245 8도루 OPS .727' },
+  'ulsan-2027-seo-jungmin': { ability: 51, potential: 66 },
+  'ulsan-2027-shin-eungyu': { ability: 50, potential: 65 },
+  'ulsan-2027-kim-hyunwoo': { ability: 49, potential: 63 },
+  'ulsan-2027-kim-beomseo': { ability: 50, potential: 64 },
+  'ulsan-2027-lee-jaebaek': { ability: 50, potential: 64 },
+  'ulsan-2027-jung-yegun': { ability: 51, potential: 66 },
+  'ulsan-2027-jung-minjun': { ability: 50, potential: 65 },
+  'ulsan-2027-kim-sejung': { ability: 50, potential: 65 },
+  'ulsan-2027-bae-hanjun': { ability: 49, potential: 64 },
+  'ulsan-2027-choi-jaeyoung': { ability: 49, potential: 64 },
+};
+
+function applyUlsan2026RatingInPlace(p: UlsanWhalesPlayer): void {
+  const r = ULSAN_RATINGS_FROM_2026[p.id];
+  if (!r) return;
+  const { record, note, ...rating } = r;
+  Object.assign(p, rating);
+  const base = note ?? p.scoutingNote;
+  p.scoutingNote = record
+    ? `${base.replace(/ ?·? ?능력치 추정/, '')} · 2026 퓨처스 ${record}`.replace(/^ · /, '')
+    : base;
+}
+
 export function buildInitialUlsanWhalesState(): UlsanWhalesState {
   const roster: UlsanWhalesPlayer[] = [
     // --- 외국인 선수 (5명 · 2026-12-02 구단 공식 발표 전원 재계약, 1인당 $100,000 이내 · 합계 $395,000) ---
@@ -1040,8 +1114,11 @@ export function buildInitialUlsanWhalesState(): UlsanWhalesState {
     }
   }
 
+  roster.forEach(applyUlsan2026RatingInPlace);
+
   return {
     realRosterRevision: ULSAN_REAL_ROSTER_REVISION,
+    ratingRevision: ULSAN_RATING_REVISION,
     managerName: '장원진',
     coachesSummary: '장원진 감독 · 최기문 수석·배터리코치 · 정재복 투수코치 · 신재웅 불펜코치 · 김대익 타격코치 · 오선진 수비코치',
     roster,

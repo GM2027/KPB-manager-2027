@@ -37,19 +37,22 @@ const POSITION_TARGETS: [Position, number][] = [
   ['RF', 2],
 ];
 
-const VIRTUAL_ASIAN_FOREIGN_NAMES: { name: string; nationality: string }[] = [
+/** 이름마다 전용 사진이 하나씩 있음 (ULSAN_VIRTUAL_FOREIGN_PHOTOS) — 이름을 추가하면 사진도 함께 등록 */
+export const VIRTUAL_ASIAN_FOREIGN_NAMES: { name: string; nationality: string }[] = [
   { name: '다카기 렌', nationality: '일본' },
   { name: '모리시타 하야토', nationality: '일본' },
   { name: '니시무라 카이', nationality: '일본' },
   { name: '이와타 소마', nationality: '일본' },
   { name: '구보 다이키', nationality: '일본' },
-  { name: '마에하라 신고', nationality: '일본' },
   { name: '린즈하오', nationality: '대만' },
   { name: '천위안카이', nationality: '대만' },
   { name: '황보웨이', nationality: '대만' },
+  { name: '쉬밍쩌', nationality: '대만' },
+  { name: '랴오관팅', nationality: '대만' },
   { name: '루크 하딩', nationality: '호주' },
   { name: '조시 매켄지', nationality: '호주' },
   { name: '벤 홀로웨이', nationality: '호주' },
+  { name: '딜런 애슈퍼드', nationality: '호주' },
 ];
 
 function emptyUlsanStats(): FuturesPlayerStats {
@@ -103,7 +106,7 @@ export function getUlsanWhalesFuturesStrength(career: CareerSave): number {
   const arms = active.filter(isPitcher).sort(byAbility).slice(0, 10);
   if (nine.length < 9 || arms.length < 5) return 52;
   const avg = (list: UlsanWhalesPlayer[]) => list.reduce((s, p) => s + p.ability, 0) / list.length;
-  return Math.max(50, Math.min(64, (avg(nine) + avg(arms)) / 2 - 8.5));
+  return Math.max(50, Math.min(64, (avg(nine) + avg(arms)) / 2 - 2.5));
 }
 
 /** 퓨처스 3연전 1회분 개인 성적 기록 (주전·백업, 선발·불펜 출전 배분) */
@@ -316,7 +319,7 @@ function createVirtualUlsanPlayer(
   const drafted = rng.next() < 0.3; // KBO 구단을 거친 재도전 선수
   const birthYear = season - (drafted ? rng.int(24, 28) : rng.int(19, 23));
   const birthDate = generateVirtualBirthDate(rng, birthYear);
-  const ability = drafted ? rng.int(58, 64) : rng.int(54, 60);
+  const ability = drafted ? rng.int(52, 59) : rng.int(48, 55);
   const left = rng.next() < (pitcher ? 0.28 : 0.1);
   return {
     id: `ulsan-v-${season}-${seq}`,
@@ -359,7 +362,7 @@ function createVirtualForeigner(
   const starter = roster.filter((p) => isActive(p) && p.isForeign && isStarter(p)).length < 2;
   const birthYear = season - rng.int(24, 30);
   const birthDate = generateVirtualBirthDate(rng, birthYear);
-  const ability = rng.int(66, 72);
+  const ability = rng.int(64, 71);
   return {
     id: `ulsan-vf-${season}-${seq}`,
     name: picked.name,
@@ -431,8 +434,8 @@ export function rolloverUlsanWhalesRosterInPlace(career: CareerSave, nextSeason:
   };
   for (const p of [...uw.roster]) {
     if (p.isForeign) {
-      if (p.age >= 36 || p.ability < 64 || rng.next() < 0.18) leave(p, '재계약 불발', false);
-    } else if (p.age >= 39 || (p.age >= 35 && (p.ability < 60 || rng.next() < 0.3))) {
+      if (p.age >= 36 || p.ability < 62 || rng.next() < 0.18) leave(p, '재계약 불발', false);
+    } else if (p.age >= 39 || (p.age >= 35 && (p.ability < 56 || rng.next() < 0.3))) {
       leave(p, '은퇴', true);
     }
   }

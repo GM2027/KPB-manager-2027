@@ -16,6 +16,7 @@ import { CountryFlag } from './CountryFlag';
 import { PlayerPortrait } from './PlayerPortrait';
 import { resolveLicensedPortraitByPermanentId } from '../data/playerPortraitRegistry';
 import { FuturesTeamLogo, TeamLogo } from './TeamLogo';
+import { UlsanPlayerPortrait } from './UlsanPlayerPortrait';
 
 interface GlobalPlayerSearchModalProps {
   career: CareerSave;
@@ -292,8 +293,13 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
                               showSourceTag={false}
                             />
                           ) : (() => {
-                            // 울산 웨일즈 선수는 프로필 사진 미표시 (동명이인 실존 선수 사진 오매칭 방지 포함)
-                            if (entry.source === '울산') return null;
+                            // 울산 웨일즈 선수는 울산 전용 사진만 사용 (동명이인 실존 선수 사진 오매칭 방지)
+                            if (entry.source === '울산') {
+                              const up = career.ulsanWhales?.roster.find(
+                                (p) => p.name === entry.name && p.uniformNumber === entry.uniformNumber
+                              );
+                              return up ? <UlsanPlayerPortrait player={up} className="w-7 h-8" /> : null;
+                            }
                             const ovPhoto = resolveLicensedPortraitByPermanentId(entry.permanentId, entry.name);
                             if (!ovPhoto) return null;
                             return (

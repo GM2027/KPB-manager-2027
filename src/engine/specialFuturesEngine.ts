@@ -5,14 +5,17 @@ import {
   buildInitialUlsanWhalesState,
   REAL_2026_SANGMU_PHOENIX_ROSTER,
   SangmuRealPlayerSeed,
+  ULSAN_RATING_REVISION,
   ULSAN_REAL_ROSTER_REVISION,
   VERIFIED_SANGMU_BIRTHDATES_BY_KEY,
 } from '../data/specialFuturesRosters';
 import { calculateKoreanFullAge, getCareerCurrentIsoDate, syncEntityAgeInPlace } from './ageEngine';
 import {
+  BatterStats,
   CareerSave,
   DraftCandidate,
   DraftState,
+  PitcherStats,
   Player,
   TeamId,
   UlsanWhalesPlayer,
@@ -27,11 +30,14 @@ import {
 import { isMilitaryResolved, isMilitaryServing } from './militaryEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { adjustAiClubFinancesInPlace } from './clubFinancesEngine';
+import { detachDepartedPlayerFromClubInPlace } from './departedPlayerCleanup';
+import { resetPlayerDissatisfactionOnTransferInPlace } from './dissatisfactionEngine';
+import { getKboFirstTeamLimits } from './expansionRules';
 import { recordLeagueAcquisitionInPlace } from './leagueAcquisitionsEngine';
 import { appendPlayerTeamHistoryInPlace, markReleasedPlayerSignedInPlace } from './leagueLifeEngine';
 import { ensurePlayerOotpRatingsInPlace, reconcilePlayerOotpRatingsWithOvrPotInPlace } from './ootpRatingsEngine';
 import { SeededRng } from './rng';
-import { emptyBatterStats, emptyPitcherStats } from './stats';
+import { calcERA, calcOPS, emptyBatterStats, emptyPitcherStats } from './stats';
 import { recordUlsanSeriesStatsInPlace, rolloverUlsanWhalesRosterInPlace } from './ulsanWhalesSeasonEngine';
 import { createVirtualFuturesDepthPlayer } from './virtualPlayerGenerator';
 
@@ -631,6 +637,37 @@ export function applyUlsanRealRosterRevisionInPlace(career: CareerSave): void {
   uw.realRosterRevision = ULSAN_REAL_ROSTER_REVISION;
 }
 
+/**
+ * 실제 2026 퓨처스 성적 기준 능력치를 기존 세이브에 1회 반영합니다.
+ * - 2027 시즌 세이브의 울산 소속 선수만 대상 (이후 시즌은 게임 안에서 성장한 값이므로 유지, KBO 이적 선수도 유지)
+ */
+export function applyUlsanRatingRevisionInPlace(career: CareerSave): void {
+  const uw = career.ulsanWhales;
+  if (!uw || (uw.ratingRevision ?? 0) >= ULSAN_RATING_REVISION) return;
+  uw.ratingRevision = ULSAN_RATING_REVISION;
+  if (career.season !== 2027) return;
+  const realById = new Map(buildInitialUlsanWhalesState().roster.map((p) => [p.id, p]));
+  for (const p of uw.roster) {
+    const r = realById.get(p.id);
+    if (!r || p.transferredToTeamId) continue;
+    const { ability, potential, position, pitchRole, scoutingNote } = r;
+    Object.assign(p, { ability, potential, position, pitchRole, scoutingNote });
+  }
+  // 아직 지명되지 않은 드래프트 후보도 같은 능력치로 맞춤
+  const ds = career.draftState;
+  if (!ds || ds.completed) return;
+  const undrafted = new Map(getUlsanUndraftedPlayers(career).map((p) => [p.name, p]));
+  for (const c of ds.candidates ?? []) {
+    const r = c.school === ULSAN_DRAFT_SCHOOL && !c.draftedBy ? undrafted.get(c.name) : undefined;
+    if (!r) continue;
+    if (typeof c.scoutedAbility === 'number') c.scoutedAbility = Math.max(35, c.scoutedAbility + r.ability - c.ability);
+    c.ability = r.ability;
+    c.potential = r.potential;
+    c.position = r.position;
+    c.scoutGrade = getUlsanScoutGrade(r.potential);
+  }
+}
+
 function getUlsanScoutGrade(potential: number): DraftCandidate['scoutGrade'] {
   return potential >= 81 ? 'A' : potential >= 78 ? 'B+' : 'B';
 }
@@ -938,6 +975,214 @@ export function transferPlayerFromUlsanWhales(
   return { nextCareer: next, backupSnapshot, player: newPlayer, transferFeeBillion: fee };
 }
 
+/** 시즌 최대 5명 중 AI 구단이 쓸 수 있는 몫 (나머지는 사용자 구단 몫으로 남김) */
+const ULSAN_AI_TRANSFER_LIMIT = 3;
+
+/** AI 구단의 울산 웨일즈 선수 양도 영입 확정 (이적료·이적 기록·뉴스까지 한 번에 처리) */
+function completeUlsanTransferToAiClubInPlace(
+  next: CareerSave,
+  up: UlsanWhalesPlayer,
+  teamId: TeamId,
+  dateStr: string,
+  replacedPlayer?: Player
+): Player {
+  const uw = next.ulsanWhales!;
+  const season = getUlsanTransferCycleSeason(next);
+  const fee = up.isForeign
+    ? Number((Math.min(up.totalCapUsd ?? 100_000, uw.foreignCapUsd) * USD_TO_KRW_BILLION).toFixed(2))
+    : Number(Math.max(uw.domesticMinSalaryBillion, up.salaryKrwBillion).toFixed(2));
+  const created = buildKboPlayerFromUlsan(next, up, teamId, fee, '시즌이적');
+  next.players[created.id] = created;
+  reassignNonConflictingUniformNumber(next, created, teamId);
+  adjustAiClubFinancesInPlace(next, teamId, -fee);
+  recordLeagueAcquisitionInPlace(
+    next,
+    {
+      dedupeKey: `ulsan-rival-${season}-${up.id}-${teamId}`,
+      season,
+      date: dateStr,
+      category: created.category === '국내' ? '방출선수 영입' : '외국인·아시아쿼터',
+      playerId: created.id,
+      playerName: created.name,
+      position: created.position,
+      previousTeamLabel: '울산 웨일즈',
+      acquiringTeamId: teamId,
+      contractAmountLabel: `이적료 ${fee.toFixed(2)}억`,
+      note: replacedPlayer ? `${replacedPlayer.name} 대체 · 울산 웨일즈 양도 영입` : '울산 웨일즈 양도 영입',
+    },
+    { pushNewsAlert: false }
+  );
+  up.transferredToTeamId = teamId;
+  up.transferredSeason = season;
+  up.transferredDate = dateStr;
+  uw.transferHistory.unshift({
+    id: `uw-tx-rival-${Date.now()}-${up.id}`,
+    season,
+    date: dateStr,
+    playerId: up.id,
+    playerName: up.name,
+    position: up.position,
+    isForeign: up.isForeign,
+    toTeamId: teamId,
+    transferFeeBillion: fee,
+    method: '시즌이적',
+  });
+  const used = uw.transferHistory.filter((h) => h.method === '시즌이적' && h.season === season).length;
+  if (season === next.season) uw.seasonTransfersUsed = Math.max(uw.seasonTransfersUsed, used);
+
+  const club = KBO_TEAMS[teamId];
+  if (!next.newsFeed) next.newsFeed = [];
+  next.newsFeed.unshift({
+    id: `news-ulsan-rival-${Date.now()}-${up.id}`,
+    date: dateStr,
+    season,
+    category: '타구단소식',
+    headline: replacedPlayer
+      ? `[울산 웨일즈 이적] ${club.shortName}, ${replacedPlayer.name} 방출 → 울산 ${up.name}(${up.position} · ${up.nationality}) 영입`
+      : `[울산 웨일즈 이적] ${club.shortName}, 울산 ${up.name}(${up.position}${up.isForeign ? ` · ${up.nationality}` : ''}) 양도 영입`,
+    body: `${club.name}이(가) 울산 웨일즈에서 활약하던 ${up.name} 선수를 이적료 ${fee.toFixed(2)}억 원에 영입했습니다 (시즌 누적 ${used}/${uw.maxTransfersPerSeason}명).`,
+    teamId,
+  });
+  return created;
+}
+
+function isActiveAsiaQuotaPlayer(p: Player, teamId: TeamId): boolean {
+  return (
+    p.teamId === teamId &&
+    p.category === '아시아쿼터' &&
+    p.rosterTier !== '은퇴' &&
+    p.rosterTier !== '해외이적' &&
+    p.rosterTier !== 'FA' &&
+    p.rosterTier !== '제외후보'
+  );
+}
+
+/** AI 구단이 지금 데려갈 수 있는 울산 외국인 선수 (이적 기간·시즌 한도·중복 등록 확인, 능력 높은 순) */
+function getUlsanForeignersAvailableToAiClubs(career: CareerSave, role: Player['role']): UlsanWhalesPlayer[] {
+  const win = getUlsanTransferWindowStatus(career);
+  if (!win.isOpen || win.usedTransfers >= ULSAN_AI_TRANSFER_LIMIT) return [];
+  return (career.ulsanWhales?.roster ?? [])
+    .filter(
+      (up) =>
+        up.isForeign &&
+        !up.transferredToTeamId &&
+        up.role === role &&
+        ['일본', '대만', '호주'].includes(up.nationality) &&
+        !findDuplicateActiveKboPlayerForUlsan(career, up)
+    )
+    .sort((a, b) => b.ability - a.ability);
+}
+
+/** 영입 직후 1군 자리가 있으면 등록하고 보직에 배치 */
+function placeUlsanForeignerOnAiRosterInPlace(career: CareerSave, player: Player): void {
+  player.kboAdaptation = 80; // 이미 국내 리그에서 뛰던 선수
+  const first = Object.values(career.players).filter(
+    (p) => p.teamId === player.teamId && p.rosterTier === '1군' && p.id !== player.id
+  );
+  const { maxRegistered, maxGameDayActive } = getKboFirstTeamLimits(career);
+  const t = career.teams[player.teamId];
+  if (!t || first.length >= maxRegistered) return;
+  player.rosterTier = '1군';
+  player.gameDayActive = first.filter((p) => p.gameDayActive).length < maxGameDayActive;
+  if (player.role === '투수') {
+    if (player.pitchRole === '선발' && t.rotationOrder.length < 5) t.rotationOrder.push(player.id);
+    else t.bullpenOrder.push(player.id);
+  } else if (t.lineupOrder.length < 9) {
+    t.lineupOrder.push(player.id);
+    t.lineupPositions[player.id] = player.position;
+    reconcileTeamLineupPositionsInPlace(career, player.teamId);
+  } else {
+    t.benchOrder.push(player.id);
+  }
+}
+
+/**
+ * 오프시즌·개막 전 AI 구단의 아시아쿼터 빈자리를 울산 웨일즈 외국인 선수로 채웁니다.
+ * - 해외에서 새로 데려오는 대신 저비용(상한 $10만)으로 영입하는 선택지이며, 조건이 안 맞으면 null
+ */
+export function trySignUlsanForeignerForAiClubInPlace(
+  career: CareerSave,
+  teamId: TeamId,
+  departed: Player,
+  contractSeason: number,
+  dateStr: string
+): Player | null {
+  if (departed.category !== '아시아쿼터' || teamId === career.playerTeamId || !career.ulsanWhales) return null;
+  if (getUlsanTransferCycleSeason(career) !== contractSeason) return null;
+  const target = getUlsanForeignersAvailableToAiClubs(career, departed.role).find((up) => up.ability >= 68);
+  if (!target) return null;
+  const rng = new SeededRng(hashUlsanKey(`${career.seed}:${contractSeason}:${teamId}:${departed.id}:ulsan-off`));
+  if (rng.next() >= 0.25) return null;
+  const isVacantSlot = departed.id.startsWith('tpl-');
+  const signed = completeUlsanTransferToAiClubInPlace(career, target, teamId, dateStr, isVacantSlot ? undefined : departed);
+  placeUlsanForeignerOnAiRosterInPlace(career, signed);
+  return signed;
+}
+
+function hashUlsanKey(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * 시즌 중(7월 31일까지) AI 구단이 부진·장기 부상 중인 아시아쿼터 선수를 울산 웨일즈 외국인 선수로 교체합니다.
+ * - 구단당 시즌 1회, 리그 전체로는 AI 몫(시즌 3명) 안에서만 진행
+ */
+function processAiUlsanForeignSwapInPlace(next: CareerSave, dateStr: string): void {
+  if (next.phase !== 'REGULAR_SEASON' || next.gamesPlayed < 30) return;
+  const rng = new SeededRng(hashUlsanKey(`${next.seed}:${next.season}:${next.gamesPlayed}:ulsan-in`));
+  if (rng.next() >= 0.06) return;
+
+  const options: { teamId: TeamId; current: Player; target: UlsanWhalesPlayer }[] = [];
+  const byRole = {
+    투수: getUlsanForeignersAvailableToAiClubs(next, '투수')[0],
+    타자: getUlsanForeignersAvailableToAiClubs(next, '타자')[0],
+  };
+  if (!byRole.투수 && !byRole.타자) return;
+  for (const teamId of getActiveTeamIds(next)) {
+    if (teamId === next.playerTeamId) continue;
+    const used = next.foreignReplacementsUsedByTeam?.[`${next.season}-${teamId}`]?.asiaRegular ?? 0;
+    if (used >= 1) continue;
+    for (const p of Object.values(next.players)) {
+      if (!isActiveAsiaQuotaPlayer(p, teamId) || p.acquisitionInfo?.label?.includes('울산 웨일즈')) continue;
+      const target = byRole[p.role];
+      if (!target) continue;
+      const longInjury = (p.injury?.daysRemaining ?? 0) >= 42;
+      let slumping = false;
+      if (p.role === '투수') {
+        const s = p.stats as PitcherStats;
+        const era = calcERA(s.ER, s.outs);
+        slumping = (s.outs ?? 0) >= 60 && era !== null && era >= 4.85;
+      } else {
+        const s = p.stats as BatterStats;
+        const ops = calcOPS(s);
+        slumping = (s.PA ?? 0) >= 80 && ops !== null && ops <= 0.69;
+      }
+      if (longInjury || (slumping && target.ability >= p.ability - 5) || target.ability >= p.ability + 3) {
+        options.push({ teamId, current: p, target });
+      }
+    }
+  }
+  if (options.length === 0) return;
+
+  const { teamId, current, target } = rng.pick(options);
+  current.formerTeamId = teamId;
+  current.rosterTier = '제외후보';
+  current.gameDayActive = false;
+  current.uniformNumber = undefined;
+  current.contract = { ...current.contract, status: '만료', yearsRemaining: 0 };
+  detachDepartedPlayerFromClubInPlace(next, current, teamId);
+  resetPlayerDissatisfactionOnTransferInPlace(next, current, '방출');
+  const signed = completeUlsanTransferToAiClubInPlace(next, target, teamId, dateStr, current);
+  placeUlsanForeignerOnAiRosterInPlace(next, signed);
+
+  const repKey = `${next.season}-${teamId}`;
+  next.foreignReplacementsUsedByTeam = next.foreignReplacementsUsedByTeam ?? {};
+  const counter = next.foreignReplacementsUsedByTeam[repKey] ?? { regular: 0, injury: 0, asiaRegular: 0 };
+  next.foreignReplacementsUsedByTeam[repKey] = { ...counter, asiaRegular: (counter.asiaRegular ?? 0) + 1 };
+}
+
 /**
  * 퓨처스리그 3연전 시뮬레이션 시 울산 웨일즈 선수단의 실전 성적을 기록하고,
  * 이적 가능 기간(5월 20일 ~ 7월 31일) 중 타 구단의 간헐적 영입(연간 최대 5명 한도 내)을 반영합니다.
@@ -951,72 +1196,25 @@ export function simulateUlsanWhalesFuturesStats(
 ): void {
   ensureSpecialFuturesRosters(next);
   const uw = next.ulsanWhales!;
-  const activeRoster = uw.roster.filter((p) => !p.transferredToTeamId);
   recordUlsanSeriesStatsInPlace(uw.roster, rng, winsInSeries, lossesInSeries);
 
   // Rival KBO clubs occasionally sign 1 eligible Ulsan Whales player during open transfer window (preserving room for user)
   const winStatus = getUlsanTransferWindowStatus(next);
-  if (winStatus.isOpen && uw.seasonTransfersUsed < 3 && rng.next() < 0.07) {
-    const eligibleTargets = activeRoster.filter(
-      (up) => (up.hasKboDraftHistory || up.isForeign) && up.ability >= 66
+  if (winStatus.isOpen && uw.seasonTransfersUsed < ULSAN_AI_TRANSFER_LIMIT && rng.next() < 0.07) {
+    const eligibleTargets = uw.roster.filter(
+      (up) => !up.transferredToTeamId && !up.isForeign && up.hasKboDraftHistory && up.ability >= 60
     );
     if (eligibleTargets.length > 0) {
       const picked = eligibleTargets[rng.int(0, eligibleTargets.length - 1)];
       const rivalCandidates = getActiveTeamIds(next).filter((tid) => tid !== next.playerTeamId);
       const rivalTeam = rivalCandidates[rng.int(0, rivalCandidates.length - 1)];
-      const check = evaluateUlsanTransferEligibility(next, picked.id, rivalTeam);
-      if (check.eligible) {
-        const fee = check.maxTransferFeeBillion;
-        const created = buildKboPlayerFromUlsan(next, picked, rivalTeam, fee, '시즌이적');
-        next.players[created.id] = created;
-        reassignNonConflictingUniformNumber(next, created, rivalTeam);
-        adjustAiClubFinancesInPlace(next, rivalTeam, -fee);
-        recordLeagueAcquisitionInPlace(
-          next,
-          {
-            dedupeKey: `ulsan-rival-${next.season}-${picked.id}-${rivalTeam}`,
-            season: next.season,
-            date: dateStr,
-            category: created.category === '국내' ? '방출선수 영입' : '외국인·아시아쿼터',
-            playerId: created.id,
-            playerName: created.name,
-            position: created.position,
-            previousTeamLabel: '울산 웨일즈',
-            acquiringTeamId: rivalTeam,
-            contractAmountLabel: `이적료 ${fee.toFixed(2)}억`,
-            note: `울산 웨일즈 시즌 중 양도 영입`,
-          },
-          { pushNewsAlert: false }
-        );
-        picked.transferredToTeamId = rivalTeam;
-        picked.transferredSeason = next.season;
-        picked.transferredDate = dateStr;
-        uw.seasonTransfersUsed += 1;
-        uw.transferHistory.unshift({
-          id: `uw-tx-rival-${Date.now()}-${picked.id}`,
-          season: next.season,
-          date: dateStr,
-          playerId: picked.id,
-          playerName: picked.name,
-          position: picked.position,
-          isForeign: picked.isForeign,
-          toTeamId: rivalTeam,
-          transferFeeBillion: fee,
-          method: '시즌이적',
-        });
-        if (!next.newsFeed) next.newsFeed = [];
-        next.newsFeed.unshift({
-          id: `news-ulsan-rival-${Date.now()}-${picked.id}`,
-          date: dateStr,
-          season: next.season,
-          category: '타구단소식',
-          headline: `[울산 웨일즈 이적] ${KBO_TEAMS[rivalTeam].shortName}, 울산 ${picked.name}(${picked.position}) 양도 영입`,
-          body: `${KBO_TEAMS[rivalTeam].name}이(가) 울산 웨일즈에서 활약하던 ${picked.name} 선수를 이적료 ${fee.toFixed(2)}억 원에 영입했습니다 (시즌 누적 ${uw.seasonTransfersUsed}/${uw.maxTransfersPerSeason}명).`,
-          teamId: rivalTeam,
-        });
+      if (evaluateUlsanTransferEligibility(next, picked.id, rivalTeam).eligible) {
+        completeUlsanTransferToAiClubInPlace(next, picked, rivalTeam, dateStr);
       }
     }
   }
+  // 외국인 선수는 아시아쿼터 자리가 있어야 하므로 교체 방식으로 별도 처리
+  processAiUlsanForeignSwapInPlace(next, dateStr);
 }
 
 /**

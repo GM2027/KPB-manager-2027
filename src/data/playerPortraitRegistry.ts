@@ -5,7 +5,7 @@ import {
   KBO_OFFICIAL_ID_TO_PORTRAIT_PID,
 } from './licensedRealPortraits';
 
-export type PortraitUniformKey = TeamId | '상무' | 'FA' | 'RETIRED';
+export type PortraitUniformKey = TeamId | '상무' | '울산' | 'FA' | 'RETIRED';
 
 export interface ClubUniformPalette {
   key: PortraitUniformKey;
@@ -187,6 +187,20 @@ export const CLUB_UNIFORM_PALETTES: Record<PortraitUniformKey, ClubUniformPalett
     bgFrom: '#1e293b',
     bgTo: '#0f172a',
     accent: '#d97706',
+  },
+  울산: {
+    key: '울산',
+    label: '울산 웨일즈',
+    capCrown: '#18181b',
+    capBrim: '#09090b',
+    capLogoText: 'W',
+    capLogoColor: '#ffffff',
+    jerseyBase: '#f8fafc',
+    jerseyPiping: '#18181b',
+    undershirt: '#18181b',
+    bgFrom: '#27272a',
+    bgTo: '#09090b',
+    accent: '#18181b',
   },
   FA: {
     key: 'FA',

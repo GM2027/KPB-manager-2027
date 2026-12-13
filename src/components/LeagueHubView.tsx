@@ -65,6 +65,7 @@ import {
 import { AllStarGamePanel } from './AllStarGamePanel';
 import { ClubTrophyHallShowcase } from './ClubTrophyHallShowcase';
 import { FuturesTeamLogo, TeamLogo } from './TeamLogo';
+import { UlsanPlayerPortrait } from './UlsanPlayerPortrait';
 
 interface LeagueHubViewProps {
   career: CareerSave;
@@ -1539,6 +1540,9 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                     return (
                       <tr key={up.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30">
                         <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-2.5">
+                          <UlsanPlayerPortrait player={up} />
+                          <div className="min-w-0">
                           <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                             <span className="font-mono-stats text-[11px] text-slate-400">#{up.uniformNumber}</span>
                             <span>{up.name}</span>
@@ -1569,6 +1573,8 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                                 .join(' · ')}
                             </div>
                           )}
+                          </div>
+                          </div>
                         </td>
                         <td className="py-2.5 px-2 font-semibold">{up.position}</td>
                         <td className="py-2.5 px-2 text-right font-mono-stats">{up.age}</td>

@@ -28,7 +28,7 @@ import {
 } from '../engine/positionEngine';
 import { reconcileAllTeamsLineupPositionsInPlace } from '../engine/lineupValidationEngine';
 import { syncSeasonRookieEligibilityInPlace } from '../engine/kboAwardsEngine';
-import { applyUlsanRealRosterRevisionInPlace } from '../engine/specialFuturesEngine';
+import { applyUlsanRatingRevisionInPlace, applyUlsanRealRosterRevisionInPlace } from '../engine/specialFuturesEngine';
 import {
   ensureCareerOotpRatingsInPlace,
   ensurePlayerOotpRatingsInPlace,
@@ -3499,6 +3499,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       new Set(Object.keys(career.editorOriginals?.players ?? {}))
     );
     reviseUlsanWhalesInPlace(career);
+    applyUlsanRatingRevisionInPlace(career);
     // 개별 선수 능력치 재평가 (선수별 1회 증분 · 에디터 수정 선수 제외)
     applyRealPlayerRatingAdjustmentsInPlace(career.players, new Set(Object.keys(career.editorOriginals?.players ?? {})));
     if (career.season === 2027 && career.gamesPlayed === 0) {
