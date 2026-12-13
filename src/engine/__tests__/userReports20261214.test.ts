@@ -415,7 +415,7 @@ function testMeasuredPitchData(): void {
   const mix = (p: Player) => p.ootpRatings!.pitching!.pitches.map((x) => `${x.name}${x.usagePct}`).join(' ');
   assert.equal(of('KT', '고영표').ootpRatings!.pitching!.pitches[0].name, '체인지업');
   assert.equal(of('키움', '김성민').ootpRatings!.pitching!.avgVelocityKmh, 136);
-  assert.equal(of('KIA', '성영탁').ootpRatings!.pitching!.avgVelocityKmh, 139.7, '사용자 제공 구속 표 우선');
+  assert.equal(of('KIA', '성영탁').ootpRatings!.pitching!.avgVelocityKmh, 143.9);
   for (const p of active(c)) {
     const it = p.ootpRatings?.pitching?.pitches;
     if (!p.measuredPitchMixApplied || !it) continue;

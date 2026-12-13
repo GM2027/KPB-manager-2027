@@ -494,3 +494,33 @@ export const MEASURED_PITCHER_VELOCITY: Readonly<Record<string, { name: string; 
   'military2027-KT-육청명': { name: '육청명', avg: 141.5, prevAvg: 140.3 },
   'military2027-키움-손현기': { name: '손현기', avg: 143, prevAvg: 140.9 },
 };
+
+/** 예전 구속 표에 있던 투수 중 2026 실측과 다른 값 정정 (사용자 요청 2026-12-14) */
+export const MEASURED_PITCHER_VELOCITY_OVERRIDES: Readonly<Record<string, { name: string; avg: number; prevAvg: number; keepMax?: boolean }>> = {
+  'KBO-PL-558882': { name: '고우석', avg: 152.7, prevAvg: 150.1 },
+  'KBO-PL-857177': { name: '손주영', avg: 149.2, prevAvg: 146 },
+  'KBO-PL-912837': { name: '톨허스트', avg: 149.2, prevAvg: 145.6 },
+  'KBO-PL-851974': { name: '강재민', avg: 144, prevAvg: 143.6 },
+  'KBO-PL-525206': { name: '류현진', avg: 143.5, prevAvg: 141.1 },
+  'KBO-PL-151852': { name: '문동주', avg: 151, prevAvg: 150.3, keepMax: true },
+  'KBO-PL-505207': { name: '노경은', avg: 145.8, prevAvg: 145.4 },
+  'KBO-PL-772789': { name: '이로운', avg: 147.9, prevAvg: 147.3 },
+  'KBO-PL-491252': { name: '원태인', avg: 146.8, prevAvg: 145.3 },
+  'KBO-PL-858697': { name: '장찬희', avg: 144.3, prevAvg: 143.1 },
+  'KBO-PL-102584': { name: '최원태', avg: 146.8, prevAvg: 144.5 },
+  'KBO-PL-582896': { name: '후라도', avg: 145.8, prevAvg: 144.8 },
+  'KBO-PL-730443': { name: '김태훈', avg: 145.4, prevAvg: 148.1 },
+  'KBO-PL-570010': { name: '신영우', avg: 152.9, prevAvg: 150 },
+  'KBO-PL-415200': { name: '이재학', avg: 140.7, prevAvg: 138.6 },
+  'KBO-PL-589991': { name: '김민수', avg: 143.2, prevAvg: 142.8 },
+  'KBO-PL-896079': { name: '소형준', avg: 145.4, prevAvg: 143.9 },
+  'KBO-PL-325486': { name: '네일', avg: 146.6, prevAvg: 144.7 },
+  'KBO-PL-120263': { name: '성영탁', avg: 143.9, prevAvg: 139.7 },
+  'KBO-PL-557788': { name: '올러', avg: 149.4, prevAvg: 149.1 },
+  'KBO-PL-411799': { name: '이의리', avg: 150.7, prevAvg: 150.3 },
+  'KBO-PL-628136': { name: '곽빈', avg: 153.7, prevAvg: 152, keepMax: true },
+  'KBO-PL-438997': { name: '최승용', avg: 143.7, prevAvg: 142.5 },
+  'KBO-PL-909872': { name: '최준호', avg: 149.8, prevAvg: 148.9 },
+  'KBO-PL-240668': { name: '페드로 아빌라', avg: 151.9, prevAvg: 150.6 },
+  'KBO-PL-901495': { name: '최민석', avg: 144.2, prevAvg: 143.7 },
+};

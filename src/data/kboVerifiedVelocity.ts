@@ -1,5 +1,5 @@
 import { Player } from '../types/kbo';
-import { MEASURED_PITCHER_VELOCITY } from './measuredPitchData';
+import { MEASURED_PITCHER_VELOCITY, MEASURED_PITCHER_VELOCITY_OVERRIDES } from './measuredPitchData';
 
 export interface VerifiedPitcherVelocity {
   name: string;
@@ -157,6 +157,7 @@ const VELOCITY_BATCHES: readonly Readonly<Record<string, VerifiedPitcherVelocity
   USER_PROVIDED_PITCHER_VELOCITY,
   ADDITIONAL_PITCHER_VELOCITY,
   MEASURED_PITCHER_VELOCITY,
+  MEASURED_PITCHER_VELOCITY_OVERRIDES,
 ];
 
 const round1 = (v: number) => Number(v.toFixed(1));
@@ -175,14 +176,19 @@ export function applyVerifiedPitcherVelocityInPlace(p: Player, userEdited: boole
     const entry = batch[p.permanentId ?? p.id] ?? batch[p.id];
     return entry && entry.name === p.name ? entry : undefined;
   });
-  const pending = entries.slice(done).filter((e): e is VerifiedPitcherVelocity => Boolean(e));
+  let pending = entries.slice(done).filter((e): e is VerifiedPitcherVelocity => Boolean(e));
   if (pending.length === 0) return;
   const pit = p.ootpRatings?.pitching;
   const current = pit?.avgVelocityKmh ?? p.pitchRepertoire?.avgVelocityKmh;
   if (current === undefined) return;
   p.verifiedVelocityApplied = true;
   p.verifiedVelocityVersion = VELOCITY_BATCHES.length;
-  if (done === 0 && Math.abs(current - pending[pending.length - 1].avg) < 0.05) return;
+  // 새 게임 원본 값이 이미 어느 차수의 값이면 그 다음 차수부터 적용 (차이를 두 번 더하지 않음)
+  if (done === 0) {
+    const at = pending.map((e) => Math.abs(current - e.avg) < 0.05).lastIndexOf(true);
+    pending = pending.slice(at + 1);
+    if (pending.length === 0) return;
+  }
 
   const isEdited = userEdited || Boolean(p.ootpRatings?.userEdited);
   let avg = current;

@@ -1,3 +1,4 @@
+import { MEASURED_PITCHER_VELOCITY_OVERRIDES } from '../../data/measuredPitchData';
 import { COACH_ROLES, ensureBenchCoachesInPlace, EXTENDED_COACH_ROLES } from '../../data/coachesData';
 import { getTrainingCoachEffect } from '../simulator';
 import { hireFaCoach, recruitOtherClubCoach } from '../transactions';
@@ -2561,7 +2562,11 @@ function testBullpenRotationAndRoleRank() {
 
 function testVerifiedPitcherVelocity() {
   const career = createNewCareer({ teamId: 'KIA', gmName: '구속', seed: 22 });
-  for (const [id, v] of Object.entries({ ...VERIFIED_PITCHER_VELOCITY, ...USER_PROVIDED_PITCHER_VELOCITY })) {
+  for (const [id, v] of Object.entries({
+    ...VERIFIED_PITCHER_VELOCITY,
+    ...USER_PROVIDED_PITCHER_VELOCITY,
+    ...MEASURED_PITCHER_VELOCITY_OVERRIDES,
+  })) {
     const p = Object.values(career.players).find((x) => x.permanentId === id || x.id === id);
     assert.ok(p, `${v.name} must exist`);
     assert.equal(p.name, v.name);
@@ -2600,9 +2605,9 @@ function testVerifiedPitcherVelocity() {
   assert.equal(jeon.pitchRepertoire!.avgVelocityKmh, 143.4);
   assert.equal(jeon.ootpRatings!.pitching!.maxVelocityKmh, 148.1);
   assert.equal(cho.ootpRatings!.pitching!.avgVelocityKmh, 155.0);
-  assert.equal(sung.ootpRatings!.pitching!.avgVelocityKmh, 140.2, '-9 save keeps +0.5 growth and gets only the second batch');
-  assert.equal(neil.ootpRatings!.pitching!.avgVelocityKmh, 144.7);
-  assert.equal(moon.ootpRatings!.pitching!.avgVelocityKmh, 150.3);
+  assert.equal(sung.ootpRatings!.pitching!.avgVelocityKmh, 144.4, '-9 save keeps +0.5 growth and gets only the later batches');
+  assert.equal(neil.ootpRatings!.pitching!.avgVelocityKmh, 146.6);
+  assert.equal(moon.ootpRatings!.pitching!.avgVelocityKmh, 151);
   assert.equal(moon.ootpRatings!.pitching!.maxVelocityKmh, 160.1, 'known top speed is kept');
   assert.equal(won.ootpRatings!.pitching!.avgVelocityKmh, 142.8, 'pre -9 save applies both batches in order');
 }
