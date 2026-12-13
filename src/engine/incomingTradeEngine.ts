@@ -1,5 +1,5 @@
 import { isMilitaryServing } from './militaryEngine';
-import { freeGameDayActiveSlotInPlace } from './expansionRules';
+import { freeGameDayActiveSlotInPlace, getKboFirstTeamLimits } from './expansionRules';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   CareerSave,
@@ -1016,11 +1016,9 @@ export function acceptIncomingTradeOffer(
     }
   }
 
-  // 양측 선수 이동 완료 후 목적지 1군 정원(30/28 또는 9월 33/33) 판정 및 1군 배열 편성
+  // 양측 선수 이동 완료 후 목적지 1군 정원(30/28 또는 9월 34/32) 판정 및 1군 배열 편성
   const curIsoAfterMove = getCurrentCareerDate(next).isoDate;
-  const isExpandedAfterMove = next.phase === 'REGULAR_SEASON' && Number(curIsoAfterMove.slice(5, 7)) >= 9;
-  const maxRegAfterMove = next.phase === 'POSTSEASON' ? 30 : isExpandedAfterMove ? 33 : 30;
-  const maxActAfterMove = next.phase === 'POSTSEASON' ? 30 : isExpandedAfterMove ? 33 : 28;
+  const { maxRegistered: maxRegAfterMove, maxGameDayActive: maxActAfterMove } = getKboFirstTeamLimits(next, curIsoAfterMove);
   incomingFirstTeamQueue
     .sort((a, b) => b.ability - a.ability)
     .forEach(({ pid, toTeam }) => {
@@ -1083,16 +1081,7 @@ export function acceptIncomingTradeOffer(
   }
 
   // Ensure both clubs maintain valid 9-man healthy lineups, non-empty rotation & unique positions after uneven trades
-  const incDateMonth = Number(getCurrentCareerDate(next).isoDate.slice(5, 7)) || 3;
-  const incLimits = {
-    maxRegistered: incDateMonth >= 9 && next.phase === 'REGULAR_SEASON' ? 33 : 30,
-    maxGameDayActive:
-      incDateMonth >= 9 && next.phase === 'REGULAR_SEASON'
-        ? 33
-        : next.phase === 'POSTSEASON'
-          ? 30
-          : 28,
-  };
+  const incLimits = getKboFirstTeamLimits(next, getCurrentCareerDate(next).isoDate);
   const refillTeamLineupInPlace = (tid: TeamId) => {
     const team = next.teams[tid];
     if (!team) return;

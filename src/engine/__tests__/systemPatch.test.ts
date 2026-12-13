@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { TEAM_IDS } from '../../data/kboTeams';
 import { createPreservedHanwhaCareer } from '../../data/masterImport';
 import { createNewCareer } from '../../data/newGameTemplate';
-import { restoreHealedPlayerGameDayActiveInPlace } from '../expansionRules';
+import {
+  getKboFirstTeamLimits,
+  normalizeGameDayActiveInPlace,
+  restoreHealedPlayerGameDayActiveInPlace,
+} from '../expansionRules';
 import { applyReal2027UlsanRosterInPlace, buildInitialUlsanWhalesState } from '../../data/specialFuturesRosters';
 import { convertAmateurAbilityToProEntry } from '../ratingEvaluationEngine';
 import { generate150DraftCandidates } from '../../data/draftPool';
@@ -52,6 +56,8 @@ import { simulateNextRegularGame } from '../simulator';
 import {
   advanceToNextSeason,
   autoCompleteRemainingDraft,
+  autoRebalanceUserClubRoster,
+  getKboFirstTeamRosterLimits,
   callUpPlayer,
   demotePlayer,
   executeTradeProposal,
@@ -95,6 +101,95 @@ import {
 } from '../franchiseSystems';
 import { applyTeamNameEditToCareer, undoLastEditorChangeInCareer } from '../editorEngine';
 import { setActiveCustomTeamNames } from '../../utils/customTeamNameRegistry';
+
+function testFirstTeamRegisteredAndActiveLimits(): void {
+  const countOf = (c: CareerSave, tid: TeamId) => {
+    const first = Object.values(c.players).filter((p) => p.teamId === tid && p.rosterTier === '1군');
+    return { first, reg: first.length, act: first.filter((p) => p.gameDayActive).length };
+  };
+  let c = createNewCareer({ teamId: 'LG', gmName: '정원테스트', seed: 9301 });
+  const limits = getKboFirstTeamRosterLimits(c);
+  assert.deepEqual([limits.maxRegistered, limits.maxGameDayActive, limits.targetStandardCap], [30, 28, 30]);
+
+  // 자동 정비 = 화면과 같은 등록 30 · 출장 28
+  const res = autoRebalanceUserClubRoster(c);
+  c = res.nextCareer;
+  let lg = countOf(c, 'LG');
+  assert.equal(lg.reg, 30, res.summary);
+  assert.equal(lg.act, 28, res.summary);
+  assert.match(res.summary, /등록 30\/30명 · 당일 출장 28\/28명/);
+  for (const id of [...c.teams.LG.lineupOrder, ...c.teams.LG.rotationOrder]) {
+    assert.equal(c.players[id].gameDayActive, true, c.players[id].name);
+  }
+  // 한 번 더 눌러도 변화 없음
+  const again = countOf(autoRebalanceUserClubRoster(c).nextCareer, 'LG');
+  assert.deepEqual([again.reg, again.act], [30, 28]);
+
+  // 출장 정원을 넘긴 기존 세이브는 경기 진행 시 등록은 유지하고 출장만 28명으로 정리 · AI 구단도 같은 정원
+  for (const p of lg.first) p.gameDayActive = true;
+  c.phase = 'REGULAR_SEASON';
+  for (let i = 0; i < 4; i++) c = simulateNextRegularGame(c).nextCareer;
+  lg = countOf(c, 'LG');
+  assert.ok(lg.reg >= 29 && lg.reg <= 30 && lg.act <= 28, `${lg.reg}/${lg.act}`);
+  for (const tid of TEAM_IDS) {
+    const t = countOf(c, tid);
+    assert.ok(t.reg <= 30 && t.act <= 28, `${tid} ${t.reg}/${t.act}`);
+    if (tid !== 'LG') assert.ok(t.reg >= 29, `${tid} AI 등록 인원 (${t.reg})`);
+  }
+
+  // 9월 확대 엔트리 34/32 · 포스트시즌 30
+  const sept = getKboFirstTeamLimits(c, '2027-09-05');
+  assert.deepEqual([sept.maxRegistered, sept.maxGameDayActive, sept.isExpandedPeriod], [34, 32, true]);
+  for (const p of Object.values(c.players).filter((x) => x.teamId === 'LG' && x.rosterTier === '2군').slice(0, 4)) {
+    p.rosterTier = '1군';
+    p.gameDayActive = true;
+  }
+  for (const p of countOf(c, 'LG').first) p.gameDayActive = true;
+  normalizeGameDayActiveInPlace(c, 'LG', { dateIso: '2027-09-05' });
+  assert.equal(countOf(c, 'LG').act, 32);
+  assert.equal(getKboFirstTeamLimits({ ...c, phase: 'POSTSEASON' }).maxRegistered, 30);
+
+  // 단장이 직접 제외한 선수는 자동 채움 대상이 아님
+  const ex = countOf(c, 'LG').first.find((p) => !p.gameDayActive && !p.injury)!;
+  ex.gameDayExcludedByUser = true;
+  normalizeGameDayActiveInPlace(c, 'LG', { fill: true, dateIso: '2027-09-05' });
+  assert.equal(ex.gameDayActive, false);
+}
+
+function testFullRecoveryRequiresNoRemainingDays(): void {
+  const c = createNewCareer({ teamId: 'LG', gmName: '완전회복테스트', seed: 9302 });
+  const p = Object.values(c.players).find(
+    (x) => x.teamId === 'LG' && x.rosterTier === '1군' && x.role === '투수' && !x.injury
+  )!;
+  const setDays = (left: number, total: number) => {
+    p.injury = {
+      id: 'inj-full', playerId: p.id, playerName: p.name, teamId: 'LG', description: '테스트 염좌',
+      severity: '보통', daysTotal: total, daysRemaining: left, occurredRound: 0, occurredDate: '2027-04-01',
+    };
+    p.gameDayActive = false;
+  };
+  const activeLg = (x: CareerSave) =>
+    Object.values(x.players).filter((q) => q.teamId === 'LG' && q.rosterTier === '1군' && q.gameDayActive).length;
+  for (const left of [1, 2, 3]) {
+    setDays(left, 300);
+    assert.throws(() => decideMedicalReturn(c, p.id, 'full'), /완전 회복을 승인할 수 없습니다/);
+  }
+  // 집중 재활은 일수만 단축하고 부상 상태는 유지 · 99% 반올림으로 완전회복 표시되지 않음
+  setDays(6, 300);
+  const rehab = decideMedicalReturn(c, p.id, 'full').nextCareer.players[p.id].injury!;
+  assert.deepEqual([rehab.daysRemaining, rehab.rehabProgress, rehab.medicalClearance], [1, 99, '조기복귀가능']);
+  // 잔여 0일이면 승인 → 부상 해제 · 출장 정원 유지
+  setDays(0, 14);
+  const full = decideMedicalReturn(c, p.id, 'full').nextCareer;
+  assert.equal(full.players[p.id].injury, null);
+  assert.equal(full.players[p.id].gameDayActive, true);
+  assert.ok(activeLg(full) <= 28);
+  // 조기 복귀 강행도 출장 28명 유지
+  setDays(3, 14);
+  const early = decideMedicalReturn(c, p.id, 'early').nextCareer;
+  assert.equal(early.players[p.id].injury, null);
+  assert.ok(activeLg(early) <= 28);
+}
 
 function testMilitarySangmuScreeningAndActiveDuty(): void {
   const base = createNewCareer({ teamId: 'LG', gmName: '병역테스트', seed: 9101 });
@@ -1220,8 +1315,9 @@ function testTradedInPlayerGameDayActiveSwap() {
     Object.values(c.players).filter((p) => p.teamId === me && p.rosterTier === '1군');
   const activeCount = (c: CareerSave) => first(c).filter((p) => p.gameDayActive).length;
 
-  // 출장 정원을 가득 채운 상태로 맞춤
+  // 출장 정원을 가득 채운 상태로 맞춤 (경기 중 무작위 부상은 검증 대상이 아니므로 해제)
   for (const p of first(career)) {
+    p.injury = null;
     if (activeCount(career) >= 28) break;
     if (!p.gameDayActive && !p.injury) p.gameDayActive = true;
   }
@@ -1948,6 +2044,12 @@ function runSystemPatchTests() {  testRotationLineupBullpenReordering();
 
   testVerifiedPitcherVelocity();
   console.log('[PASS] 22. Verified Pitcher Velocity (New Game, One-Time Save Migration, Growth & Editor Edits Kept)');
+
+  testFirstTeamRegisteredAndActiveLimits();
+  console.log('[PASS] 23. 1st-Team Limits Unified (30/28 · Sept 34/32): Auto-Rebalance, User & AI Clubs');
+
+  testFullRecoveryRequiresNoRemainingDays();
+  console.log('[PASS] 24. Full Recovery Approval Requires 0 Remaining Days');
 
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }

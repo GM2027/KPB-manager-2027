@@ -43,9 +43,11 @@ import { ensureClubFinancesInPlace, adjustAiClubFinancesInPlace } from './clubFi
 import { ensureDeepFranchiseState } from './deepFranchise';
 import { injectUndraftedUlsanPlayersIntoDraft } from './specialFuturesEngine';
 import {
+  KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT,
   KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT,
   KBO_EQUAL_OFFICIAL_ROSTER_LIMIT,
   recordExpansionMilestoneInPlace,
+  normalizeGameDayActiveInPlace,
 } from './expansionRules';
 import {
   calculateExactFaContractBreakdown,
@@ -1654,18 +1656,23 @@ export function autoOrganizeExpansionRosterAndLineup(career: CareerSave): Career
   const pitchers = clubPlayers.filter((p) => p.role === '투수');
   const batters = clubPlayers.filter((p) => p.role === '타자');
 
-  // 1군 28명 균형 배치 (투수 14 + 타자 14, 포수 최소 2명 포함, 30명 한도 엄수)
+  // 1군 등록 30명 균형 배치 (투수 15 + 타자 15, 포수 최소 2명 포함) · 당일 출장 28명은 아래에서 확정
+  // 선수단이 적으면 개막 필수 조건인 2군 5명을 먼저 남기고 1군을 28~29명으로 편성
+  const firstTarget = Math.min(
+    KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT,
+    Math.max(KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT, clubPlayers.length - 5)
+  );
   const firstIds = new Set<string>();
   const catchers = batters.filter((b) => b.position === 'C');
   for (const c of catchers.slice(0, 2)) firstIds.add(c.id);
   for (const b of batters) {
-    if (firstIds.size >= 14) break;
+    if (firstIds.size >= Math.floor(firstTarget / 2)) break;
     firstIds.add(b.id);
   }
   const sps = pitchers.filter((p) => p.position === 'SP' || p.pitchRole === '선발');
   for (const sp of sps.slice(0, 5)) firstIds.add(sp.id);
   for (const pt of pitchers) {
-    if (firstIds.size >= 28) break;
+    if (firstIds.size >= firstTarget) break;
     firstIds.add(pt.id);
   }
 
@@ -1696,6 +1703,7 @@ export function autoOrganizeExpansionRosterAndLineup(career: CareerSave): Career
     .map((p) => p.id);
   reconcileTeamLineupPositionsInPlace(next, '신생');
   assignTeamBullpenRolesInPlace(next, '신생', { forceReassign: true });
+  normalizeGameDayActiveInPlace(next, '신생', { fill: true });
   next.updatedAt = new Date().toISOString();
   return next;
 }

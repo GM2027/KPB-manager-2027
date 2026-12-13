@@ -1,3 +1,4 @@
+import { getKboFirstTeamLimits } from './expansionRules';
 import { getAiDiscretionaryBudgetBillion } from './seasonBudgetEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { getActiveTeamIds, KBO_TEAMS, MLB_CLUBS } from '../data/kboTeams';
@@ -2167,9 +2168,7 @@ function finalizeAiClubFaSigningInPlace(
   p.previousAnnualSalary = prevAnnualSalBeforeAiSign;
   p.teamId = newTeamId;
   p.formerTeamId = undefined;
-  const aiFaExpanded = career.phase === 'REGULAR_SEASON' && Number(signDateIso.slice(5, 7)) >= 9;
-  const aiFaMaxReg = career.phase === 'POSTSEASON' ? 30 : aiFaExpanded ? 33 : 30;
-  const aiFaMaxAct = career.phase === 'POSTSEASON' ? 30 : aiFaExpanded ? 33 : 28;
+  const { maxRegistered: aiFaMaxReg, maxGameDayActive: aiFaMaxAct } = getKboFirstTeamLimits(career, signDateIso);
   const newClub1st = Object.values(career.players).filter(
     (pl) => pl.teamId === newTeamId && pl.rosterTier === '1군' && pl.id !== p.id
   );

@@ -1,3 +1,4 @@
+import { getKboFirstTeamLimits } from './expansionRules';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   BatterStats,
@@ -440,7 +441,7 @@ export function buildRealisticGameLineupAndBench(
   const profile = getManagerBatterRotationProfile(career, teamId);
 
   // For AI clubs (including loaded legacy saves that started with only 2 bench batters),
-  // maintain a realistic KBO 28-man 1군 entry with 5+ bench batters without draining 2군 below 10
+  // maintain a realistic KBO 30-man 1군 entry with 5+ bench batters without draining 2군 below 10
   if (!isPostseason && teamId !== career.playerTeamId) {
     const allFirst = Object.values(career.players).filter(
       (p) => p.teamId === teamId && p.rosterTier === '1군'
@@ -452,8 +453,10 @@ export function buildRealisticGameLineupAndBench(
       isBatterEligibleForGame(career, p, false, isOnNationalDuty)
     );
     const spareMinors = Math.max(0, allSecondCount - 10);
-    if (allFirst.length < 28 && healthyFirstBatters.length < 14 && spareMinors > 0) {
-      const needCount = Math.min(28 - allFirst.length, 14 - healthyFirstBatters.length, spareMinors);
+    const firstLimits = getKboFirstTeamLimits(career);
+    if (allFirst.length < firstLimits.maxRegistered && healthyFirstBatters.length < 14 && spareMinors > 0) {
+      let activeCount = allFirst.filter((p) => p.gameDayActive).length;
+      const needCount = Math.min(firstLimits.maxRegistered - allFirst.length, 14 - healthyFirstBatters.length, spareMinors);
       const hasBackupC = healthyFirstBatters.filter((p) => p.position === 'C').length >= 2;
       const minorBatters = Object.values(career.players)
         .filter(
@@ -470,7 +473,8 @@ export function buildRealisticGameLineupAndBench(
         });
       for (const mb of minorBatters.slice(0, needCount)) {
         mb.rosterTier = '1군';
-        mb.gameDayActive = true;
+        mb.gameDayActive = activeCount < firstLimits.maxGameDayActive;
+        if (mb.gameDayActive) activeCount += 1;
         if (!tState.benchOrder.includes(mb.id) && !tState.lineupOrder.includes(mb.id)) {
           tState.benchOrder.push(mb.id);
         }

@@ -48,7 +48,9 @@ import {
 import { computeExpansionSpecialSupportForSeason } from '../data/expansionRegionsData';
 import {
   freeGameDayActiveSlotInPlace,
+  getKboFirstTeamLimits,
   getTeamForeignQuotaLimits,
+  normalizeGameDayActiveInPlace,
   KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT,
   KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT,
 } from './expansionRules';
@@ -167,6 +169,7 @@ import {
   recordMlbExportPlayer,
   syncMlbExportsWithOverseasInPlace,
   unlockTrophy,
+  isPlayerOnNationalTeamDuty,
 } from './franchiseSystems';
 import { buildInitialPlayerTeamHistory } from './leagueLifeEngine';
 import {
@@ -4839,45 +4842,27 @@ export function autoCompleteRemainingDraft(career: CareerSave): {
 
 export interface FirstTeamRosterLimits {
   isExpandedPeriod: boolean;
-  /** 1군 등록 정원 (정규 30명 · 9월 확대 엔트리 33명) */
+  /** 1군 등록 정원 (정규 30명 · 9월 확대 34명 · 포스트시즌 30명) */
   maxRegistered: number;
-  /** 당일 출장 정원 (정규 28명 · 9월 확대 엔트리 33명 · 포스트시즌 30명) */
+  /** 당일 출장 정원 (정규 28명 · 9월 확대 32명 · 포스트시즌 30명) */
   maxGameDayActive: number;
-  /** 표준 자동 정비 정원 (정규 28명 · 9월 확대 엔트리 33명) */
+  /** 자동 정비 목표 등록 인원 (등록 정원과 동일) */
   targetStandardCap: number;
   label: string;
 }
 
-/**
- * KBO 공식 1군 엔트리 정원 조회 (정규 등록 30/출장 28 · 9월 1일 이후 확대 엔트리 33명 · 포스트시즌 30명)
- */
+/** KBO 공식 1군 엔트리 정원 조회 (기준값은 expansionRules.getKboFirstTeamLimits) */
 export function getKboFirstTeamRosterLimits(career: CareerSave): FirstTeamRosterLimits {
-  const dateIso = getCurrentCareerDate(career).isoDate;
-  const month = Number(dateIso.slice(5, 7)) || 3;
-  if (month >= 9 && career.phase === 'REGULAR_SEASON') {
-    return {
-      isExpandedPeriod: true,
-      maxRegistered: 33,
-      maxGameDayActive: 33,
-      targetStandardCap: 33,
-      label: '9월 확대 엔트리 (최대 33명)',
-    };
-  }
-  if (career.phase === 'POSTSEASON') {
-    return {
-      isExpandedPeriod: false,
-      maxRegistered: 30,
-      maxGameDayActive: 30,
-      targetStandardCap: 30,
-      label: '포스트시즌 엔트리 (최대 30명)',
-    };
-  }
+  const limits = getKboFirstTeamLimits(career, getCurrentCareerDate(career).isoDate);
+  const kind = limits.isExpandedPeriod
+    ? '9월 확대 엔트리'
+    : career.phase === 'POSTSEASON'
+      ? '포스트시즌 엔트리'
+      : '정규 엔트리';
   return {
-    isExpandedPeriod: false,
-    maxRegistered: KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT,
-    maxGameDayActive: KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT,
-    targetStandardCap: KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT,
-    label: `정규 엔트리 (등록 ${KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT}명 · 출장 ${KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT}명)`,
+    ...limits,
+    targetStandardCap: limits.maxRegistered,
+    label: `${kind} (등록 ${limits.maxRegistered}명 · 출장 ${limits.maxGameDayActive}명)`,
   };
 }
 
@@ -7597,11 +7582,11 @@ export function openRolledOverRegularSeason(career: CareerSave): {
   next.ownerEval = buildInitialOwnerEval(next.playerTeamId, seasonNum);
   next.ownerEval.ownerTrust = Math.max(40, Math.min(95, prevTrust));
 
-  // 5) 전 구단 타순·불펜·등번호 및 AI 1군 28인/정식등록 68인 정원 최종 정비 후 정규시즌 개막 전환
+  // 5) 전 구단 타순·불펜·등번호 및 AI 1군 등록 30인/정식등록 68인 정원 최종 정비 후 정규시즌 개막 전환
   for (const tid of getActiveTeamIds(next)) {
     if (tid !== next.playerTeamId) {
       const t = next.teams[tid];
-      const openingCap = 28;
+      const openingCap = KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT;
       const getAiFirst = () =>
         Object.values(next.players).filter(
           (p) =>
@@ -7616,7 +7601,7 @@ export function openRolledOverRegularSeason(career: CareerSave): {
         if (act.length <= openingCap) break;
         const actBat = act.filter((p) => p.role === '타자');
         const actPit = act.filter((p) => p.role === '투수');
-        const preferPitcher = actPit.length > 14 || (actBat.length <= 13 && actPit.length > 11);
+        const preferPitcher = actPit.length > 15 || (actBat.length <= 14 && actPit.length > 11);
         const protectedIds = new Set<string>([...t.lineupOrder, ...t.rotationOrder]);
         const firstCatchers = actBat
           .filter((p) => p.position === 'C')
@@ -7669,6 +7654,7 @@ export function openRolledOverRegularSeason(career: CareerSave): {
     }
     assignTeamBullpenRolesInPlace(next, tid, { forceReassign: false });
     reconcileTeamLineupPositionsInPlace(next, tid);
+    normalizeGameDayActiveInPlace(next, tid, { fill: tid !== next.playerTeamId });
   }
   deduplicateAllTeamsUniformNumbersInPlace(next.players, buildExtraRetiredUniformMap(next));
   ensureCareerOotpRatingsInPlace(next);
@@ -9813,10 +9799,10 @@ export function advanceToNextSeason(
       t.bullpenOrder.push(bpCand.id);
     }
 
-    // AI 구단 개막전 KBO 공식 1군 엔트리 28명(타자 14 / 투수 14) 및 불펜 보직 자동 정비
+    // AI 구단 개막전 KBO 공식 1군 등록 30명(타자 15 / 투수 15 · 출장 28명) 및 불펜 보직 자동 정비
     if (tid !== next.playerTeamId) {
       assignTeamBullpenRolesInPlace(next, tid, { forceReassign: false });
-      const openingCap = 28;
+      const openingCap = KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT;
       const getActiveFirst = () =>
         Object.values(next.players).filter(
           (p) =>
@@ -9825,7 +9811,7 @@ export function advanceToNextSeason(
             !isMilitaryServing(p.militaryStatus)
         );
 
-      // 1) 개막 28명 초과분 자동 2군 말소 (주전 9인·5선발·마무리·셋업맨·외국인 보호)
+      // 1) 개막 30명 초과분 자동 2군 말소 (주전 9인·5선발·마무리·셋업맨·외국인 보호)
       let trimGuard = 0;
       while (trimGuard < 24) {
         trimGuard++;
@@ -9833,7 +9819,7 @@ export function advanceToNextSeason(
         if (act.length <= openingCap) break;
         const actBat = act.filter((p) => p.role === '타자');
         const actPit = act.filter((p) => p.role === '투수');
-        const preferPitcher = actPit.length > 14 || (actBat.length <= 13 && actPit.length > 11);
+        const preferPitcher = actPit.length > 15 || (actBat.length <= 14 && actPit.length > 11);
         const protectedIds = new Set<string>([...t.lineupOrder, ...t.rotationOrder]);
         // 1군 백업 포수(최소 2포수 체제) 보호
         const firstCatchers = actBat
@@ -9868,14 +9854,14 @@ export function advanceToNextSeason(
         t.bullpenOrder = t.bullpenOrder.filter((id) => id !== demote.id);
       }
 
-      // 2) 개막 28명 미만일 경우 건강한 2군 상위 선수 콜업 (14타자/14투수 균형)
+      // 2) 개막 30명 미만일 경우 건강한 2군 상위 선수 콜업 (15타자/15투수 균형)
       let fillGuard = 0;
       while (fillGuard < 15) {
         fillGuard++;
         const act = getActiveFirst();
         if (act.length >= openingCap) break;
         const actPit = act.filter((p) => p.role === '투수').length;
-        const wantRole: '투수' | '타자' = actPit < 14 ? '투수' : '타자';
+        const wantRole: '투수' | '타자' = actPit < 15 ? '투수' : '타자';
         const callup =
           Object.values(next.players)
             .filter(
@@ -9944,6 +9930,9 @@ export function advanceToNextSeason(
           }
         }
       }
+
+      // 3-1) 등록 30명 중 당일 출장 28명 확정
+      normalizeGameDayActiveInPlace(next, tid, { fill: true });
 
       // 4) KBO 정식 등록선수 정원(68명) 준수: 상무 복무자 제외 1군+2군 합계가 68명 초과 시 2군 최하위 국내 자원을 육성선수 전환
       const officialClubPlayers = Object.values(next.players).filter(
@@ -11311,7 +11300,7 @@ export function toggleTwoWayAutoDualMode(career: CareerSave, playerId: string): 
 }
 
 /**
- * 사용자 구단 1군 정원(28인 / 9월 확대 33인) + KBO 정식 등록선수 정원(68인) + 5선발·2포수 체제 1클릭 자동 정비
+ * 사용자 구단 1군 정원(등록 30·출장 28 / 9월 확대 등록 34·출장 32) + KBO 정식 등록선수 정원(68인) + 5선발·2포수 체제 1클릭 자동 정비
  * - 사용자가 직접 클릭할 때만 실행되며, 임의로 날짜를 경과시키지 않습니다.
  */
 export function autoRebalanceUserClubRoster(
@@ -11324,7 +11313,21 @@ export function autoRebalanceUserClubRoster(
   const dateIso = getCurrentCareerDate(next).isoDate;
   const limits = getKboFirstTeamRosterLimits(next);
   const targetFirstCap = limits.targetStandardCap;
-  const targetPitchers = targetFirstCap >= 33 ? 16 : 14;
+  const targetPitchers = limits.isExpandedPeriod ? 17 : 15;
+  const foreignLimits = getTeamForeignQuotaLimits(next, tid, getActiveKboRuleModifiers(next).asiaQuotaLimit);
+  // 2군 외국인·아시아쿼터 콜업이 1군 보유 한도를 넘지 않도록 확인
+  const fitsForeignCap = (c: Player): boolean => {
+    if (c.category === '국내') return true;
+    const same = Object.values(next.players).filter(
+      (x) => x.teamId === tid && x.rosterTier === '1군' && x.category === c.category
+    );
+    if (c.category === '아시아쿼터') return same.length < foreignLimits.maxAsiaQuota;
+    const extra = foreignLimits.maxRegular >= 4 ? 1 : 0;
+    return (
+      same.length < foreignLimits.maxRegular &&
+      same.filter((x) => x.role === c.role).length < (c.role === '투수' ? 2 : 1) + extra
+    );
+  };
 
   const getActiveFirst = () =>
     Object.values(next.players).filter(
@@ -11394,7 +11397,8 @@ export function autoRebalanceUserClubRoster(
         p.rosterTier === '2군' &&
         !p.injury &&
         !isMilitaryServing(p.militaryStatus) &&
-        !p.overseasTrainingLocation
+        !p.overseasTrainingLocation &&
+        fitsForeignCap(p)
     );
     const callup =
       (needCatcher
@@ -11452,9 +11456,19 @@ export function autoRebalanceUserClubRoster(
   syncActingCaptainInPlace(next, tid);
   assignTeamBullpenRolesInPlace(next, tid, { forceReassign: false });
   reconcileTeamLineupPositionsInPlace(next, tid);
+  // 5) 등록 인원 중 당일 출장 명단을 출장 정원(정규 28명)에 맞게 확정
+  normalizeGameDayActiveInPlace(next, tid, {
+    fill: true,
+    dateIso,
+    isUnavailable: (p) => isPlayerOnNationalTeamDuty(p, next.gamesPlayed),
+  });
   deduplicateAllTeamsUniformNumbersInPlace(next.players, buildExtraRetiredUniformMap(next));
 
   const finalFirst = getActiveFirst().length;
+  const finalActive = getActiveFirst().filter((p) => p.gameDayActive).length;
+  const injuredFirst = getActiveFirst().filter((p) => p.injury).length;
+  const injuredNote =
+    finalActive < limits.maxGameDayActive && injuredFirst > 0 ? ` (1군 부상 ${injuredFirst}명 출장 불가)` : '';
   const finalOfficial = Object.values(next.players).filter(
     (p) =>
       p.teamId === tid &&
@@ -11462,7 +11476,7 @@ export function autoRebalanceUserClubRoster(
       !isMilitaryServing(p.militaryStatus)
   ).length;
 
-  const summary = `로스터 자동 정비 완료 — 1군 ${finalFirst}/${targetFirstCap}명 · 정식 ${finalOfficial}/68명 (콜업 ${calledUp} · 2군조정 ${demotedTo2nd} · 육성전환 ${movedToDev})`;
+  const summary = `로스터 자동 정비 완료 — 1군 등록 ${finalFirst}/${targetFirstCap}명 · 당일 출장 ${finalActive}/${limits.maxGameDayActive}명${injuredNote} · 정식 ${finalOfficial}/68명 (콜업 ${calledUp} · 2군조정 ${demotedTo2nd} · 육성전환 ${movedToDev})`;
   next.transactionLogs.unshift({
     id: `tx-autorebalance-${Date.now()}`,
     date: dateIso,

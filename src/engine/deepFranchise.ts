@@ -1,3 +1,4 @@
+import { getKboFirstTeamLimits, restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
 import { markInjuryDemotedPlayerForRecallInPlace } from './injuryRecallEngine';
 import { isMilitaryServing } from './militaryEngine';
@@ -95,7 +96,6 @@ import {
   getAnnualKboCapBillion as getOfficialAnnualKboCapBillion,
   getCurrentCareerDate,
   getPlayerClubTenureSeasons,
-  restoreGameDayActiveAfterInjuryClearInPlace,
 } from './salaryCapEngine';
 import {
   assertNotBlockedByArticle107,
@@ -1572,11 +1572,13 @@ export function updateMedicalRehabProgress(p: Player): void {
   if (!p.injury) return;
   const total = Math.max(1, p.injury.daysTotal);
   const done = Math.max(0, total - p.injury.daysRemaining);
-  const pct = Math.min(100, Math.round((done / total) * 100));
+  // 잔여일수가 남아 있으면 반올림으로 100%·완전회복이 되지 않도록 99%까지만 표시
+  const healed = p.injury.daysRemaining <= 0;
+  const pct = healed ? 100 : Math.min(99, Math.round((done / total) * 100));
   p.injury.rehabProgress = pct;
-  if (p.injury.daysRemaining <= 0 || pct >= 100) {
+  if (healed) {
     p.injury.medicalClearance = '완전회복';
-  } else if (pct >= 68) {
+  } else if (pct >= 60) {
     p.injury.medicalClearance = '조기복귀가능';
   } else {
     p.injury.medicalClearance = '재활중';
@@ -1601,14 +1603,15 @@ export function decideMedicalReturn(
     if ((p.injury.rehabProgress ?? 0) < 60) {
       throw new Error('재활 진행도 60% 미만 상태에서는 의료진이 조기 복귀를 승인할 수 없습니다.');
     }
+    const leftDays = p.injury.daysRemaining;
     markInjuryDemotedPlayerForRecallInPlace(next, p);
     p.injury = null;
     p.fatigue = Math.min(85, p.fatigue + 28);
     p.form = Math.max(-4, p.form - 1);
     p.injuryHistoryCount = (p.injuryHistoryCount ?? 0) + 1;
     p.rehabGamesLeft = 0;
-    restoreGameDayActiveAfterInjuryClearInPlace(p);
-    const msg = `${p.name} 조기 복귀 강행 승인 — 즉시 출장 가능하지만 재발 위험과 피로도(+28)가 상승했습니다.`;
+    restoreHealedPlayerGameDayActiveInPlace(next, p.id);
+    const msg = `${p.name} 조기 복귀 강행 승인 — 잔여 재활 ${leftDays}일을 생략하고 복귀합니다. 재발 위험과 피로도(+28)가 상승했습니다.`;
     next.transactionLogs.unshift({
       id: `tx-med-early-${Date.now()}`,
       date: getCurrentCareerDate(next).isoDate,
@@ -1620,7 +1623,7 @@ export function decideMedicalReturn(
     return { nextCareer: next, backupSnapshot, message: msg };
   }
 
-  // Full clearance (wait until healed or complete rehab clinic)
+  // 완전 회복 승인은 잔여일수가 모두 끝난 선수만 가능 (1~3일 남은 선수는 자연 회복 대기)
   if (p.injury.daysRemaining > 3) {
     const rehabCost = 1.2;
     if ((next.finances.cashBalanceBillion ?? 0) < rehabCost) {
@@ -1635,10 +1638,16 @@ export function decideMedicalReturn(
     return { nextCareer: next, backupSnapshot, message: msg };
   }
 
+  if (p.injury.daysRemaining > 0) {
+    throw new Error(
+      `${p.name} 선수는 재활이 ${p.injury.daysRemaining}일 남아 완전 회복을 승인할 수 없습니다. 남은 일수가 지나면 자동으로 복귀합니다.`
+    );
+  }
+
   markInjuryDemotedPlayerForRecallInPlace(next, p);
   p.injury = null;
   p.rehabGamesLeft = 0;
-  restoreGameDayActiveAfterInjuryClearInPlace(p);
+  restoreHealedPlayerGameDayActiveInPlace(next, p.id);
   p.fatigue = Math.max(0, p.fatigue - 10);
   p.morale = '만족';
   const msg = `${p.name} 의료진 완전 회복 최종 승인 — 안전하게 1군 복귀가 가능합니다.`;
@@ -1973,9 +1982,7 @@ function applyConfirmFaProtectionInPlace(
     }
 
     chosen.teamId = pending.fromTeamId;
-    const isExp = next.phase === 'REGULAR_SEASON' && Number(transferDateIso.slice(5, 7)) >= 9;
-    const compMaxReg = next.phase === 'POSTSEASON' ? 30 : isExp ? 33 : 30;
-    const compMaxAct = next.phase === 'POSTSEASON' ? 30 : isExp ? 33 : 28;
+    const { maxRegistered: compMaxReg, maxGameDayActive: compMaxAct } = getKboFirstTeamLimits(next, transferDateIso);
     const dest1st = Object.values(next.players).filter(
       (pl) => pl.teamId === pending.fromTeamId && pl.rosterTier === '1군' && pl.id !== chosen.id
     );
@@ -2229,9 +2236,7 @@ function applyUserFaCompensationPickInPlace(
     }
 
     target.teamId = next.playerTeamId;
-    const isExpPick = next.phase === 'REGULAR_SEASON' && Number(transferDateIso.slice(5, 7)) >= 9;
-    const pickMaxReg = next.phase === 'POSTSEASON' ? 30 : isExpPick ? 33 : 30;
-    const pickMaxAct = next.phase === 'POSTSEASON' ? 30 : isExpPick ? 33 : 28;
+    const { maxRegistered: pickMaxReg, maxGameDayActive: pickMaxAct } = getKboFirstTeamLimits(next, transferDateIso);
     const myDest1st = Object.values(next.players).filter(
       (pl) => pl.teamId === next.playerTeamId && pl.rosterTier === '1군' && pl.id !== target.id
     );
@@ -4479,9 +4484,7 @@ export function signOverseasReturneeForTeamInPlace(
     });
   }
 
-  const ovExp = next.phase === 'REGULAR_SEASON' && Number(dateStr.slice(5, 7)) >= 9;
-  const ovMaxReg = next.phase === 'POSTSEASON' ? 30 : ovExp ? 33 : 30;
-  const ovMaxAct = next.phase === 'POSTSEASON' ? 30 : ovExp ? 33 : 28;
+  const { maxRegistered: ovMaxReg, maxGameDayActive: ovMaxAct } = getKboFirstTeamLimits(next, dateStr);
   const ovDest1st = Object.values(next.players).filter(
     (pl) => pl.teamId === teamId && pl.rosterTier === '1군' && pl.id !== player.id
   );

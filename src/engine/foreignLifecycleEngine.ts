@@ -1,5 +1,5 @@
 import { getActiveTeamIds, KBO_TEAMS, MLB_CLUBS, NPB_CLUBS, TEAM_IDS } from '../data/kboTeams';
-import { getTeamForeignQuotaLimits } from './expansionRules';
+import { getKboFirstTeamLimits, getTeamForeignQuotaLimits } from './expansionRules';
 import {
   allocateUniqueVirtualForeignPortraitUrl,
   collectUsedVirtualPortraitUrls,
@@ -718,13 +718,7 @@ function spawnAiReplacementForeignPlayerInPlace(
   const cur1stAiFor = Object.values(career.players).filter(
     (pl) => pl.teamId === teamId && pl.rosterTier === '1군'
   );
-  const aiForMaxReg = career.phase === 'REGULAR_SEASON' && career.gamesPlayed >= 120 ? 33 : 30;
-  const aiForMaxAct =
-    career.phase === 'REGULAR_SEASON' && career.gamesPlayed >= 120
-      ? 33
-      : career.phase === 'POSTSEASON'
-        ? 30
-        : 28;
+  const { maxRegistered: aiForMaxReg, maxGameDayActive: aiForMaxAct } = getKboFirstTeamLimits(career);
   const aiForCan1st = cur1stAiFor.length < aiForMaxReg;
   const aiForCanAct =
     aiForCan1st && cur1stAiFor.filter((pl) => pl.gameDayActive).length < aiForMaxAct;
@@ -1675,9 +1669,7 @@ export function renewForeignPlayerContract(
     if (p.rosterTier === 'FA') {
       // 만료 FA 상태의 소속 외국인을 재계약한 경우 1군 정원·등번호·로스터 편성 정합성 보장
       const curIso = getCurrentCareerDate(next).isoDate;
-      const isExpanded = next.phase === 'REGULAR_SEASON' && Number(curIso.slice(5, 7)) >= 9;
-      const maxReg = next.phase === 'POSTSEASON' ? 30 : isExpanded ? 33 : 30;
-      const maxAct = next.phase === 'POSTSEASON' ? 30 : isExpanded ? 33 : 28;
+      const { maxRegistered: maxReg, maxGameDayActive: maxAct } = getKboFirstTeamLimits(next, curIso);
       const cur1st = Object.values(next.players).filter(
         (pl) => pl.teamId === next.playerTeamId && pl.rosterTier === '1군' && pl.id !== p.id
       );

@@ -14,7 +14,9 @@ import {
   upsertChampionRecord,
 } from '../data/kboTeams';
 import {
+  getKboFirstTeamLimits,
   getTeamForeignQuotaLimits,
+  normalizeGameDayActiveInPlace,
   recordExpansionMilestoneInPlace,
   restoreHealedPlayerGameDayActiveInPlace,
 } from './expansionRules';
@@ -831,18 +833,7 @@ export function adjustAiLineupsAndRotationByFormInPlace(
 }
 
 /**
- * KBO 공식 1군 엔트리 정원 (정규 28명, 9월 1일 이후 확대엔트리 33명)
- */
-function getKboFirstTeamCapForDate(dateStr?: string): number {
-  if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    const month = Number(dateStr.slice(5, 7));
-    if (month >= 9) return 33;
-  }
-  return 28;
-}
-
-/**
- * AI 구단의 부상 완치 핵심·외국인 선수 1군 자동 복귀 + 5선발 보장 + KBO 1군 엔트리 정원(28명 / 9월 33명) 준수
+ * AI 구단의 부상 완치 핵심·외국인 선수 1군 자동 복귀 + 5선발 보장 + KBO 1군 엔트리 정원(등록 30·출장 28 / 9월 등록 34·출장 32) 준수
  */
 function reconcileAiFirstTeamRosterInPlace(
   career: CareerSave,
@@ -1013,15 +1004,17 @@ function reconcileAiFirstTeamRosterInPlace(
   // 2) 5인 선발 로테이션 정원 보장
   ensureAiFiveManRotationInPlace(career, tid);
 
-  // 3) KBO 공식 1군 엔트리 정원(28명 / 9월 확대 33명) 관리:
-  //    9월 확대 엔트리(33명) 진입 시 빈 자리에 2군 핵심 유망주를 자동 콜업해 1군 실전 기회 제공
-  const cap = getKboFirstTeamCapForDate(dateStr);
-  const targetMaxPitchers = cap >= 33 ? 16 : 14;
-  const targetMaxBatters = cap >= 33 ? 17 : 15;
+  // 3) KBO 공식 1군 등록 정원(30명 / 9월 확대 34명) 관리:
+  //    빈 자리에 2군 핵심 유망주를 자동 콜업 (2군 최소 10명 유지)
+  const firstLimits = getKboFirstTeamLimits(career, dateStr);
+  const cap = firstLimits.maxRegistered;
+  const targetMaxPitchers = firstLimits.isExpandedPeriod ? 17 : 15;
+  const targetMaxBatters = firstLimits.isExpandedPeriod ? 17 : 15;
 
-  if (cap >= 33) {
+  const spareFutures = allTeamPlayers.filter((p) => p.rosterTier === '2군').length - 10;
+  if (spareFutures > 0) {
     const activeNow = allTeamPlayers.filter((p) => p.rosterTier === '1군');
-    const openSlots = cap - activeNow.length;
+    const openSlots = Math.min(cap - activeNow.length, spareFutures);
     if (openSlots > 0) {
       let curPit = activeNow.filter((p) => p.role === '투수').length;
       let curBat = activeNow.filter((p) => p.role === '타자').length;
@@ -1053,7 +1046,7 @@ function reconcileAiFirstTeamRosterInPlace(
         if (sp.role === '투수' && curPit >= targetMaxPitchers) continue;
         if (sp.role === '타자' && curBat >= targetMaxBatters) continue;
         sp.rosterTier = '1군';
-        sp.gameDayActive = true;
+        sp.gameDayActive = false; // 출장 여부는 아래 출장 정원 정리에서 결정
         if (sp.role === '투수') {
           if (!t.rotationOrder.includes(sp.id) && !t.bullpenOrder.includes(sp.id)) {
             sp.pitchRole = sp.pitchRole === '선발' ? '롱릴리프' : (sp.pitchRole ?? '추격조');
@@ -1118,6 +1111,13 @@ function reconcileAiFirstTeamRosterInPlace(
 
   // 4) AI 구단 9명 선발 타순 및 9포지션 유일성 상시 보장 (부상·콜업·말소 후 포지션 중복 방지)
   reconcileTeamLineupPositionsInPlace(career, tid);
+
+  // 5) 등록 선수 중 당일 출장 명단을 출장 정원(28명 / 9월 32명)에 맞춤
+  normalizeGameDayActiveInPlace(career, tid, {
+    fill: true,
+    dateIso: dateStr,
+    isUnavailable: (p) => isPlayerOnNationalTeamDuty(p, career.gamesPlayed),
+  });
 }
 
 /**
@@ -3511,13 +3511,21 @@ function simulateRegularGames(
           }
         }
       }
-      // 매 라운드 부상·복귀 이후 AI 핵심/외국인 복귀 + 5선발 보장 + KBO 1군 정원(28명/9월 33명) 준수
+      // 매 라운드 부상·복귀 이후 AI 핵심/외국인 복귀 + 5선발 보장 + KBO 1군 정원(등록 30명/9월 34명) 준수
       reconcileAiFirstTeamRosterInPlace(next, tid, rawDate);
     }
+    // 사용자 구단은 출장 정원을 넘긴 경우에만 초과분을 출장 제외로 정리 (등록·단장 편성은 유지)
+    normalizeGameDayActiveInPlace(next, next.playerTeamId, { dateIso: rawDate });
 
     // AI 감독 경기력·컨디션 기반 주기적 라인업/선발 로테이션 조정 (매 9경기)
     if (round > 0 && round % 9 === 0) {
       adjustAiLineupsAndRotationByFormInPlace(next, round);
+      // 로테이션 조정 중 2군 선발이 올라와 등록 정원을 넘긴 AI 구단은 당일 바로 정리
+      const regCap = getKboFirstTeamLimits(next, rawDate).maxRegistered;
+      for (const tid of getActiveTeamIds(next)) {
+        const regCount = Object.values(next.players).filter((p) => p.teamId === tid && p.rosterTier === '1군').length;
+        if (regCount > regCap) reconcileAiFirstTeamRosterInPlace(next, tid, rawDate);
+      }
     }
 
     for (const matchup of series.matchups) {

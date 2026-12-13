@@ -4,14 +4,14 @@
  *   (AI 구단은 reconcileAiFirstTeamRosterInPlace 가 이미 처리 · 사용자 구단만 누락되어 2군에 고착되던 문제)
  * - 판정: 말소 시점(lastDemotedRound) ≥ 부상 발생 시점(occurredRound) → 부상으로 인한 말소
  *   → 완치 순간 recallAfterInjuryPending 표시 (기존 세이브의 부상 말소 선수에도 그대로 적용)
- * - KBO 규정 유지: 말소 후 10일(경기) 재등록 제한, 1군 등록 30명(9월 33명) · 출장 28명(9월 33명)
+ * - KBO 규정 유지: 말소 후 10일(경기) 재등록 제한, 1군 등록 30명(9월 34명) · 출장 28명(9월 32명)
  *   등록 정원이 가득 찬 경우, 같은 역할 1군 비주전(선발 타순·선발 로테이션 제외) 중
  *   복귀 선수보다 능력치가 낮은 최저 선수 1명을 2군으로 내려 자리를 만든다 (부상 대체 선수 정리).
  * - 정규시즌에만 동작 (포스트시즌 30인 명단·오프시즌은 변경하지 않음)
  */
 import { CareerSave, InjuryReturnNotice, Player } from '../types/kbo';
 import { canPlayerAppearInFirstTeam } from './developmentalEngine';
-import { freeGameDayActiveSlotInPlace, getGameDayActiveLimitForCareer } from './expansionRules';
+import { freeGameDayActiveSlotInPlace, getGameDayActiveLimitForCareer, getKboFirstTeamLimits } from './expansionRules';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { getCareerCurrentIsoDate } from './ageEngine';
 import { isMilitaryServing } from './militaryEngine';
@@ -113,8 +113,7 @@ function flagInjuryDemotedPlayerForRecallInPlace(career: CareerSave, p: Player):
 }
 
 function registeredLimit(career: CareerSave): number {
-  const month = Number(getCareerCurrentIsoDate(career).slice(5, 7)) || 3;
-  return career.phase === 'REGULAR_SEASON' && month >= 9 ? 33 : 30;
+  return getKboFirstTeamLimits(career).maxRegistered;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { getKboFirstTeamLimits } from './expansionRules';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   CareerSave,
@@ -277,10 +278,7 @@ function executeSingleSecondaryPickInPlace(
     p.id,
     '2차 드래프트 이적으로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.'
   );
-  const sdDateIso = getCareerCurrentIsoDate(career);
-  const sdIsExpanded = career.phase === 'REGULAR_SEASON' && Number(sdDateIso.slice(5, 7)) >= 9;
-  const sdMaxReg = career.phase === 'POSTSEASON' ? 30 : sdIsExpanded ? 33 : 30;
-  const sdMaxAct = career.phase === 'POSTSEASON' ? 30 : sdIsExpanded ? 33 : 28;
+  const { maxRegistered: sdMaxReg, maxGameDayActive: sdMaxAct } = getKboFirstTeamLimits(career);
   const dest1st = Object.values(career.players).filter(
     (pl) => pl.teamId === pickingTeamId && pl.rosterTier === '1군' && pl.id !== p.id
   );

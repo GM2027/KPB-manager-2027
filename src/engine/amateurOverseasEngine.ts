@@ -1,3 +1,4 @@
+import { getKboFirstTeamLimits } from './expansionRules';
 import {
   AMATEUR_POSITIONS,
   buildVerifiedOverseasBaseline,
@@ -1080,17 +1081,7 @@ export function completeOverseasReturnToKboInPlace(
   );
 
   const dateIsoNow = getCareerCurrentIsoDate(career);
-  const curMonth = Number(dateIsoNow.slice(5, 7)) || 3;
-  const max1stReg =
-    curMonth >= 9 && career.phase === 'REGULAR_SEASON'
-      ? 33
-      : 30;
-  const max1stActive =
-    curMonth >= 9 && career.phase === 'REGULAR_SEASON'
-      ? 33
-      : career.phase === 'POSTSEASON'
-        ? 30
-        : 28;
+  const { maxRegistered: max1stReg, maxGameDayActive: max1stActive } = getKboFirstTeamLimits(career, dateIsoNow);
   const cur1stPlayers = Object.values(career.players).filter(
     (pl) => pl.teamId === teamId && pl.rosterTier === '1군' && pl.id !== existing?.id
   );

@@ -9570,6 +9570,9 @@ function runAllTests() {
       occurredDate: '2027-04-15',
     };
     medTarget.rehabGamesLeft = 3;
+    // 잔여일수가 남아 있으면 완전 회복 승인 불가
+    assert.throws(() => decideMedicalReturn(medCareer, medTarget.id, 'full'), /2일 남아/);
+    medTarget.injury.daysRemaining = 0;
     const afterFullMed = decideMedicalReturn(medCareer, medTarget.id, 'full').nextCareer;
     assert.equal(afterFullMed.players[medTarget.id].injury, null);
     assert.equal(
@@ -9591,7 +9594,7 @@ function runAllTests() {
         teamId: 'LG',
         description: '어깨 통증',
         severity: '보통',
-        daysRemaining: mode === 'early' ? 4 : 2,
+        daysRemaining: mode === 'early' ? 4 : 0,
         daysTotal: 14,
         occurredRound: 10,
         occurredDate: '2027-04-15',

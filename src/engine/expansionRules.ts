@@ -1,5 +1,5 @@
 import { isExpansionCareer } from '../data/kboTeams';
-import { CareerSave, ExpansionMilestoneRecord, TeamId } from '../types/kbo';
+import { CareerSave, ExpansionMilestoneRecord, Player, TeamId } from '../types/kbo';
 import { getCareerCurrentIsoDate } from './ageEngine';
 
 export interface TeamForeignQuotaLimits {
@@ -63,6 +63,104 @@ export const KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT = 30;
 /** KBO 정규 1군 경기 출장 인원 (기존 10구단 · 신생 제11구단 완전 동일: 28명) */
 export const KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT = 28;
 
+/** 9월 확대 엔트리 등록 34명 · 출장 32명 (2026 KBO 확대 엔트리 기준) */
+export const KBO_EXPANDED_REGISTERED_LIMIT = 34;
+export const KBO_EXPANDED_ACTIVE_LIMIT = 32;
+
+/** 포스트시즌 30인 명단 (게임 내 시리즈별 제출 명단 = 전원 출장 가능) */
+export const KBO_POSTSEASON_ROSTER_LIMIT = 30;
+
+export interface KboFirstTeamLimits {
+  isExpandedPeriod: boolean;
+  maxRegistered: number;
+  maxGameDayActive: number;
+}
+
+/**
+ * 1군 등록·출장 정원의 단일 기준. 화면·자동 정비·AI 구단·이적 처리가 모두 이 값을 사용합니다.
+ * - 정규시즌 등록 30 / 출장 28, 9월 이후 확대 엔트리 등록 34 / 출장 32, 포스트시즌 30
+ */
+export function getKboFirstTeamLimits(career: CareerSave, dateIso?: string): KboFirstTeamLimits {
+  if (career.phase === 'POSTSEASON') {
+    return {
+      isExpandedPeriod: false,
+      maxRegistered: KBO_POSTSEASON_ROSTER_LIMIT,
+      maxGameDayActive: KBO_POSTSEASON_ROSTER_LIMIT,
+    };
+  }
+  const month = Number((dateIso ?? getCareerCurrentIsoDate(career)).slice(5, 7)) || 3;
+  if (career.phase === 'REGULAR_SEASON' && month >= 9) {
+    return {
+      isExpandedPeriod: true,
+      maxRegistered: KBO_EXPANDED_REGISTERED_LIMIT,
+      maxGameDayActive: KBO_EXPANDED_ACTIVE_LIMIT,
+    };
+  }
+  return {
+    isExpandedPeriod: false,
+    maxRegistered: KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT,
+    maxGameDayActive: KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT,
+  };
+}
+
+/**
+ * 1군 등록 선수 중 당일 출장 명단을 출장 정원에 맞춥니다. (등록 상태는 바꾸지 않음)
+ * - 초과: 부상 → 비필승 불펜/벤치 최하위 순으로 출장 제외 (선발 타순·로테이션·마무리·셋업맨·상위 포수 2명 보호)
+ * - fill: 정원이 남으면 건강한 등록 선수로 채움 (단장이 직접 제외한 선수는 유지)
+ */
+export function normalizeGameDayActiveInPlace(
+  career: CareerSave,
+  teamId: TeamId,
+  opts: { fill?: boolean; dateIso?: string; isUnavailable?: (p: Player) => boolean } = {}
+): void {
+  const team = career.teams[teamId];
+  if (!team) return;
+  const limit = getKboFirstTeamLimits(career, opts.dateIso).maxGameDayActive;
+  const first = Object.values(career.players).filter((p) => p.teamId === teamId && p.rosterTier === '1군');
+  const unavailable = (p: Player) => Boolean(p.injury) || Boolean(opts.isUnavailable?.(p));
+  if (opts.fill) for (const p of first) if (p.gameDayActive && unavailable(p)) p.gameDayActive = false;
+
+  const targetPitchers = limit >= KBO_EXPANDED_ACTIVE_LIMIT ? 15 : 13;
+  const active = () => first.filter((p) => p.gameDayActive);
+  const pitcherCount = () => active().filter((p) => p.role === '투수').length;
+
+  const keep = new Set<string>([...team.lineupOrder, ...team.rotationOrder]);
+  first
+    .filter((p) => p.role === '타자' && p.position === 'C' && !unavailable(p))
+    .sort((a, b) => b.ability - a.ability)
+    .slice(0, 2)
+    .forEach((p) => keep.add(p.id));
+  let over = active().length - limit;
+  while (over-- > 0) {
+    const preferRole = pitcherCount() > targetPitchers ? '투수' : '타자';
+    const outP = active()
+      .filter((p) => unavailable(p) || (!keep.has(p.id) && p.pitchRole !== '마무리' && p.pitchRole !== '셋업맨'))
+      .sort(
+        (a, b) =>
+          Number(unavailable(b)) - Number(unavailable(a)) ||
+          Number(b.role === preferRole) - Number(a.role === preferRole) ||
+          a.ability - b.ability
+      )[0];
+    if (!outP) break;
+    outP.gameDayActive = false;
+  }
+
+  if (!opts.fill) return;
+  while (active().length < limit) {
+    const preferRole = pitcherCount() < targetPitchers ? '투수' : '타자';
+    const inP = first
+      .filter((p) => !p.gameDayActive && !p.gameDayExcludedByUser && !unavailable(p))
+      .sort(
+        (a, b) =>
+          Number(keep.has(b.id)) - Number(keep.has(a.id)) ||
+          Number(b.role === preferRole) - Number(a.role === preferRole) ||
+          b.ability - a.ability
+      )[0];
+    if (!inP) break;
+    inP.gameDayActive = true;
+  }
+}
+
 /**
  * 당일 출장 정원(maxActive)이 가득 찬 상태에서 새로 들어온 1군 선수(트레이드 영입·콜업·출장 전환)를
  * 출장 명단에 넣을 수 있도록, 같은 역할(투수/타자)의 출장 선수 중 선발 타순·선발 로테이션에 없는
@@ -102,12 +200,9 @@ export function freeGameDayActiveSlotInPlace(
   return targets[0] ?? null;
 }
 
-/** 당일 출장 정원 (정규시즌 28 · 9월 확대 33 · 포스트시즌 30) — transactions.getKboFirstTeamRosterLimits 와 동일 기준 */
+/** 당일 출장 정원 (정규시즌 28 · 9월 확대 32 · 포스트시즌 30) */
 export function getGameDayActiveLimitForCareer(career: CareerSave): number {
-  if (career.phase === 'POSTSEASON') return 30;
-  const month = Number(getCareerCurrentIsoDate(career).slice(5, 7)) || 3;
-  if (career.phase === 'REGULAR_SEASON' && month >= 9) return 33;
-  return KBO_EQUAL_FIRST_TEAM_ACTIVE_LIMIT;
+  return getKboFirstTeamLimits(career).maxGameDayActive;
 }
 
 /**

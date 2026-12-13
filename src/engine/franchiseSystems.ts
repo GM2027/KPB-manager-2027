@@ -1,3 +1,4 @@
+import { getKboFirstTeamLimits } from './expansionRules';
 import { applyVerifiedPitcherVelocityInPlace } from '../data/kboVerifiedVelocity';
 import { getCurrentManagerRecord } from './managerTenureEngine';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
@@ -2062,7 +2063,7 @@ export function generatePostSeriesCoachFeedbackAndReports(
  * 감독·코치 교체 추천을 1클릭으로 실제 로스터/라인업에 반영
  */
 /**
- * 1군 경기 엔트리(gameDayActive !== false) 상한(평시 28명 / 9월 확대 33명 / 포스트시즌 30명) 초과분을
+ * 1군 경기 엔트리(gameDayActive !== false) 상한(평시 28명 / 9월 확대 32명 / 포스트시즌 30명) 초과분을
  * 라인업·로테이션·보호 대상을 제외하고 능력치/컨디션 하위순으로 비활성(gameDayActive=false) 처리합니다.
  */
 function enforceTeamGameDayActiveCapInPlace(
@@ -2070,10 +2071,7 @@ function enforceTeamGameDayActiveCapInPlace(
   teamId: TeamId,
   protectedIds?: Iterable<string>
 ): void {
-  const curDateIso = getCareerCurrentIsoDate(career);
-  const isSeptExpanded =
-    career.phase === 'REGULAR_SEASON' && Number(curDateIso.slice(5, 7)) >= 9;
-  const maxActive = career.phase === 'POSTSEASON' ? 30 : isSeptExpanded ? 33 : 28;
+  const maxActive = getKboFirstTeamLimits(career).maxGameDayActive;
   const t = career.teams[teamId];
   const protectedSet = new Set<string>([
     ...(protectedIds ?? []),
@@ -3122,10 +3120,7 @@ export function resolvePlayerComplaint(
             `${p.name} 선수는 2군 말소 후 10일 재등록 제한 기간 중입니다 (잔여 ${remain}경기).`
           );
         }
-        const curDateIso = getCareerCurrentIsoDate(next);
-        const isSeptExpanded = next.phase === 'REGULAR_SEASON' && Number(curDateIso.slice(5, 7)) >= 9;
-        const maxReg = next.phase === 'POSTSEASON' ? 30 : isSeptExpanded ? 33 : 30;
-        const maxAct = next.phase === 'POSTSEASON' ? 30 : isSeptExpanded ? 33 : 28;
+        const { maxRegistered: maxReg, maxGameDayActive: maxAct } = getKboFirstTeamLimits(next);
         const cur1st = Object.values(next.players).filter(
           (pl) => pl.teamId === myTeam && pl.rosterTier === '1군' && pl.id !== p.id
         );

@@ -1,7 +1,7 @@
 import { isMilitaryServing } from './militaryEngine';
 import { syncPlayerMoraleFromDissatisfaction } from './dissatisfactionEngine';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
-import { getGameDayActiveLimitForCareer, getTeamForeignQuotaLimits } from './expansionRules';
+import { getGameDayActiveLimitForCareer, getKboFirstTeamLimits, getTeamForeignQuotaLimits } from './expansionRules';
 import { isInjuryPlayingTimeExcused } from './injuryRecallEngine';
 import {
   BoxscorePitcherLine,
@@ -1971,7 +1971,7 @@ export function evaluatePitcherCompetitionAndRolesInPlace(
           }
           weakestSp.dissatisfaction = Math.min(100, (weakestSp.dissatisfaction ?? 20) + 14);
           syncPlayerMoraleFromDissatisfaction(weakestSp);
-          if (was2nd && activeFirstTeam.length >= 28) {
+          if (was2nd && activeFirstTeam.length >= getKboFirstTeamLimits(career, date).maxRegistered) {
             // 1군 정원 초과 방지: 2군 선발 콜업 시 부진 선발(또는 최약체 불펜)을 2군으로 조정
             const demoteTarget =
               activeFirstTeam

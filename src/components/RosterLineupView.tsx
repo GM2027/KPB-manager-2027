@@ -821,7 +821,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
               <span>{KBO_TEAMS[teamId].name} 선수단 · 타순 · 육성</span>
               {rosterLimits.isExpandedPeriod && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35">
-                  9월 확대 엔트리 (33명)
+                  9월 확대 엔트리 (등록 {rosterLimits.maxRegistered} · 출장 {rosterLimits.maxGameDayActive})
                 </span>
               )}
             </div>
@@ -2304,7 +2304,8 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
             const targetFirstCap = firstLimits.targetStandardCap;
             const needsRebalance =
               quota.officialCount > quota.officialLimit ||
-              quota.firstTeamCount !== targetFirstCap;
+              quota.firstTeamCount !== targetFirstCap ||
+              activeCount > firstLimits.maxGameDayActive;
             return (
               <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-stats">
@@ -2314,7 +2315,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       {quota.officialCount}/{quota.officialLimit}명
                     </strong>{' '}
                     <span className="text-slate-500 font-normal">
-                      (1군 {quota.firstTeamCount}/{targetFirstCap} · 2군 {quota.secondTeamCount})
+                      (1군 등록 {quota.firstTeamCount}/{targetFirstCap} · 당일 출장 {activeCount}/{firstLimits.maxGameDayActive} · 2군 {quota.secondTeamCount})
                     </span>
                   </span>
                   <span className="text-slate-400">·</span>
@@ -2339,9 +2340,9 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         setNotice(res.summary);
                       }}
                       className="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors cursor-pointer"
-                      title="1군 28인(9월 33인) · 정식 68인 정원 · 2포수 체제를 1클릭으로 자동 정비합니다"
+                      title={`1군 등록 ${targetFirstCap}명 · 당일 출장 ${firstLimits.maxGameDayActive}명 · 정식 68명 · 2포수 체제를 1클릭으로 자동 정비합니다`}
                     >
-                      1군 {targetFirstCap}인 · 정식 68인 자동 정비
+                      1군 등록 {targetFirstCap}인 · 출장 {firstLimits.maxGameDayActive}인 자동 정비
                     </button>
                   )}
                   <span
@@ -3879,7 +3880,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
               <span>구단 의료진 재활 현황 · 복귀 승인 센터</span>
             </div>
             <span className="text-[11px] text-slate-500">
-              재활 60% 이상 시 조기 복귀 강행 가능 (재발·피로 위험) · 집중 재활로 안전 복귀 기간 단축 가능
+              잔여일수가 끝나면 자동 완전 회복 · 4일 이상 남으면 집중 재활로 단축 · 재활 60% 이상이면 조기 복귀 강행 가능 (재발·피로 위험)
             </span>
           </div>
           {injuredPlayers.length === 0 ? (
@@ -3890,8 +3891,12 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {injuredPlayers.map((p) => {
                 const inj = p.injury!;
-                const progress = inj.rehabProgress ?? Math.min(100, Math.round(((inj.daysTotal - inj.daysRemaining) / Math.max(1, inj.daysTotal)) * 100));
-                const canEarly = progress >= 60;
+                const healed = inj.daysRemaining <= 0;
+                const progress = healed
+                  ? 100
+                  : Math.max(0, Math.min(99, Math.round(((inj.daysTotal - inj.daysRemaining) / Math.max(1, inj.daysTotal)) * 100)));
+                const canEarly = !healed && progress >= 60;
+                const waitingFinalDays = !healed && inj.daysRemaining <= 3;
                 return (
                   <div key={p.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="space-y-1 flex-1 min-w-0">
@@ -3911,7 +3916,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         <span>잔여 {inj.daysRemaining}일 / 총 {inj.daysTotal}일</span>
                         <span>·</span>
                         <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                          재활 {progress}% ({inj.medicalClearance ?? '재활중'})
+                          재활 {progress}% ({healed ? '완전회복' : canEarly ? '조기복귀가능' : '재활중'})
                         </span>
                       </div>
                       <div className="h-1.5 max-w-xs bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -3937,6 +3942,8 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       </button>
                       <button
                         type="button"
+                        disabled={waitingFinalDays}
+                        title={waitingFinalDays ? `${inj.daysRemaining}일 뒤 자동으로 완전 회복됩니다` : undefined}
                         onClick={() => {
                           try {
                             const res = decideMedicalReturn(career, p.id, 'full');
@@ -3946,9 +3953,13 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             setNotice(err instanceof Error ? err.message : '의료 승인 오류');
                           }
                         }}
-                        className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                        className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600"
                       >
-                        {inj.daysRemaining <= 3 ? '완전 회복 승인' : '집중 재활 (-5일 · 1.2억)'}
+                        {healed
+                          ? '완전 회복 승인'
+                          : waitingFinalDays
+                            ? `${inj.daysRemaining}일 뒤 완전 회복`
+                            : `집중 재활 (-${Math.min(5, inj.daysRemaining - 1)}일 · 1.2억)`}
                       </button>
                     </div>
                   </div>
