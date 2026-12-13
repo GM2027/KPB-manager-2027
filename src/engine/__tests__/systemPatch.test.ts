@@ -37,7 +37,7 @@ import {
 } from '../clubInvestmentEngine';
 import { SeededRng } from '../rng';
 import { VIRTUAL_ASIAN_FOREIGN_NAMES } from '../ulsanWhalesSeasonEngine';
-import { getUlsanPortraitPath, ULSAN_VIRTUAL_FOREIGN_PHOTOS } from '../../data/ulsanWhalesPortraits';
+import { getUlsanPortraitPath, ULSAN_DRAFTEE_PHOTO_IDS, ULSAN_VIRTUAL_FOREIGN_PHOTOS } from '../../data/ulsanWhalesPortraits';
 import { runAiClubTradesInPlace } from '../aiClubTradeEngine';
 import { getAnnualKboCapManwon } from '../salaryCapEngine';
 import { processBiweeklyOverseasProgressionInPlace } from '../overseasProgressionEngine';
@@ -62,7 +62,8 @@ import { simulateNextRegularGame } from '../simulator';
 import { computeStandings } from '../stats';
 import { cloneCareerState } from '../cloneCareerState';
 import { serializeCareerInSlices } from '../../storage/careerSerializer';
-import { getPlannedRestProbability } from '../batterUsageEngine';
+import { buildRealisticGameLineupAndBench, getPlannedRestProbability } from '../batterUsageEngine';
+import { AUDIT_MILITARY_SERVING, AUDIT_OFFICIAL_RECORDS } from '../../data/rosterAudit20261213Data';
 import { isGarbageTime } from '../gamePlayEngine';
 import { ensureSeasonDevelopmentalMarket } from '../franchiseSystems';
 import { buildSeasonPositionUsage, getReliablePositionUsage, runOfficialSeasonAwardsCeremonyInPlace } from '../kboAwardsEngine';
@@ -1110,16 +1111,16 @@ function testAuditBugfixRegressions() {
   // 가상 신인 프로필 경로는 숨김 대상 아님 (외국인·아시아쿼터만)
   assert.equal(isVirtualForeignPortraitUrl('/portraits/virtual/rookies/lg/lg_1.png'), false);
   assert.equal(isVirtualForeignPortraitUrl('/portraits/virtual/japan/jp_1.png'), true);
-  // 울산 웨일즈 소속·출신 선수(시즌 이적 영입 · 드래프트 지명)는 프로필 사진 미표시
+  // 울산 전용 사진이 없는 울산 출신 선수(시즌 이적 영입 · 드래프트 지명)는 동명이인 사진 대신 실루엣
   const photoHolder = Object.values(ssg.players).find((x) => resolvePlayerPortraitSync(x).sourceType === 'licensed_real' && !x.licensedPhotoUrl);
   assert.ok(photoHolder, 'a real player with a registered photo must exist');
   const fromUlsan = { ...photoHolder!, id: `kbo-from-ulsan-uw-test-${ssg.season}`, permanentId: undefined, kboOfficialId: undefined, v18SourceId: undefined };
-  assert.equal(resolvePlayerPortraitSync(fromUlsan).sourceType, 'silhouette', 'Ulsan transfer must not show a photo');
+  assert.equal(resolvePlayerPortraitSync(fromUlsan).sourceType, 'silhouette', 'Ulsan transfer without an Ulsan photo must not borrow another photo');
   const draftedUlsan = {
     ...photoHolder!,
     rookieInfo: { ...(photoHolder!.rookieInfo ?? {}), school: '울산 웨일즈 (드래프트 참가)' } as never,
   };
-  assert.equal(resolvePlayerPortraitSync(draftedUlsan).sourceType, 'silhouette', 'Ulsan draftee must not show a photo');
+  assert.equal(resolvePlayerPortraitSync(draftedUlsan).sourceType, 'silhouette', 'Ulsan draftee without an Ulsan photo must not borrow another photo');
   assert.equal(resolvePlayerPortraitSync(photoHolder!).sourceType, 'licensed_real', 'ordinary real player photo kept');
   // 구단 합류 가상 외국인: 사진 준비 구단(삼성 등)은 구단 유니폼 사진, 같은 구단·국적 중복 없음, 이적 시 새 구단 사진, FA는 실루엣
   const vt = createNewCareer({ teamId: 'LG', gmName: '구단사진테스트', seed: 7 });
@@ -1605,7 +1606,7 @@ function testReserveExclusionsAndLateFaSignings() {
   const pjh = fresh.players[PJH];
   assert.deepEqual(
     [pjh.birthDate, pjh.birthYear, pjh.acquisitionInfo?.draftYear, pjh.throws, pjh.bats, pjh.rosterTier],
-    ['2007-10-05', 2007, 2026, 'R', 'R', '육성']
+    ['2007-10-05', 2007, 2026, 'R', 'R', '2군'] // 군 복무 선수 반영으로 KIA 정식선수 정원에 자리가 생김
   );
   const wrongPjh = structuredClone(fresh);
   Object.assign(wrongPjh.players[PJH], { birthDate: null, birthYear: 2003, age: 24, bats: 'L', acquisitionInfo: { type: '육성선수', draftYear: 2021, label: '2021 육성선수 입단' } });
@@ -2409,7 +2410,10 @@ function testAiCompetitiveDevelopmentalConversion() {
     for (const tid of ['KIA', 'LG'] as TeamId[]) {
       const spare = Object.values(n.players).find((p) => p.teamId === tid && p.rosterTier === '2군' && p.category === '국내')!;
       spare.rosterTier = 'FA';
-      const dev = Object.values(n.players).find((p) => p.teamId === tid && p.rosterTier === '육성')!;
+      const dev =
+        Object.values(n.players).find((p) => p.teamId === tid && p.rosterTier === '육성') ??
+        Object.values(n.players).find((p) => p.teamId === tid && p.rosterTier === '2군' && p.category === '국내')!;
+      dev.rosterTier = '육성';
       dev.ability = 60;
       dev.potential = 68;
       dev.futuresStats = { ...dev.futuresStats!, G: 20, outs: 40 };
@@ -2441,6 +2445,23 @@ function testUlsanRealRatingsAndAiForeignSigning() {
   for (const f of VIRTUAL_ASIAN_FOREIGN_NAMES) assert.ok(ULSAN_VIRTUAL_FOREIGN_PHOTOS[f.name], f.name);
   for (const u of [...photos, ...virtualPhotos]) assert.ok(existsSync(`public${u}`), u);
   assert.equal(getUlsanPortraitPath({ id: 'ulsan-v-2028-1', name: '남호' }), null);
+
+  assert.ok(decodeURIComponent(resolvePlayerPortraitSync(c.players['D2027-015']).src).includes('/KT/최지만.png'));
+  // 이적·지명 뒤에도 울산에서 쓰던 본인 사진 유지 (재이적·FA 포함)
+  const anyPlayer = Object.values(c.players).find((p) => p.teamId === '키움')!;
+  for (const up of [...uw.roster, { id: 'ulsan-vf-2028-3', name: '다카기 렌' }]) {
+    const path = getUlsanPortraitPath(up);
+    if (!path) continue;
+    for (const rosterTier of ['1군', 'FA'] as const) {
+      const moved = { ...anyPlayer, id: `kbo-from-ulsan-${up.id}-2027`, name: up.name, rosterTier, licensedPhotoUrl: undefined };
+      assert.ok(resolvePlayerPortraitSync(moved).src.endsWith(path), `${up.name} 이적 후 사진`);
+    }
+  }
+  for (const up of uw.roster.filter((p) => !p.hasKboDraftHistory && !p.isForeign && getUlsanPortraitPath(p))) {
+    assert.equal(ULSAN_DRAFTEE_PHOTO_IDS[up.name], up.id, up.name);
+    const drafted = { ...anyPlayer, id: 'draft-x', name: up.name, rookieInfo: { school: '울산 웨일즈 (드래프트 참가)' } as never };
+    assert.ok(resolvePlayerPortraitSync(drafted).src.endsWith(getUlsanPortraitPath(up)!), `${up.name} 지명 후 사진`);
+  }
 
   // 기존 세이브: 2027 시즌은 1회 반영, 이적 선수는 유지 / 이후 시즌은 그대로
   const old = structuredClone(c);
@@ -2539,6 +2560,96 @@ async function testSaveRecoveryFromBackup() {
   }
 }
 
+/** 투타겸업 선수: 사용자가 벤치에 두면 비등판일 DH로 나오지 않고, 선발 등판일과 AI 구단 기용은 기존대로 유지 */
+function testBenchedTwoWayPlayerIsNotForcedToDh(): void {
+  for (const userTeam of ['키움', 'LG'] as TeamId[]) {
+    const c = createNewCareer({ teamId: userTeam, gmName: '겸업벤치', seed: 3201, skipPreGameEditor: true });
+    const twp = Object.values(c.players).find((p) => p.teamId === '키움' && p.isTwoWay)!;
+    Object.assign(twp, { twoWayMode: 'AUTO_DUAL', rosterTier: '1군', gameDayActive: true, ability: 90, potential: 95, fatigue: 0, injury: null });
+    const t = c.teams['키움'];
+    t.lineupOrder = t.lineupOrder.filter((id) => id !== twp.id);
+    assert.equal(t.lineupOrder.length, 9);
+    const opp = c.players[c.teams['두산'].rotationOrder[0]];
+    const build = (ownStarterId: string) =>
+      buildRealisticGameLineupAndBench(c, '키움', '두산', opp, 5, {
+        isPostseason: false,
+        ownStarter: c.players[ownStarterId],
+        isOnNationalDuty: () => false,
+        getPerfDelta: () => 0,
+        rng: new SeededRng(7),
+      }).starters.find((x) => x.player.id === twp.id);
+    const otherStarter = t.rotationOrder.find((id) => id !== twp.id)!;
+    if (userTeam === '키움') assert.equal(build(otherStarter), undefined, '사용자가 벤치에 둔 투타겸업 선수는 DH로 나오면 안 됨');
+    else assert.equal(build(otherStarter)?.position, 'DH', 'AI 구단의 투타겸업 DH 기용은 유지');
+    assert.equal(build(twp.id)?.position, 'DH', '선발 등판일에는 투수 겸 DH 유지');
+  }
+}
+
+function testRosterAudit20261213(): void {
+  const check = (c: CareerSave) => {
+    for (const m of AUDIT_MILITARY_SERVING) {
+      const p = c.players[m.id];
+      assert.equal(p.name, m.name);
+      assert.equal(p.rosterTier, '대기', m.name);
+      assert.equal(p.militaryStatus, '복무 중', m.name);
+      const t = c.teams[p.teamId];
+      for (const o of [t.lineupOrder, t.rotationOrder, t.bullpenOrder, t.benchOrder]) assert.ok(!o.includes(m.id));
+    }
+    for (const id of ['v15-0379', 'v15-0167', 'v15-0375']) assert.equal(c.players[id].rosterTier, '은퇴');
+    for (const id of ['v15-0386', 'v15-0425']) assert.equal(c.players[id].rosterTier, 'FA');
+    assert.equal(c.players['2026-SSG-57'].teamId, '삼성');
+    for (const [id, rec] of Object.entries(AUDIT_OFFICIAL_RECORDS)) {
+      assert.equal(c.players[id].careerStats?.G ?? 0, rec.career.G, `${id} 통산 경기`);
+    }
+    assert.equal(c.players['v15-0199'].ability, 70);
+    assert.equal(c.players['2026-WO-2'].school, '경남고');
+    const seen = new Set<string>();
+    for (const p of Object.values(c.players)) {
+      assert.ok(p.potential >= p.ability);
+      if (p.uniformNumber == null || ['FA', '은퇴', '해외이적', '제외후보'].includes(p.rosterTier)) continue;
+      const key = `${p.teamId}-${p.uniformNumber}`;
+      assert.ok(!seen.has(key), `등번호 중복 ${key} ${p.name}`);
+      seen.add(key);
+    }
+    for (const tid of TEAM_IDS) {
+      assert.equal(c.teams[tid].lineupOrder.length, 9);
+      assert.equal(c.teams[tid].rotationOrder.length, 5);
+    }
+  };
+  const fresh = createNewCareer({ teamId: '롯데', gmName: '명단점검', seed: 3301, skipPreGameEditor: true });
+  check(fresh);
+
+  // 한 번 반영된 뒤 게임 안에서 바뀐 신분·능력치는 다시 불러와도 유지
+  const again = cloneCareerState(fresh);
+  Object.assign(again.players['v15-0386'], { rosterTier: '2군', teamId: '롯데' });
+  again.players['v15-0199'].ability = 61;
+  sanitizeCareerOvrPotInPlace(again);
+  assert.equal(again.players['v15-0386'].rosterTier, '2군');
+  assert.equal(again.players['v15-0199'].ability, 61);
+
+  // 정정 전 세이브: 1회 반영 / 이후 시즌 세이브는 소속·병역 유지 / 에디터 수정 선수 제외
+  const revert = (season: number) => {
+    const c = cloneCareerState(fresh);
+    c.season = season;
+    for (const p of Object.values(c.players)) p.ratingAdjustmentIds = (p.ratingAdjustmentIds ?? []).filter((x) => !x.startsWith('audit-'));
+    Object.assign(c.players['v15-0010'], { rosterTier: '1군', militaryStatus: '미확인', militaryEnlistDate: undefined, militaryDischargeDate: undefined, militaryEnlistedSeason: undefined });
+    c.teams.LG.bullpenOrder[0] = 'v15-0010';
+    return c;
+  };
+  const old = revert(2027);
+  sanitizeCareerOvrPotInPlace(old);
+  assert.equal(old.players['v15-0010'].rosterTier, '대기');
+  assert.ok(!old.teams.LG.bullpenOrder.includes('v15-0010'));
+  assert.equal(old.teams.LG.bullpenOrder.length, fresh.teams.LG.bullpenOrder.length);
+  const later = revert(2029);
+  sanitizeCareerOvrPotInPlace(later);
+  assert.equal(later.players['v15-0010'].rosterTier, '1군');
+  const edited = revert(2027);
+  edited.editorOriginals = { players: { 'v15-0010': cloneCareerState(fresh).players['v15-0010'] } } as unknown as CareerSave['editorOriginals'];
+  sanitizeCareerOvrPotInPlace(edited);
+  assert.equal(edited.players['v15-0010'].rosterTier, '1군');
+}
+
 async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 1. Starting Rotation (1~5), Lineup (1~9), Bullpen Drag/Direct Reordering & Turn Preservation');
 
@@ -2631,6 +2742,10 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 31. Ulsan Real 2026 Ratings & AI Clubs Signing Ulsan Foreigners');
   await testSaveRecoveryFromBackup();
   console.log('[PASS] 30. Damaged Save Slot Recovers From Latest Auto Backup');
+  testBenchedTwoWayPlayerIsNotForcedToDh();
+  console.log('[PASS] 32. Benched Two-Way Player Is Not Forced Into The DH Spot (User Club)');
+  testRosterAudit20261213();
+  console.log('[PASS] 33. 2026-12-13 Roster Audit (Military, Departures, Records, Ratings, One-Time Save Migration)');
 
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }

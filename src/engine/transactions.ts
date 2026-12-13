@@ -11258,7 +11258,7 @@ export function switchTwoWayPlayerRole(career: CareerSave, playerId: string): Ca
 /**
  * 투타겸업 선수의 오타니식 자동 동시 투타겸업(AUTO_DUAL) ↔ 수동 단일 역할(MANUAL) 모드를 전환합니다.
  * - AUTO_DUAL 활성화 시: 1군 등록 상태에서 선발 등판일엔 투수(SP)+지명타자(DH) 동시 출전(오타니 룰),
- *   비등판일엔 지명타자(DH)/외야수로 자동 출전하며 투구·타격 양면 성적이 동시에 누적됩니다.
+ *   비등판일엔 라인업에 배치한 경우에만 타자로 출전하며 투구·타격 양면 성적이 동시에 누적됩니다.
  */
 export function toggleTwoWayAutoDualMode(career: CareerSave, playerId: string): CareerSave {
   const next = cloneCareerState(career);

@@ -51,6 +51,7 @@ import {
   rebalancePreSeason2027ClubRosterInPlace,
 } from './real2027ForeignRosters';
 import { REAL_KBO_RETIRED_NUMBERS } from './playerMetadata';
+import { applyRosterAuditToPlayersInPlace, applyRosterAuditUniformNumbersInPlace } from './rosterAudit20261213';
 import { addReal2027ReservePlayersInPlace, correctVerifiedPlayerBiosInPlace } from './real2027ReserveAdditions';
 import { ensureVirtualForeignPortraitsInPlace } from './virtualForeignPortraits';
 import { applyRealisticOpeningLineupsInPlace } from './realisticOpeningLineups';
@@ -342,6 +343,91 @@ function reviseUlsanWhalesInPlace(career: CareerSave): void {
     }
   }
   applyUlsanRealRosterRevisionInPlace(career);
+}
+
+/**
+ * 2026-12-13 전 구단 선수 정보 점검 결과를 선수별 1회 반영 (새 게임의 육성·추가 선수 포함)
+ * - 소속·병역 상태는 2027 시즌 세이브만, 보상선수 이적은 개막 전 세이브만
+ * - 편성에서 빠진 자리는 같은 구단의 능력치 최상위 선수로 채움
+ */
+function applyRosterAuditInPlace(career: CareerSave): void {
+  const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
+  const moved = applyRosterAuditToPlayersInPlace(career.players, {
+    season: career.season,
+    editorTouchedIds,
+    allowStatus: career.season === 2027,
+    allowTransfer: career.season === 2027 && career.gamesPlayed === 0,
+  });
+  const touched = new Set<TeamId>();
+  for (const { playerId: pid, fromTeamId } of moved) {
+    const p = career.players[pid];
+    p.nationalTeamDuty = null;
+    const ts = career.teams[fromTeamId];
+    if (ts) {
+      const starterId = ts.rotationOrder[(ts.nextStarterIdx ?? 0) % Math.max(1, ts.rotationOrder.length)];
+      for (const key of ['lineupOrder', 'rotationOrder', 'bullpenOrder', 'benchOrder'] as const) {
+        const idx = ts[key].indexOf(pid);
+        if (idx < 0) continue;
+        touched.add(fromTeamId);
+        const used = new Set([...ts.lineupOrder, ...ts.rotationOrder, ...ts.bullpenOrder]);
+        const sub =
+          key === 'benchOrder'
+            ? undefined
+            : Object.values(career.players)
+                .filter(
+                  (x) =>
+                    x.teamId === fromTeamId &&
+                    x.role === p.role &&
+                    (x.rosterTier === '1군' || x.rosterTier === '2군') &&
+                    !x.injury &&
+                    !used.has(x.id)
+                )
+                .sort((a, b) => b.ability - a.ability)[0];
+        if (sub) {
+          sub.rosterTier = '1군';
+          sub.gameDayActive = true;
+          ts[key][idx] = sub.id;
+          ts.benchOrder = ts.benchOrder.filter((id) => id !== sub.id);
+          if (key === 'lineupOrder') ts.lineupPositions[sub.id] = ts.lineupPositions[pid];
+        } else {
+          ts[key] = ts[key].filter((id) => id !== pid);
+        }
+      }
+      delete ts.lineupPositions[pid];
+      const keep = ts.rotationOrder.indexOf(starterId);
+      ts.nextStarterIdx = keep >= 0 ? keep : (ts.nextStarterIdx ?? 0) % Math.max(1, ts.rotationOrder.length);
+      if (ts.leadership?.captainPlayerId === pid) ts.leadership.captainPlayerId = null;
+      if (ts.leadership?.actingCaptainPlayerId === pid) ts.leadership.actingCaptainPlayerId = null;
+    }
+    if (p.teamId !== fromTeamId) p.uniformNumber = allocateFreeTeamJersey(career.players, p.teamId, pid);
+  }
+  if (touched.size > 0) reconcileAllTeamsLineupPositionsInPlace(career);
+  // 개막 전: 정식선수 정원(68명) 초과로 육성선수가 됐던 보류명단 선수를 빈자리가 생긴 만큼 정식선수(2군)로 등록
+  const registered: Player[] = [];
+  if (moved.length > 0 && career.gamesPlayed === 0) {
+    for (const tid of new Set(moved.map((m) => m.fromTeamId))) {
+      const squad = Object.values(career.players).filter((x) => x.teamId === tid);
+      let vacancy = 68 - squad.filter((x) => x.rosterTier === '1군' || x.rosterTier === '2군').length;
+      const suffix = ' · 정식선수 정원 초과로 육성선수 등록';
+      const waiting = squad
+        .filter((x) => x.rosterTier === '육성' && x.contract.note?.includes(suffix) && !editorTouchedIds.has(x.id))
+        .sort((a, b) => b.ability - a.ability);
+      for (const w of waiting) {
+        if (vacancy-- <= 0) break;
+        w.rosterTier = '2군';
+        w.contract = { ...w.contract, note: w.contract.note!.replace(suffix, '') };
+        registered.push(w);
+      }
+    }
+  }
+  applyRosterAuditUniformNumbersInPlace(career, editorTouchedIds, (tid, pid) =>
+    allocateFreeTeamJersey(career.players, tid, pid)
+  );
+  // 정식선수·군 복무 선수로 바뀌었는데 육성선수 번호(100번대)가 남아 있으면 빈 번호로 변경
+  const enlisted = moved.map((m) => career.players[m.playerId]).filter((x) => x.rosterTier === '대기');
+  for (const w of [...registered, ...enlisted]) {
+    if ((w.uniformNumber ?? 100) >= 100) w.uniformNumber = allocateFreeTeamJersey(career.players, w.teamId, w.id);
+  }
 }
 
 function allocateFreeTeamJersey(players: Record<string, Player>, teamId: TeamId, excludePlayerId: string): number {
@@ -3500,6 +3586,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     );
     reviseUlsanWhalesInPlace(career);
     applyUlsanRatingRevisionInPlace(career);
+    applyRosterAuditInPlace(career);
     // 개별 선수 능력치 재평가 (선수별 1회 증분 · 에디터 수정 선수 제외)
     applyRealPlayerRatingAdjustmentsInPlace(career.players, new Set(Object.keys(career.editorOriginals?.players ?? {})));
     if (career.season === 2027 && career.gamesPlayed === 0) {
@@ -4304,6 +4391,13 @@ export function buildAll10TeamsFromV18Dataset(): {
   applyReal2027ReserveExclusionsToPlayersInPlace(players);
   applyReal2027UlsanJoinersInPlace(players);
   applyRealPlayerRatingAdjustmentsInPlace(players);
+  // 전 구단 선수 정보 점검 결과: 편성 전에 반영 (육성·보류명단 추가 선수는 합류 뒤 sanitizeCareerOvrPotInPlace에서 반영)
+  applyRosterAuditToPlayersInPlace(players, { season: 2027, allowStatus: true, allowTransfer: true });
+  for (const p of Object.values(players)) {
+    if (p.id === '2026-SSG-57' && p.teamId === '삼성' && p.uniformNumber === undefined) {
+      p.uniformNumber = allocateFreeTeamJersey(players, '삼성', p.id);
+    }
+  }
 
   // 구단별 1군(28명) / 선발 5 / 불펜 8 / 주전 9 / 벤치 6 자동 균형 구성
   const teams = {} as Record<TeamId, TeamState>;

@@ -312,7 +312,7 @@ function isBatterEligibleForGame(
 }
 
 /**
- * 오타니식 자동 동시 투타겸업(AUTO_DUAL) 라인업 적용 (선발 등판일 SP+DH 오타니 룰 · 비등판일 DH/외야 자동 출전)
+ * 오타니식 자동 동시 투타겸업(AUTO_DUAL) 라인업 적용 (선발 등판일 SP+DH 오타니 룰 · 비등판일: AI 구단 DH 자동 출전, 사용자 구단은 편성한 라인업 그대로)
  */
 export function applyOhtaniTwoWayLineupRuleInPlace(
   career: CareerSave,
@@ -419,15 +419,16 @@ export function applyOhtaniTwoWayLineupRuleInPlace(
       continue;
     }
 
-    // 라인업에 미포함된 1군 AUTO_DUAL 선수(예: 투수 롤로 로테이션 등록된 하현승)는 비등판일 DH로 자동 투입
+    // 사용자 구단: 비등판일에는 사용자가 벤치에 둔 투타겸업 선수를 DH로 밀어 넣지 않음 (타선에 넣으려면 라인업에서 직접 배치)
+    if (isUserTeam) continue;
+    // AI 구단: 라인업에 미포함된 1군 AUTO_DUAL 선수는 1군 타격 경쟁력 충족 시 비등판일 DH로 자동 투입
     if (heavyPostStartFatigue) continue;
     const dhIdx = starters.findIndex((s) => s.position === 'DH');
     if (dhIdx < 0) continue;
     const displaced = starters[dhIdx].player;
     // 당일 선발 투수(오타니 룰 적용 중)가 이미 DH를 차지하고 있으면 밀어내지 않음
     if (ownStarter && displaced.id === ownStarter.id) continue;
-    // 사용자 구단은 1군 AUTO_DUAL 활성화 시 즉시 매일 DH 출전, AI 구단은 1군 타격 경쟁력 충족 시 자동 출전
-    if (!isUserTeam && twp.ability < displaced.ability - 6) continue;
+    if (twp.ability < displaced.ability - 6) continue;
 
     starters[dhIdx] = {
       player: twp,

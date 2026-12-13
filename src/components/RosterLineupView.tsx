@@ -4076,7 +4076,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             setSelectedPlayer(next.players[selectedPlayer.id] ?? null);
                           }}
                           className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/25 hover:bg-amber-400/35 text-amber-100 border border-amber-300/50 transition-colors"
-                          title="투타 겸업 ON/OFF — 켜면 1군에서 선발 등판일 투수+지명타자, 비등판일 지명타자/외야수로 자동 동시 출전합니다."
+                          title="투타 겸업 ON/OFF — 켜면 1군에서 선발 등판일 투수+지명타자, 비등판일에는 라인업에 배치한 경우에만 타자로 출전합니다."
                         >
                           {isTwoWayAutoDual(selectedPlayer) ? '투타 겸업 OFF' : '투타 겸업 ON'}
                         </button>
@@ -4624,7 +4624,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                     <span>시즌 투타겸업 누적 (실시간 동시 집계)</span>
                     <span className="text-[10px] font-semibold text-violet-600 dark:text-violet-300">
                       {isTwoWayAutoDual(selectedPlayer)
-                        ? '1군 등록 시 선발 등판(SP+DH) + 비등판일 DH 자동 출전'
+                        ? '선발 등판일 SP+DH 출전 · 비등판일은 라인업에 넣으면 타자 출전'
                         : `${selectedPlayer.role} 단일 모드`}
                     </span>
                   </div>

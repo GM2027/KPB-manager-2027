@@ -4,6 +4,7 @@ import {
   resolveLicensedRealPlayerPhoto,
 } from '../data/playerPortraitRegistry';
 import { getOrCreateCachedPortrait } from '../storage/portraitCacheStorage';
+import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
 import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { Player } from '../types/kbo';
@@ -12,14 +13,15 @@ import { isMilitaryServing } from './militaryEngine';
 const PORTRAIT_SCHEMA_VERSION = 'v2_silhouette_transparent';
 
 /**
- * 울산 웨일즈 소속·출신 선수 여부 (프로필 사진 미표시 대상)
+ * 울산 웨일즈 소속·출신 선수 여부 (울산 전용 사진만 사용 · 동명이인 사진 매칭 제외 대상)
  * - 울산 웨일즈에서 시즌 이적·양도로 KBO 구단에 영입된 선수 (kbo-from-ulsan-*)
  * - 신인 드래프트에 참가한 울산 웨일즈 선수가 지명된 경우 (출신 학교/소속 '울산 웨일즈')
  */
 export function isUlsanWhalesOriginPlayer(player: Player): boolean {
   if ((player.teamId as string) === '울산') return true;
   if (player.id.startsWith('kbo-from-ulsan-')) return true;
-  return (player.rookieInfo?.school ?? '').includes('울산');
+  // 본인 사진이 등록된 실제 지명 선수(최지만: '동산고-메이저리그-울산 웨일즈')는 제외
+  return (player.rookieInfo?.school ?? '').startsWith('울산 웨일즈');
 }
 
 /** 국가별 가상 외국인·아시아쿼터 프로필 경로 여부 (가상 신인 /portraits/virtual/rookies/ 제외) */
@@ -151,6 +153,23 @@ export function resolvePlayerPortraitSync(player: Player): ResolvedPlayerPortrai
   const uniformKey = getPlayerUniformKey(player);
   const fallbackSilhouetteSrc = renderPlayerSilhouetteDataUrl(uniformKey, player.uniformNumber);
 
+  // 울산 웨일즈 출신 선수: 이적·지명 뒤에도 울산에서 쓰던 본인 사진을 그대로 표시
+  const ulsanPath = getUlsanOriginPortraitPath(player);
+  if (ulsanPath) {
+    return {
+      src: resolvePublicAssetUrl(ulsanPath),
+      fallbackSilhouetteSrc,
+      sourceType: 'licensed_real',
+      uniformKey,
+      cacheKey: `${identityKey}::ulsan::${ulsanPath}`,
+      fromCache: true,
+      badgeLabel: ulsanPath.includes('/v_') ? '가상 프로필' : '실제 프로필',
+      credit: '울산 웨일즈 시절 프로필',
+      license: 'ulsan-whales',
+      isTransparent: true,
+    };
+  }
+
   const licensedRaw = resolveLicensedRealPlayerPhoto(player);
 
   // 구단에 합류한 가상 외국인·아시아쿼터 선수: 소속 구단 유니폼 프로필 사진 (국적별 · 구단 내 중복 없음)
@@ -173,7 +192,7 @@ export function resolvePlayerPortraitSync(player: Player): ResolvedPlayerPortrai
   }
   // 가상 외국인·아시아쿼터 프로필 사진은 표시하지 않고 구단 유니폼 기본 실루엣으로 대체
   // (국가대표 유니폼 이미지 파일은 삭제됨 · 세이브의 licensedPhotoUrl 배정 데이터는 호환용으로 보존 · 가상 신인 프로필은 유지)
-  // 울산 웨일즈 소속·출신 선수(드래프트 지명 포함)는 프로필 사진 없이 기본 실루엣 표시
+  // 울산 전용 사진이 없는 울산 출신 선수(드래프트 지명 포함)는 동명이인 사진 대신 기본 실루엣 표시
   const licensed =
     licensedRaw && (isVirtualForeignPortraitUrl(licensedRaw.url) || isUlsanWhalesOriginPlayer(player))
       ? null
