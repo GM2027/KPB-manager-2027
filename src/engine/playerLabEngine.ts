@@ -82,6 +82,34 @@ export const PLAYER_LAB_PROGRAMS: PlayerLabProgramDef[] = [
     costBillion: 1.2,
     summary: '인플레이 타구(BABIP) +4~6 · 삼진 회피 +3~4 향상 (정교함 극대화)',
   },
+  {
+    id: 'PITCHER_STAMINA',
+    role: '투수',
+    label: '스태미나 · 이닝 소화력 강화',
+    costBillion: 1.0,
+    summary: '투수 체력 +5~7 · 내구성 +3~4 · 누적 피로 -25 (선발 전환·이닝이터 육성용)',
+  },
+  {
+    id: 'SPEED_BASERUNNING',
+    role: '타자',
+    label: '스피드 · 주루 특훈',
+    costBillion: 1.0,
+    summary: '주력 +2~4 · 주루 판단 +4~6 · 도루 능력 +4~6',
+  },
+  {
+    id: 'DEFENSE_DRILL',
+    role: '타자',
+    label: '포지션 수비 집중 펑고',
+    costBillion: 1.0,
+    summary: '현재 포지션 수비 범위·실책 방지 +4~6, 송구 +2 (포수는 블로킹·프레이밍, 내야는 병살 처리 포함)',
+  },
+  {
+    id: 'BATTER_STAMINA',
+    role: '타자',
+    label: '체력 · 내구성 강화',
+    costBillion: 0.8,
+    summary: '내구성 +5~7 (부상 위험·노쇠 완화) · 누적 피로 -30',
+  },
 ];
 
 function clampRating(val: number, min = 25, max = 99): number {
@@ -181,6 +209,16 @@ export function runPlayerLabProgram(
   const prevPot = p.potential;
   let resultSummary = '';
   let pitchAdded: string | undefined;
+  const extraChanged: { label: string; prev: number; next: number }[] = [];
+  const raise = (cur: number, gain: number, label: string): number => {
+    const nextVal = Math.max(cur, clampRating(cur + gain));
+    if (nextVal !== cur) extraChanged.push({ label, prev: cur, next: nextVal });
+    return nextVal;
+  };
+  const gainText = (): string => {
+    const parts = extraChanged.map((c) => `${c.label} ${c.prev}→${c.next}`);
+    return parts.length > 0 ? parts.join(' · ') : '이미 상한에 도달한 능력치라 추가 상승 없음';
+  };
 
   if (programId === 'NEW_PITCH') {
     const pit = ootp.pitching;
@@ -268,6 +306,43 @@ export function runPlayerLabProgram(
     bat.avoidK.cur = clampRating(bat.avoidK.cur + kGain);
     bat.avoidK.pot = clampRating(Math.max(bat.avoidK.pot, bat.avoidK.cur));
     resultSummary = `선구안 +${eyeGain} · 삼진 회피 +${kGain}`;
+  } else if (programId === 'PITCHER_STAMINA') {
+    const pit = ootp.pitching;
+    if (!pit) throw new Error('투수 세부능력치 데이터가 없습니다.');
+    pit.stamina = raise(pit.stamina, 5 + ageBonus, '체력');
+    ootp.personality.durability = raise(ootp.personality.durability, 3 + (ageBonus > 0 ? 1 : 0), '내구성');
+    const prevFatigue = p.fatigue;
+    p.fatigue = Math.max(0, p.fatigue - 25);
+    resultSummary = `${gainText()}${prevFatigue > p.fatigue ? ` · 피로 ${prevFatigue}→${p.fatigue}` : ''}`;
+  } else if (programId === 'BATTER_STAMINA') {
+    ootp.personality.durability = raise(ootp.personality.durability, 5 + ageBonus, '내구성');
+    const prevFatigue = p.fatigue;
+    p.fatigue = Math.max(0, p.fatigue - 30);
+    resultSummary = `${gainText()}${prevFatigue > p.fatigue ? ` · 피로 ${prevFatigue}→${p.fatigue}` : ''}`;
+  } else if (programId === 'SPEED_BASERUNNING') {
+    const run = ootp.baserunning;
+    run.speed = raise(run.speed, 2 + ageBonus, '주력');
+    run.baserunning = raise(run.baserunning, 4 + ageBonus, '주루 판단');
+    run.stealAbility = raise(run.stealAbility, 4 + ageBonus, '도루 능력');
+    resultSummary = gainText();
+  } else if (programId === 'DEFENSE_DRILL') {
+    const def = ootp.defense;
+    const g = 4 + ageBonus;
+    if (p.position === 'C') {
+      def.catcherBlocking = raise(def.catcherBlocking, g, '블로킹');
+      def.catcherFraming = raise(def.catcherFraming, g, '프레이밍');
+      def.catcherArm = raise(def.catcherArm, 2, '포수 송구');
+    } else if (['LF', 'CF', 'RF'].includes(p.position)) {
+      def.outfieldRange = raise(def.outfieldRange, g, '외야 범위');
+      def.outfieldError = raise(def.outfieldError, g, '외야 실책 방지');
+      def.outfieldArm = raise(def.outfieldArm, 2, '외야 송구');
+    } else {
+      def.infieldRange = raise(def.infieldRange, g, '내야 범위');
+      def.infieldError = raise(def.infieldError, g, '내야 실책 방지');
+      def.turnDP = raise(def.turnDP, g, '병살 처리');
+      def.infieldArm = raise(def.infieldArm, 2, '내야 송구');
+    }
+    resultSummary = gainText();
   } else {
     const bat = ootp.batting;
     if (!bat) throw new Error('타자 세부능력치 데이터가 없습니다.');
@@ -308,6 +383,7 @@ export function runPlayerLabProgram(
       newPot: p.potential,
       changedFields: [
         { label: '종합 OVR', prev: prevOvr, next: p.ability },
+        ...extraChanged,
         ...(potDelta > 0 ? [{ label: '잠재력 POT', prev: prevPot, next: p.potential, isPot: true }] : []),
       ],
       reason: `[1:1 랩] ${prog.label}: ${resultSummary}`,

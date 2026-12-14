@@ -1,3 +1,4 @@
+import { syncLineupPinsToLineupInPlace } from './lineupPinEngine';
 import { CareerSave, Player, RosterPreset } from '../types/kbo';
 import { cloneCareerState } from './cloneCareerState';
 import { recordPlayerDemotionDissatisfactionInPlace } from './dissatisfactionEngine';
@@ -164,6 +165,7 @@ export function applyRosterPreset(
   t.lineupPositions = Object.fromEntries(
     t.lineupOrder.map((id) => [id, preset.lineupPositions[id] ?? next.players[id].position])
   );
+  syncLineupPinsToLineupInPlace(next);
   const restHitters = [...target].filter(
     (id) => next.players[id].role === '타자' && !t.lineupOrder.includes(id)
   );

@@ -1745,14 +1745,29 @@ export function evolvePlayerOotpSubRatingsInPlace(params: {
       { key: 'vsLHP', label: '좌완 상대', weight: 0.75 },
       { key: 'vsRHP', label: '우완 상대', weight: 0.85 },
     ];
+    // 세부 훈련(컨택·파워·선구안): 해당 항목을 먼저 확실히 올리고 나머지는 덜 오르게 배분 (OVR 상승폭은 동일)
+    const detailKeys: string[] | null =
+      focus === '컨택'
+        ? ['babip', 'avoidK']
+        : focus === '파워'
+          ? ['hrPower', 'gapPower']
+          : focus === '선구안'
+            ? ['eye']
+            : null;
+    if (detailKeys) {
+      for (const item of pairs) item.weight = detailKeys.includes(item.key) ? 2 : 0.55;
+      pairs.sort((x, y) => Number(detailKeys.includes(y.key)) - Number(detailKeys.includes(x.key)));
+    }
 
     const pickCount = Math.max(2, Math.min(5, Math.abs(ovrDelta) + 2));
     for (let i = 0; i < pairs.length; i++) {
       const item = pairs[i];
       const chance = clamp((0.45 + Math.abs(ovrDelta) * 0.14) * item.weight, 0.25, 0.95);
-      if (i < pickCount || rng.next() < chance) {
+      const isDetail = Boolean(detailKeys?.includes(item.key));
+      if ((detailKeys ? isDetail : i < pickCount) || rng.next() < chance) {
         const subPotShift = potDelta !== 0 && rng.next() < 0.6 ? potDelta : 0;
-        applyPairStep(b[item.key], item.label, ovrDelta, focus === '타격', subPotShift);
+        const step = isDetail && ovrDelta > 0 ? ovrDelta + (focus === '선구안' ? 2 : 1) : ovrDelta;
+        applyPairStep(b[item.key], item.label, step, focus === '타격' || isDetail, subPotShift);
       }
     }
 
@@ -1805,6 +1820,11 @@ export function evolvePlayerOotpSubRatingsInPlace(params: {
       { key: 'vsLHB', label: '좌타 상대', focused: false },
       { key: 'vsRHB', label: '우타 상대', focused: false },
     ];
+    // 세부 훈련(구속·변화구): 구속은 구위, 변화구는 무브먼트·피안타 억제 쪽으로 성장 배분
+    for (const item of pairs) {
+      if (focus === '구속' && item.key === 'stuff') item.focused = true;
+      if (focus === '변화구' && (item.key === 'movement' || item.key === 'hitPrevent')) item.focused = true;
+    }
 
     for (const item of pairs) {
       const chance = item.focused ? 0.85 : 0.58;
@@ -1816,10 +1836,21 @@ export function evolvePlayerOotpSubRatingsInPlace(params: {
 
     // 구종별 개별 성장/노쇠화
     if (pt.pitches.length > 0) {
-      const targetPitch = pt.pitches[rng.int(0, pt.pitches.length - 1)];
+      // 변화구 훈련이면 직구 계열을 뺀 구종 중에서 성장 여지가 가장 큰 구종을 집중 연마
+      const breaking =
+        focus === '변화구' && ovrDelta > 0
+          ? pt.pitches
+              .filter((x) => !['포심', '투심', '싱커'].includes(x.name) && x.cur < x.pot)
+              .sort((x, y) => y.pot - y.cur - (x.pot - x.cur))[0]
+          : undefined;
+      const targetPitch = breaking ?? pt.pitches[rng.int(0, pt.pitches.length - 1)];
       const oldG = targetPitch.cur;
       if (ovrDelta > 0 && targetPitch.cur < targetPitch.pot) {
-        targetPitch.cur = rInt(Math.min(targetPitch.pot, targetPitch.cur + Math.max(1, ovrDelta)), 25, targetPitch.pot);
+        targetPitch.cur = rInt(
+          Math.min(targetPitch.pot, targetPitch.cur + Math.max(1, ovrDelta) + (breaking ? 2 : 0)),
+          25,
+          targetPitch.pot
+        );
       } else if (ovrDelta < 0) {
         targetPitch.cur = rInt(targetPitch.cur + ovrDelta, 25, targetPitch.pot);
       }
@@ -1837,6 +1868,14 @@ export function evolvePlayerOotpSubRatingsInPlace(params: {
       const oldVelo = pt.avgVelocityKmh;
       pt.avgVelocityKmh = Number(clamp(oldVelo - 0.4, 128, 157).toFixed(1));
       pt.maxVelocityKmh = Number(Math.max(pt.avgVelocityKmh + 2.5, pt.maxVelocityKmh - 0.4).toFixed(1));
+      if (pt.avgVelocityKmh !== oldVelo) {
+        changed.push({ label: '평균구속(km/h)', prev: oldVelo, next: pt.avgVelocityKmh });
+      }
+    } else if (focus === '구속' && ovrDelta > 0 && rng.next() < (p.age <= 25 ? 0.95 : p.age <= 29 ? 0.65 : 0.35)) {
+      const gain = p.age <= 25 ? 0.6 : 0.4;
+      const oldVelo = pt.avgVelocityKmh;
+      pt.avgVelocityKmh = Number(Math.max(oldVelo, Math.min(156, oldVelo + gain)).toFixed(1));
+      pt.maxVelocityKmh = Number(Math.max(pt.maxVelocityKmh, Math.min(161, pt.maxVelocityKmh + gain)).toFixed(1));
       if (pt.avgVelocityKmh !== oldVelo) {
         changed.push({ label: '평균구속(km/h)', prev: oldVelo, next: pt.avgVelocityKmh });
       }

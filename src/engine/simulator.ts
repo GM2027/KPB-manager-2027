@@ -1,3 +1,4 @@
+import { isBattingFocus, isStuffFocus, isTrainingFocusMatched } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
 import { processInSeasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
@@ -171,6 +172,7 @@ import {
   getFirstTeamExperienceBonus,
   getFuturesLevelFitBonus,
   getGrowthTypeAgeBias,
+  getPitcherGrowthPerfScore,
   isRookieGrowthProtected,
   ROOKIE_MAX_SEASON_DECLINE,
   STAGNANT_SEASONS_FOR_POT_DECLINE,
@@ -2020,7 +2022,7 @@ function simulateSingleGame(
     oppStarter: Player
   ): number =>
     lineup.reduce((s, p) => {
-      const focusBonus = p.trainingFocus === '타격' ? 1.2 : 0;
+      const focusBonus = isBattingFocus(p.trainingFocus) ? 1.2 : 0;
       const fatiguePenalty = Math.max(0, p.fatigue - 50) * 0.08 + (p.overuse?.riskLevel === '위험' ? 2.2 : p.overuse?.riskLevel === '주의' ? 0.8 : 0);
       const adaptPenalty = p.category !== '국내' && (p.kboAdaptation ?? 90) < 80 ? (80 - (p.kboAdaptation ?? 80)) * 0.14 : 0;
       const traitEdge = p.hiddenTrait === '꾸준함' ? 0.6 : isPostseason && p.hiddenTrait === '큰경기강세' ? 2.4 : 0;
@@ -2076,7 +2078,7 @@ function simulateSingleGame(
     const starterFatiguePenalty =
       plan.starter.fatigue * 0.14 + Math.max(0, plan.starter.fatigue - 45) * 0.12;
     const starterFocusBonus =
-      plan.starter.trainingFocus === '구위' || plan.starter.trainingFocus === '제구' ? 1.1 : 0;
+      isStuffFocus(plan.starter.trainingFocus) || plan.starter.trainingFocus === '제구' ? 1.1 : 0;
     const starterRivalrySpirit = rivalryProfile
       ? computePlayerRivalrySpiritBonus(career, plan.starter, rivalryProfile, isHomeSide)
       : 0;
@@ -2791,7 +2793,9 @@ function advanceDailyRecoveryAndInjuries(career: CareerSave, skipTeamIds?: Set<T
         trainerBonus = getTrainingCoachEffect(career, p.teamId).fatigueRecoveryBonus;
         trainerRecovery.set(p.teamId, trainerBonus);
       }
-      p.fatigue = Math.max(0, p.fatigue - (baseRec + bonus + trainerBonus));
+      // 체력 훈련: 피로 회복 소폭 가속
+      const staminaTraining = p.trainingFocus === '체력' ? (p.role === '타자' ? 1 : 2) : 0;
+      p.fatigue = Math.max(0, p.fatigue - (baseRec + bonus + trainerBonus + staminaTraining));
     }
     // 극단적 컨디션(-5 / +5) 고착 및 장기 우세 편향 방지: 매일 점진적 평균 회귀
     if (p.form >= 3) {
@@ -2906,7 +2910,7 @@ function runTenGameGrowthEvaluation(
         const era = calcERA(ps.ER, outs) ?? 4.2;
         const whip = calcWHIP(ps.H, ps.BB, outs) ?? 1.35;
         return {
-          perf: (4.2 - era) * 0.8 + (1.36 - whip) * 1.8,
+          perf: getPitcherGrowthPerfScore(era, whip, outs),
           text: `${formatIP(outs)}이닝 ERA ${era.toFixed(2)}`,
           note: outs >= 60 ? '1군 주축 등판' : '1군 마운드 출장',
         };
@@ -3010,7 +3014,7 @@ function runTenGameGrowthEvaluation(
           const era = calcERA(ps.ER, outs) ?? 4.2;
           const whip = calcWHIP(ps.H, ps.BB, outs) ?? 1.35;
           qualifiedSample = true;
-          perfScore = (4.2 - era) * 0.8 + (1.36 - whip) * 1.8;
+          perfScore = getPitcherGrowthPerfScore(era, whip, outs);
           sampleText = `${formatIP(outs)}이닝 ERA ${era.toFixed(2)}`;
           playingTimeNote = outs >= 60 ? '1군 주축 등판' : '1군 마운드 출장';
         } else if (isFuturesDevEligible && teamGames % 20 === 0) {
@@ -3049,12 +3053,7 @@ function runTenGameGrowthEvaluation(
       const potentialBonus = isTwoWayPlayer && p.age <= 27 ? Number((rawPotBonus * 1.45).toFixed(3)) : rawPotBonus;
 
       // Training focus alignment bonus (투타겸업 선수는 투·타 모든 집중훈련 종목과 시너지)
-      const batterFocuses = new Set(['타격', '수비', '주루']);
-      const pitcherFocuses = new Set(['구위', '제구', '체력']);
-      const focusMatched =
-        (isTwoWayPlayer && Boolean(p.trainingFocus) && (batterFocuses.has(p.trainingFocus!) || pitcherFocuses.has(p.trainingFocus!))) ||
-        (p.role === '타자' && p.trainingFocus && batterFocuses.has(p.trainingFocus)) ||
-        (p.role === '투수' && p.trainingFocus && pitcherFocuses.has(p.trainingFocus));
+      const focusMatched = isTrainingFocusMatched(p);
       const trainingBonus = focusMatched ? (isTwoWayPlayer ? 0.36 : 0.22) : 0;
 
       const roleCoachBonus = isTwoWayPlayer
@@ -3220,10 +3219,34 @@ function runTenGameGrowthEvaluation(
 
       p.seasonRatingDelta += delta;
 
+      const signed = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
       const reasonParts: string[] = [playingTimeNote];
+      if (delta < 0) {
+        // 하락 사유를 맨 앞에 표시: 훈련·코치 가점보다 감점이 커서 내려간 것임을 분명히 함
+        const ageDrag = ageBias + Math.min(0, growthTypeBias);
+        const perfIsMain = perfScore <= ageDrag;
+        reasonParts.push(
+          perfIsMain
+            ? `하락 주원인: 시즌 성적 부진(${sampleText}, ${signed(perfScore)})`
+            : `하락 주원인: 나이에 따른 기량 저하(${p.age}세, ${signed(ageDrag)})`
+        );
+        if (perfIsMain && ageDrag <= -0.2) reasonParts.push(`나이 감점(${signed(ageDrag)})`);
+        if (!perfIsMain && perfScore <= -0.2) reasonParts.push(`시즌 성적 감점(${signed(perfScore)})`);
+        reasonParts.push(`종합 판정 ${signed(combined)}`);
+      } else if (delta > 0 && !isExperienceGrowth && perfScore >= 0.2) {
+        reasonParts.push(`시즌 성적(${signed(perfScore)})`);
+      }
       if (isExperienceGrowth) reasonParts.push('1군 출전 경험 성장');
       if (potDelta !== 0) {
-        reasonParts.push(`성적 반영 잠재력 ${potDelta > 0 ? `+${potDelta}` : potDelta} (현재 잠재 ${p.potential})`);
+        const potCause =
+          potDelta > 0
+            ? '성적 반영'
+            : p.age >= 34
+              ? '노쇠화'
+              : longTermStagnant
+                ? '장기 성장 정체'
+                : '잦은 부상 이력';
+        reasonParts.push(`${potCause} 잠재력 ${potDelta > 0 ? `+${potDelta}` : potDelta} (현재 잠재 ${p.potential})`);
       }
       if (delta > 0 && p.age <= 26) {
         reasonParts.push(`유망주 성장곡선(${p.age}세 · 잠재여유 +${headroom})`);
@@ -3231,7 +3254,7 @@ function runTenGameGrowthEvaluation(
         reasonParts.push(`베테랑 노쇠화 구간(${p.age}세)`);
       }
       if (focusMatched && p.trainingFocus) {
-        reasonParts.push(`${p.trainingFocus} 집중훈련(+0.45)`);
+        reasonParts.push(`${p.trainingFocus} 집중훈련(+${trainingBonus.toFixed(2)})`);
       }
       if (coachContribution !== 0) {
         reasonParts.push(

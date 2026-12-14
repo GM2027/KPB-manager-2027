@@ -276,7 +276,19 @@ export type MilitaryStatus =
   | '면제'
   | '해당 없음'
   | '미확인';
-export type TrainingFocus = '타격' | '수비' | '주루' | '구위' | '제구' | '체력' | null;
+export type TrainingFocus =
+  | '타격'
+  | '컨택'
+  | '파워'
+  | '선구안'
+  | '수비'
+  | '주루'
+  | '구위'
+  | '구속'
+  | '변화구'
+  | '제구'
+  | '체력'
+  | null;
 export type MoraleState = '만족' | '보통' | '불만' | '평가 대기';
 export type TeamAtmosphere = '좋음' | '보통' | '나쁨' | '평가 대기';
 export type InjurySeverity = '경미' | '보통' | '장기';
@@ -2380,7 +2392,17 @@ export interface FinancesLedger {
   franchiseMerchRevenueBillion?: number; // 프랜차이즈 스타 기념상품 시즌 누적 매출
 }
 
+/** 타순 고정: 순번과 수비 위치를 각각 고정할 수 있다 */
+export interface LineupPin {
+  playerId: string;
+  /** 1~9번 */
+  order?: number;
+  position?: Position;
+}
+
 export interface TeamState {
+  /** 사용자가 고정한 타순·수비 위치 (자동 배치가 그대로 유지) */
+  lineupPins?: LineupPin[];
   teamId: TeamId;
   lineupOrder: string[]; // 9 player IDs
   lineupPositions: Record<string, Position>;
@@ -4009,6 +4031,8 @@ export interface CareerSave {
   playerLabRecords?: PlayerLabRecord[];
   /** 우리 구단 트레이드 블록(매물 공개) 상태 */
   tradeBlock?: TradeBlockState;
+  /** 젊은 투수 선발/불펜 구분 일괄 보정 적용 여부 (1회만 실행) */
+  youngPitcherRoleRevision?: number;
   /** 라커룸 팀 미팅 · 단장 긴급 기자회견 이력 및 쿨다운 */
   moraleMediaLog?: MoraleMediaActionRecord[];
   lastLockerRoomMeetingKey?: string;
@@ -4077,7 +4101,11 @@ export type PlayerLabProgramId =
   | 'COMMAND_CLINIC'
   | 'BULK_UP_POWER'
   | 'PLATE_DISCIPLINE'
-  | 'CONTACT_MECHANICS';
+  | 'CONTACT_MECHANICS'
+  | 'PITCHER_STAMINA'
+  | 'BATTER_STAMINA'
+  | 'SPEED_BASERUNNING'
+  | 'DEFENSE_DRILL';
 
 export interface PlayerLabRecord {
   id: string;

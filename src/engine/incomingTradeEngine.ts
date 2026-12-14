@@ -1379,6 +1379,36 @@ export function setTradeBlockMode(
 }
 
 /**
+ * 희망 대가 조건에 실제로 맞는 선수인지 판정합니다. 오퍼의 핵심 선수는 반드시 이 조건을 통과해야 합니다.
+ * ('지명권 포함'은 선수가 아니라 지명권 동봉 여부로 거르므로 여기서는 모두 통과)
+ */
+export function matchesTradeBlockPreference(
+  pref: TradeBlockPreference,
+  p: Player
+): boolean {
+  const isStarter = p.role === '투수' && (p.position === 'SP' || p.pitchRole === '선발');
+  switch (pref) {
+    case '유망주 패키지':
+      return p.age <= 25 && p.potential >= 70 && p.potential - p.ability >= 5;
+    case '즉시전력 선발':
+      return isStarter;
+    case '필승 불펜':
+      return p.role === '투수' && !isStarter;
+    case '타선 보강':
+      return p.role === '타자';
+    default:
+      return true;
+  }
+}
+
+/** 새로 모집하면 이전 모집에서 받은 대기 오퍼를 정리합니다. (구단이 계속 '대기'로 묶여 다음 모집에서 빠지는 현상 방지) */
+function expirePendingTradeBlockOffersInPlace(career: CareerSave): void {
+  for (const o of career.incomingTradeOffers ?? []) {
+    if (o.status === '대기' && o.id.startsWith('tb-offer-')) o.status = '만료';
+  }
+}
+
+/**
  * 트레이드 블록에 공개한 우리 선수들을 대상으로 타 구단 2~4곳의 경쟁 오퍼를 즉시 생성합니다.
  * - '개별 매물' 모드: 등록 선수를 개별 매물로 각각 오퍼 모집
  * - '다대일 패키지' 모드: 등록 선수 2~4명을 한 묶음 패키지로 타 구단 핵심 1명 영입(N:1) 오퍼 모집
@@ -1427,6 +1457,7 @@ export function solicitTradeBlockCompetingOffers(
   if (!next.incomingTradeOffers) next.incomingTradeOffers = [];
   // 보이지 않는 유령/트레이드불가 대기 제안을 먼저 정리해 수신함 슬롯 점유를 원천 방지
   pruneInvalidPendingIncomingOffersInPlace(next);
+  expirePendingTradeBlockOffersInPlace(next);
 
   const pref: TradeBlockPreference = next.tradeBlock?.preference ?? '유망주 패키지';
   const rng = new SeededRng(
@@ -1461,15 +1492,13 @@ export function solicitTradeBlockCompetingOffers(
           (p) =>
             p.teamId === fromTeamId &&
             isAiOfferablePlayer(next, p) &&
+            matchesTradeBlockPreference(pref, p) &&
             isRealisticAiOfferForPackage(packagePlayers, p, stance)
         )
         .map((p) => {
           const val = evaluatePlayerTradeValuationDetailed(next, p).homeClubValue;
           let prefBonus = 0;
           if (pref === '유망주 패키지' && p.age <= 24 && p.potential >= 78) prefBonus = 16;
-          else if (pref === '즉시전력 선발' && p.role === '투수' && (p.position === 'SP' || p.pitchRole === '선발')) prefBonus = 18;
-          else if (pref === '필승 불펜' && p.role === '투수' && p.position !== 'SP' && p.pitchRole !== '선발') prefBonus = 18;
-          else if (pref === '타선 보강' && p.role === '타자') prefBonus = 16;
           else if (pref === '지명권 포함' && p.age <= 27) prefBonus = 10;
           return {
             p,
@@ -1482,7 +1511,11 @@ export function solicitTradeBlockCompetingOffers(
       if (rivalPool.length === 0) continue;
 
       // 다대일 패키지 대가로 상대 구단의 확실한 단일 핵심 자원 1명 선택
-      const primary = rivalPool.find((x) => x.val >= reqVal * 0.45 && x.val <= reqVal * 1.06);
+      // '지명권 포함'은 지명권 가치를 뺀 범위에서 선수를 고르고, 지명권이 없는 구단은 제외
+      const wantsPick = pref === '지명권 포함';
+      if (wantsPick && !doesTeamOwnUpcomingDraftPick(next, fromTeamId, 3)) continue;
+      const maxPrimaryVal = wantsPick ? reqVal * 1.06 - 9 : reqVal * 1.06;
+      const primary = rivalPool.find((x) => x.val >= reqVal * 0.45 && x.val <= maxPrimaryVal);
       if (!primary) continue;
 
       const singleOffer = primary.p;
@@ -1490,8 +1523,9 @@ export function solicitTradeBlockCompetingOffers(
       let offerCash = 0;
       let offerDraftPickRound: 1 | 2 | 3 | null = null;
 
-      if ((pref === '지명권 포함' && pkgVal < reqVal * 0.95) || (pkgVal < reqVal * 0.88 && reqVal >= 58)) {
-        const desiredRound: 2 | 3 = reqVal >= 90 && pkgVal <= reqVal * 0.78 ? 2 : 3;
+      if (wantsPick || (pkgVal < reqVal * 0.88 && reqVal >= 58)) {
+        let desiredRound: 2 | 3 = reqVal >= 90 && pkgVal <= reqVal * 0.78 ? 2 : 3;
+        if (wantsPick && !doesTeamOwnUpcomingDraftPick(next, fromTeamId, desiredRound)) desiredRound = 3;
         if (doesTeamOwnUpcomingDraftPick(next, fromTeamId, desiredRound)) {
           offerDraftPickRound = desiredRound;
           pkgVal += offerDraftPickRound === 2 ? 14 : 9;
@@ -1539,7 +1573,7 @@ export function solicitTradeBlockCompetingOffers(
 
     if (newOffers.length === 0) {
       throw new Error(
-        '현재 다대일 패키지 매물에 대해 조건이 맞는 타 구단 1인 대가 오퍼가 형성되지 않았습니다. 패키지 구성이나 희망 대가를 조정해 보세요.'
+        `현재 다대일 패키지 매물에 '${pref}' 조건을 맞출 수 있는 구단이 없습니다. 패키지 구성이나 희망 대가를 조정해 보세요.`
       );
     }
 
@@ -1548,12 +1582,16 @@ export function solicitTradeBlockCompetingOffers(
     return { nextCareer: next, backupSnapshot, newOffers };
   }
 
-  for (const fromTeamId of rivals) {
+  // 매물을 번갈아 배정하되, 그 매물로 조건이 안 맞는 구단은 다른 매물로도 한 번씩 검토
+  const bidAttempts = blockIds.flatMap((_, shift) =>
+    rivals.map((fromTeamId) => ({ fromTeamId, shift }))
+  );
+  for (const { fromTeamId, shift } of bidAttempts) {
     if (newOffers.length >= 4) break;
     if (usedTeams.has(fromTeamId)) continue;
 
     // Pick a block target player
-    const targetId = blockIds[newOffers.length % blockIds.length];
+    const targetId = blockIds[(newOffers.length + shift) % blockIds.length];
     const targetPlayer = next.players[targetId];
     if (!targetPlayer) continue;
     const stance = getClubStance(next, fromTeamId);
@@ -1574,9 +1612,6 @@ export function solicitTradeBlockCompetingOffers(
         const val = evaluatePlayerTradeValuationDetailed(next, p).homeClubValue;
         let prefBonus = 0;
         if (pref === '유망주 패키지' && p.age <= 24 && p.potential >= 76) prefBonus = 14;
-        else if (pref === '즉시전력 선발' && p.role === '투수' && (p.position === 'SP' || p.pitchRole === '선발')) prefBonus = 15;
-        else if (pref === '필승 불펜' && p.role === '투수' && p.position !== 'SP' && p.pitchRole !== '선발') prefBonus = 15;
-        else if (pref === '타선 보강' && p.role === '타자') prefBonus = 13;
         else if (pref === '지명권 포함' && p.age <= 25) prefBonus = 9;
         return { p, val, sortScore: prefBonus - Math.abs(val - reqVal) * 0.85 };
       })
@@ -1589,13 +1624,27 @@ export function solicitTradeBlockCompetingOffers(
     let offerDraftPickRound: 1 | 2 | 3 | null = null;
 
     // 1:1 또는 2:1 현실 패키지 구성 (AI는 시장가치 104%를 초과하는 에이스/스타 오버페이 절대 금지)
-    const primary = rivalPool.find((x) => x.val >= reqVal * 0.55 && x.val <= reqVal * 1.04);
+    // 핵심 선수는 희망 대가 조건을 반드시 충족. 조건에 맞는 선수가 적은 구단을 위해 하한을 한 단계 완화해 재탐색
+    const wantsPick = pref === '지명권 포함';
+    if (wantsPick && !doesTeamOwnUpcomingDraftPick(next, fromTeamId, 3)) continue;
+    const maxPrimaryVal = wantsPick ? reqVal * 1.04 - 9 : reqVal * 1.04;
+    const primaryPool = rivalPool.filter(
+      (x) => matchesTradeBlockPreference(pref, x.p) && x.val <= maxPrimaryVal
+    );
+    const primary =
+      primaryPool.find((x) => x.val >= reqVal * 0.55) ??
+      primaryPool.find((x) => x.val >= reqVal * 0.4);
     if (!primary) continue;
     offerPlayers = [primary.p];
     let pkgVal = primary.val;
 
-    if (pkgVal < reqVal * 0.85) {
-      const secondary = rivalPool.find(
+    if (pkgVal < reqVal * 0.85 && !wantsPick) {
+      // 두 번째 선수도 가능하면 같은 조건에서 고르고, 없을 때만 다른 자원으로 채움
+      const secondaryPool = [
+        ...rivalPool.filter((x) => matchesTradeBlockPreference(pref, x.p)),
+        ...rivalPool.filter((x) => !matchesTradeBlockPreference(pref, x.p)),
+      ];
+      const secondary = secondaryPool.find(
         (x) =>
           x.p.id !== primary.p.id &&
           x.p.ability <= 74 &&
@@ -1609,8 +1658,9 @@ export function solicitTradeBlockCompetingOffers(
       }
     }
 
-    if ((pref === '지명권 포함' && pkgVal < reqVal * 0.94) || (pkgVal < reqVal * 0.88 && reqVal >= 58)) {
-      const desiredRound: 2 | 3 = reqVal >= 88 && pkgVal <= reqVal * 0.78 ? 2 : 3;
+    if (wantsPick || (pkgVal < reqVal * 0.88 && reqVal >= 58)) {
+      let desiredRound: 2 | 3 = reqVal >= 88 && pkgVal <= reqVal * 0.78 ? 2 : 3;
+      if (wantsPick && !doesTeamOwnUpcomingDraftPick(next, fromTeamId, desiredRound)) desiredRound = 3;
       if (doesTeamOwnUpcomingDraftPick(next, fromTeamId, desiredRound)) {
         offerDraftPickRound = desiredRound;
         pkgVal += offerDraftPickRound === 2 ? 14 : 9;
@@ -1659,7 +1709,7 @@ export function solicitTradeBlockCompetingOffers(
   }
 
   if (newOffers.length === 0) {
-    throw new Error('현재 트레이드 블록 매물에 대해 조건이 맞는 타 구단 오퍼가 형성되지 않았습니다. 희망 대가나 매물을 조정해 보세요.');
+    throw new Error(`현재 매물에 '${pref}' 조건을 맞출 수 있는 구단이 없습니다. 희망 대가나 매물을 조정해 보세요.`);
   }
 
   trimIncomingTradeOffersHistoryInPlace(next, 24);

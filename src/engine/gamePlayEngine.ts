@@ -1,3 +1,4 @@
+import { isBattingFocus, isStuffFocus } from './trainingFocus';
 import { sacBuntSuccessRate } from './ootpRatingsEngine';
 import {
   BoxscoreBatterLine,
@@ -79,7 +80,7 @@ export function getBatterSkills(
     fatiguePen -
     rehabSharpnessPen -
     adaptPen;
-  const focusBat = p.trainingFocus === '타격' ? 0.65 : 0;
+  const focusBat = isBattingFocus(p.trainingFocus) ? 0.65 : 0;
   const focusRun = p.trainingFocus === '주루' ? 1.0 : 0;
   const batsHand: '우타' | '좌타' | '양타' =
     p.bats === 'L' ? '좌타' : p.bats === 'S' ? '양타' : p.bats === 'R' ? '우타' : (p.battingProfile?.bats ?? '우타');
@@ -144,7 +145,7 @@ export function getPitcherSkills(
 
   // 1이닝 전력투구 보정: 능력치 70 초과 구원투수일수록 구위·제구가 더 살아남 (75 +3 · 80 +6 · 84 이상 +8)
   const relieverEdge = isStarter ? 0 : clamp((base - 70) * 0.6, 0, 8);
-  const focusStuff = p.trainingFocus === '구위' ? 0.7 : 0;
+  const focusStuff = isStuffFocus(p.trainingFocus) ? 0.7 : 0;
   const focusCtrl = p.trainingFocus === '제구' ? 0.7 : 0;
   const formAdj =
     clamp(num(p.form, 0) * 0.34 + formDelta * 0.32 + coachEdge * 0.72, -3.6, 3.6) -

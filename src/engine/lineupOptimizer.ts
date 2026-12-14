@@ -1,3 +1,5 @@
+import { getActiveLineupPins } from './lineupPinEngine';
+import { isBattingFocus } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import {
@@ -220,7 +222,7 @@ function buildBatterTraits(
     }
   }
 
-  const trainingBat = p.trainingFocus === '타격' ? 1.5 : 0;
+  const trainingBat = isBattingFocus(p.trainingFocus) ? 1.5 : 0;
   const trainingSpeed = p.trainingFocus === '주루' ? 3.0 : 0;
   const trainingDef = p.trainingFocus === '수비' ? 3.0 : 0;
 
@@ -630,6 +632,15 @@ export function optimizeOrderForFixedNineStarters(
       : resolveNextOpponentStarter(career, teamId);
 
   const traitsList = starters.map((s) => buildBatterTraits(s.player, s.assignedPos, oppStarter));
+  // 사용자가 고정한 순번: 슬롯별 고정 선수 인덱스 / 선수별 고정 슬롯
+  const slotPin = new Map<number, number>();
+  const playerPin = new Map<number, number>();
+  for (const pin of getActiveLineupPins(career, teamId)) {
+    const idx = starters.findIndex((s) => s.player.id === pin.playerId);
+    if (idx < 0 || pin.order === undefined || pin.order > n || slotPin.has(pin.order - 1)) continue;
+    slotPin.set(pin.order - 1, idx);
+    playerPin.set(idx, pin.order - 1);
+  }
 
   // 타석 수와 득점 기대치에 비례한 슬롯 중요도 가중치
   // 1~2 테이블세터, 3~5 클린업 트리오(3·4번 핵심 비중 강화로 주포가 5번으로 밀리는 왜곡 방지), 6~8 하위, 9번 연결형
@@ -663,6 +674,7 @@ export function optimizeOrderForFixedNineStarters(
 
     for (let i = 0; i < n; i++) {
       if ((mask & (1 << i)) !== 0) continue;
+      if (slotPin.has(slotIdx) ? slotPin.get(slotIdx) !== i : playerPin.has(i)) continue;
       const nextMask = mask | (1 << i);
       const val =
         dp[mask] +
@@ -710,6 +722,7 @@ export function optimizeOrderForFixedNineStarters(
     ];
     let bestObj = evalTotalObjective(assignedIndices);
     for (const [a, b] of candidatePairs) {
+      if (slotPin.has(a) || slotPin.has(b)) continue;
       const swapped = [...assignedIndices];
       [swapped[a], swapped[b]] = [swapped[b], swapped[a]];
       const obj = evalTotalObjective(swapped);
@@ -848,6 +861,20 @@ export function optimizeBattingLineup(
   }
   const allSlots: Position[] = [...UNIQUE_FIELD_POSITIONS, 'DH'];
 
+  // 사용자가 고정한 선수는 반드시 선발에 포함하고, 고정한 수비 위치는 그대로 둔다
+  const poolIds = new Set(pool.map((p) => p.id));
+  const pins = getActiveLineupPins(career, teamId).filter((x) => poolIds.has(x.playerId));
+  const pinnedIds = new Set(pins.map((x) => x.playerId));
+  const pinnedPosById = new Map<string, Position>();
+  for (const pin of pins) {
+    if (pin.position && allSlots.includes(pin.position) && ![...pinnedPosById.values()].includes(pin.position)) {
+      pinnedPosById.set(pin.playerId, pin.position);
+    }
+  }
+  for (const p of pool) {
+    if (pinnedIds.has(p.id) && !topCandidates.includes(p)) topCandidates.push(p);
+  }
+
   const defEmphasis =
     tacticalStyle === '투수전·불펜운용'
       ? 0.30
@@ -896,9 +923,13 @@ export function optimizeBattingLineup(
   if (topCandidates.length >= 9) {
     const slotChoices: { idx: number; score: number }[][] = allSlots.map((slot) =>
       topCandidates
-        .map((p, idx) => ({ idx, score: scorePlayerAtFieldSlot(p, slot) }))
+        .map((p, idx) => ({ idx, score: scorePlayerAtFieldSlot(p, slot), id: p.id }))
+        .filter((x) => {
+          const pinnedHere = [...pinnedPosById].find(([, pos]) => pos === slot)?.[0];
+          return pinnedHere ? x.id === pinnedHere : !pinnedPosById.has(x.id);
+        })
         .sort((a, b) => b.score - a.score)
-        .slice(0, Math.min(5, topCandidates.length))
+        .filter((x, rank) => rank < 5 || pinnedIds.has(x.id))
     );
 
     let bestTotal = -1e12;
@@ -913,6 +944,10 @@ export function optimizeBattingLineup(
 
     const dfs = (slotIdx: number, accScore: number) => {
       if (slotIdx === 9) {
+        if (pinnedIds.size > 0) {
+          const chosen = new Set(curAssign.map((i) => topCandidates[i].id));
+          for (const id of pinnedIds) if (!chosen.has(id)) return;
+        }
         if (accScore > bestTotal) {
           bestTotal = accScore;
           bestAssign = [...curAssign];
@@ -946,7 +981,13 @@ export function optimizeBattingLineup(
     const usedIds = new Set<string>();
     const usedPositions = new Set<Position>();
 
+    for (const [pid, pos] of pinnedPosById) {
+      starters.push({ player: career.players[pid], assignedPos: pos });
+      usedIds.add(pid);
+      usedPositions.add(pos);
+    }
     for (const fieldPos of UNIQUE_FIELD_POSITIONS) {
+      if (usedPositions.has(fieldPos)) continue;
       const bestAtPos = pool
         .filter((p) => !usedIds.has(p.id))
         .sort((a, b) => scorePlayerAtFieldSlot(b, fieldPos) - scorePlayerAtFieldSlot(a, fieldPos))[0];
@@ -958,7 +999,7 @@ export function optimizeBattingLineup(
     }
 
     const bestDh = pool.find((p) => !usedIds.has(p.id));
-    if (bestDh && starters.length < 9) {
+    if (bestDh && starters.length < 9 && !usedPositions.has('DH')) {
       starters.push({ player: bestDh, assignedPos: 'DH' });
       usedIds.add(bestDh.id);
       usedPositions.add('DH');

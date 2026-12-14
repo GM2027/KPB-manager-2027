@@ -1,5 +1,7 @@
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import { cloneCareerState } from './cloneCareerState';
+import { getActiveLineupPins } from './lineupPinEngine';
+import { applyYoungPitcherRolesInPlace } from './youngPitcherRoles';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { applyVerifiedPitcherVelocityInPlace } from '../data/kboVerifiedVelocity';
 import { revisePitchMixInPlace } from '../data/pitchMixRevision';
@@ -786,6 +788,8 @@ export function ensureFranchiseState(career: CareerSave): void {
 
   // 기존 세이브의 가상 감독·코치 자동 정리 및 실존 FA 지도자 풀 보충 (능력치 내림차순 유지)
   purgeVirtualCoachesAndBackfillRealInPlace(career);
+  // 선발 유망주가 전부 불펜으로 등록되던 문제 1회 보정
+  applyYoungPitcherRolesInPlace(career);
 
   if (!career.finances.activeSpendOfferIds || career.finances.activeSpendOfferIds.length !== 3) {
     career.finances.activeSpendOfferIds = [...DEFAULT_ACTIVE_SPEND_IDS];
@@ -8859,6 +8863,7 @@ export function getCoachFormLineupRecommendations(career: CareerSave): CoachForm
     .sort((a, b) => b.form * 4 + b.ability - (a.form * 4 + a.ability));
 
   const usedBenchIds = new Set<string>();
+  const lineupPinnedIds = new Set(getActiveLineupPins(career, myTeam).map((x) => x.playerId));
   tState.lineupOrder.forEach((pid, idx) => {
     const starter = career.players[pid];
     if (!starter) return;
@@ -8866,6 +8871,8 @@ export function getCoachFormLineupRecommendations(career: CareerSave): CoachForm
     const unavailable = Boolean(starter.injury) || isPlayerOnNationalTeamDuty(starter, career.gamesPlayed);
     const isCold = starter.form <= -1;
     if (!unavailable && !isCold) return;
+    // 단장이 타순에 고정한 선수는 부진만으로 교체를 추천하지 않음
+    if (!unavailable && lineupPinnedIds.has(pid)) return;
 
     const matched = hotBenchHitters
       .filter(

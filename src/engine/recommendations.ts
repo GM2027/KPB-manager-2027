@@ -1,3 +1,4 @@
+import { recommendTrainingFocus } from './trainingFocus';
 import { getRookieDraftScheduleInfo } from './calendarEngine';
 import {
   evaluateFuturesCallupCandidate,
@@ -433,57 +434,7 @@ export function getRecommendedTrainingForPlayer(player: Player): {
   focus: Exclude<TrainingFocus, null>;
   reason: string;
 } {
-  if (player.fatigue >= 55 || player.age >= 36) {
-    return {
-      focus: '체력',
-      reason:
-        player.fatigue >= 55
-          ? `누적 피로(${player.fatigue}%) 관리 및 부상 예방`
-          : `베테랑(${player.age}세) 내구성·컨디션 유지`,
-    };
-  }
-
-  if (player.role === '투수') {
-    const gap = player.potential - player.ability;
-    if (player.pitchRole === '마무리' || player.pitchRole === '필승조') {
-      return {
-        focus: '구위',
-        reason: '불펜 핵심 탈삼진·압도적 구위 강화',
-      };
-    }
-    if (player.age <= 25 && gap >= 5) {
-      return {
-        focus: '구위',
-        reason: `유망주(${player.age}세 · 잠재 ${player.potential}) 구속·구위 잠재력 개방`,
-      };
-    }
-    return {
-      focus: '제구',
-      reason: '이닝 소화력·볼넷 억제(WHIP 안정화)',
-    };
-  }
-
-  if (player.position === 'C' || player.position === 'SS' || player.position === '2B') {
-    if (player.ability < 80) {
-      return {
-        focus: '수비',
-        reason: `센터라인(${player.position}) 수비 안정성 및 실책 억제`,
-      };
-    }
-  }
-  if (player.position === 'CF' && player.age <= 27) {
-    return {
-      focus: '주루',
-      reason: '외야 기동력·도루 및 수비 범위 극대화',
-    };
-  }
-  return {
-    focus: '타격',
-    reason:
-      player.potential - player.ability >= 5
-        ? `타격 잠재력(${player.potential}) 조기 개화`
-        : '타율·장타력(OPS) 생산성 극대화',
-  };
+  return recommendTrainingFocus(player);
 }
 
 /**

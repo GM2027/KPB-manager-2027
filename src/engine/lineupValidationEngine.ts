@@ -1,3 +1,4 @@
+import { applyPinnedOrder, getActiveLineupPins } from './lineupPinEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds } from '../data/kboTeams';
 import { CareerSave, Player, Position, TeamId } from '../types/kbo';
@@ -247,6 +248,8 @@ export function solveUniqueLineupPositions(
   options?: {
     lockedPlayerId?: string;
     lockedPosition?: Position;
+    /** 여러 선수의 수비 위치 고정 (선수 ID → 포지션). 단일 고정과 겹치면 단일 고정 우선 */
+    lockedPositions?: Record<string, Position>;
   }
 ): Record<string, Position> {
   const n = Math.min(9, players.length);
@@ -263,6 +266,16 @@ export function solveUniqueLineupPositions(
       ? allPositions.indexOf(options.lockedPosition)
       : -1;
 
+  const multiLockByPlayer = new Map<number, number>();
+  const multiLockByPos = new Map<number, number>();
+  for (const [pid, pos] of Object.entries(options?.lockedPositions ?? {})) {
+    const pi = targetPlayers.findIndex((p) => p.id === pid);
+    const qi = allPositions.indexOf(pos);
+    if (pi < 0 || qi < 0 || pi === lockedIdx || qi === lockedPosIdx || multiLockByPos.has(qi)) continue;
+    multiLockByPlayer.set(pi, qi);
+    multiLockByPos.set(qi, pi);
+  }
+
   const scoreMatrix: number[][] = targetPlayers.map((p, pIdx) => {
     const curPos = currentPosMap[p.id];
     const effPos = getEffectiveHitterPrimaryPosition(p);
@@ -271,6 +284,8 @@ export function solveUniqueLineupPositions(
         if (pIdx === lockedIdx && posIdx !== lockedPosIdx) return -1e7;
         if (pIdx !== lockedIdx && posIdx === lockedPosIdx) return -1e7;
       }
+      if (multiLockByPlayer.has(pIdx) && multiLockByPlayer.get(pIdx) !== posIdx) return -1e7;
+      if (multiLockByPos.has(posIdx) && multiLockByPos.get(posIdx) !== pIdx) return -1e7;
       if (pos === 'DH') {
         const isCurrentBonus = curPos === 'DH' ? 14 : 0;
         const dhAffinity =
@@ -481,12 +496,16 @@ export function reconcileTeamLineupPositionsInPlace(
   }
 
   // 4) Solve exact 1:1 unique position assignment across the 9 starters
+  const pins = getActiveLineupPins(career, teamId);
   const solvedMap = solveUniqueLineupPositions(validStarters, ts.lineupPositions ?? {}, {
     lockedPlayerId: options?.lockedPlayerId,
     lockedPosition: options?.lockedPosition,
+    lockedPositions: Object.fromEntries(
+      pins.filter((x) => x.position).map((x) => [x.playerId, x.position as Position])
+    ),
   });
 
-  ts.lineupOrder = validStarters.map((p) => p.id);
+  ts.lineupOrder = applyPinnedOrder(validStarters, pins).map((p) => p.id);
   ts.lineupPositions = solvedMap;
 
   // Keep benchOrder synced cleanly with 1군 non-starter hitters

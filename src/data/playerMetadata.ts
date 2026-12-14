@@ -2460,7 +2460,7 @@ export const REAL_KBO_PITCHER_HANDEDNESS: Record<
   곽도현: { throws: 'L', delivery: '좌투' },
   용석민: { throws: 'L', delivery: '좌투' },
   임호윤: { throws: 'R', delivery: '우투' },
-  이현민: { throws: 'R', delivery: '우투' },
+  이현민: { throws: 'L', delivery: '좌투' },
   김지율: { throws: 'R', delivery: '우투' },
   임준원: { throws: 'R', delivery: '우투' },
   손힘찬: { throws: 'R', delivery: '우투' },

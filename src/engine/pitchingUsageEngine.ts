@@ -1,3 +1,4 @@
+import { isStuffFocus } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
 import { syncPlayerMoraleFromDissatisfaction } from './dissatisfactionEngine';
@@ -1110,7 +1111,7 @@ export function simulateInningByInningPitchingBox(params: {
   ): { bb: number; so: number; pitches: number } => {
     const rep = p.pitchRepertoire;
     const ctrlBonus = p.trainingFocus === '제구' ? -0.05 : 0;
-    const stuffBonus = p.trainingFocus === '구위' ? 0.11 : 0;
+    const stuffBonus = isStuffFocus(p.trainingFocus) ? 0.11 : 0;
     const rivalryK = hasRivalry ? 0.04 : 0;
     const fatigueFactor = Math.max(0, (p.fatigue + cumPitchesBefore * 0.35 - 55) / 100);
     const cmdEffect = rep ? -(rep.command - 78) * 0.0055 : 0;

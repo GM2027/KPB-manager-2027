@@ -1,3 +1,5 @@
+import { applyPinnedOrder, getActiveLineupPins, syncLineupPinsToLineupInPlace } from './lineupPinEngine';
+import { isBattingFocus, isStuffFocus, recommendTrainingFocus } from './trainingFocus';
 import { syncCareerContractEndSeasonsInPlace } from './contractSeasonSync';
 import { computeStagnantSeasons, isRookieGrowthProtected, STAGNANT_SEASONS_FOR_POT_DECLINE } from './youngPlayerGrowth';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
@@ -5403,38 +5405,7 @@ export function computeRecommendedTrainingFocus(player: Player): {
   focus: Exclude<TrainingFocus, null>;
   reason: string;
 } {
-  if (player.fatigue >= 55 || player.age >= 36) {
-    return {
-      focus: '체력',
-      reason:
-        player.fatigue >= 55
-          ? `누적 피로(${player.fatigue}%) 관리 및 부상 예방`
-          : `베테랑(${player.age}세) 내구성·컨디션 유지`,
-    };
-  }
-  if (player.role === '투수') {
-    const gap = player.potential - player.ability;
-    if (player.pitchRole === '마무리' || player.pitchRole === '필승조') {
-      return { focus: '구위', reason: '불펜 핵심 탈삼진·압도적 구위 강화' };
-    }
-    if (player.age <= 25 && gap >= 5) {
-      return { focus: '구위', reason: `유망주(${player.age}세 · 잠재 ${player.potential}) 구속·구위 잠재력 개방` };
-    }
-    return { focus: '제구', reason: '이닝 소화력·볼넷 억제(WHIP 안정화)' };
-  }
-  if ((player.position === 'C' || player.position === 'SS' || player.position === '2B') && player.ability < 80) {
-    return { focus: '수비', reason: `센터라인(${player.position}) 수비 안정성 및 실책 억제` };
-  }
-  if (player.position === 'CF' && player.age <= 27) {
-    return { focus: '주루', reason: '외야 기동력·도루 및 수비 범위 극대화' };
-  }
-  return {
-    focus: '타격',
-    reason:
-      player.potential - player.ability >= 5
-        ? `타격 잠재력(${player.potential}) 조기 개화`
-        : '타율·장타력(OPS) 생산성 극대화',
-  };
+  return recommendTrainingFocus(player);
 }
 
 /**
@@ -5533,9 +5504,25 @@ export function reorderLineupOrder(
   ) {
     return next;
   }
+  const orderPins = getActiveLineupPins(next, next.playerTeamId).filter(
+    (x) => x.order !== undefined && x.playerId !== lineup[fromIndex] && lineup.includes(x.playerId)
+  );
+  const blocker = orderPins.find((x) => x.order === toIndex + 1);
+  if (blocker) {
+    throw new Error(
+      `${toIndex + 1}번 타순은 ${next.players[blocker.playerId]?.name ?? '다른 선수'} 선수로 고정되어 있습니다. 고정을 먼저 해제해 주세요.`
+    );
+  }
   const [moved] = lineup.splice(fromIndex, 1);
   lineup.splice(toIndex, 0, moved);
-  team.lineupOrder = lineup;
+  team.lineupOrder =
+    orderPins.length > 0
+      ? applyPinnedOrder(
+          lineup.map((id) => ({ id })),
+          [...orderPins, { playerId: moved, order: toIndex + 1 }]
+        ).map((x) => x.id)
+      : lineup;
+  syncLineupPinsToLineupInPlace(next);
   next.updatedAt = new Date().toISOString();
   return next;
 }
@@ -5623,6 +5610,11 @@ export function setLineupSlot(
 
   if (conflictingId) {
     const conflictPlayer = next.players[conflictingId];
+    if (getActiveLineupPins(next, next.playerTeamId).some((x) => x.playerId === conflictingId && x.position)) {
+      throw new Error(
+        `${targetPos} 자리는 ${conflictPlayer?.name ?? '다른 선수'} 선수로 고정되어 있습니다. 고정을 먼저 해제해 주세요.`
+      );
+    }
     const incomingPrevPos =
       existingIdx >= 0 ? team.lineupPositions[playerId] ?? hitterPos : oldSlotPos;
 
@@ -5675,6 +5667,7 @@ export function setLineupSlot(
   }
 
   team.lineupPositions[playerId] = targetPos;
+  syncLineupPinsToLineupInPlace(next, existingIdx < 0 ? oldId : undefined);
   reconcileTeamLineupPositionsInPlace(next, next.playerTeamId, {
     lockedPlayerId: playerId,
     lockedPosition: targetPos,
@@ -7079,10 +7072,10 @@ export function executeOneTimeClubSpend(
       .filter((p) => p.role === '타자' && p.age <= 24 && p.ability < p.potential && !p.injury)
       .sort(
         (a, b) =>
-          (b.trainingFocus === '타격' ? 15 : 0) +
+          (isBattingFocus(b.trainingFocus) ? 15 : 0) +
           b.potential * 0.7 +
           (b.potential - b.ability) * 0.5 -
-          ((a.trainingFocus === '타격' ? 15 : 0) + a.potential * 0.7 + (a.potential - a.ability) * 0.5)
+          ((isBattingFocus(a.trainingFocus) ? 15 : 0) + a.potential * 0.7 + (a.potential - a.ability) * 0.5)
       )
       .slice(0, 2);
     for (const p of clinicTargets) {
@@ -7112,10 +7105,10 @@ export function executeOneTimeClubSpend(
       .filter((p) => p.role === '투수' && p.age <= 24 && p.ability < p.potential && !p.injury)
       .sort(
         (a, b) =>
-          (b.trainingFocus === '구위' || b.trainingFocus === '제구' ? 12 : 0) +
+          (isStuffFocus(b.trainingFocus) || b.trainingFocus === '제구' ? 12 : 0) +
           b.potential * 0.7 +
           (b.potential - b.ability) * 0.5 -
-          ((a.trainingFocus === '구위' || a.trainingFocus === '제구' ? 12 : 0) + a.potential * 0.7 + (a.potential - a.ability) * 0.5)
+          ((isStuffFocus(a.trainingFocus) || a.trainingFocus === '제구' ? 12 : 0) + a.potential * 0.7 + (a.potential - a.ability) * 0.5)
       )
       .slice(0, 2);
     for (const p of pitchTargets) {

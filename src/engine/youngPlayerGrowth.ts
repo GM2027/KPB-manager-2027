@@ -98,6 +98,14 @@ export function getExperienceGrowthChance(params: {
   return clamp(chance, 0.04, 0.32);
 }
 
+/**
+ * 투수 시즌 성적의 성장 판정 점수. 20이닝(60아웃) 미만은 표본이 작아 이닝에 비례해 반영한다.
+ * 몇 이닝의 대량 실점이나 무실점이 그대로 능력치 등락으로 이어지는 것을 막는다.
+ */
+export function getPitcherGrowthPerfScore(era: number, whip: number, outs: number): number {
+  return ((4.2 - era) * 0.8 + (1.36 - whip) * 1.8) * clamp(outs / 60, 0.3, 1);
+}
+
 /** 2군 수준 적합도: 45~62는 실전 효과가 크고, 2군을 벗어난 기량은 효과가 줄며, 기초 단계는 훈련 비중이 크다 */
 export function getFuturesLevelFitBonus(ability: number, hasTrainingFocus: boolean): number {
   if (ability < 45) return hasTrainingFocus ? 0.22 : 0.05;

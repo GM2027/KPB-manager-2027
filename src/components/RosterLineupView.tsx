@@ -141,6 +141,25 @@ import {
   runPlayerLabProgram,
 } from '../engine/playerLabEngine';
 import {
+  clearLineupPins,
+  getActiveLineupPins,
+  getLineupPinMode,
+  setLineupPin,
+  type LineupPinMode,
+} from '../engine/lineupPinEngine';
+import {
+  ASSIGNABLE_PITCHER_ROLES,
+  canChangePitcherRole,
+  changePitcherRole,
+  getPitcherAssignedRole,
+  type AssignablePitcherRole,
+} from '../engine/pitcherRoleEngine';
+import {
+  followsTrainingRecommendation,
+  getTrainingFocusOptions,
+  TRAINING_FOCUS_DESCRIPTIONS,
+} from '../engine/trainingFocus';
+import {
   BatterStats,
   CareerSave,
   GmMeetingAction,
@@ -189,7 +208,11 @@ const LINEUP_REST_POLICIES: { value: LineupRestPolicy; desc: string }[] = [
   { value: '휴식 우선', desc: '고참과 포수를 자주 쉬게 하고 후보 출전을 늘립니다.' },
 ];
 
-const TRAINING_OPTIONS: TrainingFocus[] = [null, '타격', '수비', '주루', '구위', '제구', '체력'];
+/** 선수 역할에 맞는 훈련 목록. 이전 세이브에서 역할과 다른 훈련이 배정돼 있으면 그 항목도 함께 보여준다. */
+function getTrainingOptionsFor(p: Player): TrainingFocus[] {
+  const opts = getTrainingFocusOptions(p);
+  return opts.includes(p.trainingFocus) ? opts : [...opts, p.trainingFocus];
+}
 
 export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
   career,
@@ -278,6 +301,29 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
     }
   };
 
+  const lineupPins = getActiveLineupPins(career, career.playerTeamId);
+  const handleSetLineupPin = (playerId: string, mode: LineupPinMode) => {
+    try {
+      onUpdateCareer(setLineupPin(career, playerId, mode));
+      setNotice(
+        mode === 'none'
+          ? `${career.players[playerId]?.name ?? '선수'} 선수의 타순 고정을 해제했습니다.`
+          : `${career.players[playerId]?.name ?? '선수'} 선수를 고정했습니다. 자동 배치를 눌러도 그대로 유지됩니다.`
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '타순 고정 실패');
+    }
+  };
+
+  const handleChangePitcherRole = (playerId: string, role: AssignablePitcherRole) => {
+    try {
+      onUpdateCareer(changePitcherRole(career, playerId, role));
+      setNotice(`${career.players[playerId]?.name ?? '선수'} 선수의 보직을 '${role}'(으)로 변경했습니다.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '보직 변경 실패');
+    }
+  };
+
   const teamId = career.playerTeamId;
   const teamState = career.teams[teamId];
   const currentDateIso = useMemo(() => getCurrentCareerDate(career).isoDate, [career]);
@@ -325,7 +371,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
           dev++;
         }
         if (p.injury) injured.push(p);
-        if (p.rosterTier !== '제외후보' && p.trainingFocus !== computeRecommendedTrainingFocus(p).focus) {
+        if (p.rosterTier !== '제외후보' && !followsTrainingRecommendation(p.trainingFocus, computeRecommendedTrainingFocus(p).focus)) {
           pendingTrain++;
         }
       }
@@ -1237,7 +1283,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       try {
                         const { nextCareer, backupSnapshot, result } = applyOptimizedBattingLineup(career, teamId);
                         onUpdateCareer(nextCareer, backupSnapshot);
-                        setNotice(`타순 자동 최적화 완료 — ${result.summary}`);
+                        setNotice(`타순 자동 배치 완료${lineupPins.length > 0 ? ` (고정 ${lineupPins.length}명 유지)` : ''} — ${result.summary}`);
                       } catch (err) {
                         setNotice(err instanceof Error ? err.message : '타순 자동 최적화 실패');
                       }
@@ -1245,9 +1291,51 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                     className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold inline-flex items-center gap-1"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    타순 자동 최적화
+                    {lineupPins.length > 0 ? '고정 제외 자동 배치' : '타순 자동 배치'}
                   </button>
                 </div>
+              </div>
+
+              <div
+                className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400"
+                data-testid="lineup-pin-strip"
+              >
+                <Lock className="w-3 h-3 shrink-0" />
+                {lineupPins.length === 0 ? (
+                  <span>선수 줄의 [고정▾]에서 순번·위치를 고정하면, 자동 배치가 그 선수는 두고 나머지만 채웁니다.</span>
+                ) : (
+                  <>
+                    {lineupPins.map((pin) => {
+                      const pinned = career.players[pin.playerId];
+                      const label = [pin.order !== undefined ? `${pin.order}번` : '', pin.position ?? '']
+                        .filter(Boolean)
+                        .join(' · ');
+                      const outside = !teamState.lineupOrder.includes(pin.playerId);
+                      return (
+                        <button
+                          key={pin.playerId}
+                          type="button"
+                          onClick={() => handleSetLineupPin(pin.playerId, 'none')}
+                          title={outside ? '현재 선발 라인업에 없습니다. 클릭하면 고정 해제' : '클릭하면 고정 해제'}
+                          className="px-1.5 py-0.5 rounded border border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-semibold"
+                        >
+                          {pinned?.name ?? '선수'} {label}
+                          {outside ? ' (라인업 밖)' : ''} ✕
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateCareer(clearLineupPins(career));
+                        setNotice('타순 고정을 모두 해제했습니다.');
+                      }}
+                      className="underline hover:text-slate-700 dark:hover:text-slate-200"
+                    >
+                      전체 해제
+                    </button>
+                  </>
+                )}
               </div>
 
               {showOptimizerPreview && (
@@ -1280,7 +1368,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           const { nextCareer, backupSnapshot, result } = applyOptimizedBattingLineup(career, teamId);
                           onUpdateCareer(nextCareer, backupSnapshot);
                           setShowOptimizerPreview(false);
-                          setNotice(`타순 자동 최적화 완료 — ${result.summary}`);
+                          setNotice(`타순 자동 배치 완료${lineupPins.length > 0 ? ` (고정 ${lineupPins.length}명 유지)` : ''} — ${result.summary}`);
                         } catch (err) {
                           setNotice(err instanceof Error ? err.message : '타순 자동 최적화 실패');
                         }
@@ -1617,7 +1705,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             : '시즌 기록 없음'}
                         </div>
 
-                      <div className="flex items-center gap-0.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-0.5 min-w-0 @min-[480px]:shrink-0">
                         <span
                           className={`font-mono-stats mr-0.5 ${
                             p.form >= 2
@@ -1707,6 +1795,22 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             })}
                           </select>
                         )}
+                        <select
+                          value={getLineupPinMode(career, p.id)}
+                          onChange={(e) => handleSetLineupPin(p.id, e.target.value as LineupPinMode)}
+                          aria-label={`${p.name} 타순 고정`}
+                          title="자동 배치에서 이 선수의 순번·위치를 고정"
+                          className={`px-1 py-0.5 rounded border bg-white dark:bg-slate-950 text-[11px] w-[58px] ${
+                            getLineupPinMode(career, p.id) === 'none'
+                              ? 'border-slate-200 dark:border-slate-700'
+                              : 'border-indigo-500 text-indigo-700 dark:text-indigo-300 font-bold'
+                          }`}
+                        >
+                          <option value="none">고정▾</option>
+                          <option value="both">둘다 고정 ({idx + 1}번·{pos})</option>
+                          <option value="order">순번 고정 ({idx + 1}번)</option>
+                          <option value="position">위치 고정 ({pos})</option>
+                        </select>
                         <select
                           value={idx}
                           onChange={(e) => handleReorderList('lineup', idx, Number(e.target.value))}
@@ -3187,6 +3291,21 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         ) : (
                           <span>{formatCompactPlayerPosition(p)}</span>
                         )}
+                        {canChangePitcherRole(career, p) && (
+                          <select
+                            aria-label={`${p.name} 보직`}
+                            title="보직 변경"
+                            value={getPitcherAssignedRole(career, p)}
+                            onChange={(e) => handleChangePitcherRole(p.id, e.target.value as AssignablePitcherRole)}
+                            className="ml-1 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-sans"
+                          >
+                            {ASSIGNABLE_PITCHER_ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                         {p.positionTrainingTarget && (
                           <span className="ml-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
                             [훈련:{p.positionTrainingTarget}]
@@ -3214,8 +3333,12 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             }
                             className="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
                           >
-                            {TRAINING_OPTIONS.map((opt) => (
-                              <option key={opt ?? 'none'} value={opt ?? ''}>
+                            {getTrainingOptionsFor(p).map((opt) => (
+                              <option
+                                key={opt ?? 'none'}
+                                value={opt ?? ''}
+                                title={opt ? TRAINING_FOCUS_DESCRIPTIONS[opt] : undefined}
+                              >
                                 {opt ?? '미배정'}
                               </option>
                             ))}
@@ -3223,7 +3346,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           <span
                             title={recTrain.reason}
                             className={`text-[10px] font-semibold whitespace-nowrap ${
-                              p.trainingFocus === recTrain.focus
+                              followsTrainingRecommendation(p.trainingFocus, recTrain.focus)
                                 ? 'text-emerald-600 dark:text-emerald-400'
                                 : 'text-slate-400'
                             }`}
@@ -3460,10 +3583,10 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                   <div>
                     <div className="flex items-center gap-2 text-sm font-extrabold">
                       <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      <span>1:1 피칭랩 · 히팅랩 집중 특훈 (신규 구종 · 구속 · 벌크업 · 선구안)</span>
+                      <span>1:1 집중 특훈 (구종 · 구속 · 제구 · 타격 · 주루 · 수비 · 체력)</span>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      시즌당 핵심 육성 선수 최대 {MAX_PLAYER_LAB_SESSIONS_PER_SEASON}명에게 전담 랩을 배정해 신규 변화구 장착·구속 증진·타격 메커닉을 집중 개조합니다.
+                      시즌당 핵심 육성 선수 최대 {MAX_PLAYER_LAB_SESSIONS_PER_SEASON}명에게 전담 특훈을 배정합니다. 투수는 구종·구속·제구·체력, 타자는 파워·선구안·컨택·주루·수비·체력 중에서 고를 수 있습니다.
                     </p>
                   </div>
                   <span
@@ -4478,6 +4601,31 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       </span>
                     </button>
                   )}
+                  {canChangePitcherRole(career, selectedPlayer) && (
+                    <div className="space-y-1">
+                      <div className="font-bold">투수 보직</div>
+                      <select
+                        value={getPitcherAssignedRole(career, selectedPlayer)}
+                        onChange={(e) =>
+                          handleChangePitcherRole(selectedPlayer.id, e.target.value as AssignablePitcherRole)
+                        }
+                        className="w-full px-2.5 py-2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
+                      >
+                        {ASSIGNABLE_PITCHER_ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedPlayer.ootpRatings?.pitching && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          선발 적합도 {Math.round(selectedPlayer.ootpRatings.pitching.starterFit)} · 불펜 적합도{' '}
+                          {Math.round(selectedPlayer.ootpRatings.pitching.relieverFit)} · 체력{' '}
+                          {selectedPlayer.ootpRatings.pitching.stamina}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="space-y-1">
                     <div className="font-bold">개별 집중 훈련</div>
                     <select
@@ -4489,12 +4637,17 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       }
                       className="w-full px-2.5 py-2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
                     >
-                      {TRAINING_OPTIONS.map((opt) => (
+                      {getTrainingOptionsFor(selectedPlayer).map((opt) => (
                         <option key={opt ?? 'none'} value={opt ?? ''}>
                           {opt ? `${opt} 집중 훈련` : '미배정'}
                         </option>
                       ))}
                     </select>
+                    {selectedPlayer.trainingFocus && (
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {TRAINING_FOCUS_DESCRIPTIONS[selectedPlayer.trainingFocus]}
+                      </div>
+                    )}
                   </div>
                   {selectedPlayer.role === '타자' && (
                     <div className="space-y-1">

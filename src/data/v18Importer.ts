@@ -27,6 +27,7 @@ import {
   getPositionProficiency,
 } from '../engine/positionEngine';
 import { reconcileAllTeamsLineupPositionsInPlace } from '../engine/lineupValidationEngine';
+import { applyYoungPitcherRolesInPlace } from '../engine/youngPitcherRoles';
 import { syncSeasonRookieEligibilityInPlace } from '../engine/kboAwardsEngine';
 import { applyUlsanRatingRevisionInPlace, applyUlsanRealRosterRevisionInPlace } from '../engine/specialFuturesEngine';
 import {
@@ -3801,6 +3802,8 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     // 세이브 로드 시마다 10개 구단 선발 타자 라인업 9포지션 중복·누락 자동 검증 및 보정 (이미 정상인 라인업은 불변)
     reconcileAllTeamsLineupPositionsInPlace(career);
   }
+  // 젊은 투수 선발·불펜 구분 1회 보정 (기존 세이브도 불러온 즉시 반영)
+  if (!career.isPreservedMaster) applyYoungPitcherRolesInPlace(career);
 }
 
 function buildHistoricalSeasonsFromRaw(raw: RawV18Player): V18SeasonStatRecord[] {

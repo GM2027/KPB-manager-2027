@@ -3743,8 +3743,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           setNotice({
                             type: 'ok',
                             text: isPackageMode
-                              ? `다대일 패키지(${packageEligibleCount}:1) 매물에 대해 타 구단 경쟁 오퍼 ${res.newOffers.length}건이 수신함에 도착했습니다!`
-                              : `트레이드 블록 매물에 대해 타 구단 경쟁 오퍼 ${res.newOffers.length}건이 수신함에 도착했습니다!`,
+                              ? `다대일 패키지(${packageEligibleCount}:1) 매물에 대해 타 구단 '${blockPref}' 조건 오퍼 ${res.newOffers.length}건이 수신함에 도착했습니다. (이전 블록 오퍼는 만료 처리)`
+                              : `트레이드 블록 매물에 '${blockPref}' 조건 오퍼 ${res.newOffers.length}건이 수신함에 도착했습니다. (이전 블록 오퍼는 만료 처리)`,
                           });
                         } catch (err) {
                           setNotice({

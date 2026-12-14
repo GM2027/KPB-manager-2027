@@ -1,3 +1,4 @@
+import { isBattingFocus } from './trainingFocus';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
@@ -1609,7 +1610,7 @@ export function simulateInningByInningBattingBox(params: {
     const pos = e.line.position;
     const posMult =
       pos === '1B' || pos === '3B' || pos === 'DH' || pos === 'RF' || pos === 'LF' ? 1.15 : 0.86;
-    const focusMult = p.trainingFocus === '타격' ? 1.08 : 1.0;
+    const focusMult = isBattingFocus(p.trainingFocus) ? 1.08 : 1.0;
     const evMult = p.battingProfile?.avgExitVelocityKmh
       ? Math.max(0.82, Math.min(1.18, 1.0 + (p.battingProfile.avgExitVelocityKmh - 143.5) * 0.028))
       : 1.0;

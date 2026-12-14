@@ -1,3 +1,4 @@
+import { isTrainingFocusMatched } from './trainingFocus';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   BatterStats,
@@ -267,11 +268,7 @@ function evaluateBreakoutCandidate(
   ageScore = clamp(ageScore, 6, 20);
 
   // 3) 훈련 성과 점수 (0..15)
-  const batterFocuses = new Set(['타격', '수비', '주루']);
-  const pitcherFocuses = new Set(['구위', '제구', '체력']);
-  const focusMatched =
-    (p.role === '타자' && p.trainingFocus && batterFocuses.has(p.trainingFocus)) ||
-    (p.role === '투수' && p.trainingFocus && pitcherFocuses.has(p.trainingFocus));
+  const focusMatched = isTrainingFocusMatched(p);
   const pers = p.ootpRatings?.personality;
   const workEthic = pers?.workEthic ?? 62;
   const prof = pers?.professionalism ?? 62;
