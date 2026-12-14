@@ -1,7 +1,7 @@
 import { CareerSave, Player, Position } from '../types/kbo';
 import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
-import { BullpenRoleType, normalizeBullpenRole, setTeamBullpenPitcherRole } from './pitchingUsageEngine';
+import { assignTeamBullpenRolesInPlace, BullpenRoleType, normalizeBullpenRole, setTeamBullpenPitcherRole } from './pitchingUsageEngine';
 import { togglePitcherRotationSpot } from './transactions';
 
 export type AssignablePitcherRole = '선발' | BullpenRoleType;
@@ -80,6 +80,8 @@ export function changePitcherRole(
       if (other && other.id !== playerId && other.position === 'CL') other.position = 'RP';
     }
   }
+  // 마무리가 비거나 겹치면 바로 정리해 화면에도 즉시 보이게 함
+  if (isActiveFirstTeam) assignTeamBullpenRolesInPlace(next, next.playerTeamId);
   next.updatedAt = new Date().toISOString();
   return next;
 }

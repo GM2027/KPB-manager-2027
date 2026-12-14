@@ -1,14 +1,18 @@
-import type { CareerSave, LineupPin, Player, Position, TeamId } from '../types/kbo';
+import type { CareerSave, LineupPin, Player, Position, RosterTier, TeamId } from '../types/kbo';
 import { cloneCareerState } from './cloneCareerState';
 
 export type LineupPinMode = 'none' | 'both' | 'order' | 'position';
 
+/** 구단 ID가 남아 있어도 더는 뛰지 않는 선수 */
+const LEFT_CLUB_TIERS = new Set<RosterTier>(['은퇴', '해외이적', 'FA', '제외후보']);
+
 /** 사용 중인 타순 고정 목록 (사용자 구단, 현재 소속 선수만) */
 export function getActiveLineupPins(career: CareerSave, teamId: TeamId): LineupPin[] {
   if (teamId !== career.playerTeamId) return [];
-  return (career.teams[teamId]?.lineupPins ?? []).filter(
-    (pin) => career.players[pin.playerId]?.teamId === teamId && (pin.order !== undefined || pin.position !== undefined)
-  );
+  return (career.teams[teamId]?.lineupPins ?? []).filter((pin) => {
+    const p = career.players[pin.playerId];
+    return p?.teamId === teamId && !LEFT_CLUB_TIERS.has(p.rosterTier) && (pin.order !== undefined || pin.position !== undefined);
+  });
 }
 
 export function getLineupPinMode(career: CareerSave, playerId: string): LineupPinMode {
@@ -90,8 +94,11 @@ export function applyPinnedOrder<T extends Pick<Player, 'id'>>(players: T[], pin
   const placed = new Set<string>();
   for (const pin of pins) {
     const p = byId.get(pin.playerId);
-    if (!p || pin.order === undefined || pin.order > players.length || slots[pin.order - 1]) continue;
-    slots[pin.order - 1] = p;
+    if (!p || pin.order === undefined) continue;
+    // 대표팀 차출·부상으로 9명이 안 될 때는 마지막 순번으로 당긴다
+    const slot = Math.min(pin.order, players.length) - 1;
+    if (slots[slot]) continue;
+    slots[slot] = p;
     placed.add(p.id);
   }
   if (placed.size === 0) return players;

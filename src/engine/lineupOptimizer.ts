@@ -1,4 +1,5 @@
 import { getActiveLineupPins } from './lineupPinEngine';
+import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { isBattingFocus } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
@@ -637,9 +638,11 @@ export function optimizeOrderForFixedNineStarters(
   const playerPin = new Map<number, number>();
   for (const pin of getActiveLineupPins(career, teamId)) {
     const idx = starters.findIndex((s) => s.player.id === pin.playerId);
-    if (idx < 0 || pin.order === undefined || pin.order > n || slotPin.has(pin.order - 1)) continue;
-    slotPin.set(pin.order - 1, idx);
-    playerPin.set(idx, pin.order - 1);
+    if (idx < 0 || pin.order === undefined) continue;
+    const slot = Math.min(pin.order, n) - 1;
+    if (slotPin.has(slot)) continue;
+    slotPin.set(slot, idx);
+    playerPin.set(idx, slot);
   }
 
   // 타석 수와 득점 기대치에 비례한 슬롯 중요도 가중치
@@ -1065,6 +1068,8 @@ export function applyOptimizedBattingLineup(
     )
     .map((p) => p.id);
   tState.benchOrder = allFirstHitters.filter((id) => !result.lineupOrder.includes(id));
+  // 부상·대표팀 차출로 건강한 야수가 9명이 안 되면 남은 1군 야수로 빈자리를 채워 9명을 유지
+  if (tState.lineupOrder.length < 9) reconcileTeamLineupPositionsInPlace(next, teamId);
 
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, backupSnapshot, result };

@@ -49,7 +49,10 @@ import {
 import {
   calcAVG,
   calcERA,
+  calcOBP,
   calcOPS,
+  calcSLG,
+  calcWHIP,
   emptyBatterStats,
   emptyPitcherStats,
   formatIP,
@@ -207,6 +210,11 @@ const LINEUP_REST_POLICIES: { value: LineupRestPolicy; desc: string }[] = [
   { value: '균형', desc: '나이·포지션에 맞춰 가끔 하루씩 쉬게 합니다.' },
   { value: '휴식 우선', desc: '고참과 포수를 자주 쉬게 하고 후보 출전을 늘립니다.' },
 ];
+
+/** 타율/출루율/장타율 */
+function formatSlashLine(b: BatterStats): string {
+  return [calcAVG(b.H, b.AB), calcOBP(b.H, b.BB, b.HBP, b.AB, b.SF), calcSLG(b.TB, b.AB)].map(formatRate3).join('/');
+}
 
 /** 선수 역할에 맞는 훈련 목록. 이전 세이브에서 역할과 다른 훈련이 배정돼 있으면 그 항목도 함께 보여준다. */
 function getTrainingOptionsFor(p: Player): TrainingFocus[] {
@@ -4794,12 +4802,13 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         <div className="p-2.5 rounded border border-slate-200 dark:border-slate-800 font-mono-stats">
                           <span className="font-sans font-bold text-sky-600 dark:text-sky-400 mr-1.5">[투구]</span>
                           {sn(ps.G)}경기 ({sn(ps.GS)}선발) · {formatIP(sn(ps.outs))}이닝 · {sn(ps.W)}승 {sn(ps.L)}패 · ERA{' '}
-                          {formatRate2(calcERA(sn(ps.ER), sn(ps.outs)))} · 탈삼진 {sn(ps.SO)}
+                          {formatRate2(calcERA(sn(ps.ER), sn(ps.outs)))} · WHIP{' '}
+                          {formatRate2(calcWHIP(sn(ps.H), sn(ps.BB), sn(ps.outs)))} · 탈삼진 {sn(ps.SO)} · 볼넷 {sn(ps.BB)}
                         </div>
                         <div className="p-2.5 rounded border border-slate-200 dark:border-slate-800 font-mono-stats">
                           <span className="font-sans font-bold text-amber-600 dark:text-amber-400 mr-1.5">[타격]</span>
-                          {sn(b.G)}경기 · {sn(b.PA)}타석 · 타율 {formatRate3(calcAVG(sn(b.H), sn(b.AB)))} · {sn(b.H)}안타 ·{' '}
-                          {sn(b.HR)}홈런 · {sn(b.RBI)}타점 · OPS {formatRate3(calcOPS(b))}
+                          {sn(b.G)}경기 · {sn(b.PA)}타석 · 타/출/장 {formatSlashLine(b)} · {sn(b.H)}안타 ·{' '}
+                          {sn(b.HR)}홈런 · {sn(b.RBI)}타점 · {sn(b.BB)}볼넷 · OPS {formatRate3(calcOPS(b))}
                         </div>
                       </div>
                     );
@@ -4817,6 +4826,12 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           경기 {b.G ?? '미집계'} · 타석 {b.PA ?? '미집계'} · 홈런{' '}
                           {b.HR ?? `${b.confirmedMinHR ?? 0}+`} · 타점{' '}
                           {b.RBI ?? `${b.confirmedMinRBI ?? 0}+`}
+                        </div>
+                        <div data-testid="quick-batting-detail">
+                          타/출/장 <strong>{formatSlashLine(b)}</strong> · OPS {formatRate3(calcOPS(b))}
+                        </div>
+                        <div>
+                          안타 {b.H ?? 0} · 볼넷 {b.BB ?? 0} · 삼진 {b.SO ?? 0} · 득점 {b.R ?? 0} · 도루 {b.SB ?? 0}
                         </div>
                         {kt && (
                           <div className="team-accent-text">
@@ -4836,8 +4851,14 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                     return (
                       <div className="p-2.5 rounded border border-slate-200 dark:border-slate-800 font-mono-stats">
                         {ps.G ?? 0}경기 · {formatIP(ps.outs)}이닝 · {ps.W ?? 0}승 {ps.L ?? 0}패{' '}
-                        {ps.SV ?? 0}세이브 {ps.HLD ?? 0}홀드 · ERA{' '}
-                        {formatRate2(calcERA(ps.ER, ps.outs))} · 탈삼진 {ps.SO ?? 0}
+                        {ps.SV ?? 0}세이브 {ps.HLD ?? 0}홀드
+                        <div data-testid="quick-pitching-detail">
+                          ERA <strong>{formatRate2(calcERA(ps.ER, ps.outs))}</strong> · WHIP{' '}
+                          <strong>{formatRate2(calcWHIP(ps.H, ps.BB, ps.outs))}</strong>
+                        </div>
+                        <div>
+                          탈삼진 {ps.SO ?? 0} · 볼넷 {ps.BB ?? 0} · 피안타 {ps.H ?? 0} · 피홈런 {ps.HR ?? 0}
+                        </div>
                       </div>
                     );
                   })()}

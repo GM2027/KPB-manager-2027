@@ -2341,12 +2341,12 @@ function testGmDismissalProtection() {
   assert.equal(normal.gmJobOffers!.length, 0);
 
   // 신생구단 창단 초기 3시즌 유예
-  for (const season of [2027, 2028, 2029]) {
+  for (const season of [2027, 2028, 2029, 2030, 2031]) {
     const exp = makeFailing('신생', season);
     evaluateSeasonOwnerGrade(exp);
     assert.equal(exp.ownerEval!.isFired, false, `신생 ${season} 유예`);
   }
-  const later = makeFailing('신생', 2030);
+  const later = makeFailing('신생', 2032);
   evaluateSeasonOwnerGrade(later);
   assert.equal(later.ownerEval!.isFired, true, '유예 종료 후에는 일반 규칙');
   assert.deepEqual([2027, 2028, 2029].map((y) => buildInitialOwnerEval('신생', y).targetRank), [10, 9, 8]);

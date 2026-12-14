@@ -230,6 +230,36 @@ export function normalizeBullpenRole(role?: Player['pitchRole']): BullpenRoleTyp
 }
 
 /**
+ * 사용자 구단 마무리를 항상 1명으로 유지한다 (콜업·영입으로 2명이 되거나, 기존 마무리가 다른 보직으로 옮겨 0명이 된 경우).
+ * 단장이 직접 지정한 보직을 우선하고, 나머지 투수 중에서만 조정한다.
+ */
+function ensureSingleCloserInPlace(bullpen: Player[]): void {
+  const byPriority = (a: Player, b: Player) =>
+    Number(Boolean(b.pitchRoleLockedByUser)) - Number(Boolean(a.pitchRoleLockedByUser)) || b.ability - a.ability;
+  const closers = bullpen.filter((p) => p.pitchRole === '마무리').sort(byPriority);
+  if (closers.length > 1) {
+    for (const extra of closers.slice(1)) {
+      extra.pitchRole = '셋업맨';
+      if (extra.position === 'CL') extra.position = 'RP';
+    }
+  } else if (closers.length === 0) {
+    const rank = (p: Player) => (p.pitchRole === '셋업맨' ? 2 : p.pitchRole === '필승조' ? 1 : 0);
+    const next = bullpen
+      .filter((p) => !p.pitchRoleLockedByUser && !p.injury)
+      .sort((a, b) => Number(a.position === 'SP') - Number(b.position === 'SP') || rank(b) - rank(a) || b.ability - a.ability)[0];
+    if (!next) return;
+    next.pitchRole = '마무리';
+    // 셋업맨이 올라갔으면 필승조에서 한 명만 채워 나머지 보직은 그대로 둔다
+    if (!bullpen.some((p) => p.pitchRole === '셋업맨')) {
+      const setup = bullpen
+        .filter((p) => p.pitchRole === '필승조' && !p.pitchRoleLockedByUser)
+        .sort((a, b) => b.ability - a.ability)[0];
+      if (setup) setup.pitchRole = '셋업맨';
+    }
+  }
+}
+
+/**
  * 구단 1군 불펜 6개 보직 자동 배정 (마무리 · 셋업맨 · 필승조 · 중간계투 · 추격조 · 롱릴리프)
  * 사용자 수동 지정 보직(pitchRoleLockedByUser)은 존중하며, 미지정/AI 구단은 능력치·구위·체력·나이 기반으로 배분합니다.
  */
@@ -265,6 +295,7 @@ export function assignTeamBullpenRolesInPlace(
       const sp = career.players[sid];
       if (sp) sp.pitchRole = '선발';
     }
+    ensureSingleCloserInPlace(bullpen);
     return;
   }
 

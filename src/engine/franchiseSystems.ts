@@ -310,10 +310,10 @@ export function validateUniqueLineup(
   return { valid: true };
 }
 
-/** 신생 제11구단 단장 해임 유예 마지막 시즌 (창단 특례 2027~2028 + 전력 정비 2029) */
-export const EXPANSION_GM_GRACE_LAST_SEASON = 2029;
+/** 신생 제11구단 단장 해임 유예 마지막 시즌 (창단 첫 5시즌 2027~2031) */
+export const EXPANSION_GM_GRACE_LAST_SEASON = 2031;
 
-/** 단장 해임 보호 사유 (없으면 null) — 에디터 해고 금지 모드 또는 신생구단 창단 초기 3시즌 */
+/** 단장 해임 보호 사유 (없으면 null) — 에디터 해고 금지 모드 또는 신생구단 창단 초기 5시즌 */
 export function getGmDismissalProtection(
   career: CareerSave,
   season: number = career.season
@@ -346,7 +346,7 @@ export function buildInitialOwnerEval(teamId: TeamId, season: number): OwnerEval
   // 신생 제11구단: 창단 초기에는 순위보다 전력 기반 구축을 목표로 설정
   if (teamId === '신생' && season <= EXPANSION_GM_GRACE_LAST_SEASON) {
     const yearNo = Math.max(1, season - 2026);
-    const targetRank = yearNo === 1 ? 10 : yearNo === 2 ? 9 : 8;
+    const targetRank = yearNo === 1 ? 10 : yearNo === 2 ? 9 : yearNo === 3 ? 8 : 7;
     return {
       season,
       targetRank,

@@ -19,7 +19,7 @@ import { PLAYER_LAB_PROGRAMS, runPlayerLabProgram } from '../playerLabEngine';
 import { SeededRng } from '../rng';
 import { simulateNextRegularGame } from '../simulator';
 import { getTrainingFocusOptions, isTrainingFocusMatched } from '../trainingFocus';
-import { reorderLineupOrder, setLineupSlot } from '../transactions';
+import { callUpPlayer, demotePlayer, reorderLineupOrder, setLineupSlot } from '../transactions';
 import { getPitcherGrowthPerfScore } from '../youngPlayerGrowth';
 import { cloneCareerState } from '../cloneCareerState';
 
@@ -107,9 +107,19 @@ function testLineupPins() {
   assert.equal(hurt.teams.NC.lineupOrder[6], a);
   assert.equal(hurt.teams.NC.lineupPositions[a], aPos);
 
+  // 건강한 야수가 9명이 안 돼도 자동 배치가 타순을 9명으로 유지
+  const short = cloneCareerState(r);
+  const hitters = list(short).filter((p) => p.teamId === 'NC' && p.rosterTier === '1군' && p.role === '타자');
+  for (const p of hitters.slice(0, hitters.length - 7)) p.injury = victim.injury;
+  assert.equal(applyOptimizedBattingLineup(short).nextCareer.teams.NC.lineupOrder.length, 9);
+
   // 저장·불러오기
   r = importCareerJson(exportCareerJson(r));
   assert.equal(getActiveLineupPins(r, 'NC').length, 2);
+  // 은퇴하면 고정 목록에서 빠진다
+  const retired = cloneCareerState(r);
+  retired.players[a].rosterTier = '은퇴';
+  assert.ok(!getActiveLineupPins(retired, 'NC').some((x) => x.playerId === a));
   // 고정이 없으면 기존 결과와 동일
   const plain = applyOptimizedBattingLineup(base).nextCareer;
   assert.ok(validateStartingLineup(plain, 'NC').isValid);
@@ -134,6 +144,24 @@ function testPitcherRoleChange() {
     1
   );
   assert.throws(() => changePitcherRole(base, base.teams.LG.rotationOrder[0], '마무리'));
+
+  // 마무리는 항상 1명: 마무리를 옮기면 새 마무리가 정해지고, 2군 마무리를 콜업하면 직접 지정한 쪽이 맡는다
+  const closers = (x: CareerSave) => x.teams.NC.bullpenOrder.filter((id) => x.players[id].pitchRole === '마무리');
+  const others = (x: CareerSave, ids: string[]) =>
+    x.teams.NC.bullpenOrder.filter((id) => !ids.includes(id)).map((id) => x.players[id].pitchRole).join();
+  const oldCloser = closers(base)[0];
+  const vacated = changePitcherRole(base, oldCloser, '추격조');
+  assert.equal(closers(vacated).length, 1);
+  assert.equal(vacated.players[oldCloser].pitchRole, '추격조');
+  const season = cloneCareerState(vacated);
+  season.phase = 'REGULAR_SEASON';
+  const after = simulateNextRegularGame(season).nextCareer;
+  assert.equal(others(after, []), others(vacated, []), '경기 뒤에도 다른 보직이 뒤섞이지 않음');
+  let up = demotePlayer(changePitcherRole(base, minor.id, '마무리'), base.teams.NC.bullpenOrder[7]);
+  up = cloneCareerState(callUpPlayer(up, minor.id));
+  up.phase = 'REGULAR_SEASON';
+  up = simulateNextRegularGame(up).nextCareer;
+  assert.deepEqual(closers(up), [minor.id]);
 }
 
 /** 신인 투수가 전부 불펜으로 등록되지 않고, 기존 세이브도 한 번만 보정된다 */
