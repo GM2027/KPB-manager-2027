@@ -2593,10 +2593,34 @@ function scorePlayerTradeValue(p: Player, preferYouth: boolean): number {
 }
 
 const DRAFT_PICK_TRADE_VALUE: Record<1 | 2 | 3, number> = {
-  1: 42,
+  1: 48,
   2: 24,
   3: 13,
 };
+
+/**
+ * 지명권 예상 순번 가중치 — KBO 신인 드래프트는 시즌 순위 역순으로 지명하므로
+ * 하위권 구단의 1라운드 지명권(전체 1~3순위급)은 훨씬 귀하게 평가한다.
+ * slot: 1 = 전체 1순위 (해당 라운드 첫 번째 지명)
+ */
+function draftPickSlotMultiplier(round: 1 | 2 | 3, slot: number): number {
+  if (round === 1) {
+    const table = [2.0, 1.8, 1.6, 1.42, 1.27, 1.15, 1.07];
+    return table[slot - 1] ?? 1.0;
+  }
+  if (round === 2) {
+    const table = [1.2, 1.14, 1.08, 1.04];
+    return table[slot - 1] ?? 1.0;
+  }
+  return 1.0;
+}
+
+/** 구단 원소속 차기 지명권의 예상 순번 (현재 순위 역순, 시즌 전에는 직전 시즌 최종 순위 역순) */
+function projectedDraftSlotForTeam(career: CareerSave, teamId: TeamId): number {
+  const order = computeReverseDraftOrder(career);
+  const idx = order.indexOf(teamId);
+  return idx >= 0 ? idx + 1 : Math.ceil(order.length / 2);
+}
 
 /** KBO 현실적 단일 트레이드 현금 포함 상한 (억 원) */
 export const MAX_KBO_TRADE_CASH_BILLION = 10;
@@ -2809,14 +2833,19 @@ export function evaluateTradeProposal(
   const pickVal = draftPickRound
     ? Math.round(
         DRAFT_PICK_TRADE_VALUE[draftPickRound] *
+          draftPickSlotMultiplier(draftPickRound, projectedDraftSlotForTeam(career, career.playerTeamId)) *
           (preferYouth ? 1.28 : isContender ? 0.78 : 0.95)
       )
     : 0;
   const cashVal = computeDiminishingCashTradeValue(giveCashBillion, preferYouth);
+  const receivePickSlot = receiveDraftPickRound ? projectedDraftSlotForTeam(career, targetTeamId) : 0;
   const receivePickVal = receiveDraftPickRound
     ? Math.round(
         DRAFT_PICK_TRADE_VALUE[receiveDraftPickRound] *
-          (preferYouth ? 1.38 : isContender ? 0.98 : 1.15)
+          draftPickSlotMultiplier(receiveDraftPickRound, receivePickSlot) *
+          (preferYouth ? 1.38 : isContender ? 0.98 : 1.15) +
+          // 전체 1~3순위급 1라운드 지명권은 구단 미래 자산으로 추가 보호
+          (receiveDraftPickRound === 1 && receivePickSlot <= 3 ? 14 : 0)
       )
     : 0;
   const receiveCashVal =
