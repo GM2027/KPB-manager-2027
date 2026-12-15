@@ -95,36 +95,42 @@ interface ShotSpec {
 }
 
 /** 카메라 위치·시선 계산 (follow: 공 또는 선수) */
-export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: Vec3 | null; batterX: number }): ShotSpec {
+export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: Vec3 | null; batterX: number; aspect?: number }): ShotSpec {
   const ball = ctx.ball;
   switch (shot) {
-    case 'broadcast':
-      // 중견수 뒤 망원 중계 카메라
-      return { pos: [1.6, 6.2, -52], target: [0, 1.0, 0], fov: 13 };
+    case 'broadcast': {
+      // 중견수 뒤 망원 중계 카메라 — 투수·타자·포수가 화면을 채우도록 클로즈업.
+      // 화면 비율에 맞춰 화각 조정 (세로 화면은 가로 폭 기준으로 타석 양쪽이 잘리지 않게)
+      const aspect = ctx.aspect && ctx.aspect > 0 ? ctx.aspect : 16 / 9;
+      const viewH = Math.max(5.8, 4.6 / aspect); // 홈 플레이트 위치에서 보이는 세로 높이(m)
+      const dist = 51.6;
+      const fov = (2 * Math.atan(viewH / 2 / dist) * 180) / Math.PI;
+      return { pos: [1.6, 5.6, -52], target: [0.1, 0.4, -5.5], fov };
+    }
     case 'catcher':
-      return { pos: [0, 1.85, 5.2], target: [0, 1.3, -18.4], fov: 36 };
+      return { pos: [0, 1.85, 5.2], target: [0, 1.3, -18.4], fov: 27 };
     case 'batter':
-      return { pos: [ctx.batterX > 0 ? -2.6 : 2.6, 1.55, -2.6], target: [ctx.batterX, 1.35, -0.2], fov: 30 };
+      return { pos: [ctx.batterX > 0 ? -2.6 : 2.6, 1.55, -2.6], target: [ctx.batterX, 1.3, -0.2], fov: 24 };
     case 'pitcher':
-      return { pos: [2.4, 2.0, -12.5], target: [0, 1.6, -18.2], fov: 32 };
+      return { pos: [2.4, 2.0, -12.5], target: [0, 1.5, -18.2], fov: 25 };
     case 'infield': {
       const tgt: Vec3 = ball ? [ball[0] * 0.6, 0.5, ball[2] * 0.6 - 8] : [0, 0, -18];
-      return { pos: [tgt[0] * 0.3, 26, 24], target: tgt, fov: 44 };
+      return { pos: [tgt[0] * 0.3, 22, 20], target: tgt, fov: 34 };
     }
     case 'outfield': {
       const tgt: Vec3 = ball ?? [0, 2, -60];
       const d = Math.hypot(tgt[0], tgt[2]);
-      return { pos: [tgt[0] * 0.12, 14 + tgt[1] * 0.25, 16], target: [tgt[0], tgt[1] * 0.85, tgt[2]], fov: Math.max(22, 50 - d * 0.18) };
+      return { pos: [tgt[0] * 0.12, 14 + tgt[1] * 0.25, 16], target: [tgt[0], tgt[1] * 0.85, tgt[2]], fov: Math.max(15, 38 - d * 0.16) };
     }
     case 'homerun': {
       const tgt: Vec3 = ball ?? [0, 20, -100];
-      return { pos: [tgt[0] * 0.08, 8 + tgt[1] * 0.2, 10], target: [tgt[0], tgt[1], tgt[2]], fov: 46 };
+      return { pos: [tgt[0] * 0.08, 8 + tgt[1] * 0.2, 10], target: [tgt[0], tgt[1], tgt[2]], fov: 36 };
     }
     case 'aerial':
-      return { pos: [-38, 96, 62], target: [0, 0, -42], fov: 50 };
+      return { pos: [-38, 96, 62], target: [0, 0, -42], fov: 42 };
     case 'runner': {
       const a: Vec3 = ctx.actor ?? [0, 0, -19];
-      return { pos: [a[0] * 0.55 + 6, 15, a[2] * 0.55 + 22], target: [a[0], 1, a[2]], fov: 40 };
+      return { pos: [a[0] * 0.55 + 6, 13, a[2] * 0.55 + 19], target: [a[0], 1, a[2]], fov: 30 };
     }
     default:
       return { pos: [1.6, 6.2, -52], target: [0, 1, 0], fov: 13 };
@@ -162,7 +168,7 @@ export const CameraDirector: React.FC<{ enabled: boolean }> = ({ enabled }) => {
     const batter = st.script.cast.find((c) => c.role === 'B');
     const batterPos = batter ? st.actorPos.get(batter.actorId) : null;
     const actor = follow && follow !== 'ball' ? st.actorPos.get(follow) ?? null : batterPos ?? null;
-    const spec = computeShot(shot, { ball: st.ballPos, actor, batterX: batterPos?.[0] ?? -0.95 });
+    const spec = computeShot(shot, { ball: st.ballPos, actor, batterX: batterPos?.[0] ?? -0.95, aspect: (camera as THREE.PerspectiveCamera).aspect });
     tmpPos.set(spec.pos[0], spec.pos[1], spec.pos[2]);
     tmpTgt.set(spec.target[0], spec.target[1], spec.target[2]);
     const persp = camera as THREE.PerspectiveCamera;

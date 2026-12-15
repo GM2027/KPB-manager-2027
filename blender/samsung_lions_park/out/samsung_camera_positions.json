@@ -1,0 +1,226 @@
+{
+  "_note": "three.js 좌표 (Y 위, 중견수 = -Z). fov = 세로 화각(도). renders = 미리보기 렌더, broadcast = 방송 카메라",
+  "cameras": {
+    "01_top_aerial": {
+      "position": [
+        0,
+        330,
+        -52
+      ],
+      "target": [
+        0,
+        0,
+        -52
+      ],
+      "ortho_size": 300
+    },
+    "02_full_view": {
+      "position": [
+        150,
+        120,
+        -230
+      ],
+      "target": [
+        0,
+        0,
+        -30
+      ],
+      "fov": 42.55
+    },
+    "03_pitcher_broadcast": {
+      "position": [
+        2.2,
+        16.0,
+        -128.0
+      ],
+      "target": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 3.87
+    },
+    "04_behind_home": {
+      "position": [
+        0,
+        21.0,
+        30.0
+      ],
+      "target": [
+        0,
+        0,
+        -60
+      ],
+      "fov": 49.43
+    },
+    "05_outfield_stands": {
+      "position": [
+        40,
+        14,
+        -20
+      ],
+      "target": [
+        -40,
+        8,
+        -105
+      ],
+      "fov": 49.43
+    },
+    "06_night_game": {
+      "position": [
+        -140,
+        105,
+        140
+      ],
+      "target": [
+        0,
+        0,
+        -50
+      ],
+      "fov": 42.55
+    },
+    "pitcher_broadcast_cf": {
+      "position": [
+        2.2,
+        16.0,
+        -128.0
+      ],
+      "target": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 3.87
+    },
+    "behind_home": {
+      "position": [
+        0,
+        6.0,
+        26.0
+      ],
+      "target": [
+        0,
+        1.0,
+        -30
+      ],
+      "fov": 28.41
+    },
+    "first_base_side": {
+      "position": [
+        38,
+        9,
+        -6
+      ],
+      "target": [
+        -6,
+        1,
+        -22
+      ],
+      "fov": 25.36
+    },
+    "third_base_side": {
+      "position": [
+        -38,
+        9,
+        -6
+      ],
+      "target": [
+        6,
+        1,
+        -22
+      ],
+      "fov": 25.36
+    },
+    "infield_wide": {
+      "position": [
+        0,
+        30,
+        40
+      ],
+      "target": [
+        0,
+        0,
+        -25
+      ],
+      "fov": 37.3
+    },
+    "outfield_tracking": {
+      "position": [
+        0,
+        22,
+        18
+      ],
+      "target": [
+        0,
+        4,
+        -90
+      ],
+      "fov": 32.27
+    },
+    "homerun_tracking": {
+      "position": [
+        0,
+        34,
+        26
+      ],
+      "target": [
+        0,
+        10,
+        -115
+      ],
+      "fov": 39.76
+    },
+    "aerial": {
+      "position": [
+        0,
+        260,
+        -52
+      ],
+      "target": [
+        0,
+        0,
+        -52
+      ],
+      "fov": 45.75
+    },
+    "pregame_overview": {
+      "position": [
+        150,
+        120,
+        -230
+      ],
+      "target": [
+        0,
+        0,
+        -30
+      ],
+      "fov": 42.55
+    },
+    "player_closeup": {
+      "position": [
+        4,
+        1.7,
+        6
+      ],
+      "target": [
+        0.9,
+        1.4,
+        0
+      ],
+      "fov": 13.59
+    },
+    "replay_low_1b": {
+      "position": [
+        26,
+        1.2,
+        -30
+      ],
+      "target": [
+        19.4,
+        0.5,
+        -19.4
+      ],
+      "fov": 16.46
+    }
+  }
+}

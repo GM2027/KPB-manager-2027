@@ -8,7 +8,7 @@ import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
 import { getPitcherArmSlot } from '../engine/editorEngine';
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
-import { HANWHA_BALLPARK_DIMENSIONS, resolveFieldDimensions } from './fieldGeometry';
+import { HANWHA_BALLPARK_DIMENSIONS, SAMSUNG_LIONS_PARK_DIMENSIONS, resolveFieldDimensions } from './fieldGeometry';
 import type { Hand, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
 
 function throwsHand(p: Player): Hand {
@@ -112,7 +112,10 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   // 대전 한화생명 볼파크: 실제 구장 3D 모델과 같은 공식 규격(비대칭 오각형)으로 표시 (표시 전용)
   const n = stadiumName.replace(/\s/g, '');
   const realBallpark = !isDome && (n.includes('한화생명볼파크') || (n.includes('대전') && n.includes('볼파크')));
-  const value = { name: stadiumName, isDome, capacity, occupancy, dims: realBallpark ? HANWHA_BALLPARK_DIMENSIONS : resolveFieldDimensions(fenceProfile) };
+  // 대구 삼성 라이온즈 파크: 자체 제작 3D 모델과 같은 팔각형 규격 (표시 전용)
+  const lionsPark = !isDome && n.includes('라이온즈파크');
+  const dims = realBallpark ? HANWHA_BALLPARK_DIMENSIONS : lionsPark ? SAMSUNG_LIONS_PARK_DIMENSIONS : resolveFieldDimensions(fenceProfile);
+  const value = { name: stadiumName, isDome, capacity, occupancy, dims };
   stadiumCache = { key, value };
   return value;
 }

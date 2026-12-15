@@ -37,6 +37,20 @@ export const HANWHA_BALLPARK_DIMENSIONS: FieldDimensions = {
   polygon: true,
 };
 
+/**
+ * 대구 삼성 라이온즈 파크 (팔각형 구장 · 직선 담장) — 3D 구장 모델(blender/samsung_lions_park)과 같은 규격.
+ * 좌우 99.5m · 중앙 122.5m · 담장 3.2m 는 공식 수치, 좌우중간 107m 는 추정치.
+ */
+export const SAMSUNG_LIONS_PARK_DIMENSIONS: FieldDimensions = {
+  leftM: 99.5,
+  leftCenterM: 107,
+  centerM: 122.5,
+  rightCenterM: 107,
+  rightM: 99.5,
+  fenceHeightM: 3.2,
+  polygon: true,
+};
+
 /** 구장 외야 담장 프로필 (stadiumCustomEngine 의 담장 리모델링 규격과 동일한 수치) */
 export const FENCE_PROFILE_DIMENSIONS: Record<string, FieldDimensions> = {
   극단투수친화: { leftM: 105, leftCenterM: 118, centerM: 126, rightCenterM: 118, rightM: 105, fenceHeightM: 5.0 },

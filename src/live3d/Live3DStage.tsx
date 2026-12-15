@@ -19,7 +19,7 @@ import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbA
 import { PlaybackContext, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
 import { drawScoreboard, Stadium } from './scene/Stadium';
-import { StadiumShell, isNativeShell, setCrowdOccupancy, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
+import { StadiumShell, isNativeShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_CREDITS } from './assetRegistry';
@@ -486,6 +486,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const shell = useStadiumShell(shellKey, snapshot.stadium.dims, shellLod);
   // 실제 구장 관중 빌보드: 관중 수(점유율)에 따라 구역 표시
   useEffect(() => setCrowdOccupancy(shell, snapshot.stadium.occupancy), [shell, snapshot.stadium.occupancy]);
+  useEffect(() => setFacadeLights(shell, snapshot.homeRuns, snapshot.awayRuns), [shell, snapshot.homeRuns, snapshot.awayRuns]);
   const billboardCrowd = Boolean(shell?.crowdSections?.length);
   // 실제 구장 전광판에 경기 전광판 화면 입히기
   useEffect(() => {

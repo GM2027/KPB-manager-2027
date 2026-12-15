@@ -1,0 +1,101 @@
+{
+  "_note": "대구 삼성 라이온즈 파크 모델 설정값. 단위 m. estimated=true 인 항목은 공개 자료로 확인되지 않은 추정치이며, 항공·관중석 사진을 보고 맞춘 값이다.",
+  "name": "대구 삼성 라이온즈 파크",
+  "coordinate_system": {
+    "blender": "Z 위, 홈플레이트 꼭짓점 = 원점, 중견수 = +Y, 1루(우측) = +X",
+    "gltf_threejs": "Y 위, 중견수 = -Z, 1루 = +X (게임 3D 중계 좌표와 동일, 1 단위 = 1m)"
+  },
+  "official": {
+    "_source": "요청 사양 (좌우 99.5 · 중앙 122.5m · 펜스 3.2m · 약 24,000명 · 개방형 팔각형 · 천연잔디)",
+    "left_m": 99.5,
+    "left_center_m": { "value": 107.0, "estimated": true, "_why": "좌우중간 거리는 사양에 없음 — 짧은 좌우중간 구조, 사진 비례로 추정" },
+    "center_m": 122.5,
+    "right_center_m": { "value": 107.0, "estimated": true, "_why": "좌중간과 대칭으로 추정" },
+    "right_m": 99.5,
+    "fence_height_m": 3.2,
+    "capacity": 24000,
+    "outfield_shape": "팔각형 (직선 담장)",
+    "roof": "개방형 (상층 관중석 위 흰색 지붕)",
+    "grass": "천연잔디",
+    "home_cheering_side": "3B"
+  },
+  "field": {
+    "base_distance_m": 27.43,
+    "mound_distance_m": 18.44,
+    "mound_height_m": 0.25,
+    "foul_width_m": { "value": 17.0, "estimated": true, "_why": "게임 3D 중계 경계(boundaryRadius)와 같은 폭 — 실제 구장 모델이 게임 그라운드 안쪽에 오도록" },
+    "backstop_distance_m": { "value": 18.0, "estimated": true, "_why": "홈 뒤 관중석 앞면(평평한 팔각형 면)까지 거리, 사진 비례" },
+    "warning_track_m": 4.6,
+    "grass_tile_m": 2.4,
+    "dirt_tile_m": 3.0,
+    "stripe_width_m": 5.0
+  },
+  "bowl": {
+    "lower_rows": { "value": 22, "estimated": true },
+    "lower_row_depth_m": { "value": 0.85, "estimated": true },
+    "lower_row_rise_m": { "value": 0.36, "estimated": true },
+    "lower_start_height_m": { "value": 1.2, "estimated": true },
+    "concourse_depth_m": { "value": 5.0, "estimated": true },
+    "club_level_height_m": { "value": 4.4, "estimated": true },
+    "club_level_depth_m": { "value": 7.0, "estimated": true },
+    "upper_rows": { "value": 17, "estimated": true },
+    "upper_row_depth_m": { "value": 0.85, "estimated": true },
+    "upper_row_rise_m": { "value": 0.5, "estimated": true },
+    "upper_phi_3b_from_deg": { "value": 55.0, "estimated": true, "_why": "3루 쪽 상층석이 좌측 폴 가까이까지 길게 이어짐 (항공 사진)" },
+    "upper_phi_1b_from_deg": { "value": 82.0, "estimated": true, "_why": "1루 쪽 상층석은 더 짧음 (항공 사진)" },
+    "roof_height_m": { "value": 30.0, "estimated": true },
+    "roof_span_m": { "value": 21.0, "estimated": true },
+    "seat_pitch_m": 0.55,
+    "aisle_every_m": { "value": 13.0, "estimated": true },
+    "aisle_width_m": 1.2
+  },
+  "features": {
+    "home_dugout_side": { "value": "3B", "estimated": false, "_why": "홈팀 응원석 3루 측 (사양)" },
+    "dugout_center_from_home_m": { "value": 21.0, "estimated": true },
+    "dugout_length_m": { "value": 18.0, "estimated": true },
+    "cheer_stage_side": "3B",
+    "cheer_stage_from_home_m": { "value": 36.0, "estimated": true },
+    "center_table_phi_abs_deg": { "value": 163.0, "estimated": true, "_why": "|방위각| 이상 = 홈플레이트 뒤 중앙 테이블석" },
+    "center_table_rows": { "value": 6, "estimated": true },
+    "skybox_phi_abs_deg": { "value": [100.0, 180.0], "estimated": true },
+    "scoreboard": {
+      "phi_deg": 21.0, "gap_behind_fence_m": 24.0, "led_width_m": 36.0, "led_height_m": 20.4, "led_bottom_m": 11.0,
+      "estimated": true, "_why": "LED 36×20.4m 는 사양 값, 위치·높이는 사진 추정"
+    },
+    "outfield_stands_phi_deg": { "value": [-45.0, 11.0], "estimated": true },
+    "outfield_rows": { "value": 15, "estimated": true },
+    "outfield_tables_phi_deg": { "value": [-30.0, -17.0], "estimated": true },
+    "bbq_phi_deg": { "value": [-45.0, -36.0], "estimated": true },
+    "lawn_seats_phi_deg": { "value": [31.0, 45.0], "estimated": true },
+    "batters_eye_phi_deg": { "value": [-5.0, 5.0], "estimated": true },
+    "bullpen_phi_deg": { "value": [12.0, 20.0], "estimated": true, "_why": "홈·원정 불펜을 우중간 담장 뒤 전광판 앞에 나란히 배치 (추정)" },
+    "roof_light_towers_phi_deg": { "value": [-150.0, -115.0, -80.0, 110.0, 150.0], "estimated": true },
+    "outfield_light_poles_phi_deg": { "value": [-26.0, 36.0], "estimated": true },
+    "wordmark": "Lions"
+  },
+  "lighting": {
+    "facade_light_mesh_prefix": "Facade_Light",
+    "home_leading": "#1e6bff",
+    "home_trailing": "#ff2a2a",
+    "tied_or_pregame": "#d8e6ff"
+  },
+  "crowd": {
+    "_note": "관중 빌보드는 구역(섹션)별 메시 Crowd_<층>_<번호>. 게임은 관중 수(점유율)에 따라 구역을 켜고 끔.",
+    "images": ["samsung_crowd_01.png", "samsung_crowd_02.png"]
+  },
+  "runtime_hooks": {
+    "led_main_mesh": "LED_Main",
+    "ad_board_prefix": "AdBoard_",
+    "ribbon_led_prefix": "Ribbon_LED",
+    "facade_light_prefix": "Facade_Light",
+    "field_mesh_prefix": "Field_",
+    "ground_logo_decal": "Decal_Logo",
+    "seat_surface_prefix": "Tier_",
+    "crowd_prefix": "Crowd_"
+  },
+  "lod": {
+    "lod0": "좌석 GPU 인스턴싱 · 전체 구조물 (게임 화질 높음·최상)",
+    "lod1": "좌석을 좌석 열 텍스처 면으로 대체 (게임 화질 보통)",
+    "lod2": "난간·그물·계단·숲 제외 · 단순화 (게임 화질 낮음)"
+  }
+}

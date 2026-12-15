@@ -51,7 +51,13 @@ const SHELLS: Record<string, ShellConfig> = {
   ssg: { file: 'ssg', plate: [-0.065, 0.183], rotDeg: 15 },
   kia: { file: 'kia', plate: [-0.076, 0.32], rotDeg: 8.5 },
   kt: { file: 'kt', plate: [-0.07, 0.222], rotDeg: 16.5 },
-  samsung: { file: 'samsung', plate: [-0.011, 0.397], rotDeg: 0 },
+  // 대구 삼성 라이온즈 파크: Blender 절차 모델 (blender/samsung_lions_park/generate_samsung_lions_park.py)
+  samsung: {
+    file: 'samsung',
+    plate: [-0.011, 0.397],
+    rotDeg: 0,
+    native: { lodFiles: ['samsung_lions_park', 'samsung_lions_park_lod1', 'samsung_lions_park_lod2'] },
+  },
 };
 
 /** 구장 이름(+홈 구단) → 모델 키. 제2구장·중립·신생 구단 구장은 null (절차 관중석) */
@@ -106,6 +112,8 @@ export interface ShellResult {
   led?: THREE.Mesh | null;
   /** 관중 빌보드 구역 (관중 수에 따라 표시) */
   crowdSections?: THREE.Object3D[];
+  /** 외벽 조명 재질 (Facade_Light* — 점수 상황에 따라 색 변경) */
+  facadeLights?: THREE.MeshStandardMaterial[];
   /** 점검용: 배율·방위각별 모델 담장 반경 */
   debug?: { scale: number; y0: number; bm: number[] };
 }
@@ -423,6 +431,7 @@ function buildNativeShell(src: THREE.Group): ShellResult {
   const p = new THREE.Vector3();
   const treads: THREE.Mesh[] = [];
   const crowdSections: THREE.Object3D[] = [];
+  const facadeLights = new Set<THREE.MeshStandardMaterial>();
   src.traverse((o) => {
     const name = o.name || '';
     if (name.startsWith('Field_')) {
@@ -447,7 +456,11 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
     mesh.receiveShadow = true;
-    if (name.startsWith('LED_Main') && !name.includes('Frame')) led = mesh;
+    if (/^LED_Main(?:[._]\d+)?$/.test(name) || (name.startsWith('LED_Main') && !/Frame|Trim/.test(name) && !led)) led = mesh;
+    if (name.startsWith('Facade_Light')) {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (mat && 'emissive' in mat) facadeLights.add(mat);
+    }
     if (name.startsWith('Tier_')) treads.push(mesh);
     const inst = o as THREE.InstancedMesh;
     if (inst.isInstancedMesh) {
@@ -489,7 +502,19 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     }
   }
   // 모델은 캐시에 남겨 재사용 (정리하지 않음)
-  return { object: src, seats: new Float32Array(seats), dispose: () => {}, native: true, led, crowdSections };
+  return { object: src, seats: new Float32Array(seats), dispose: () => {}, native: true, led, crowdSections, facadeLights: [...facadeLights] };
+}
+
+/** 외벽 조명 색: 홈팀 리드 = 파랑, 추격 = 빨강, 동점 = 흰빛 (Facade_Light 메시가 있는 구장만) */
+export const FACADE_LIGHT_COLORS = { leading: '#1e6bff', trailing: '#ff2a2a', tied: '#d8e6ff' } as const;
+export function setFacadeLights(shell: ShellResult | null, homeRuns: number, awayRuns: number) {
+  const list = shell?.facadeLights;
+  if (!list || !list.length) return;
+  const hex = homeRuns > awayRuns ? FACADE_LIGHT_COLORS.leading : homeRuns < awayRuns ? FACADE_LIGHT_COLORS.trailing : FACADE_LIGHT_COLORS.tied;
+  for (const m of list) {
+    m.emissive.set(hex);
+    m.color.set(hex);
+  }
 }
 
 /** 관중 빌보드 구역 표시: 점유율만큼 구역을 고르게 켬 (구역 이름 기준 고정 순서 → 매 경기 같은 배치) */
