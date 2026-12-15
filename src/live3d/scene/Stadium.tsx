@@ -1,0 +1,648 @@
+/**
+ * 3D 중계 — 절차적 야구장 (규격: 베이스 간 27.43m, 마운드 18.44m, 구장별 담장 거리·높이)
+ */
+import React, { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import {
+  BASE_DISTANCE_M,
+  boundaryRadius,
+  fenceDistanceAt,
+  FIRST_BASE,
+  MOUND_DISTANCE_M,
+  MOUND_HEIGHT_M,
+  polarToField,
+  SECOND_BASE,
+  THIRD_BASE,
+  type FieldDimensions,
+  type Vec3,
+} from '../fieldGeometry';
+
+export const STAND_DEPTH_M = 34;
+export const STAND_RISE_M = 19;
+export const STAND_GAP_DEG = 9; // 중앙 백스크린
+
+/** 지면 좌표(x, z) → Shape 좌표 (XY 평면, -π/2 회전 후 XZ) */
+function sp(x: number, z: number): THREE.Vector2 {
+  return new THREE.Vector2(x, -z);
+}
+
+function flatMesh(shape: THREE.Shape, y: number): THREE.BufferGeometry {
+  const g = new THREE.ShapeGeometry(shape, 24);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y, 0);
+  return g;
+}
+
+function boundaryPoints(dims: FieldDimensions, step = 1.5): { phi: number; r: number }[] {
+  const out: { phi: number; r: number }[] = [];
+  for (let phi = -180; phi <= 180 + 1e-6; phi += step) out.push({ phi, r: boundaryRadius(dims, phi) });
+  return out;
+}
+
+function wallHeightAt(dims: FieldDimensions, phi: number): number {
+  return Math.abs(phi) <= 45 ? dims.fenceHeightM : 1.4;
+}
+
+function stripeTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#3f8a3a' : '#357a31';
+    ctx.fillRect(0, i * 32, 256, 32);
+  }
+  // 잔디 결 노이즈
+  const img = ctx.getImageData(0, 0, 256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 14;
+    img.data[i] += n;
+    img.data[i + 1] += n;
+    img.data[i + 2] += n * 0.5;
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(14, 14);
+  t.rotation = Math.PI / 4;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function dirtTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#a86a3d';
+  ctx.fillRect(0, 0, 128, 128);
+  const img = ctx.getImageData(0, 0, 128, 128);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 26;
+    img.data[i] += n;
+    img.data[i + 1] += n * 0.8;
+    img.data[i + 2] += n * 0.6;
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(20, 20);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function seatTexture(primary: string, secondary: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const base = new THREE.Color(primary).lerp(new THREE.Color('#2b3444'), 0.35);
+  const alt = new THREE.Color(secondary).lerp(new THREE.Color('#3b4454'), 0.5);
+  for (let i = 0; i < 32; i++) {
+    ctx.fillStyle = `#${(i % 8 < 5 ? base : alt).getHexString()}`;
+    ctx.fillRect(0, i * 8, 64, 6);
+    ctx.fillStyle = '#1b2029';
+    ctx.fillRect(0, i * 8 + 6, 64, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(60, 1);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export interface StadiumProps {
+  dims: FieldDimensions;
+  isDome: boolean;
+  night: boolean;
+  homePrimary: string;
+  homeSecondary: string;
+  scoreboardTexture: THREE.Texture | null;
+  shadows: boolean;
+}
+
+/** 관중석 표면의 한 점 (phi, depth 0~1) */
+export function standPoint(dims: FieldDimensions, phi: number, depth: number): Vec3 {
+  const r0 = boundaryRadius(dims, phi) + 2.5;
+  const h0 = wallHeightAt(dims, phi) + 0.8;
+  const r = r0 + STAND_DEPTH_M * depth;
+  const y = h0 + STAND_RISE_M * depth;
+  const rad = (phi * Math.PI) / 180;
+  return [Math.sin(rad) * r, y, -Math.cos(rad) * r];
+}
+
+export function isStandPhi(phi: number): boolean {
+  return Math.abs(phi) > STAND_GAP_DEG;
+}
+
+export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows }) => {
+  const res = useMemo(() => {
+    const disposables: { dispose: () => void }[] = [];
+    const grassTex = stripeTexture();
+    const dirtTex = dirtTexture();
+    const seatTex = seatTexture(homePrimary, homeSecondary);
+    disposables.push(grassTex, dirtTex, seatTex);
+
+    const grassMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 });
+    const dirtMat = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 1 });
+    const chalk = new THREE.MeshStandardMaterial({ color: '#f5f5f0', roughness: 0.6 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(homeSecondary).lerp(new THREE.Color('#0d3b2a'), 0.6), roughness: 0.8, side: THREE.DoubleSide });
+    const seatMat = new THREE.MeshStandardMaterial({ map: seatTex, roughness: 0.9, side: THREE.DoubleSide });
+    const concrete = new THREE.MeshStandardMaterial({ color: '#6b7280', roughness: 0.9, side: THREE.DoubleSide });
+    const yellow = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.5, emissive: new THREE.Color('#5a4500') });
+    const dark = new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.8 });
+    disposables.push(grassMat, dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark);
+
+    const pts = boundaryPoints(dims);
+    // 필드 전체 (잔디)
+    const fieldShape = new THREE.Shape();
+    pts.forEach((p, i) => {
+      const rad = (p.phi * Math.PI) / 180;
+      const v = sp(Math.sin(rad) * p.r, -Math.cos(rad) * p.r);
+      if (i === 0) fieldShape.moveTo(v.x, v.y);
+      else fieldShape.lineTo(v.x, v.y);
+    });
+    const fieldGeo = flatMesh(fieldShape, 0);
+
+    // 내야 흙 (투수판 중심 반경 28.96m 호 + 파울라인)
+    const R = 28.96;
+    const dirtShape = new THREE.Shape();
+    dirtShape.moveTo(0, 0);
+    for (let th = -45; th <= 45; th += 1.5) {
+      const c = MOUND_DISTANCE_M * Math.cos((th * Math.PI) / 180);
+      const t = c + Math.sqrt(Math.max(0, c * c - MOUND_DISTANCE_M * MOUND_DISTANCE_M + R * R));
+      const p = polarToField(th, t);
+      const v = sp(p[0] + Math.sign(p[0]) * 1.2, p[2]);
+      dirtShape.lineTo(v.x, v.y);
+    }
+    dirtShape.lineTo(0, 0);
+    const dirtGeo = flatMesh(dirtShape, 0.01);
+
+    // 내야 잔디 (다이아몬드 안쪽)
+    const center: Vec3 = [0, 0, -BASE_DISTANCE_M * Math.SQRT1_2];
+    const inset = (p: Vec3, k: number): THREE.Vector2 => sp(center[0] + (p[0] - center[0]) * k, center[2] + (p[2] - center[2]) * k);
+    const ig = new THREE.Shape();
+    const h0 = inset([0, 0, -1.2], 1);
+    ig.moveTo(h0.x, h0.y);
+    for (const p of [FIRST_BASE, SECOND_BASE, THIRD_BASE]) {
+      const v = inset(p, 0.86);
+      ig.lineTo(v.x, v.y);
+    }
+    ig.lineTo(h0.x, h0.y);
+    const infieldGrassGeo = flatMesh(ig, 0.02);
+
+    // 홈 주변 흙 원 · 마운드
+    const homeCircle = new THREE.CircleGeometry(4.0, 32);
+    homeCircle.rotateX(-Math.PI / 2);
+    homeCircle.translate(0, 0.025, -0.4);
+    const mound = new THREE.CylinderGeometry(1.6, 2.74, MOUND_HEIGHT_M, 32);
+    mound.translate(0, MOUND_HEIGHT_M / 2, -MOUND_DISTANCE_M);
+
+    // 경고 트랙 (외야 담장 앞 4.5m)
+    const trackShape = new THREE.Shape();
+    const trackPts: THREE.Vector2[] = [];
+    const trackIn: THREE.Vector2[] = [];
+    for (let th = -45; th <= 45; th += 1.5) {
+      const f = fenceDistanceAt(dims, th);
+      const a = polarToField(th, f);
+      const b = polarToField(th, f - 4.5);
+      trackPts.push(sp(a[0], a[2]));
+      trackIn.push(sp(b[0], b[2]));
+    }
+    trackShape.moveTo(trackPts[0].x, trackPts[0].y);
+    trackPts.forEach((v) => trackShape.lineTo(v.x, v.y));
+    [...trackIn].reverse().forEach((v) => trackShape.lineTo(v.x, v.y));
+    const trackGeo = flatMesh(trackShape, 0.015);
+
+    // 파울라인 (홈 → 폴)
+    const lines: THREE.BufferGeometry[] = [];
+    for (const th of [-45, 45]) {
+      const L = fenceDistanceAt(dims, th);
+      const g = new THREE.PlaneGeometry(0.09, L);
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, 0.03, -L / 2);
+      g.rotateY((-th * Math.PI) / 180);
+      lines.push(g);
+    }
+    // 타석 라인
+    for (const sx of [-1, 1]) {
+      const cx = sx * 0.95;
+      for (const [w, d, x, z] of [
+        [1.22, 0.06, cx, -1.0],
+        [1.22, 0.06, cx, 0.83],
+        [0.06, 1.83, cx - 0.61, -0.08],
+        [0.06, 1.83, cx + 0.61, -0.08],
+      ]) {
+        const g = new THREE.PlaneGeometry(w, d);
+        g.rotateX(-Math.PI / 2);
+        g.translate(x, 0.035, z);
+        lines.push(g);
+      }
+    }
+    // 베이스·홈플레이트·투수판
+    const baseGeo = new THREE.BoxGeometry(0.38, 0.08, 0.38);
+    const plateShape = new THREE.Shape();
+    plateShape.moveTo(-0.216, 0);
+    plateShape.lineTo(0.216, 0);
+    plateShape.lineTo(0.216, 0.216);
+    plateShape.lineTo(0, 0.432);
+    plateShape.lineTo(-0.216, 0.216);
+    plateShape.lineTo(-0.216, 0);
+    const plateGeo = flatMesh(plateShape, 0.04);
+    plateGeo.translate(0, 0, 0);
+    const rubberGeo = new THREE.BoxGeometry(0.61, 0.04, 0.15);
+    rubberGeo.translate(0, MOUND_HEIGHT_M + 0.02, -MOUND_DISTANCE_M);
+
+    // 담장 (경계 전체) — 페어 지역 = 구장 담장 높이, 파울 지역 = 1.4m
+    const wallPos: number[] = [];
+    const wallIdx: number[] = [];
+    pts.forEach((p, i) => {
+      const rad = (p.phi * Math.PI) / 180;
+      const x = Math.sin(rad) * p.r;
+      const z = -Math.cos(rad) * p.r;
+      wallPos.push(x, 0, z, x, wallHeightAt(dims, p.phi), z);
+      if (i > 0) {
+        const a = (i - 1) * 2;
+        const b = i * 2;
+        wallIdx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    });
+    const wallGeo = new THREE.BufferGeometry();
+    wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+    wallGeo.setIndex(wallIdx);
+    wallGeo.computeVertexNormals();
+
+    // 담장 상단 노란 라인 (페어 지역)
+    const capPos: number[] = [];
+    const capIdx: number[] = [];
+    const fair = pts.filter((p) => Math.abs(p.phi) <= 45);
+    fair.forEach((p, i) => {
+      const rad = (p.phi * Math.PI) / 180;
+      const x = Math.sin(rad) * p.r;
+      const z = -Math.cos(rad) * p.r;
+      const y = dims.fenceHeightM;
+      capPos.push(x, y - 0.18, z, x, y + 0.02, z);
+      if (i > 0) {
+        const a = (i - 1) * 2;
+        const b = i * 2;
+        capIdx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    });
+    const capGeo = new THREE.BufferGeometry();
+    capGeo.setAttribute('position', new THREE.Float32BufferAttribute(capPos.map((v, i) => (i % 3 === 0 || i % 3 === 2 ? v * 0.998 : v)), 3));
+    capGeo.setIndex(capIdx);
+    capGeo.computeVertexNormals();
+
+    // 관중석 (경사면) — 백스크린 구간 제외
+    const standPos: number[] = [];
+    const standUv: number[] = [];
+    const standIdx: number[] = [];
+    let vi = 0;
+    const segs: { phi: number }[][] = [[], []];
+    for (const p of pts) {
+      if (p.phi < -STAND_GAP_DEG) segs[0].push(p);
+      else if (p.phi > STAND_GAP_DEG) segs[1].push(p);
+    }
+    // -180 과 +180 은 같은 지점(백스톱) → 두 구간을 이어 하나의 띠로
+    const ordered = [...segs[1], ...segs[0].map((p) => ({ phi: p.phi + 360 }))];
+    ordered.forEach((p, i) => {
+      const phi = p.phi > 180 ? p.phi - 360 : p.phi;
+      const a = standPoint(dims, phi, 0);
+      const b = standPoint(dims, phi, 1);
+      standPos.push(...a, ...b);
+      standUv.push(i / 6, 0, i / 6, 1);
+      if (i > 0) {
+        const s = vi - 2;
+        standIdx.push(s, vi, s + 1, vi, vi + 1, s + 1);
+      }
+      vi += 2;
+    });
+    const standGeo = new THREE.BufferGeometry();
+    standGeo.setAttribute('position', new THREE.Float32BufferAttribute(standPos, 3));
+    standGeo.setAttribute('uv', new THREE.Float32BufferAttribute(standUv, 2));
+    standGeo.setIndex(standIdx);
+    standGeo.computeVertexNormals();
+    seatTex.repeat.set(1, 1);
+
+    // 관중석 뒤 외벽
+    const backPos: number[] = [];
+    const backIdx: number[] = [];
+    ordered.forEach((p, i) => {
+      const phi = p.phi > 180 ? p.phi - 360 : p.phi;
+      const b = standPoint(dims, phi, 1);
+      backPos.push(b[0], b[1], b[2], b[0], b[1] + 4, b[2]);
+      if (i > 0) {
+        const a = (i - 1) * 2;
+        const c = i * 2;
+        backIdx.push(a, c, a + 1, c, c + 1, a + 1);
+      }
+    });
+    const backGeo = new THREE.BufferGeometry();
+    backGeo.setAttribute('position', new THREE.Float32BufferAttribute(backPos, 3));
+    backGeo.setIndex(backIdx);
+    backGeo.computeVertexNormals();
+
+    // 바깥 지면
+    const outer = new THREE.CircleGeometry(420, 48);
+    outer.rotateX(-Math.PI / 2);
+    outer.translate(0, -0.05, -40);
+
+    // 폴
+    const poles = [-45, 45].map((th) => {
+      const p = polarToField(th, fenceDistanceAt(dims, th) + 0.3);
+      const h = dims.fenceHeightM + 18;
+      const g = new THREE.CylinderGeometry(0.18, 0.22, h, 10);
+      g.translate(p[0], h / 2, p[2]);
+      return g;
+    });
+
+    // 백스크린
+    const cfR = fenceDistanceAt(dims, 0);
+    const eyeGeo = new THREE.BoxGeometry(2 * cfR * Math.tan((STAND_GAP_DEG * Math.PI) / 180), 14, 1);
+    eyeGeo.translate(0, 7, -cfR - 4);
+
+    // 전광판 (백스크린 위)
+    const boardGeo = new THREE.PlaneGeometry(36, 15);
+    boardGeo.translate(0, 31, -cfR - 6);
+    const boardFrame = new THREE.BoxGeometry(38, 17, 1.2);
+    boardFrame.translate(0, 31, -cfR - 6.8);
+    const boardLegs = new THREE.BoxGeometry(30, 22, 0.8);
+    boardLegs.translate(0, 11, -cfR - 7);
+
+    // 더그아웃 (홈 = 1루 쪽, 원정 = 3루 쪽)
+    const dugouts: THREE.BufferGeometry[] = [];
+    for (const side of [-1, 1]) {
+      const phi = side * 112;
+      const r = boundaryRadius(dims, phi);
+      const rad = (phi * Math.PI) / 180;
+      const cx = Math.sin(rad) * (r + 1.5);
+      const cz = -Math.cos(rad) * (r + 1.5);
+      const roof = new THREE.BoxGeometry(14, 0.3, 3.4);
+      roof.translate(0, 1.5, 0);
+      const back = new THREE.BoxGeometry(14, 2.6, 0.3);
+      back.translate(0, 0.2, 1.6);
+      const bench = new THREE.BoxGeometry(12, 0.45, 0.6);
+      bench.translate(0, -0.6, 1.0);
+      const floor = new THREE.BoxGeometry(14, 0.2, 3.4);
+      floor.translate(0, -1.1, 0);
+      for (const g of [roof, back, bench, floor]) {
+        // 파울라인과 평행하게 (로컬 +Z = 그라운드 바깥쪽)
+        g.rotateY(side > 0 ? Math.PI / 4 : -Math.PI / 4);
+        g.translate(cx, 0, cz);
+        dugouts.push(g);
+      }
+    }
+
+    // 불펜 (파울 지역 · 좌우 외야 쪽)
+    const pens: THREE.BufferGeometry[] = [];
+    for (const side of [-1, 1]) {
+      const along = polarToField(side * 45, 68);
+      const perp: Vec3 = [side * Math.SQRT1_2 * 8.5, 0, Math.SQRT1_2 * 8.5];
+      const g = new THREE.CircleGeometry(3.2, 20);
+      g.rotateX(-Math.PI / 2);
+      g.translate(along[0] + perp[0], 0.02, along[2] + perp[2]);
+      pens.push(g);
+    }
+
+    // 조명탑 (6기)
+    const towers: { pole: THREE.BufferGeometry; panel: THREE.BufferGeometry; pos: Vec3 }[] = [];
+    for (const phi of [-150, -95, -40, 40, 95, 150]) {
+      const top = standPoint(dims, phi, 1);
+      const h = 26;
+      const pole = new THREE.CylinderGeometry(0.4, 0.6, h, 8);
+      pole.translate(top[0], top[1] + h / 2, top[2]);
+      const panel = new THREE.BoxGeometry(9, 4.5, 0.6);
+      panel.lookAt(new THREE.Vector3(-top[0], 0, -top[2] - 40));
+      panel.translate(top[0], top[1] + h + 2, top[2]);
+      towers.push({ pole, panel, pos: [top[0], top[1] + h + 2, top[2]] });
+    }
+
+    const geos = [
+      fieldGeo,
+      dirtGeo,
+      infieldGrassGeo,
+      homeCircle,
+      mound,
+      trackGeo,
+      ...lines,
+      baseGeo,
+      plateGeo,
+      rubberGeo,
+      wallGeo,
+      capGeo,
+      standGeo,
+      backGeo,
+      outer,
+      ...poles,
+      eyeGeo,
+      boardGeo,
+      boardFrame,
+      boardLegs,
+      ...dugouts,
+      ...pens,
+      ...towers.flatMap((t) => [t.pole, t.panel]),
+    ];
+    disposables.push(...geos);
+    const linesMerged = lines;
+    return {
+      disposables,
+      mats: { grassMat, dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark },
+      fieldGeo,
+      dirtGeo,
+      infieldGrassGeo,
+      homeCircle,
+      mound,
+      trackGeo,
+      lines: linesMerged,
+      baseGeo,
+      plateGeo,
+      rubberGeo,
+      wallGeo,
+      capGeo,
+      standGeo,
+      backGeo,
+      outer,
+      poles,
+      eyeGeo,
+      boardGeo,
+      boardFrame,
+      boardLegs,
+      dugouts,
+      pens,
+      towers,
+      cfR,
+    };
+  }, [dims, homePrimary, homeSecondary]);
+
+  useEffect(() => () => res.disposables.forEach((d) => d.dispose()), [res]);
+
+  const panelMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: night ? '#fffbe8' : '#d1d5db',
+        emissive: new THREE.Color(night ? '#fff6d0' : '#000000'),
+        emissiveIntensity: night ? 2.2 : 0,
+      }),
+    [night]
+  );
+  useEffect(() => () => panelMat.dispose(), [panelMat]);
+
+  const boardMat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: '#ffffff', map: scoreboardTexture ?? null, toneMapped: false });
+    return m;
+  }, [scoreboardTexture]);
+  useEffect(() => () => boardMat.dispose(), [boardMat]);
+
+  const { mats } = res;
+  return (
+    <group>
+      <mesh geometry={res.outer} receiveShadow>
+        <meshStandardMaterial color={night ? '#151a22' : '#5b6b52'} roughness={1} />
+      </mesh>
+      <mesh geometry={res.fieldGeo} material={mats.grassMat} receiveShadow={shadows} />
+      <mesh geometry={res.trackGeo} material={mats.dirtMat} receiveShadow={shadows} />
+      <mesh geometry={res.dirtGeo} material={mats.dirtMat} receiveShadow={shadows} />
+      <mesh geometry={res.infieldGrassGeo} material={mats.grassMat} receiveShadow={shadows} />
+      <mesh geometry={res.homeCircle} material={mats.dirtMat} receiveShadow={shadows} />
+      <mesh geometry={res.mound} material={mats.dirtMat} receiveShadow={shadows} castShadow={shadows} />
+      {res.pens.map((g, i) => (
+        <mesh key={`pen${i}`} geometry={g} material={mats.dirtMat} receiveShadow={shadows} />
+      ))}
+      {res.lines.map((g, i) => (
+        <mesh key={`l${i}`} geometry={g} material={mats.chalk} />
+      ))}
+      {[FIRST_BASE, SECOND_BASE, THIRD_BASE].map((b, i) => (
+        <mesh key={`b${i}`} geometry={res.baseGeo} material={mats.chalk} position={[b[0], 0.04, b[2]]} rotation={[0, Math.PI / 4, 0]} castShadow={shadows} />
+      ))}
+      <mesh geometry={res.plateGeo} material={mats.chalk} />
+      <mesh geometry={res.rubberGeo} material={mats.chalk} />
+      <mesh geometry={res.wallGeo} material={mats.wallMat} receiveShadow={shadows} castShadow={shadows} />
+      <mesh geometry={res.capGeo} material={mats.yellow} />
+      <mesh geometry={res.standGeo} material={mats.seatMat} receiveShadow={shadows} />
+      <mesh geometry={res.backGeo} material={mats.concrete} />
+      {res.poles.map((g, i) => (
+        <mesh key={`p${i}`} geometry={g} material={mats.yellow} castShadow={shadows} />
+      ))}
+      <mesh geometry={res.eyeGeo} material={mats.dark} />
+      <mesh geometry={res.boardLegs} material={mats.dark} />
+      <mesh geometry={res.boardFrame} material={mats.dark} />
+      <mesh geometry={res.boardGeo} material={boardMat} />
+      {res.dugouts.map((g, i) => (
+        <mesh key={`d${i}`} geometry={g} material={mats.dark} castShadow={shadows} receiveShadow={shadows} />
+      ))}
+      {!isDome &&
+        res.towers.map((t, i) => (
+          <group key={`t${i}`}>
+            <mesh geometry={t.pole} material={mats.concrete} />
+            <mesh geometry={t.panel} material={panelMat} />
+          </group>
+        ))}
+      {isDome && <DomeRoof />}
+    </group>
+  );
+};
+
+const DomeRoof: React.FC = () => {
+  const geo = useMemo(() => {
+    const g = new THREE.SphereGeometry(175, 48, 16, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    g.scale(1, 0.42, 1);
+    g.translate(0, 8, -45);
+    return g;
+  }, []);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshStandardMaterial color="#b9c0c9" roughness={0.9} side={THREE.BackSide} emissive="#3a4150" emissiveIntensity={0.6} />
+    </mesh>
+  );
+};
+
+/** 전광판 캔버스 텍스처 (점수·이닝·카운트) */
+export function drawScoreboard(
+  canvas: HTMLCanvasElement,
+  data: {
+    awayName: string;
+    homeName: string;
+    awayColor: string;
+    homeColor: string;
+    linescore: { away: (number | null)[]; home: (number | null)[] };
+    awayRuns: number;
+    homeRuns: number;
+    awayHits: number;
+    homeHits: number;
+    balls: number;
+    strikes: number;
+    outs: number;
+    inning: number;
+    half: 'top' | 'bottom';
+    stadiumName: string;
+    message?: string;
+  }
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.fillStyle = '#05070b';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1522';
+  ctx.fillRect(8, 8, W - 16, H - 16);
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillStyle = '#fbbf24';
+  ctx.textAlign = 'left';
+  ctx.fillText(data.stadiumName, 24, 42);
+  const cols = Math.max(9, data.linescore.away.length, data.linescore.home.length);
+  const x0 = 200;
+  const cw = Math.min(40, (W - x0 - 170) / cols);
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'center';
+  for (let i = 0; i < cols; i++) ctx.fillText(String(i + 1), x0 + cw * i + cw / 2, 84);
+  ctx.fillText('R', x0 + cw * cols + 30, 84);
+  ctx.fillText('H', x0 + cw * cols + 80, 84);
+  const rows: [string, string, (number | null)[], number, number][] = [
+    [data.awayName, data.awayColor, data.linescore.away, data.awayRuns, data.awayHits],
+    [data.homeName, data.homeColor, data.linescore.home, data.homeRuns, data.homeHits],
+  ];
+  rows.forEach(([name, color, inn, r, h], ri) => {
+    const y = 126 + ri * 46;
+    ctx.fillStyle = color;
+    ctx.fillRect(24, y - 28, 10, 34);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(name, 44, y);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 26px monospace';
+    for (let i = 0; i < cols; i++) {
+      const v = inn[i];
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(v === undefined ? '' : v === null ? 'X' : String(v), x0 + cw * i + cw / 2, y);
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 30px monospace';
+    ctx.fillText(String(r), x0 + cw * cols + 30, y);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(String(h), x0 + cw * cols + 80, y);
+  });
+  // 카운트
+  const dots = (label: string, n: number, max: number, color: string, x: number) => {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x, 238);
+    for (let i = 0; i < max; i++) {
+      ctx.beginPath();
+      ctx.arc(x + 34 + i * 26, 231, 9, 0, Math.PI * 2);
+      ctx.fillStyle = i < n ? color : '#1e293b';
+      ctx.fill();
+    }
+  };
+  dots('B', data.balls, 3, '#22c55e', 24);
+  dots('S', data.strikes, 2, '#facc15', 150);
+  dots('O', data.outs, 2, '#ef4444', 250);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText(data.message ?? `${data.inning}회${data.half === 'top' ? '초' : '말'}`, W - 24, 240);
+}

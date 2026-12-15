@@ -1,0 +1,155 @@
+/**
+ * 3D 중계 — 야구장 좌표계 (미터 단위, 렌더링 전용 · 경기 로직과 무관)
+ *
+ * - 홈플레이트 꼭짓점 = 원점 (0, 0, 0), Y축 = 위
+ * - 중견수 방향 = -Z, 1루(우측) 방향 = +X
+ * - spray 각도: -45(좌측 파울라인) ~ 0(중앙) ~ +45(우측 파울라인) — 엔진 LiveBattedBall.sprayDeg 와 동일
+ */
+
+export type Vec3 = [number, number, number];
+
+export const BASE_DISTANCE_M = 27.43;
+export const MOUND_DISTANCE_M = 18.44;
+export const MOUND_HEIGHT_M = 0.25;
+
+export interface FieldDimensions {
+  leftM: number;
+  leftCenterM: number;
+  centerM: number;
+  rightCenterM: number;
+  rightM: number;
+  fenceHeightM: number;
+}
+
+/** 구장 외야 담장 프로필 (stadiumCustomEngine 의 담장 리모델링 규격과 동일한 수치) */
+export const FENCE_PROFILE_DIMENSIONS: Record<string, FieldDimensions> = {
+  극단투수친화: { leftM: 105, leftCenterM: 118, centerM: 126, rightCenterM: 118, rightM: 105, fenceHeightM: 5.0 },
+  투수친화: { leftM: 101, leftCenterM: 115, centerM: 123, rightCenterM: 115, rightM: 101, fenceHeightM: 3.4 },
+  표준: { leftM: 99, leftCenterM: 114, centerM: 122, rightCenterM: 114, rightM: 99, fenceHeightM: 3.0 },
+  타자친화: { leftM: 97, leftCenterM: 112, centerM: 120, rightCenterM: 112, rightM: 97, fenceHeightM: 2.6 },
+  극단타자친화: { leftM: 94, leftCenterM: 108, centerM: 118, rightCenterM: 108, rightM: 94, fenceHeightM: 2.0 },
+};
+
+export const DEFAULT_FIELD_DIMENSIONS: FieldDimensions = FENCE_PROFILE_DIMENSIONS['표준'];
+
+export function resolveFieldDimensions(fenceProfile?: string | null, explicit?: Partial<FieldDimensions> | null): FieldDimensions {
+  const base = (fenceProfile && FENCE_PROFILE_DIMENSIONS[fenceProfile]) || DEFAULT_FIELD_DIMENSIONS;
+  if (!explicit) return base;
+  const pick = (v: number | undefined, d: number, lo: number, hi: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+  return {
+    leftM: pick(explicit.leftM, base.leftM, 85, 115),
+    leftCenterM: pick(explicit.leftCenterM, base.leftCenterM, 95, 130),
+    centerM: pick(explicit.centerM, base.centerM, 105, 135),
+    rightCenterM: pick(explicit.rightCenterM, base.rightCenterM, 95, 130),
+    rightM: pick(explicit.rightM, base.rightM, 85, 115),
+    fenceHeightM: pick(explicit.fenceHeightM, base.fenceHeightM, 1.5, 8),
+  };
+}
+
+/** spray 각도의 담장까지 거리 (좌·좌중·중·우중·우 5점 보간) */
+export function fenceDistanceAt(dims: FieldDimensions, sprayDeg: number): number {
+  const d = Math.max(-45, Math.min(45, sprayDeg));
+  const pts: [number, number][] = [
+    [-45, dims.leftM],
+    [-22.5, dims.leftCenterM],
+    [0, dims.centerM],
+    [22.5, dims.rightCenterM],
+    [45, dims.rightM],
+  ];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a0, v0] = pts[i];
+    const [a1, v1] = pts[i + 1];
+    if (d >= a0 && d <= a1) {
+      const t = (d - a0) / (a1 - a0);
+      // 부드러운 곡선 (smoothstep)
+      const s = t * t * (3 - 2 * t);
+      return v0 + (v1 - v0) * s;
+    }
+  }
+  return dims.centerM;
+}
+
+/** spray 각도·거리 → 지면 좌표 */
+export function polarToField(sprayDeg: number, distM: number, y = 0): Vec3 {
+  const r = (sprayDeg * Math.PI) / 180;
+  return [Math.sin(r) * distM, y, -Math.cos(r) * distM];
+}
+
+export const HOME_PLATE: Vec3 = [0, 0, 0];
+export const FIRST_BASE: Vec3 = polarToField(45, BASE_DISTANCE_M);
+export const SECOND_BASE: Vec3 = polarToField(0, BASE_DISTANCE_M * Math.SQRT2);
+export const THIRD_BASE: Vec3 = polarToField(-45, BASE_DISTANCE_M);
+export const PITCHER_RUBBER: Vec3 = [0, MOUND_HEIGHT_M, -MOUND_DISTANCE_M];
+
+/** 0 = 홈, 1 = 1루, 2 = 2루, 3 = 3루, 4 = 홈(득점) */
+export function basePosition(base: number): Vec3 {
+  switch (base) {
+    case 1:
+      return FIRST_BASE;
+    case 2:
+      return SECOND_BASE;
+    case 3:
+      return THIRD_BASE;
+    default:
+      return HOME_PLATE;
+  }
+}
+
+/** 수비 기본 위치 (spray 각도, 거리) — 2D 중계 화면(FieldView)과 같은 배치 */
+const FIELDER_POLAR: Record<string, [number, number]> = {
+  P: [0, MOUND_DISTANCE_M - 0.6],
+  C: [0, -1.3],
+  '1B': [38, 29],
+  '2B': [14, 40],
+  SS: [-14, 40],
+  '3B': [-36, 28],
+  LF: [-28, 86],
+  CF: [0, 98],
+  RF: [28, 86],
+};
+
+export type Alignment = 'normal' | 'infield_in' | 'dp_depth';
+
+export function fielderHome(pos: string, alignment: Alignment = 'normal', dims?: FieldDimensions): Vec3 {
+  if (pos === 'C') return [0, 0, 1.3];
+  if (pos === 'P') return [0, MOUND_HEIGHT_M, -MOUND_DISTANCE_M + 0.6];
+  const base = FIELDER_POLAR[pos] ?? [0, 50];
+  let [deg, m] = base;
+  if (alignment === 'infield_in' && (pos === '1B' || pos === '2B' || pos === 'SS' || pos === '3B')) m *= 0.8;
+  if (alignment === 'dp_depth' && (pos === '2B' || pos === 'SS')) {
+    deg = deg > 0 ? 9 : -9;
+    m = 37;
+  }
+  if (dims && (pos === 'LF' || pos === 'CF' || pos === 'RF')) {
+    // 담장 깊이에 맞춰 외야수 위치 보정
+    m = Math.min(m, fenceDistanceAt(dims, deg) - 22);
+  }
+  return polarToField(deg, m);
+}
+
+export function dist2D(a: Vec3, b: Vec3): number {
+  return Math.hypot(a[0] - b[0], a[2] - b[2]);
+}
+
+export function lerp3(a: Vec3, b: Vec3, t: number): Vec3 {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+/** 지면 좌표의 spray 각도 (도) */
+export function sprayOf(p: Vec3): number {
+  return (Math.atan2(p[0], -p[2]) * 180) / Math.PI;
+}
+
+/**
+ * 경기장 경계(담장·파울 지역 벽)까지 거리 — 방위각 phi(0 = 중견수, ±180 = 백스톱)
+ * 페어 지역은 외야 담장, 파울 지역은 파울라인과 평행한 벽(파울 지역 폭 foulWidthM)
+ */
+export function boundaryRadius(dims: FieldDimensions, phiDeg: number, foulWidthM = 17): number {
+  const a = Math.abs(phiDeg);
+  if (a <= 45) return fenceDistanceAt(dims, phiDeg);
+  const sinTerm = Math.sin(((a - 45) * Math.PI) / 180);
+  const wall = sinTerm > 1e-3 ? foulWidthM / sinTerm : Infinity;
+  const fenceEdge = phiDeg > 0 ? dims.rightM : dims.leftM;
+  return Math.min(fenceEdge, wall);
+}

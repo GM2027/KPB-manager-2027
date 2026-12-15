@@ -1,0 +1,138 @@
+/**
+ * 3D 중계 — 경기 엔진 상태의 읽기 전용 스냅샷
+ * LiveBaseballGame 의 공개 상태만 읽어 순수 데이터로 복사한다 (엔진 메서드 호출로 상태를 바꾸지 않음).
+ */
+import { KBO_TEAMS } from '../data/kboTeams';
+import type { LiveBaseballGame } from '../engine/liveGameEngine';
+import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
+import type { Player } from '../types/kbo';
+import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
+import { resolveFieldDimensions } from './fieldGeometry';
+import type { Hand, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
+
+function throwsHand(p: Player): Hand {
+  const rep = p.pitchRepertoire?.throws;
+  if (typeof rep === 'string' && rep.startsWith('좌')) return 'L';
+  if (p.throws === 'L') return 'L';
+  return 'R';
+}
+
+function batsHand(p: Player): Hand | 'S' {
+  if (p.bats === 'L') return 'L';
+  if (p.bats === 'S') return 'S';
+  if (p.bats === 'R') return 'R';
+  const prof = p.battingProfile?.bats;
+  if (prof === '좌타') return 'L';
+  if (prof === '양타') return 'S';
+  return 'R';
+}
+
+export function toPerson(p: Player | null | undefined): Live3DPerson | null {
+  if (!p) return null;
+  return {
+    id: p.id,
+    name: p.name,
+    number: typeof p.uniformNumber === 'number' ? p.uniformNumber : null,
+    throws: throwsHand(p),
+    bats: batsHand(p),
+  };
+}
+
+export function teamLook(teamId: string): Live3DTeamLook {
+  if (teamId === '신생') {
+    const prof = getActiveExpansionProfile();
+    if (prof) {
+      return { teamId, shortName: prof.shortName, primary: prof.primaryColor, secondary: prof.secondaryColor };
+    }
+  }
+  const t = (KBO_TEAMS as Record<string, { shortName?: string; primaryColor?: string; secondaryColor?: string }>)[teamId];
+  return {
+    teamId,
+    shortName: t?.shortName ?? teamId,
+    primary: t?.primaryColor ?? '#334155',
+    secondary: t?.secondaryColor ?? '#0f172a',
+  };
+}
+
+/** 주간/야간 기본값: 주말·공휴일 성격의 경기 외에는 KBO 정규시즌 대부분이 야간 경기(18:30) */
+export function defaultIsNight(dateStr: string | undefined, isDome: boolean): boolean {
+  if (isDome) return true;
+  if (!dateStr) return true;
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return true;
+  const dow = d.getDay();
+  const month = d.getMonth() + 1;
+  // 3~5월·9월 이후 일요일은 낮 경기(14:00) 비중이 높음
+  if (dow === 0 && (month <= 5 || month >= 9)) return false;
+  return true;
+}
+
+interface StadiumInfoCache {
+  key: string;
+  value: Live3DSnapshot['stadium'];
+}
+let stadiumCache: StadiumInfoCache | null = null;
+
+function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['stadium'] {
+  const key = `${g.homeTeam}|${stadiumName}`;
+  if (stadiumCache?.key === key) return stadiumCache.value;
+  let isDome = Boolean(g.input.isDome);
+  let capacity = 20000;
+  let fenceProfile: string | undefined;
+  try {
+    const st = getEffectiveTeamStadium(g.input.career, g.homeTeam);
+    isDome = isDome || st.isDome;
+    capacity = st.capacity;
+    fenceProfile = st.fenceProfile;
+  } catch {
+    // 구장 정보를 읽지 못해도 3D 중계는 표준 규격으로 진행
+  }
+  const occupancy = g.input.isPostseason ? 1 : Math.min(1, Math.max(0.35, 0.62 + (capacity < 15000 ? 0.18 : 0)));
+  const value = { name: stadiumName, isDome, capacity, occupancy, dims: resolveFieldDimensions(fenceProfile) };
+  stadiumCache = { key, value };
+  return value;
+}
+
+export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: string; date?: string }): Live3DSnapshot {
+  const def = g.fieldingSide;
+  const fielders: Record<string, Live3DPerson> = {};
+  for (const slot of def.activeLineup) {
+    if (slot.pos === 'DH') continue;
+    const person = toPerson(slot.player);
+    if (person) fielders[slot.pos] = person;
+  }
+  const pitcher = toPerson(g.currentPitcher?.player);
+  if (pitcher) fielders.P = pitcher;
+  const runner = (r: { batterId: string } | null) => (r ? toPerson(g.lookupPlayer(r.batterId)) : null);
+  const stadium = stadiumInfo(g, ctx.stadiumName);
+  return {
+    version: g.version,
+    away: teamLook(g.awayTeam),
+    home: teamLook(g.homeTeam),
+    awayRuns: g.awayRuns,
+    homeRuns: g.homeRuns,
+    awayHits: g.awayHits,
+    homeHits: g.homeHits,
+    inning: g.inning,
+    half: g.half,
+    outs: g.outs,
+    balls: g.balls,
+    strikes: g.strikes,
+    phase: g.phase,
+    isFinal: g.isFinal,
+    alignment: g.defenseAlignment,
+    fielders,
+    batter: g.phase === 'HALF_END' || g.isFinal ? null : toPerson(g.currentBatterSlot?.player),
+    bases: [runner(g.base1), runner(g.base2), runner(g.base3)],
+    pitcherPitchCount: g.currentPitcher?.line?.PC ?? 0,
+    lastPitch: g.lastRevealedPitch ? { ...g.lastRevealedPitch } : null,
+    lastPlay: g.lastPlay
+      ? { ...g.lastPlay, scoredRunnerIds: [...g.lastPlay.scoredRunnerIds], battedBall: g.lastPlay.battedBall ? { ...g.lastPlay.battedBall } : null }
+      : null,
+    banner: g.banner ? { ...g.banner } : null,
+    linescore: g.getLinescore(),
+    stadium,
+    isNightDefault: defaultIsNight(ctx.date, stadium.isDome),
+    isPostseason: Boolean(g.input.isPostseason),
+  };
+}

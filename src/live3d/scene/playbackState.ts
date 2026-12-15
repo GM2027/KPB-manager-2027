@@ -1,0 +1,89 @@
+import { createContext, type MutableRefObject } from 'react';
+import type { Vec3 } from '../fieldGeometry';
+import type { ActorKey, BallKey, CameraShot, ClipName, PlaybackScript } from '../types';
+
+export interface PlaybackState {
+  script: PlaybackScript;
+  /** 스크립트 기준 재생 시각 (초, 1배속 기준) */
+  t: number;
+  rate: number;
+  /** 관중 흥분도 0~1 (함성 시 상승 후 감쇠) */
+  excite: number;
+  replay: boolean;
+  /** 사용자 고정 카메라 (null = 자동 연출) */
+  cameraOverride: CameraShot | 'free' | null;
+  /** 장면 전환(새 스크립트) 시각 — 선수 위치 보간 완화용 */
+  switchedAtMs: number;
+  /** 실시간으로 계산된 공 위치 (카메라 추적용) */
+  ballPos: Vec3 | null;
+  actorPos: Map<string, Vec3>;
+}
+
+export const PlaybackContext = createContext<MutableRefObject<PlaybackState> | null>(null);
+
+export function samplePos(keys: ActorKey[], t: number): Vec3 | null {
+  let prev: ActorKey | null = null;
+  let next: ActorKey | null = null;
+  for (const k of keys) {
+    if (!k.pos) continue;
+    if (k.t <= t) prev = k;
+    else {
+      next = k;
+      break;
+    }
+  }
+  if (!prev) return next?.pos ?? null;
+  if (!next) return prev.pos!;
+  const u = Math.min(1, Math.max(0, (t - prev.t) / Math.max(1e-4, next.t - prev.t)));
+  const a = prev.pos!;
+  const b = next.pos!;
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+}
+
+export function sampleClip(keys: ActorKey[], t: number): { clip: ClipName; since: number } | null {
+  let out: { clip: ClipName; since: number } | null = null;
+  for (const k of keys) {
+    if (k.t > t) break;
+    if (k.clip) out = { clip: k.clip, since: k.t };
+  }
+  if (!out) {
+    const first = keys.find((k) => k.clip);
+    if (first?.clip) out = { clip: first.clip, since: 0 };
+  }
+  return out;
+}
+
+export function sampleLook(keys: ActorKey[], t: number): Vec3 | null {
+  let out: Vec3 | null = null;
+  for (const k of keys) {
+    if (k.t > t) break;
+    if (k.look) out = k.look;
+  }
+  return out;
+}
+
+export function sampleVisible(keys: ActorKey[], t: number): boolean {
+  let v = true;
+  for (const k of keys) {
+    if (k.t > t) break;
+    if (k.visible !== undefined) v = k.visible;
+  }
+  return v;
+}
+
+/** 공 위치 (구간 밖이면 null = 숨김) */
+export function sampleBall(keys: BallKey[], t: number): Vec3 | null {
+  if (keys.length === 0) return null;
+  if (t < keys[0].t || t > keys[keys.length - 1].t) return null;
+  let lo = 0;
+  let hi = keys.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (keys[mid].t <= t) lo = mid;
+    else hi = mid;
+  }
+  const a = keys[lo];
+  const b = keys[hi];
+  const u = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+  return [a.pos[0] + (b.pos[0] - a.pos[0]) * u, a.pos[1] + (b.pos[1] - a.pos[1]) * u, a.pos[2] + (b.pos[2] - a.pos[2]) * u];
+}

@@ -40,6 +40,59 @@ import type { PreparedLiveUserGame } from '../engine/simulator';
 import { BatterStats, BoxscoreBatterLine, BoxscorePitcherLine, PitcherStats, Player, TeamId } from '../types/kbo';
 import { PlayerPortrait } from './PlayerPortrait';
 import { TeamLogo } from './TeamLogo';
+import { resolvePlayerPortraitSync } from '../engine/playerPortraitEngine';
+import { buildLive3DSnapshot } from '../live3d/snapshot';
+import { isWebGLAvailable } from '../live3d/webgl';
+import type { Live3DHud, Live3DMode } from '../live3d/Live3DStage';
+import type { SoundCue } from '../live3d/types';
+
+/** 3D 중계 화면 (three.js 묶음은 3D 중계를 열 때만 지연 로딩) */
+const Live3DStage = React.lazy(() => import('../live3d/Live3DStage'));
+
+type BroadcastView = 'pitch3d' | 'pa3d' | 'highlight3d' | 'text2d';
+const BROADCAST_VIEW_KEY = 'kbo-live-broadcast-view-v1';
+const BROADCAST_VIEW_LABEL: Record<BroadcastView, string> = {
+  pitch3d: '3D · 전체 투구',
+  pa3d: '3D · 타석 단위',
+  highlight3d: '3D · 주요 장면',
+  text2d: '2D 문자 중계',
+};
+const VIEW_TO_MODE: Record<Exclude<BroadcastView, 'text2d'>, Live3DMode> = { pitch3d: 'pitch', pa3d: 'pa', highlight3d: 'highlight' };
+
+function loadBroadcastView(): BroadcastView {
+  try {
+    const v = localStorage.getItem(BROADCAST_VIEW_KEY) as BroadcastView | null;
+    if (v && v in BROADCAST_VIEW_LABEL) return v;
+  } catch {
+    // ignore
+  }
+  return 'pitch3d';
+}
+
+const SOUND_FOR_CUE: Record<SoundCue, SoundEventId> = {
+  bat: 'live_bat_crack',
+  mitt: 'live_mitt_pop',
+  glove: 'live_mitt_pop',
+  cheer: 'live_crowd_cheer',
+  homerun: 'live_homerun',
+  strikeout: 'live_strikeout',
+  umpire: 'live_umpire_call',
+};
+
+/** 3D 렌더링 오류가 경기 진행·기록에 영향을 주지 않도록 격리 */
+class Live3DErrorBoundary extends React.Component<{ onError: (msg: string) => void; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error('[3D 중계] 렌더링 오류 — 2D 문자 중계로 전환', error);
+    this.props.onError('3D 화면을 그리는 중 오류가 발생해 2D 문자 중계로 전환했습니다. 경기 진행과 기록에는 영향이 없습니다.');
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 interface LiveGameViewProps {
   prepared: PreparedLiveUserGame;
@@ -588,6 +641,24 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   const [showFinal, setShowFinal] = useState(true);
   const [bannerVisibleSeq, setBannerVisibleSeq] = useState<number | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+  // ── 3D 중계 ──
+  const webglOk = useMemo(() => isWebGLAvailable(), []);
+  const [broadcastView, setBroadcastViewState] = useState<BroadcastView>(loadBroadcastView);
+  const [fatal3d, setFatal3d] = useState<string | null>(null);
+  const [stageBusy, setStageBusy] = useState(false);
+  const [sfxVolume, setSfxVolume] = useState(() => audioManager.getSettings().sfxVolume);
+  const view3D = broadcastView !== 'text2d' && webglOk && !fatal3d;
+  const view3DRef = useRef(view3D);
+  view3DRef.current = view3D;
+  const setBroadcastView = useCallback((v: BroadcastView) => {
+    setBroadcastViewState(v);
+    setStageBusy(false);
+    try {
+      localStorage.setItem(BROADCAST_VIEW_KEY, v);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const bump = useCallback(() => setTick((t) => t + 1), []);
 
@@ -602,6 +673,22 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     },
     [soundOn]
   );
+
+  // 3D 중계: 효과음은 화면 속 타격·포구 순간에 맞춰 재생
+  const on3DSound = useCallback(
+    (cue: SoundCue, volume?: number) => {
+      play(SOUND_FOR_CUE[cue], volume);
+    },
+    [play]
+  );
+  const on3DFatal = useCallback((msg: string) => {
+    setFatal3d(msg);
+    setStageBusy(false);
+  }, []);
+  const onSfxVolume = useCallback((v: number) => {
+    setSfxVolume(v);
+    audioManager.updateSettings({ sfxVolume: v });
+  }, []);
 
   const showToast = useCallback((text: string, tone: 'ok' | 'err' | 'info' = 'info') => {
     setToast({ text, tone });
@@ -625,7 +712,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         const newBanner = banner && banner.seq !== prevBannerSeq ? banner : null;
         const newPlay = g.lastPlay && g.lastPlay.seq !== prevPlaySeq ? g.lastPlay : null;
         const newPitch = g.lastRevealedPitch && g.lastRevealedPitch.id !== prevPitchId ? g.lastRevealedPitch : null;
-        if (newBanner && (newBanner.kind === 'homerun' || newBanner.kind === 'walkoff')) {
+        if (view3DRef.current) {
+          // 3D 중계에서는 장면 재생 시점에 효과음 (중복 재생 방지)
+        } else if (newBanner && (newBanner.kind === 'homerun' || newBanner.kind === 'walkoff')) {
           play('live_homerun');
         } else if (newPlay) {
           const t = newPitch;
@@ -666,6 +755,8 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   // 자동 진행 루프
   useEffect(() => {
     if (!autoPlay || g.isFinal || modal) return;
+    // 3D 중계: 현재 장면 재생이 끝난 뒤 다음 진행
+    if (view3D && stageBusy) return;
     const km = g.getKeyMoment();
     if (pauseOnKey && km && km.key !== ackKey) {
       setAutoPlay(false);
@@ -673,11 +764,12 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       showToast(`⚡ 승부처 — ${km.reason}`, 'info');
       return;
     }
-    const base = SPEED_MS[speed];
+    const base = view3D ? 260 : SPEED_MS[speed];
     const delay = g.phase === 'HALF_END' ? base * 1.8 : g.phase === 'PRE_PA' ? base * 0.9 : base;
-    const t = setTimeout(() => doAdvance(), delay);
+    const byPa = view3D && broadcastView !== 'pitch3d';
+    const t = setTimeout(() => (byPa ? step(() => g.advanceToEndOfPa()) : doAdvance()), delay);
     return () => clearTimeout(t);
-  }, [autoPlay, tick, speed, pauseOnKey, ackKey, modal, g, doAdvance, showToast]);
+  }, [autoPlay, tick, speed, pauseOnKey, ackKey, modal, g, doAdvance, showToast, view3D, stageBusy, broadcastView, step]);
 
   useEffect(() => {
     if (g.isFinal) setAutoPlay(false);
@@ -701,7 +793,11 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   }, [modal, confirmExit, g, doAdvance]);
 
   useEffect(() => {
-    if (rightTab === 'log') logEndRef.current?.scrollIntoView({ block: 'nearest' });
+    // 문자중계 목록 안에서만 최신 줄(맨 위)로 스크롤 — 화면 전체를 움직이지 않음 (3D 중계 화면 가림 방지)
+    if (rightTab === 'log') {
+      const box = logEndRef.current?.parentElement?.parentElement;
+      if (box) box.scrollTop = 0;
+    }
   }, [tick, rightTab]);
 
   const runBatch = (fn: () => void, label: string) => {
@@ -740,6 +836,42 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
   const halfLabel = `${g.inning}회${g.half === 'top' ? '초' : '말'}`;
   const isPost = prepared.ctx.isPostseason;
+
+  // 3D 중계용 읽기 전용 스냅샷 (엔진 상태를 바꾸지 않음)
+  const snapshot3d = useMemo(
+    () => (view3D ? buildLive3DSnapshot(g, { stadiumName: prepared.ctx.stadiumName, date: prepared.ctx.date }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tick, view3D, g]
+  );
+  const hud3d = useMemo<Live3DHud | null>(() => {
+    if (!view3D) return null;
+    const p = pitcherRt.player;
+    const b = batterSlot?.player ?? null;
+    const photo = (pl: Player) => {
+      try {
+        return resolvePlayerPortraitSync(pl).src;
+      } catch {
+        return undefined;
+      }
+    };
+    const ps = pitcherSeason(p);
+    const bs = b ? batterSeason(b) : null;
+    const bLine = b ? g.getBatterLine(batSide, b.id) : undefined;
+    const lastLog = [...g.log].reverse().find((l) => l.tone !== 'inning')?.text;
+    const awaySp = g.lookupPlayer(prepared.ctx.awayStarterId)?.name;
+    const homeSp = g.lookupPlayer(prepared.ctx.homeStarterId)?.name;
+    return {
+      pitcherName: `${p.name}${typeof p.uniformNumber === 'number' ? ` #${p.uniformNumber}` : ''}`,
+      pitcherSub: `${handLabel(p, true)} · ${pitcherToday(pitcherRt.line)}${ps ? ` · ERA ${ps.era}` : ''}`,
+      pitcherPhoto: photo(p),
+      batterName: b ? `${b.name}${typeof b.uniformNumber === 'number' ? ` #${b.uniformNumber}` : ''}` : '-',
+      batterSub: b ? `${handLabel(b, false)} · ${batterToday(bLine)}${bs ? ` · ${bs.avg} ${bs.hr}홈런` : ''}` : '',
+      batterPhoto: b ? photo(b) : undefined,
+      lastLog,
+      introSub: awaySp && homeSp ? `${teamShort(awayTeam)} ${awaySp} vs ${teamShort(homeTeam)} ${homeSp}` : undefined,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, view3D, g]);
 
   const logGroups = useMemo(() => {
     const entries = [...g.log].reverse().slice(0, 220);
@@ -1443,10 +1575,32 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         </div>
       </div>
 
+      {/* 3D 중계 화면 */}
+      {view3D && snapshot3d && hud3d && (
+        <div className="max-w-[1500px] mx-auto px-3 pt-3">
+          <div className="relative rounded-xl overflow-hidden border border-white/10 bg-black h-[min(62vh,720px)] min-h-[280px]">
+            <Live3DErrorBoundary onError={on3DFatal}>
+              <React.Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm text-slate-300">3D 경기장을 불러오는 중…</div>}>
+                <Live3DStage
+                  snapshot={snapshot3d}
+                  mode={VIEW_TO_MODE[broadcastView as Exclude<BroadcastView, 'text2d'>]}
+                  hud={hud3d}
+                  onPlaybackState={setStageBusy}
+                  onSound={on3DSound}
+                  onFatal={on3DFatal}
+                  sfxVolume={sfxVolume}
+                  onSfxVolume={onSfxVolume}
+                />
+              </React.Suspense>
+            </Live3DErrorBoundary>
+          </div>
+        </div>
+      )}
+
       {/* Main */}
       <div className="max-w-[1500px] mx-auto px-3 py-3 grid grid-cols-1 lg:grid-cols-12 gap-3 pb-56">
         {/* Field */}
-        <div className="lg:col-span-5 rounded-xl border border-white/10 bg-[#07111f] overflow-hidden relative">
+        <div className={`${view3D ? 'hidden' : ''} lg:col-span-5 rounded-xl border border-white/10 bg-[#07111f] overflow-hidden relative`}>
           <FieldView g={g} tick={tick} />
           <AnimatePresence>
             {banner && (
@@ -1480,7 +1634,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         </div>
 
         {/* Matchup + zone */}
-        <div className="lg:col-span-4 space-y-3">
+        <div className={`${view3D ? 'lg:col-span-6' : 'lg:col-span-4'} space-y-3`}>
           <div className="rounded-xl border border-white/10 bg-[#0a1424] p-3">
             <div className="grid grid-cols-2 gap-3">
               {renderPlayerCard(pitcherRt.player, 'pitcher')}
@@ -1526,7 +1680,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         </div>
 
         {/* Right tabs */}
-        <div className="lg:col-span-3 rounded-xl border border-white/10 bg-[#0a1424] flex flex-col min-h-[320px] lg:max-h-[calc(100vh-260px)]">
+        <div className={`${view3D ? 'lg:col-span-6' : 'lg:col-span-3'} rounded-xl border border-white/10 bg-[#0a1424] flex flex-col min-h-[320px] lg:max-h-[calc(100vh-260px)]`}>
           <div className="flex border-b border-white/10">
             {([
               ['log', '문자중계'],
@@ -1632,6 +1786,26 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               <input type="checkbox" checked={pauseOnKey} onChange={(e) => setPauseOnKey(e.target.checked)} className="accent-amber-400" />
               승부처 자동 정지
             </label>
+            <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 font-semibold">
+              중계 방식
+              <select
+                data-testid="live-broadcast-view"
+                value={view3D ? broadcastView : 'text2d'}
+                onChange={(e) => {
+                  setFatal3d(null);
+                  setBroadcastView(e.target.value as BroadcastView);
+                }}
+                className="bg-slate-900 border border-white/15 rounded-md px-1.5 py-1 text-[11px] text-slate-100"
+              >
+                {(Object.keys(BROADCAST_VIEW_LABEL) as BroadcastView[]).map((k) => (
+                  <option key={k} value={k} disabled={k !== 'text2d' && !webglOk}>
+                    {BROADCAST_VIEW_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!webglOk && <span className="text-[10px] text-amber-300 font-semibold">이 기기는 WebGL을 지원하지 않아 2D 문자 중계로 진행합니다</span>}
+            {fatal3d && <span className="text-[10px] text-amber-300 font-semibold">{fatal3d}</span>}
           </div>
 
           {/* manager */}

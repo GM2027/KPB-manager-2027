@@ -31,6 +31,7 @@ export type SoundEventId =
   | 'live_crowd_cheer'
   | 'live_strikeout'
   | 'live_homerun'
+  | 'live_umpire_call'
   // 스프링캠프 시네마틱 전용 장면 효과음 — 설정 화면 미리 듣기 목록에는 포함하지 않음
   | 'cine_whoosh'
   | 'cine_jet_takeoff'
@@ -1275,6 +1276,15 @@ export class AudioManager {
         scheduleTone({ freq: 190, endFreq: 90, start: 0, dur: 0.08, type: 'sine', gain: 0.24, attack: 0.002 });
         scheduleTone({ freq: 659.25, start: 0.1, dur: 0.16, type: 'square', gain: 0.07, attack: 0.005, filterHz: 2200 });
         scheduleTone({ freq: 493.88, start: 0.24, dur: 0.24, type: 'square', gain: 0.07, attack: 0.005, filterHz: 2200 });
+        break;
+      }
+
+      case 'live_umpire_call': {
+        totalDurationMs = 420;
+        // 심판 스트라이크 콜 (짧은 두 음절 포먼트 합성)
+        scheduleTone({ freq: 210, endFreq: 260, start: 0, dur: 0.12, type: 'sawtooth', gain: 0.07, attack: 0.01, filterHz: 1400 });
+        scheduleNoise({ start: 0, dur: 0.06, gain: 0.05, bandHz: 2400, q: 2, attack: 0.005 });
+        scheduleTone({ freq: 300, endFreq: 180, start: 0.14, dur: 0.22, type: 'sawtooth', gain: 0.08, attack: 0.01, filterHz: 1100 });
         break;
       }
 

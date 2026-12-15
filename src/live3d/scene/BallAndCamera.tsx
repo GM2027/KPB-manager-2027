@@ -1,0 +1,193 @@
+/**
+ * 3D 중계 — 야구공(궤적·그림자·잔상) / 방송 카메라 연출
+ */
+import React, { useContext, useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { Vec3 } from '../fieldGeometry';
+import type { CameraShot } from '../types';
+import { PlaybackContext, sampleBall } from './playbackState';
+
+const TRAIL = 18;
+
+export const Ball: React.FC<{ trail: boolean; shadows: boolean }> = ({ trail, shadows }) => {
+  const pb = useContext(PlaybackContext);
+  const ball = useRef<THREE.Mesh>(null);
+  const blob = useRef<THREE.Mesh>(null);
+  const trailGeo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(TRAIL * 3), 3));
+    return g;
+  }, []);
+  const trailMat = useMemo(() => new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45 }), []);
+  const trailLine = useMemo(() => new THREE.Line(trailGeo, trailMat), [trailGeo, trailMat]);
+  const hist = useRef<Vec3[]>([]);
+  useEffect(
+    () => () => {
+      trailGeo.dispose();
+      trailMat.dispose();
+    },
+    [trailGeo, trailMat]
+  );
+
+  useFrame(() => {
+    if (!pb) return;
+    const st = pb.current;
+    const p = sampleBall(st.script.ball, st.t);
+    st.ballPos = p;
+    const m = ball.current;
+    const b = blob.current;
+    if (!m || !b) return;
+    if (!p) {
+      m.visible = false;
+      b.visible = false;
+      trailLine.visible = false;
+      hist.current = [];
+      return;
+    }
+    m.visible = true;
+    m.position.set(p[0], p[1], p[2]);
+    // 멀리 있는 공도 보이도록 높이에 따라 약간 확대
+    const sc = 1 + Math.min(2.2, Math.max(0, p[1] - 3) * 0.05);
+    m.scale.setScalar(sc);
+    b.visible = p[1] < 40;
+    b.position.set(p[0], 0.03, p[2]);
+    const bs = 0.6 + Math.min(1.4, p[1] * 0.04);
+    b.scale.set(bs, bs, bs);
+    ((b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.08, 0.45 - p[1] * 0.012));
+    if (trail) {
+      hist.current.push(p);
+      if (hist.current.length > TRAIL) hist.current.shift();
+      const arr = trailGeo.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < TRAIL; i++) {
+        const q = hist.current[Math.max(0, hist.current.length - TRAIL + i)] ?? p;
+        arr.setXYZ(i, q[0], q[1], q[2]);
+      }
+      arr.needsUpdate = true;
+      trailGeo.computeBoundingSphere();
+      trailLine.visible = hist.current.length > 2;
+    } else {
+      trailLine.visible = false;
+    }
+  });
+
+  return (
+    <group>
+      <mesh ref={ball} castShadow={shadows}>
+        <sphereGeometry args={[0.055, 14, 10]} />
+        <meshStandardMaterial color="#ffffff" emissive="#d9d9d9" emissiveIntensity={0.35} roughness={0.4} />
+      </mesh>
+      <mesh ref={blob} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.16, 16]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.35} depthWrite={false} />
+      </mesh>
+      <primitive object={trailLine} />
+    </group>
+  );
+};
+
+interface ShotSpec {
+  pos: Vec3;
+  target: Vec3;
+  fov: number;
+}
+
+/** 카메라 위치·시선 계산 (follow: 공 또는 선수) */
+export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: Vec3 | null; batterX: number }): ShotSpec {
+  const ball = ctx.ball;
+  switch (shot) {
+    case 'broadcast':
+      // 중견수 뒤 망원 중계 카메라
+      return { pos: [1.6, 6.2, -52], target: [0, 1.0, 0], fov: 13 };
+    case 'catcher':
+      return { pos: [0, 1.85, 5.2], target: [0, 1.3, -18.4], fov: 36 };
+    case 'batter':
+      return { pos: [ctx.batterX > 0 ? -2.6 : 2.6, 1.55, -2.6], target: [ctx.batterX, 1.35, -0.2], fov: 30 };
+    case 'pitcher':
+      return { pos: [2.4, 2.0, -12.5], target: [0, 1.6, -18.2], fov: 32 };
+    case 'infield': {
+      const tgt: Vec3 = ball ? [ball[0] * 0.6, 0.5, ball[2] * 0.6 - 8] : [0, 0, -18];
+      return { pos: [tgt[0] * 0.3, 26, 24], target: tgt, fov: 44 };
+    }
+    case 'outfield': {
+      const tgt: Vec3 = ball ?? [0, 2, -60];
+      const d = Math.hypot(tgt[0], tgt[2]);
+      return { pos: [tgt[0] * 0.12, 14 + tgt[1] * 0.25, 16], target: [tgt[0], tgt[1] * 0.85, tgt[2]], fov: Math.max(22, 50 - d * 0.18) };
+    }
+    case 'homerun': {
+      const tgt: Vec3 = ball ?? [0, 20, -100];
+      return { pos: [tgt[0] * 0.08, 8 + tgt[1] * 0.2, 10], target: [tgt[0], tgt[1], tgt[2]], fov: 46 };
+    }
+    case 'aerial':
+      return { pos: [-38, 96, 62], target: [0, 0, -42], fov: 50 };
+    case 'runner': {
+      const a: Vec3 = ctx.actor ?? [0, 0, -19];
+      return { pos: [a[0] * 0.55 + 6, 15, a[2] * 0.55 + 22], target: [a[0], 1, a[2]], fov: 40 };
+    }
+    default:
+      return { pos: [1.6, 6.2, -52], target: [0, 1, 0], fov: 13 };
+  }
+}
+
+export const CameraDirector: React.FC<{ enabled: boolean }> = ({ enabled }) => {
+  const pb = useContext(PlaybackContext);
+  const { camera } = useThree();
+  const cur = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; fov: number; shot: string } | null>(null);
+  const tmpPos = useMemo(() => new THREE.Vector3(), []);
+  const tmpTgt = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame((_, dtRaw) => {
+    if (!pb || !enabled) return;
+    const st = pb.current;
+    const dt = Math.min(0.1, dtRaw);
+    let shot: CameraShot = 'broadcast';
+    let follow: string | undefined;
+    const override = st.cameraOverride;
+    if (override && override !== 'free') {
+      shot = override;
+    } else {
+      for (const c of st.script.camera) {
+        if (c.t <= st.t) {
+          shot = c.shot;
+          follow = c.follow;
+        }
+      }
+      if (st.replay) {
+        // 리플레이: 다른 각도
+        shot = shot === 'homerun' || shot === 'outfield' ? 'aerial' : shot === 'infield' ? 'catcher' : shot;
+      }
+    }
+    const batter = st.script.cast.find((c) => c.role === 'B');
+    const batterPos = batter ? st.actorPos.get(batter.actorId) : null;
+    const actor = follow && follow !== 'ball' ? st.actorPos.get(follow) ?? null : batterPos ?? null;
+    const spec = computeShot(shot, { ball: st.ballPos, actor, batterX: batterPos?.[0] ?? -0.95 });
+    tmpPos.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+    tmpTgt.set(spec.target[0], spec.target[1], spec.target[2]);
+    const persp = camera as THREE.PerspectiveCamera;
+    if (!cur.current) {
+      cur.current = { pos: tmpPos.clone(), target: tmpTgt.clone(), fov: spec.fov, shot };
+    }
+    const c = cur.current;
+    // 컷 전환: 중계 카메라 ↔ 근접 카메라는 즉시 컷, 추적 카메라는 부드럽게 보간
+    const hardCut = c.shot !== shot && (shot === 'broadcast' || shot === 'catcher' || shot === 'batter' || shot === 'pitcher' || c.shot === 'broadcast');
+    if (hardCut) {
+      c.pos.copy(tmpPos);
+      c.target.copy(tmpTgt);
+      c.fov = spec.fov;
+    } else {
+      const kp = 1 - Math.exp(-3.2 * dt);
+      const kt = 1 - Math.exp(-6 * dt);
+      c.pos.lerp(tmpPos, kp);
+      c.target.lerp(tmpTgt, kt);
+      c.fov += (spec.fov - c.fov) * kp;
+    }
+    c.shot = shot;
+    persp.position.copy(c.pos);
+    persp.lookAt(c.target);
+    if (Math.abs(persp.fov - c.fov) > 0.01) {
+      persp.fov = c.fov;
+      persp.updateProjectionMatrix();
+    }
+  });
+  return null;
+};

@@ -1,0 +1,166 @@
+/**
+ * 3D 중계 — 렌더링 전용 데이터 타입
+ * 경기 엔진(LiveBaseballGame) 상태를 읽기 전용으로 복사한 스냅샷만 사용하며,
+ * 3D 쪽에서는 경기 결과·기록·세이브를 절대 변경하지 않는다.
+ */
+import type { LiveBanner, LiveBattedBall, LiveHalf, LivePhase, LivePitch, LivePlayFlash } from '../engine/liveGameEngine';
+import type { FieldDimensions, Vec3 } from './fieldGeometry';
+
+export type Hand = 'L' | 'R';
+
+export interface Live3DPerson {
+  id: string;
+  name: string;
+  number: number | null;
+  throws: Hand;
+  bats: Hand | 'S';
+}
+
+export interface Live3DTeamLook {
+  teamId: string;
+  shortName: string;
+  primary: string;
+  secondary: string;
+}
+
+export interface Live3DSnapshot {
+  /** 엔진 version (진행 1단계마다 증가) */
+  version: number;
+  away: Live3DTeamLook;
+  home: Live3DTeamLook;
+  awayRuns: number;
+  homeRuns: number;
+  awayHits: number;
+  homeHits: number;
+  inning: number;
+  half: LiveHalf;
+  outs: number;
+  balls: number;
+  strikes: number;
+  phase: LivePhase;
+  isFinal: boolean;
+  alignment: 'normal' | 'infield_in' | 'dp_depth';
+  /** 수비 위치(P·C·1B…RF) → 수비 선수 */
+  fielders: Record<string, Live3DPerson>;
+  batter: Live3DPerson | null;
+  /** 1·2·3루 주자 (없으면 null) */
+  bases: [Live3DPerson | null, Live3DPerson | null, Live3DPerson | null];
+  pitcherPitchCount: number;
+  lastPitch: LivePitch | null;
+  lastPlay: LivePlayFlash | null;
+  banner: LiveBanner | null;
+  linescore: { away: (number | null)[]; home: (number | null)[] };
+  stadium: {
+    name: string;
+    isDome: boolean;
+    capacity: number;
+    occupancy: number;
+    dims: FieldDimensions;
+  };
+  isNightDefault: boolean;
+  isPostseason: boolean;
+}
+
+// ─────────────────────────── Playback script ───────────────────────────
+
+export type ClipName =
+  | 'idle'
+  | 'field_ready'
+  | 'catcher_squat'
+  | 'umpire_stance'
+  | 'umpire_call'
+  | 'pitch_set'
+  | 'pitch_windup'
+  | 'pitch_stretch'
+  | 'pitch_follow'
+  | 'pickoff'
+  | 'bat_stance'
+  | 'swing'
+  | 'check_swing'
+  | 'bunt'
+  | 'run'
+  | 'jog'
+  | 'slide'
+  | 'lead'
+  | 'catch_ground'
+  | 'catch_fly'
+  | 'throw'
+  | 'tag'
+  | 'celebrate'
+  | 'walk';
+
+export interface ActorKey {
+  /** 재생 시작 기준 초 (1배속) */
+  t: number;
+  pos?: Vec3;
+  clip?: ClipName;
+  /** 바라볼 지면 좌표 (없으면 이동 방향) */
+  look?: Vec3;
+  visible?: boolean;
+}
+
+export interface ActorTrack {
+  /** 'F:SS' (수비), 'B' (타자), 'R:<playerId>' (주자), 'U:HP' (심판) */
+  actorId: string;
+  keys: ActorKey[];
+}
+
+export interface BallKey {
+  t: number;
+  pos: Vec3;
+}
+
+export type CameraShot =
+  | 'broadcast'
+  | 'catcher'
+  | 'batter'
+  | 'infield'
+  | 'outfield'
+  | 'aerial'
+  | 'homerun'
+  | 'runner'
+  | 'pitcher';
+
+export interface CameraCue {
+  t: number;
+  shot: CameraShot;
+  /** ball = 공 추적, actor = 특정 선수 추적 */
+  follow?: 'ball' | string;
+}
+
+export type SoundCue = 'bat' | 'mitt' | 'glove' | 'cheer' | 'homerun' | 'strikeout' | 'umpire';
+
+export interface CastMember {
+  actorId: string;
+  person: Live3DPerson | null;
+  side: 'offense' | 'defense' | 'umpire';
+  /** 수비 위치 또는 'B'(타자)·'R'(주자)·'U' */
+  role: string;
+}
+
+export interface PlaybackScript {
+  key: string;
+  duration: number;
+  cast: CastMember[];
+  offenseTeamId: string;
+  defenseTeamId: string;
+  ball: BallKey[];
+  actors: ActorTrack[];
+  camera: CameraCue[];
+  sounds: { t: number; cue: SoundCue; volume?: number }[];
+  /** 화면 중앙 연출 문구 */
+  caption: { t: number; text: string; sub?: string; tone: 'normal' | 'big' | 'gold' }[];
+  /** 'highlight' 이면 주요 장면 모드에서도 재생 */
+  highlight: boolean;
+  /** 결과 검증용 요약 (테스트·디버그) */
+  summary: {
+    outcome: string;
+    ballCaughtInAir: boolean;
+    ballOverFence: boolean;
+    batterEndBase: number | null;
+  };
+  battedBall: LiveBattedBall | null;
+  pitch: LivePitch | null;
+  /** 타격(컨택) 시각 — 타구 정보 표시 시점 */
+  contactT?: number | null;
+}
