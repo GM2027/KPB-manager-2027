@@ -4,12 +4,17 @@
  * 리그 평균은 현재 시즌 1군 정규시즌 성적(전 선수 합계)으로 계산한다.
  *  - wOBA : 고정 선형 가중치(볼넷 0.69 · 사구 0.72 · 1루타 0.89 · 2루타 1.27 · 3루타 1.62 · 홈런 2.10)를
  *           리그 출루율에 맞춰 보정 (리그 wOBA = 리그 OBP)
- *  - wRC+ : (wRAA/PA + 리그 R/PA) / 리그 R/PA × 100 — 구장 보정·고의4구 구분 없음
- *  - OPS+ : 100 × (OBP/리그OBP + SLG/리그SLG − 1)
- *  - FIP  : (13·HR + 3·BB − 2·SO) / IP + FIP 상수 (리그 ERA 에 맞춤, 사구 기록 없음)
- *  - ERA+ : 100 × 리그ERA / ERA
+ *  - wRC+ : (wRAA/PA + 리그 R/PA + (1 − PF) × 리그 R/PA) / 리그 R/PA × 100 — 고의4구 구분 없음
+ *  - OPS+ : 100 × (OBP/리그OBP + SLG/리그SLG − 1) / PF
+ *  - FIP  : (13·HR + 3·BB − 2·SO) / IP + FIP 상수 (리그 ERA 에 맞춤, 사구 기록 없음, 구장 보정 없음)
+ *  - ERA+ : 100 × 리그ERA × PF / ERA
+ *
+ * PF(구장 보정): 소속팀 홈구장 득점 파크팩터(경기 시뮬레이션과 같은 값)를 리그 평균 100 으로 맞춘 뒤,
+ *               홈·원정 경기가 절반씩이라 보고 1 과 평균낸 값. 시즌 중 이적은 현재 소속팀 기준.
  */
-import type { BatterStats, PitcherStats, Player } from '../types/kbo';
+import type { BatterStats, CareerSave, PitcherStats, Player, TeamId } from '../types/kbo';
+import { getActiveTeamIds } from '../data/kboTeams';
+import { getTeamStadiumParkFactors } from './stadiumManagementEngine';
 import { calcAVG, calcOBP, calcSLG, getPlayerSeasonBatterStats, getPlayerSeasonPitcherStats } from './stats';
 
 const W = { BB: 0.69, HBP: 0.72, S1: 0.89, S2: 1.27, S3: 1.62, HR: 2.1 };
@@ -99,6 +104,27 @@ export function computeSaberLeagueEnv(players: Record<string, Player>): SaberLea
   return env;
 }
 
+/**
+ * 선수 성적에 쓸 구장 보정 배율 (1 = 중립, >1 타자 친화).
+ * 리그 소속이 아니거나 구장 정보를 못 구하면 1.
+ */
+export function computeTeamSaberParkFactor(career: CareerSave, teamId: TeamId | null | undefined): number {
+  if (!teamId) return 1;
+  try {
+    const teams = getActiveTeamIds(career);
+    if (!teams.includes(teamId)) return 1;
+    const runsOf = (t: TeamId) => {
+      const r = getTeamStadiumParkFactors(career, t)?.runs;
+      return typeof r === 'number' && Number.isFinite(r) && r > 0 ? r : 100;
+    };
+    const mean = teams.reduce((acc, t) => acc + runsOf(t), 0) / teams.length;
+    if (!(mean > 0)) return 1;
+    return (runsOf(teamId) / mean + 1) / 2;
+  } catch {
+    return 1;
+  }
+}
+
 export interface BatterSaber {
   wOBA: number | null;
   wRCPlus: number | null;
@@ -109,7 +135,8 @@ export interface BatterSaber {
   kPct: number | null;
 }
 
-export function computeBatterSaber(b: BatterStats | null, env: SaberLeagueEnv | null): BatterSaber {
+export function computeBatterSaber(b: BatterStats | null, env: SaberLeagueEnv | null, parkFactor = 1): BatterSaber {
+  const pf = Number.isFinite(parkFactor) && parkFactor > 0 ? parkFactor : 1;
   const out: BatterSaber = { wOBA: null, wRCPlus: null, opsPlus: null, ISO: null, BABIP: null, bbPct: null, kPct: null };
   if (!b) return out;
   const pa = n(b.PA);
@@ -130,11 +157,11 @@ export function computeBatterSaber(b: BatterStats | null, env: SaberLeagueEnv | 
     if (pa > 0 && env.runsPerPA > 0) {
       // 가중치는 wOBA 배율(≈1.2)이 이미 곱해진 값 → 득점 단위로 되돌릴 때 1.2 × 리그 보정 배율로 나눔
       const wraaPerPA = (woba - env.OBP) / (WOBA_RUN_SCALE * env.wobaScale);
-      out.wRCPlus = ((wraaPerPA + env.runsPerPA) / env.runsPerPA) * 100;
+      out.wRCPlus = ((wraaPerPA + env.runsPerPA + (1 - pf) * env.runsPerPA) / env.runsPerPA) * 100;
     }
   }
   if (env && obp !== null && slg !== null && env.OBP > 0 && env.SLG > 0) {
-    out.opsPlus = 100 * (obp / env.OBP + slg / env.SLG - 1);
+    out.opsPlus = (100 * (obp / env.OBP + slg / env.SLG - 1)) / pf;
   }
   return out;
 }
@@ -148,7 +175,8 @@ export interface PitcherSaber {
   kbb: number | null;
 }
 
-export function computePitcherSaber(p: PitcherStats | null, env: SaberLeagueEnv | null): PitcherSaber {
+export function computePitcherSaber(p: PitcherStats | null, env: SaberLeagueEnv | null, parkFactor = 1): PitcherSaber {
+  const pf = Number.isFinite(parkFactor) && parkFactor > 0 ? parkFactor : 1;
   const out: PitcherSaber = { FIP: null, eraPlus: null, k9: null, bb9: null, hr9: null, kbb: null };
   if (!p) return out;
   const outs = n(p.outs);
@@ -161,7 +189,7 @@ export function computePitcherSaber(p: PitcherStats | null, env: SaberLeagueEnv 
   if (env) {
     out.FIP = (13 * n(p.HR) + 3 * n(p.BB) - 2 * n(p.SO)) / ip + env.fipConstant;
     const era = (n(p.ER) * 27) / outs;
-    if (era > 0 && env.ERA > 0) out.eraPlus = (100 * env.ERA) / era;
+    if (era > 0 && env.ERA > 0) out.eraPlus = (100 * env.ERA * pf) / era;
   }
   return out;
 }

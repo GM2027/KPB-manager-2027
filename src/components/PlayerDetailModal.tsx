@@ -72,7 +72,7 @@ import {
   getPlayerSeasonPitcherStats,
   isTwoWayAutoDual,
 } from '../engine/stats';
-import { computeBatterSaber, computePitcherSaber, computeSaberLeagueEnv } from '../engine/sabermetrics';
+import { computeBatterSaber, computePitcherSaber, computeSaberLeagueEnv, computeTeamSaberParkFactor } from '../engine/sabermetrics';
 
 /** 세이버 지표 한 줄 (표시 전용) */
 const SaberStrip: React.FC<{ items: { k: string; v: string; hint: string; tone?: 'good' | 'bad' | null }[] }> = ({ items }) => (
@@ -250,10 +250,12 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
       ? (player.stats as PitcherStats)
       : null;
   const scoutView = getScoutedRatingDisplay(career, player, fogOfWarScouting);
-  // 세이버 지표 (리그 평균 = 현재 시즌 전체 1군 성적)
+  // 세이버 지표 (리그 평균 = 현재 시즌 전체 1군 성적, 소속팀 홈구장 보정)
   const saberEnv = computeSaberLeagueEnv(career.players);
-  const bSaber = bStats && (bStats.PA ?? 0) > 0 ? computeBatterSaber(bStats, saberEnv) : null;
-  const pSaber = pStats && (pStats.outs ?? 0) > 0 ? computePitcherSaber(pStats, saberEnv) : null;
+  const saberPf = computeTeamSaberParkFactor(career, player.teamId);
+  const saberPfLabel = `구장 보정 ${saberPf >= 1 ? '+' : '−'}${Math.abs((saberPf - 1) * 100).toFixed(1)}%`;
+  const bSaber = bStats && (bStats.PA ?? 0) > 0 ? computeBatterSaber(bStats, saberEnv, saberPf) : null;
+  const pSaber = pStats && (pStats.outs ?? 0) > 0 ? computePitcherSaber(pStats, saberEnv, saberPf) : null;
 
   const handleDispatchScout = () => {
     if (!onUpdateCareer) return;
@@ -2060,8 +2062,8 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                 {bSaber && (
                   <SaberStrip
                     items={[
-                      { k: 'wRC+', v: fmtSaber(bSaber.wRCPlus, 0), hint: '조정 득점 창출력 (리그 평균 100, 구장 보정 없음)', tone: plusTone(bSaber.wRCPlus) },
-                      { k: 'OPS+', v: fmtSaber(bSaber.opsPlus, 0), hint: '리그 평균 대비 OPS (평균 100)', tone: plusTone(bSaber.opsPlus) },
+                      { k: 'wRC+', v: fmtSaber(bSaber.wRCPlus, 0), hint: `조정 득점 창출력 (리그 평균 100, ${saberPfLabel})`, tone: plusTone(bSaber.wRCPlus) },
+                      { k: 'OPS+', v: fmtSaber(bSaber.opsPlus, 0), hint: `리그 평균 대비 OPS (평균 100, ${saberPfLabel})`, tone: plusTone(bSaber.opsPlus) },
                       { k: 'wOBA', v: fmtRate(bSaber.wOBA), hint: '가중 출루율 (리그 평균 = 리그 출루율)' },
                       { k: 'ISO', v: fmtRate(bSaber.ISO), hint: '순수 장타율 (SLG − AVG)' },
                       { k: 'BABIP', v: fmtRate(bSaber.BABIP), hint: '인플레이 타구 타율' },
@@ -2130,7 +2132,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                         hint: '수비 무관 평균자책점 (홈런·볼넷·삼진만으로 계산, 리그 ERA 기준 보정)',
                         tone: pSaber.FIP === null || !saberEnv ? null : pSaber.FIP <= saberEnv.ERA - 0.6 ? 'good' : pSaber.FIP >= saberEnv.ERA + 0.6 ? 'bad' : null,
                       },
-                      { k: 'ERA+', v: fmtSaber(pSaber.eraPlus, 0), hint: '리그 평균 대비 평균자책점 (평균 100, 높을수록 좋음)', tone: plusTone(pSaber.eraPlus) },
+                      { k: 'ERA+', v: fmtSaber(pSaber.eraPlus, 0), hint: `리그 평균 대비 평균자책점 (평균 100, 높을수록 좋음, ${saberPfLabel})`, tone: plusTone(pSaber.eraPlus) },
                       { k: 'K/9', v: fmtSaber(pSaber.k9, 2), hint: '9이닝당 탈삼진' },
                       { k: 'BB/9', v: fmtSaber(pSaber.bb9, 2), hint: '9이닝당 볼넷' },
                       { k: 'HR/9', v: fmtSaber(pSaber.hr9, 2), hint: '9이닝당 피홈런' },

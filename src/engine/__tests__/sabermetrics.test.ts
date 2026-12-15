@@ -4,7 +4,8 @@
  */
 import assert from 'node:assert/strict';
 import type { BatterStats, PitcherStats, Player } from '../../types/kbo';
-import { computeBatterSaber, computePitcherSaber, computeSaberLeagueEnv } from '../sabermetrics';
+import { computeBatterSaber, computePitcherSaber, computeSaberLeagueEnv, computeTeamSaberParkFactor } from '../sabermetrics';
+import { createNewCareer } from '../../data/newGameTemplate';
 import { emptyBatterStats, emptyPitcherStats } from '../stats';
 
 function bat(o: Partial<BatterStats>): BatterStats {
@@ -49,6 +50,29 @@ assert.ok(Math.abs((ap.FIP ?? 0) - env!.ERA) < 0.5, 'avg FIP ≈ league ERA');
 assert.ok(Math.abs((ap.eraPlus ?? 0) - 100) < 15, 'avg ERA+ ≈ 100');
 assert.ok((ace.FIP ?? 9) < env!.ERA - 1 && (ace.eraPlus ?? 0) > 130, 'ace well above average');
 assert.ok(Math.abs((ace.k9 ?? 0) - 10) < 0.01, 'K/9');
+
+// 구장 보정: 타자 친화(PF>1) 구장은 wRC+·OPS+ 하향, ERA+ 상향 / PF=1 이면 기존 값 그대로
+const a1 = computeBatterSaber(bat(avgB), env, 1);
+assert.equal(a1.wRCPlus, a.wRCPlus);
+assert.equal(a1.opsPlus, a.opsPlus);
+const aHit = computeBatterSaber(bat(avgB), env, 1.03);
+const aPit = computeBatterSaber(bat(avgB), env, 0.97);
+assert.ok((aHit.wRCPlus ?? 0) < (a.wRCPlus ?? 0) && (aPit.wRCPlus ?? 0) > (a.wRCPlus ?? 0), 'wRC+ park adjusted');
+assert.ok(Math.abs((a.wRCPlus ?? 0) - (aHit.wRCPlus ?? 0) - 3) < 1e-9, 'wRC+ shifts by (PF−1)×100');
+assert.ok((aHit.opsPlus ?? 0) < (a.opsPlus ?? 0), 'OPS+ park adjusted');
+assert.equal(aHit.wOBA, a.wOBA);
+const apHit = computePitcherSaber(pit(avgP), env, 1.03);
+assert.ok((apHit.eraPlus ?? 0) > (ap.eraPlus ?? 0), 'ERA+ park adjusted');
+assert.equal(apHit.FIP, ap.FIP);
+assert.equal(computeBatterSaber(bat(avgB), env, Number.NaN).wRCPlus, a.wRCPlus);
+
+// 실제 커리어: 구단별 보정 배율은 0.9~1.1 사이, 리그 평균 ≈ 1, 잠실 < 1 < 문학, 소속 없음 = 1
+const career = createNewCareer({ teamId: 'LG' as never, gmName: 't', seed: 1 });
+const pfs = (['LG', '한화', 'SSG', '삼성', 'NC', 'KT', '롯데', 'KIA', '두산', '키움'] as const).map((t) => computeTeamSaberParkFactor(career, t as never));
+assert.ok(pfs.every((v) => v > 0.9 && v < 1.1), `pf range ${pfs}`);
+assert.ok(Math.abs(pfs.reduce((x, y) => x + y, 0) / pfs.length - 1) < 1e-9, 'pf mean = 1');
+assert.ok(computeTeamSaberParkFactor(career, 'LG' as never) < 1 && computeTeamSaberParkFactor(career, 'SSG' as never) > 1, 'Jamsil < 1 < Munhak');
+assert.equal(computeTeamSaberParkFactor(career, null), 1);
 
 // 빈 성적 · 리그 환경 없음 → null (오류 없음)
 assert.equal(computeSaberLeagueEnv({}), null);
