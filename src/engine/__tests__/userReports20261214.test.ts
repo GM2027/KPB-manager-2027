@@ -332,6 +332,10 @@ function testLeeJaesangRookieIneligible(): void {
   const snap = evaluateOpeningDayRookieEligibility(p, 2027, base);
   assert.equal(snap.eligible, false);
   assert.equal(snap.priorPA, 89);
+  // 손현기: 통산 17⅓이닝 → 기록은 반영하되 30이닝 이하라 자격 유지
+  const son = evaluateOpeningDayRookieEligibility(base.players['military2027-키움-손현기'], 2027, base);
+  assert.equal(son.eligible, true);
+  assert.equal(son.priorOuts, 52);
 }
 
 function testPitchMixes(): void {

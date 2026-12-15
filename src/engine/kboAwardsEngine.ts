@@ -378,6 +378,8 @@ const KNOWN_PRIOR_FIRST_TEAM_MINIMUMS: Record<string, { fromSeason: number; outs
   'military2027-LG-김범석': { fromSeason: 2025, pa: 63 },
   // 2024 키움 1군 36경기 89타석 (.190) → 60타석 초과로 2025년부터 신인왕 자격 없음
   'military2027-키움-이재상': { fromSeason: 2025, pa: 89 },
+  // 2024 6경기 14⅓이닝 + 2025 2경기 3이닝 = 통산 17⅓이닝 (30이닝 이하 → 자격 유지)
+  'military2027-키움-손현기': { fromSeason: 2026, outs: 52 },
 };
 
 function computePriorKboFirstTeamTotals(
