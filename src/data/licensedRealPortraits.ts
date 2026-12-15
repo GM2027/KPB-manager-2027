@@ -5264,6 +5264,175 @@ export const BUNDLED_REAL_PLAYER_PORTRAITS: Record<string, BundledRealPortraitEn
     "sourceUrl": "local://portraits/kbo/WO/후쿠타니 코지.png",
     "teamFolder": "WO",
     "isTransparent": true
+  },
+  // 2026.12.15 사용자 등록 프로필 (2군·군 보류·육성 선수)
+  "reserve2027-KIA-박종혁": {
+    "url": "/portraits/kbo/KIA/박종혁.webp",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KIA/박종혁.webp",
+    "teamFolder": "KIA"
+  },
+  "KBO-PL-518668": {
+    "url": "/portraits/kbo/KIA/박종혁.webp",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KIA/박종혁.webp",
+    "teamFolder": "KIA"
+  },
+  "reserve2027-롯데-김태균": {
+    "url": "/portraits/kbo/LT/김태균.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/LT/김태균.png",
+    "teamFolder": "LT"
+  },
+  "KBO-PL-899139": {
+    "url": "/portraits/kbo/LT/김태균.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/LT/김태균.png",
+    "teamFolder": "LT"
+  },
+  "reserve2027-KT-한승주": {
+    "url": "/portraits/kbo/KT/한승주.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KT/한승주.png",
+    "teamFolder": "KT"
+  },
+  "KBO-PL-224198": {
+    "url": "/portraits/kbo/KT/한승주.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KT/한승주.png",
+    "teamFolder": "KT"
+  },
+  "reserve2027-KT-장민호": {
+    "url": "/portraits/kbo/KT/장민호.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KT/장민호.png",
+    "teamFolder": "KT"
+  },
+  "KBO-PL-334040": {
+    "url": "/portraits/kbo/KT/장민호.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KT/장민호.png",
+    "teamFolder": "KT"
+  },
+  "reserve2027-KT-손민석": {
+    "url": "/portraits/kbo/KT/손민석.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KT/손민석.png",
+    "teamFolder": "KT"
+  },
+  "KBO-PL-130312": {
+    "url": "/portraits/kbo/KT/손민석.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KT/손민석.png",
+    "teamFolder": "KT"
+  },
+  "military2027-KT-육청명": {
+    "url": "/portraits/kbo/KT/육청명.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/KT/육청명.png",
+    "teamFolder": "KT"
+  },
+  "NC-육성-4-홍유원": {
+    "url": "/portraits/kbo/NC/홍유원.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/NC/홍유원.png",
+    "teamFolder": "NC"
+  },
+  "KBO-PL-280687": {
+    "url": "/portraits/kbo/NC/홍유원.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/NC/홍유원.png",
+    "teamFolder": "NC"
+  },
+  "reserve2027-SSG-김도현": {
+    "url": "/portraits/kbo/SSG/김도현.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/SSG/김도현.png",
+    "teamFolder": "SSG"
+  },
+  "KBO-PL-889725": {
+    "url": "/portraits/kbo/SSG/김도현.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/SSG/김도현.png",
+    "teamFolder": "SSG"
+  },
+  "reserve2027-LG-김윤식": {
+    "url": "/portraits/kbo/LG/김윤식.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/LG/김윤식.png",
+    "teamFolder": "LG"
+  },
+  "KBO-PL-236131": {
+    "url": "/portraits/kbo/LG/김윤식.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/LG/김윤식.png",
+    "teamFolder": "LG"
+  },
+  "reserve2027-키움-김동현": {
+    "url": "/portraits/kbo/WO/김동현.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/WO/김동현.png",
+    "teamFolder": "WO"
+  },
+  "KBO-PL-604680": {
+    "url": "/portraits/kbo/WO/김동현.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/WO/김동현.png",
+    "teamFolder": "WO"
+  },
+  "military2027-키움-이재상": {
+    "url": "/portraits/kbo/WO/이재상.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/WO/이재상.png",
+    "teamFolder": "WO"
+  },
+  "military2027-키움-손현기": {
+    "url": "/portraits/kbo/WO/손현기.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/WO/손현기.png",
+    "teamFolder": "WO"
+  },
+  "military2027-키움-주승우": {
+    "url": "/portraits/kbo/WO/주승우.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/WO/주승우.png",
+    "teamFolder": "WO"
+  },
+  "reserve2027-두산-김동주": {
+    "url": "/portraits/kbo/OB/김동주.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/OB/김동주.png",
+    "teamFolder": "OB"
+  },
+  "KBO-PL-158012": {
+    "url": "/portraits/kbo/OB/김동주.png",
+    "credit": "사용자 등록 공식 프로필",
+    "license": "verified-custom",
+    "sourceUrl": "local://portraits/kbo/OB/김동주.png",
+    "teamFolder": "OB"
   }
 };
 

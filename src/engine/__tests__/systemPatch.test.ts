@@ -1660,8 +1660,13 @@ function testReserveExclusionsAndLateFaSignings() {
   }
 
   // 동명이인 사진 오매칭 차단: 본인 사진이 없으면 타 구단 동명이인 사진을 쓰지 않음
-  for (const id of ['reserve2027-SSG-김도현', 'reserve2027-두산-김동주']) {
-    assert.equal(resolveLicensedRealPlayerPhoto(fresh.players[id]), null, id);
+  // (2026.12.15 본인 사진 등록 뒤: 타 구단 동명이인(KIA 김도현·LG 김동주) 사진이 아닌 본인 구단 폴더 사진이어야 함)
+  for (const [id, folder] of [
+    ['reserve2027-SSG-김도현', '/SSG/김도현.'],
+    ['reserve2027-두산-김동주', '/OB/김동주.'],
+  ] as const) {
+    const photo = resolveLicensedRealPlayerPhoto(fresh.players[id]);
+    assert.ok(photo && decodeURIComponent(photo.url).includes(folder), id);
   }
   assert.ok(decodeURIComponent(resolveLicensedRealPlayerPhoto(fresh.players['reserve2027-롯데-박건우'])!.url).includes('/LT/박건우.png'));
 
