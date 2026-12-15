@@ -2617,7 +2617,12 @@ function draftPickSlotMultiplier(round: 1 | 2 | 3, slot: number): number {
 
 /** 구단 원소속 차기 지명권의 예상 순번 (현재 순위 역순, 시즌 전에는 직전 시즌 최종 순위 역순) */
 function projectedDraftSlotForTeam(career: CareerSave, teamId: TeamId): number {
-  const order = computeReverseDraftOrder(career);
+  // 개막 전·오프시즌(정규시즌 0경기)에는 저장된 차기 드래프트 순서(직전 시즌 역순)를 우선 사용
+  const hasRegularGames = (career.gamesLedger ?? []).some((g) => !g.isPostseason);
+  const order =
+    !hasRegularGames && Array.isArray(career.nextSeasonDraftOrder) && career.nextSeasonDraftOrder.length > 0
+      ? career.nextSeasonDraftOrder
+      : computeReverseDraftOrder(career);
   const idx = order.indexOf(teamId);
   return idx >= 0 ? idx + 1 : Math.ceil(order.length / 2);
 }

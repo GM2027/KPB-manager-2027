@@ -373,12 +373,19 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
 
   // 투수 등판 카드 — 매치업·타순 화면이 끝난 뒤 표시
   const pid = d.pitcher.id;
-  const [pcardPending, setPcardPending] = useState(true);
+  // 같은 투수는 경기 중 첫 등판 때만 (공수 교대마다 반복 표시 방지)
+  const seenPitchers = useRef(new Set<string>());
+  const [pcardPending, setPcardPending] = useState(false);
   const [pcard, setPcard] = useState(false);
   useEffect(() => {
+    if (seenPitchers.current.has(pid)) return;
+    seenPitchers.current.add(pid);
+    setPcard(false);
     setPcardPending(true);
   }, [pid]);
-  const orderPending = s.inning === 1 && !shownOrder.current.has(s.half === 'top' ? 'away' : 'home');
+  // 1회 타순 화면 대기 — 1회 초 시작 상태로 진입했을 때만
+  const orderPending =
+    s.inning === 1 && shownOrder.current.size === 0 && s.half === 'top' && s.outs === 0 && !s.lastPitch;
   useEffect(() => {
     if (!pcardPending || matchup || order || orderPending) return;
     const t1 = setTimeout(() => {
