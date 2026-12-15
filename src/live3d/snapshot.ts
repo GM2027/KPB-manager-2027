@@ -5,6 +5,7 @@
 import { KBO_TEAMS } from '../data/kboTeams';
 import type { LiveBaseballGame } from '../engine/liveGameEngine';
 import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
+import { getPitcherArmSlot } from '../engine/editorEngine';
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import { resolveFieldDimensions } from './fieldGeometry';
@@ -35,6 +36,7 @@ export function toPerson(p: Player | null | undefined): Live3DPerson | null {
     number: typeof p.uniformNumber === 'number' ? p.uniformNumber : null,
     throws: throwsHand(p),
     bats: batsHand(p),
+    armSlot: p.role === '투수' ? getPitcherArmSlot(p) || undefined : undefined,
   };
 }
 

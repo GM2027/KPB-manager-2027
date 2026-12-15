@@ -14,6 +14,8 @@ export interface Live3DPerson {
   number: number | null;
   throws: Hand;
   bats: Hand | 'S';
+  /** 투구폼 (오버핸드·쓰리쿼터·사이드암·언더핸드 · 투수만) */
+  armSlot?: string;
 }
 
 export interface Live3DTeamLook {
@@ -67,6 +69,7 @@ export type ClipName =
   | 'idle'
   | 'field_ready'
   | 'catcher_squat'
+  | 'swing_miss'
   | 'umpire_stance'
   | 'umpire_call'
   | 'pitch_set'

@@ -441,6 +441,7 @@ const CLIP_DEFS: Record<ClipName, ClipDef> = {
     loop: true,
   },
   swing: { frames: [[0, BAT_STANCE], [0.12, { ...BAT_STANCE, thighL: [-0.5, 0, 0.25] }], [0.21, SWING_CONTACT], [0.38, SWING_FINISH], [1.0, SWING_FINISH]], loop: false },
+  swing_miss: { frames: [[0, BAT_STANCE], [0.12, { ...BAT_STANCE, thighL: [-0.5, 0, 0.25] }], [0.21, SWING_CONTACT], [0.38, SWING_FINISH], [1.0, SWING_FINISH]], loop: false },
   check_swing: { frames: [[0, BAT_STANCE], [0.15, { ...SWING_CONTACT, spine: [0.22, -0.25, 0], chest: [0, -0.2, 0] }], [0.45, BAT_STANCE]], loop: false },
   bunt: { frames: [[0, BAT_STANCE], [0.35, BUNT], [1.6, BUNT]], loop: false },
   run: { frames: [[0, RUN_A], [0.17, RUN_B], [0.34, RUN_A]], loop: true },
@@ -650,6 +651,42 @@ function bakeSkinnedParts(rootSpace: THREE.Object3D, bones: THREE.Bone[], parts:
   return meshes;
 }
 
+/** 관절 배치 (부모, 부모 기준 위치) — 절차 모델과 GLB 리타깃 원본이 함께 사용 */
+export const JOINT_LAYOUT: Record<JointName, [JointName | null, Euler3]> = {
+  hips: [null, [0, HIPS_Y, 0]],
+  spine: ['hips', [0, 0.08, 0]],
+  chest: ['spine', [0, 0.2, 0]],
+  neck: ['chest', [0, 0.26, 0]],
+  head: ['neck', [0, 0.1, 0]],
+  shoulderL: ['chest', [0.2, 0.2, 0]],
+  elbowL: ['shoulderL', [0, -0.29, 0]],
+  handL: ['elbowL', [0, -0.26, 0]],
+  shoulderR: ['chest', [-0.2, 0.2, 0]],
+  elbowR: ['shoulderR', [0, -0.29, 0]],
+  handR: ['elbowR', [0, -0.26, 0]],
+  thighL: ['hips', [0.1, -0.04, 0]],
+  kneeL: ['thighL', [0, -0.45, 0]],
+  footL: ['kneeL', [0, -0.44, 0]],
+  thighR: ['hips', [-0.1, -0.04, 0]],
+  kneeR: ['thighR', [0, -0.45, 0]],
+  footR: ['kneeR', [0, -0.44, 0]],
+};
+
+/** 메시 없는 관절 뼈대만 생성 (GLB 리타깃 원본용) */
+export function buildJointRig(): { root: THREE.Group; joints: Record<JointName, THREE.Object3D> } {
+  const root = new THREE.Group();
+  const joints = {} as Record<JointName, THREE.Object3D>;
+  for (const name of JOINTS) {
+    const [parent, pos] = JOINT_LAYOUT[name];
+    const o = new THREE.Object3D();
+    o.name = name;
+    o.position.set(pos[0], pos[1], pos[2]);
+    (parent ? joints[parent] : root).add(o);
+    joints[name] = o;
+  }
+  return { root, joints };
+}
+
 export interface BuiltFigure {
   root: THREE.Group;
   /** 좌우 반전 그룹 (좌투·좌타) */
@@ -682,23 +719,24 @@ export function buildFigure(look: FigureLook): BuiltFigure {
     J[name] = o;
     return o;
   };
-  const hips = mk('hips', mirror, [0, HIPS_Y, 0]);
-  const spine = mk('spine', hips, [0, 0.08, 0]);
-  const chest = mk('chest', spine, [0, 0.2, 0]);
-  const neck = mk('neck', chest, [0, 0.26, 0]);
-  const head = mk('head', neck, [0, 0.1, 0]);
-  const shL = mk('shoulderL', chest, [0.2, 0.2, 0]);
-  const elL = mk('elbowL', shL, [0, -0.29, 0]);
-  const haL = mk('handL', elL, [0, -0.26, 0]);
-  const shR = mk('shoulderR', chest, [-0.2, 0.2, 0]);
-  const elR = mk('elbowR', shR, [0, -0.29, 0]);
-  const haR = mk('handR', elR, [0, -0.26, 0]);
-  const thL = mk('thighL', hips, [0.1, -0.04, 0]);
-  const knL = mk('kneeL', thL, [0, -0.45, 0]);
-  const ftL = mk('footL', knL, [0, -0.44, 0]);
-  const thR = mk('thighR', hips, [-0.1, -0.04, 0]);
-  const knR = mk('kneeR', thR, [0, -0.45, 0]);
-  const ftR = mk('footR', knR, [0, -0.44, 0]);
+  const L = JOINT_LAYOUT;
+  const hips = mk('hips', mirror, L.hips[1]);
+  const spine = mk('spine', hips, L.spine[1]);
+  const chest = mk('chest', spine, L.chest[1]);
+  const neck = mk('neck', chest, L.neck[1]);
+  const head = mk('head', neck, L.head[1]);
+  const shL = mk('shoulderL', chest, L.shoulderL[1]);
+  const elL = mk('elbowL', shL, L.elbowL[1]);
+  const haL = mk('handL', elL, L.handL[1]);
+  const shR = mk('shoulderR', chest, L.shoulderR[1]);
+  const elR = mk('elbowR', shR, L.elbowR[1]);
+  const haR = mk('handR', elR, L.handR[1]);
+  const thL = mk('thighL', hips, L.thighL[1]);
+  const knL = mk('kneeL', thL, L.kneeL[1]);
+  const ftL = mk('footL', knL, L.footL[1]);
+  const thR = mk('thighR', hips, L.thighR[1]);
+  const knR = mk('kneeR', thR, L.kneeR[1]);
+  const ftR = mk('footR', knR, L.footR[1]);
 
   const jersey = mat(look.jersey, { rough: 0.85 });
   const trim = mat(look.trim, { rough: 0.7 });

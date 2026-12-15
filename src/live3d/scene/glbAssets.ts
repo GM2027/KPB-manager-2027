@@ -1,0 +1,334 @@
+/**
+ * 3D 중계 — GLB 선수 모델·모션·장비 불러오기 (한 번만 불러와 모든 선수가 공유)
+ *
+ * - 선수 리그(player.glb)는 SkeletonUtils.clone 으로 선수마다 복제하고, 유니폼은 텍스처만 교체한다.
+ * - 사용자 제공 모션(motions.json)은 오프라인에서 이 리그로 리타깃해 구운 결과를 그대로 쓴다.
+ * - 모션이 없는 동작은 절차적 클립(rig.ts)을 같은 리그로 실시간 리타깃한다.
+ */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { resolvePublicAssetUrl } from '../../utils/assetUrl';
+import { EQUIPMENT_URLS, MOTIONS_URL, PLAYER_MODEL_URL, type MotionKey } from '../assetRegistry';
+import type { ClipName } from '../types';
+import {
+  bindPosesFromSkeleton,
+  collectTarget,
+  resetTargetToBind,
+  retargetClip,
+  TARGET_DIR_CHILD,
+  type BindPose,
+  type RetargetSource,
+  type RetargetTarget,
+  type TargetBone,
+} from './retarget';
+import { buildJointRig, getRigClips, type JointName } from './rig';
+
+export interface MotionClip {
+  clip: THREE.AnimationClip;
+  /** 핵심 순간(릴리스·임팩트) 시각 */
+  sync: number | null;
+  loop: boolean;
+}
+
+export interface EquipmentModel {
+  object: THREE.Object3D;
+}
+
+export interface GlbAssets {
+  template: THREE.Object3D;
+  normalMap: THREE.Texture | null;
+  motions: Map<MotionKey, MotionClip>;
+  procedural: Map<ClipName, THREE.AnimationClip>;
+  /** 오른손 기준 배트 고정 변환 (준비 자세에서 두 손을 잇는 방향) */
+  batInRightHand: THREE.Matrix4 | null;
+  /** 좌타자용: 왼손 기준 배트 고정 변환 */
+  batInLeftHand: THREE.Matrix4 | null;
+  /** 좌우 반전 클립 (좌투·좌타) — 처음 요청 시 계산 후 보관 */
+  mirror(clip: THREE.AnimationClip): THREE.AnimationClip;
+  bat: THREE.Object3D | null;
+  glove: THREE.Object3D | null;
+  ball: THREE.Object3D | null;
+}
+
+interface MotionsFile {
+  version: number;
+  fps: number;
+  clips: Record<string, { frames: number; tracks: { n: string; v: number[] }[] }>;
+  meta: Record<string, { duration: number; sync: number | null; loop: boolean }>;
+}
+
+let pending: Promise<GlbAssets> | null = null;
+
+function loadGltf(url: string): Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }> {
+  return new Promise((res, rej) => new GLTFLoader().load(resolvePublicAssetUrl(url), (g) => res(g), undefined, rej));
+}
+
+function parseMotions(data: MotionsFile): Map<MotionKey, MotionClip> {
+  const out = new Map<MotionKey, MotionClip>();
+  for (const [key, c] of Object.entries(data.clips)) {
+    const times = new Float32Array(c.frames);
+    for (let i = 0; i < c.frames; i++) times[i] = i / data.fps;
+    const tracks = c.tracks.map((tr) =>
+      tr.n.endsWith('.quaternion')
+        ? new THREE.QuaternionKeyframeTrack(tr.n, times, tr.v)
+        : new THREE.VectorKeyframeTrack(tr.n, times, tr.v)
+    );
+    const meta = data.meta[key];
+    out.set(key as MotionKey, { clip: new THREE.AnimationClip(key, -1, tracks), sync: meta?.sync ?? null, loop: Boolean(meta?.loop) });
+  }
+  return out;
+}
+
+/** 절차 리그 대응표 (대상 뼈 → 절차 관절) */
+const PROC_MAP: Partial<Record<TargetBone, JointName>> = {
+  Hips: 'hips',
+  Spine: 'spine',
+  Spine2: 'chest',
+  Neck: 'neck',
+  Head: 'head',
+  LeftArm: 'shoulderL',
+  LeftForeArm: 'elbowL',
+  LeftHand: 'handL',
+  RightArm: 'shoulderR',
+  RightForeArm: 'elbowR',
+  RightHand: 'handR',
+  LeftUpLeg: 'thighL',
+  LeftLeg: 'kneeL',
+  LeftFoot: 'footL',
+  RightUpLeg: 'thighR',
+  RightLeg: 'kneeR',
+  RightFoot: 'footR',
+};
+const PROC_DIR_CHILD: Partial<Record<JointName, JointName>> = {
+  hips: 'spine',
+  spine: 'chest',
+  chest: 'neck',
+  neck: 'head',
+  shoulderL: 'elbowL',
+  elbowL: 'handL',
+  shoulderR: 'elbowR',
+  elbowR: 'handR',
+  thighL: 'kneeL',
+  kneeL: 'footL',
+  thighR: 'kneeR',
+  kneeR: 'footR',
+};
+
+function bakeProcedural(template: THREE.Object3D): Map<ClipName, THREE.AnimationClip> {
+  const out = new Map<ClipName, THREE.AnimationClip>();
+  const inst = cloneSkinned(template);
+  inst.updateMatrixWorld(true);
+  const tgt = collectTarget(inst);
+  if (!tgt) return out;
+  const rig = buildJointRig();
+  rig.root.updateMatrixWorld(true);
+  const bind = new Map<string, BindPose>();
+  for (const [name, o] of Object.entries(rig.joints)) {
+    bind.set(name, { p: o.getWorldPosition(new THREE.Vector3()), q: o.getWorldQuaternion(new THREE.Quaternion()) });
+  }
+  const tgtLeg = tgt.bind.get('Hips')!.p.y - tgt.bind.get('LeftFoot')!.p.y;
+  const srcLeg = bind.get('hips')!.p.y - bind.get('footL')!.p.y;
+  for (const [name, clip] of getRigClips()) {
+    const src: RetargetSource = {
+      root: rig.root,
+      clip,
+      map: (t) => PROC_MAP[t] ?? null,
+      bone: (n) => rig.joints[n as JointName] ?? null,
+      bind: (n) => bind.get(n) ?? null,
+      dirChild: (n) => PROC_DIR_CHILD[n as JointName] ?? null,
+      hips: 'hips',
+    };
+    resetTargetToBind(tgt);
+    out.set(name, retargetClip(src, tgt, { name, fps: 30, hipsScale: tgtLeg / srcLeg, plantFeet: true, inPlace: true }));
+  }
+  return out;
+}
+
+/** 좌우 반전 클립 생성기 (대상 리그 → 같은 리그, 왼쪽↔오른쪽) */
+function createMirrorer(template: THREE.Object3D): (clip: THREE.AnimationClip) => THREE.AnimationClip {
+  const cache = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
+  let ctx: { srcInst: THREE.Object3D; tgt: RetargetTarget; byName: Map<string, THREE.Object3D>; binds: Map<string, BindPose> } | null = null;
+  return (clip) => {
+    const hit = cache.get(clip);
+    if (hit) return hit;
+    if (!ctx) {
+      const srcInst = cloneSkinned(template);
+      const tgt = collectTarget(cloneSkinned(template));
+      let sk: THREE.Skeleton | null = null;
+      srcInst.traverse((o) => {
+        if (!sk && (o as THREE.SkinnedMesh).isSkinnedMesh) sk = (o as THREE.SkinnedMesh).skeleton;
+      });
+      const byName = new Map<string, THREE.Object3D>();
+      srcInst.traverse((o) => byName.set(o.name, o));
+      if (!tgt || !sk) return clip;
+      ctx = { srcInst, tgt, byName, binds: bindPosesFromSkeleton(sk) };
+    }
+    const { srcInst, tgt, byName, binds } = ctx;
+    const src: RetargetSource = {
+      root: srcInst,
+      clip,
+      map: (t) => (binds.has('mixamorig' + t) ? 'mixamorig' + t : null),
+      bone: (n) => byName.get(n) ?? null,
+      bind: (n) => binds.get(n) ?? null,
+      dirChild: (n) => {
+        const c = TARGET_DIR_CHILD[n.replace('mixamorig', '') as TargetBone];
+        return c && binds.has('mixamorig' + c) ? 'mixamorig' + c : null;
+      },
+      hips: 'mixamorigHips',
+    };
+    resetTargetToBind(tgt);
+    const out = retargetClip(src, tgt, { name: clip.name + '_L', fps: 30, mirror: true });
+    cache.set(clip, out);
+    return out;
+  };
+}
+
+/** 배트: 준비 자세(hit_idle 첫 프레임)에서 아랫손→윗손 방향을 배트 축으로 삼아 윗손 기준 변환을 구한다 */
+function computeBatGrip(template: THREE.Object3D, idleClip: THREE.AnimationClip | undefined, lefty = false): THREE.Matrix4 | null {
+  if (!idleClip) return null;
+  const inst = cloneSkinned(template);
+  const tgt = collectTarget(inst);
+  if (!tgt) return null;
+  const mixer = new THREE.AnimationMixer(inst);
+  mixer.clipAction(idleClip).play();
+  mixer.setTime(0);
+  inst.updateMatrixWorld(true);
+  const rh = tgt.bones.get(lefty ? 'LeftHand' : 'RightHand');
+  const lh = tgt.bones.get(lefty ? 'RightHand' : 'LeftHand');
+  const rf = tgt.bones.get(lefty ? 'LeftForeArm' : 'RightForeArm');
+  if (!rh || !lh || !rf) return null;
+  const R = rh.getWorldPosition(new THREE.Vector3());
+  const Lp = lh.getWorldPosition(new THREE.Vector3());
+  // 손목 뼈 원점 → 손바닥 중심 (전완 방향으로 약 6cm)
+  const palmR = R.clone().add(R.clone().sub(rf.getWorldPosition(new THREE.Vector3())).normalize().multiplyScalar(0.06));
+  let dir = R.clone().sub(Lp);
+  if (dir.length() < 0.02) dir = new THREE.Vector3(0, 1, 0);
+  dir.normalize();
+  // 배트 길이 0.86m, 손잡이 끝이 아랫손 아래 5cm
+  const center = palmR.clone().add(dir.clone().multiplyScalar(0.86 / 2 - 0.12));
+  const worldQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  const world = new THREE.Matrix4().compose(center, worldQ, new THREE.Vector3(1, 1, 1));
+  const local = new THREE.Matrix4().copy(rh.matrixWorld).invert().multiply(world);
+  mixer.stopAllAction();
+  return local;
+}
+
+/** 장비 GLB 를 지정 크기(긴 축)로 맞춘 그룹으로 감싼다. 배트는 굵은 쪽(배럴)이 +Y 가 되게 맞춤 */
+function normalizeEquipment(scene: THREE.Object3D, size: number, kind: 'bat' | 'glove' | 'ball'): THREE.Object3D {
+  const box = new THREE.Box3().setFromObject(scene);
+  const dim = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const inner = new THREE.Group();
+  scene.position.sub(center);
+  inner.add(scene);
+  const longest = Math.max(dim.x, dim.y, dim.z) || 1;
+  inner.scale.setScalar(size / longest);
+  if (kind === 'bat') {
+    // 굵은 끝 판별: 양 끝 20% 구간 정점의 평균 반지름 비교
+    let top = 0, topN = 0, bot = 0, botN = 0;
+    scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const pos = m.geometry.getAttribute('position');
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i += 3) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        const r = Math.hypot(v.x - center.x, v.z - center.z);
+        if (v.y > box.max.y - dim.y * 0.2) {
+          top += r;
+          topN++;
+        } else if (v.y < box.min.y + dim.y * 0.2) {
+          bot += r;
+          botN++;
+        }
+      }
+    });
+    if (botN && topN && bot / botN > top / topN) inner.rotation.x = Math.PI;
+  }
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) {
+      m.castShadow = kind !== 'ball';
+      const mat = m.material as THREE.MeshStandardMaterial;
+      if (mat?.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+    }
+  });
+  const wrap = new THREE.Group();
+  wrap.add(inner);
+  return wrap;
+}
+
+export function loadGlbAssets(): Promise<GlbAssets> {
+  if (pending) return pending;
+  pending = (async () => {
+    const [player, motionsRes, bat, glove, ball] = await Promise.all([
+      loadGltf(PLAYER_MODEL_URL),
+      fetch(resolvePublicAssetUrl(MOTIONS_URL)).then((r) => {
+        if (!r.ok) throw new Error(`motions ${r.status}`);
+        return r.json() as Promise<MotionsFile>;
+      }),
+      loadGltf(EQUIPMENT_URLS.bat).catch(() => null),
+      loadGltf(EQUIPMENT_URLS.glove).catch(() => null),
+      loadGltf(EQUIPMENT_URLS.ball).catch(() => null),
+    ]);
+    const template = player.scene;
+    let normalMap: THREE.Texture | null = null;
+    template.traverse((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (m.isSkinnedMesh) {
+        const mat = m.material as THREE.MeshStandardMaterial;
+        normalMap = mat.normalMap ?? null;
+      }
+    });
+    const motions = parseMotions(motionsRes);
+    const procedural = bakeProcedural(template);
+    const mirror = createMirrorer(template);
+    const idle = motions.get('hit_idle')?.clip;
+    return {
+      template,
+      normalMap,
+      motions,
+      procedural,
+      mirror,
+      batInRightHand: computeBatGrip(template, idle),
+      batInLeftHand: idle ? computeBatGrip(template, mirror(idle), true) : null,
+      bat: bat ? normalizeEquipment(bat.scene, 0.86, 'bat') : null,
+      glove: glove ? normalizeEquipment(glove.scene, 0.3, 'glove') : null,
+      ball: ball ? normalizeEquipment(ball.scene, 0.11, 'ball') : null,
+    };
+  })();
+  pending.catch(() => {
+    pending = null;
+  });
+  return pending;
+}
+
+// ── 유니폼 재질 (텍스처 URL 별 1개, 모든 선수 공유) ──
+const materialCache = new Map<string, THREE.MeshStandardMaterial>();
+export function uniformMaterial(url: string, normalMap: THREE.Texture | null): THREE.MeshStandardMaterial {
+  const hit = materialCache.get(url);
+  if (hit) return hit;
+  const mat = new THREE.MeshStandardMaterial({ color: '#d9d9d9', roughness: 0.82, metalness: 0, normalMap });
+  materialCache.set(url, mat);
+  new THREE.TextureLoader().load(resolvePublicAssetUrl(url), (tex) => {
+    tex.flipY = false; // glTF UV 규약
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    mat.map = tex;
+    mat.color.set('#ffffff');
+    mat.needsUpdate = true;
+  });
+  return mat;
+}
+
+export function disposeGlbMaterials(): void {
+  for (const m of materialCache.values()) {
+    m.map?.dispose();
+    m.dispose();
+  }
+  materialCache.clear();
+}
+
+export { cloneSkinned };

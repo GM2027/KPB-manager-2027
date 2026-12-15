@@ -13,12 +13,14 @@ import { planIdle, planPlayback } from './playbackPlanner';
 import { CameraDirector, Ball } from './scene/BallAndCamera';
 import { Crowd } from './scene/Crowd';
 import { Figure } from './scene/Figure';
+import { GlbFigure } from './scene/GlbFigure';
+import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbAssets';
 import { PlaybackContext, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
 import { drawScoreboard, Stadium } from './scene/Stadium';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
-import { LIVE3D_ASSET_STATUS } from './assetRegistry';
+import { LIVE3D_ASSET_CREDITS } from './assetRegistry';
 
 export type Live3DMode = 'pitch' | 'pa' | 'highlight';
 export type Live3DCamera = 'auto' | CameraShot | 'free';
@@ -53,12 +55,14 @@ interface Settings {
   lighting: Lighting;
   replay: boolean;
   showFps: boolean;
+  /** 선수 모델: 3D 모델(GLB) / 간이 모델(절차적) */
+  model: 'glb' | 'simple';
 }
 
 const SETTINGS_KEY = 'kbo-live3d-settings-v1';
 
 function loadSettings(): Settings {
-  const def: Settings = { quality: defaultLive3DQuality(), camera: 'auto', rate: 1, lighting: 'auto', replay: true, showFps: false };
+  const def: Settings = { quality: defaultLive3DQuality(), camera: 'auto', rate: 1, lighting: 'auto', replay: true, showFps: false, model: 'glb' };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return def;
@@ -181,6 +185,30 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
 const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlaybackState, onSound, onFatal, sfxVolume, onSfxVolume }) => {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [dprScale, setDprScale] = useState(1);
+  // GLB 선수 모델·모션 (실패 시 간이 모델 유지)
+  const [glbAssets, setGlbAssets] = useState<GlbAssets | null>(null);
+  const [glbState, setGlbState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  useEffect(() => {
+    if (settings.model !== 'glb' || glbState !== 'idle') return;
+    setGlbState('loading');
+    let alive = true;
+    loadGlbAssets()
+      .then((a) => {
+        if (!alive) return;
+        setGlbAssets(a);
+        setGlbState('ready');
+      })
+      .catch((e) => {
+        console.warn('[live3d] GLB 에셋 불러오기 실패 — 간이 모델 사용', e);
+        if (alive) setGlbState('error');
+      });
+    return () => {
+      alive = false;
+      setGlbState((s) => (s === 'loading' ? 'idle' : s));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.model]);
+  const glb = settings.model === 'glb' ? glbAssets : null;
   const [caption, setCaption] = useState<CaptionState | null>(null);
   const [fps, setFps] = useState<number | null>(null);
   const [replayOn, setReplayOn] = useState(false);
@@ -429,6 +457,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     () => () => {
       boardTex.dispose();
       disposeRigCaches();
+      disposeGlbMaterials();
     },
     [boardTex]
   );
@@ -485,16 +514,16 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               shadows={q.shadows}
             />
             <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} />
-            {cast.map((m) => (
-              <Figure
-                key={`${m.actorId}:${m.person?.id ?? ''}`}
-                member={m}
-                team={m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null}
-                isHome={(m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId}
-                shadows={q.shadows}
-              />
-            ))}
-            <Ball trail={q.trail} shadows={q.shadows} />
+            {cast.map((m) => {
+              const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
+              const isHome = (m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId;
+              return glb ? (
+                <GlbFigure key={`g:${m.actorId}:${m.person?.id ?? ''}`} member={m} team={team} isHome={isHome} shadows={q.shadows} assets={glb} />
+              ) : (
+                <Figure key={`${m.actorId}:${m.person?.id ?? ''}`} member={m} team={team} isHome={isHome} shadows={q.shadows} />
+              );
+            })}
+            <Ball trail={q.trail} shadows={q.shadows} model={glb?.ball ?? null} />
             <CameraDirector enabled={settings.camera !== 'free'} />
             {settings.camera === 'free' && <OrbitControls makeDefault target={[0, 0, -25]} maxPolarAngle={Math.PI * 0.49} minDistance={5} maxDistance={260} />}
             <Driver onTick={onTick} onFps={onFps} />
@@ -597,6 +626,13 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               </select>
             </label>
             <label className="flex items-center justify-between gap-2">
+              선수 모델
+              <select value={settings.model} onChange={(e) => set('model', e.target.value as Settings['model'])} className="bg-slate-900 border border-white/15 rounded px-1 py-0.5 text-[11px]" data-testid="live3d-model">
+                <option value="glb">3D 모델</option>
+                <option value="simple">간이 모델 (가벼움)</option>
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-2">
               조명
               <select value={settings.lighting} onChange={(e) => set('lighting', e.target.value as Lighting)} className="bg-slate-900 border border-white/15 rounded px-1 py-0.5 text-[11px]">
                 <option value="auto">경기 일정 기준</option>
@@ -615,7 +651,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               <input type="checkbox" checked={settings.showFps} onChange={(e) => set('showFps', e.target.checked)} className="accent-amber-400" /> FPS 표시
             </label>
             <div className="text-[9.5px] text-slate-400 leading-snug pt-1 border-t border-white/10">
-              {LIVE3D_ASSET_STATUS.playerModel === 'procedural-temporary' ? '선수 모델: 임시 절차적 모델 (최종 3D 모델 미적용)' : '선수 모델: GLB'}
+              {settings.model === 'simple' ? '선수 모델: 간이 모델' : glb ? LIVE3D_ASSET_CREDITS : glbState === 'error' ? '3D 모델을 불러오지 못해 간이 모델로 표시 중' : '3D 모델 불러오는 중…'}
               {settings.camera === 'free' ? ' · 자유 시점: 드래그 회전, 휠 확대' : ''}
             </div>
           </div>

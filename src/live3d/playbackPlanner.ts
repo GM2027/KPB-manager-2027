@@ -715,7 +715,7 @@ function finishPitchOnly(
   const mitt: Vec3 = [pitchPlateTarget(p)[0], pitchPlateTarget(p)[1], 1.0];
   const res = p.result;
   if (batterId) {
-    if (res === 'swinging_strike') tl.key(batterId, { t: tA - 0.2, clip: 'swing' });
+    if (res === 'swinging_strike') tl.key(batterId, { t: tA - 0.2, clip: 'swing_miss' });
     else if (res === 'foul') tl.key(batterId, { t: tA - 0.2, clip: 'swing' });
     else if (res === 'bunt_foul') tl.key(batterId, { t: 0.5, clip: 'bunt' });
     else if (res === 'ball' && rand() < 0.25) tl.key(batterId, { t: tA - 0.12, clip: 'check_swing' });

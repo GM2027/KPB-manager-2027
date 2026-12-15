@@ -9,7 +9,7 @@ import { buildFigure, getRigClips, isLoopingClip, type FigureLook } from './rig'
 import { PlaybackContext, sampleClip, sampleLook, samplePos, sampleVisible } from './playbackState';
 
 const SKIN_TONES = ['#e8b996', '#d9a07a', '#c68a62', '#f0c8a4', '#a8714c', '#7d5236'];
-const BAT_CLIPS = new Set<ClipName>(['bat_stance', 'swing', 'check_swing', 'bunt']);
+export const BAT_CLIPS = new Set<ClipName>(['bat_stance', 'swing', 'swing_miss', 'check_swing', 'bunt']);
 
 function hash(s: string): number {
   let h = 0;

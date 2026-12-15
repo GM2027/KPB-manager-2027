@@ -10,7 +10,8 @@ import { PlaybackContext, sampleBall } from './playbackState';
 
 const TRAIL = 18;
 
-export const Ball: React.FC<{ trail: boolean; shadows: boolean }> = ({ trail, shadows }) => {
+export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Object3D | null }> = ({ trail, shadows, model }) => {
+  const modelClone = useMemo(() => (model ? model.clone(true) : null), [model]);
   const pb = useContext(PlaybackContext);
   const ball = useRef<THREE.Mesh>(null);
   const blob = useRef<THREE.Mesh>(null);
@@ -75,7 +76,8 @@ export const Ball: React.FC<{ trail: boolean; shadows: boolean }> = ({ trail, sh
     <group>
       <mesh ref={ball} castShadow={shadows}>
         <sphereGeometry args={[0.055, 14, 10]} />
-        <meshStandardMaterial color="#ffffff" emissive="#d9d9d9" emissiveIntensity={0.35} roughness={0.4} />
+        <meshStandardMaterial color="#ffffff" emissive="#d9d9d9" emissiveIntensity={0.35} roughness={0.4} visible={!modelClone} />
+        {modelClone && <primitive object={modelClone} />}
       </mesh>
       <mesh ref={blob} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.16, 16]} />
