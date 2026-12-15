@@ -26,6 +26,11 @@ interface ShellConfig {
   rayY?: number;
   /** 그라운드 면이 기울어진 모델: 내야~외야 여러 점으로 평면을 맞춰 높이 기준으로 사용 */
   groundFit?: boolean;
+  /**
+   * 실제 크기 모델 (1 단위 = 1m, 홈 = 원점, 중견수 = -Z): 늘이지 않고 그대로 배치.
+   * lodFiles = [높음·최상, 보통, 낮음] 화질별 파일
+   */
+  native?: { lodFiles: [string, string, string] };
 }
 
 /** 구장 모델 (홈플레이트 위치·방향은 위에서 내려다본 렌더로 측정) */
@@ -33,7 +38,14 @@ const SHELLS: Record<string, ShellConfig> = {
   lg: { file: 'lg', plate: [0.018, 0.284], rotDeg: 0 },
   doosan: { file: 'doosan', plate: [0.0, 0.275], rotDeg: 2 },
   kiwoom: { file: 'kiwoom', plate: [0.19, 0.634], rotDeg: 1.3, rayY: 0.1 },
-  hanwha: { file: 'hanwha', plate: [-0.001, 0.581], rotDeg: 0, groundFit: true },
+  // 대전 한화생명 볼파크: Blender 절차 모델 (blender/hanwha_ballpark/generate_hanwha_ballpark.py)
+  hanwha: {
+    file: 'hanwha',
+    plate: [-0.001, 0.581],
+    rotDeg: 0,
+    groundFit: true,
+    native: { lodFiles: ['hanwha_ballpark', 'hanwha_ballpark_lod1', 'hanwha_ballpark_lod2'] },
+  },
   nc: { file: 'nc', plate: [-0.033, 0.36], rotDeg: 0 },
   lotte: { file: 'lotte', plate: [0.0, 0.364], rotDeg: 0 },
   ssg: { file: 'ssg', plate: [-0.065, 0.183], rotDeg: 15 },
@@ -57,17 +69,29 @@ export function stadiumShellKey(stadiumName: string, homeTeamId: string): string
   return null;
 }
 
+/** 실제 크기 구장 모델 여부 (그래픽 '낮음'에서도 가벼운 LOD 로 표시) */
+/** 자체 제작 구장 모델 버전 (GLB 교체 시 올림) */
+const NATIVE_SHELL_VERSION = 2;
+
+export function isNativeShell(key: string | null): boolean {
+  return Boolean(key && SHELLS[key]?.native);
+}
+
 const cache = new Map<string, Promise<THREE.Group>>();
-function loadShell(key: string): Promise<THREE.Group> {
-  const hit = cache.get(key);
+function loadShell(key: string, lod = 0): Promise<THREE.Group> {
+  const cfg = SHELLS[key];
+  const file = cfg.native ? cfg.native.lodFiles[Math.max(0, Math.min(2, lod))] : cfg.file;
+  const ck = `${key}@${file}`;
+  const hit = cache.get(ck);
   if (hit) return hit;
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const p = new Promise<THREE.Group>((res, rej) =>
-    loader.load(resolvePublicAssetUrl(`${LIVE3D_ASSET_BASE}/stadiums/${SHELLS[key].file}.glb`), (g) => res(g.scene), undefined, rej)
+    // 자체 제작 구장은 모델이 갱신될 때 브라우저 캐시를 무효화하도록 버전 쿼리 부착
+    loader.load(resolvePublicAssetUrl(`${LIVE3D_ASSET_BASE}/stadiums/${file}.glb${cfg.native ? `?v=${NATIVE_SHELL_VERSION}` : ''}`), (g) => res(g.scene), undefined, rej)
   );
-  p.catch(() => cache.delete(key));
-  cache.set(key, p);
+  p.catch(() => cache.delete(ck));
+  cache.set(ck, p);
   return p;
 }
 
@@ -76,6 +100,12 @@ export interface ShellResult {
   /** 관중 자리: x, y, z 반복 */
   seats: Float32Array;
   dispose: () => void;
+  /** 실제 크기 모델 (절차 담장·전광판·더그아웃 대신 모델 것을 사용) */
+  native?: boolean;
+  /** 전광판 화면 메시 (경기 전광판 텍스처를 입힘) */
+  led?: THREE.Mesh | null;
+  /** 관중 빌보드 구역 (관중 수에 따라 표시) */
+  crowdSections?: THREE.Object3D[];
   /** 점검용: 배율·방위각별 모델 담장 반경 */
   debug?: { scale: number; y0: number; bm: number[] };
 }
@@ -381,26 +411,127 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
   };
 }
 
-/** 구장 모델을 불러와 담장 규격에 맞춘 결과 (점검·미리보기용) */
-export async function loadStadiumShell(key: string, dims: FieldDimensions): Promise<ShellResult> {
-  return buildShell(await loadShell(key), SHELLS[key], dims);
+/**
+ * 실제 크기 모델: 그대로 배치. 모델의 그라운드(Field_*)는 게임 그라운드(같은 잔디·흙 사진)와 겹치므로 숨기고,
+ * 관중 빌보드(Crowd_*)는 게임의 3D 관중 모델을 쓰므로 숨긴다. 관중 자리 = 좌석 인스턴스 위치.
+ */
+function buildNativeShell(src: THREE.Group): ShellResult {
+  src.updateMatrixWorld(true);
+  const seats: number[] = [];
+  let led: THREE.Mesh | null = null;
+  const m4 = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  const treads: THREE.Mesh[] = [];
+  const crowdSections: THREE.Object3D[] = [];
+  src.traverse((o) => {
+    const name = o.name || '';
+    if (name.startsWith('Field_')) {
+      o.visible = false;
+      return;
+    }
+    if (name.startsWith('Crowd_')) {
+      // 관중 빌보드: 알파 잘라내기(정렬 문제 없음), 표시는 관중 수에 따라 (setCrowdOccupancy)
+      o.visible = false;
+      crowdSections.push(o);
+      o.traverse((c) => {
+        const cm = c as THREE.Mesh;
+        if (!cm.isMesh) return;
+        const mat = cm.material as THREE.MeshStandardMaterial;
+        mat.transparent = false;
+        mat.alphaTest = 0.5;
+        mat.depthWrite = true;
+        mat.needsUpdate = true;
+      });
+      return;
+    }
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.receiveShadow = true;
+    if (name.startsWith('LED_Main') && !name.includes('Frame')) led = mesh;
+    if (name.startsWith('Tier_')) treads.push(mesh);
+    const inst = o as THREE.InstancedMesh;
+    if (inst.isInstancedMesh) {
+      for (let i = 0; i < inst.count; i++) {
+        inst.getMatrixAt(i, m4);
+        p.setFromMatrixPosition(m4).applyMatrix4(inst.matrixWorld);
+        seats.push(p.x, p.y, p.z);
+      }
+    }
+  });
+  // 좌석 인스턴스가 없는 LOD: 좌석 단 윗면에서 자리 추출
+  if (!seats.length) {
+    const A = new THREE.Vector3();
+    const B = new THREE.Vector3();
+    const C = new THREE.Vector3();
+    const n = new THREE.Vector3();
+    for (const mesh of treads) {
+      const pos = mesh.geometry.getAttribute('position');
+      const idx = mesh.geometry.index;
+      if (!idx) continue;
+      for (let t = 0; t < idx.count; t += 3) {
+        A.fromBufferAttribute(pos, idx.getX(t)).applyMatrix4(mesh.matrixWorld);
+        B.fromBufferAttribute(pos, idx.getX(t + 1)).applyMatrix4(mesh.matrixWorld);
+        C.fromBufferAttribute(pos, idx.getX(t + 2)).applyMatrix4(mesh.matrixWorld);
+        n.subVectors(B, A).cross(C.clone().sub(A));
+        const area = n.length() / 2;
+        if (area < 0.2 || n.normalize().y < 0.9) continue;
+        const k = Math.min(30, Math.round(area / 0.5));
+        for (let j = 0; j < k; j++) {
+          let u = Math.random();
+          let w = Math.random();
+          if (u + w > 1) {
+            u = 1 - u;
+            w = 1 - w;
+          }
+          seats.push(A.x + (B.x - A.x) * u + (C.x - A.x) * w, A.y + (B.y - A.y) * u + (C.y - A.y) * w, A.z + (B.z - A.z) * u + (C.z - A.z) * w);
+        }
+      }
+    }
+  }
+  // 모델은 캐시에 남겨 재사용 (정리하지 않음)
+  return { object: src, seats: new Float32Array(seats), dispose: () => {}, native: true, led, crowdSections };
 }
 
-/** 구장 모델을 불러와 현재 담장 규격에 맞춘다 (실패 시 null → 절차 관중석 유지) */
-export function useStadiumShell(key: string | null, dims: FieldDimensions): ShellResult | null {
+/** 관중 빌보드 구역 표시: 점유율만큼 구역을 고르게 켬 (구역 이름 기준 고정 순서 → 매 경기 같은 배치) */
+export function setCrowdOccupancy(shell: ShellResult | null, occupancy: number) {
+  const list = shell?.crowdSections;
+  if (!list?.length) return;
+  const hash = (s: string) => {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return ((h >>> 0) % 1000) / 1000;
+  };
+  for (const o of list) {
+    // 하단(L) 구역은 먼저 채워지도록 가중
+    const bias = o.name.startsWith('Crowd_L') ? -0.15 : o.name.startsWith('Crowd_U') ? 0.1 : 0;
+    o.visible = hash(o.name) + bias < occupancy;
+  }
+}
+
+/** 구장 모델을 불러와 담장 규격에 맞춘 결과 (점검·미리보기용) */
+export async function loadStadiumShell(key: string, dims: FieldDimensions, lod = 0): Promise<ShellResult> {
+  const src = await loadShell(key, lod);
+  return SHELLS[key].native ? buildNativeShell(src) : buildShell(src, SHELLS[key], dims);
+}
+
+/** 구장 모델을 불러와 현재 담장 규격에 맞춘다 (실패 시 null → 절차 관중석 유지). lod: 0 높음 · 1 보통 · 2 낮음 */
+export function useStadiumShell(key: string | null, dims: FieldDimensions, lod = 0): ShellResult | null {
   const [src, setSrc] = useState<THREE.Group | null>(null);
   useEffect(() => {
     setSrc(null);
     if (!key || !SHELLS[key]) return;
     let alive = true;
-    loadShell(key)
+    loadShell(key, lod)
       .then((g) => alive && setSrc(g))
       .catch((e) => console.warn('[live3d] 구장 모델 불러오기 실패 — 절차 관중석 사용', e));
     return () => {
       alive = false;
     };
-  }, [key]);
-  const result = useMemo(() => (src && key ? buildShell(src, SHELLS[key], dims) : null), [src, key, dims]);
+  }, [key, lod]);
+  const result = useMemo(
+    () => (src && key ? (SHELLS[key].native ? buildNativeShell(src) : buildShell(src, SHELLS[key], dims)) : null),
+    [src, key, dims]
+  );
   useEffect(() => () => result?.dispose(), [result]);
   return result;
 }

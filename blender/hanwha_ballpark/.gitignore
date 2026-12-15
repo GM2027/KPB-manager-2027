@@ -1,0 +1,4 @@
+# 鍮뚮뱶 ?곗텧臾?(generate_hanwha_ballpark.py 濡??ㅼ떆 ?앹꽦) ??寃뚯엫???뺤텞 GLB ??public/live3d/stadiums ???덉쓬
+out/*
+!out/camera_positions.json
+!out/build_summary.json

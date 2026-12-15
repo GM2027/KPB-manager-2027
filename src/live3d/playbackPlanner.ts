@@ -166,7 +166,7 @@ function runBases(
   e: number,
   t0: number,
   speed: number,
-  opts?: { slideAtEnd?: boolean; arriveBy?: number; endClip?: ClipName; stopShortM?: number }
+  opts?: { slideAtEnd?: boolean; arriveBy?: number; endClip?: ClipName; stopShortM?: number; from?: Vec3 }
 ): number {
   if (e <= s) {
     tl.key(id, { t: t0, pos: basePosition(s), clip: s === 0 ? 'idle' : 'lead' });
@@ -174,6 +174,8 @@ function runBases(
   }
   const pts: Vec3[] = [];
   for (let b = s; b <= e; b++) pts.push(basePosition(b === 4 ? 0 : b));
+  // 타자 주자: 홈플레이트 중앙이 아니라 서 있던 타석에서 출발 (타석 → 홈 미끄러짐 방지)
+  if (s === 0 && opts?.from) pts[0] = opts.from;
   if (opts?.stopShortM) {
     const a = pts[pts.length - 2];
     const b = pts[pts.length - 1];
@@ -590,7 +592,10 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
         tl.key(id, { t: tStart + 2.45, visible: false });
         endT = Math.max(endT, tStart + 1.6);
       } else {
-        const arr = runBases(tl, id, f.start, f.end, tStart, JOG_SPEED, { endClip: 'idle' });
+        const arr = runBases(tl, id, f.start, f.end, tStart, JOG_SPEED, {
+          endClip: 'idle',
+          from: f.start === 0 ? batterBoxPosition(batSide) : undefined,
+        });
         if (f.end === 4) {
           tl.key(id, { t: arr + 0.8, visible: false });
           tl.sound(arr, 'cheer', 0.9);
@@ -634,17 +639,20 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
 
   // 주자 이동
   const runStart = tC + (bb.kind === 'fly' || bb.kind === 'popup' ? 0.15 : 0.1);
+  // 타자는 스윙 마무리 뒤 타석에서 출발 (번트는 바로)
+  const batterRunStart = tC + (bb.kind === 'bunt' ? 0.15 : 0.32);
+  const batterFrom = batterBoxPosition(batSide);
   let endT = result.settleT;
   for (const f of fates) {
     const id = `O:${f.person.id}`;
     const speed = bb.outcome === 'hr' ? TROT_SPEED : RUN_SPEED;
-    if (f.start === 0 && batterId) tl.key(id, { t: tC + 0.25, clip: 'run' });
+    if (f.start === 0 && batterId) tl.key(id, { t: batterRunStart, pos: batterFrom, clip: 'run' });
     if (f.end === 'out') {
       const target = f.start + 1;
       const outAt = result.outAtBase[target] ?? result.settleT;
       // 아웃 주자: 공보다 늦게 도착
       const stopShort = target === 1 && f.start === 0 ? 0 : 1.6;
-      let start = runStart;
+      let start = f.start === 0 ? batterRunStart : runStart;
       if (bb.outcome === 'out' && (bb.kind === 'fly' || bb.kind === 'line' || bb.kind === 'popup') && f.start > 0) {
         // 뜬공 아웃 뒤 귀루 실패 상황은 드물다 → 베이스 근처에서 멈춤
         start = runStart;
@@ -653,12 +661,13 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
         arriveBy: outAt + 0.3,
         endClip: f.start === 0 ? 'jog' : 'slide',
         stopShortM: stopShort,
+        from: f.start === 0 ? batterFrom : undefined,
       });
       tl.key(id, { t: Math.max(arr, outAt) + 1.3, clip: 'walk' });
       tl.key(id, { t: Math.max(arr, outAt) + 2.2, visible: false });
       endT = Math.max(endT, arr);
     } else {
-      let start = runStart;
+      let start = f.start === 0 ? batterRunStart : runStart;
       // 희생플라이: 포구 후 태그업
       if ((bb.outcome === 'sf' || (bb.outcome === 'out' && bb.kind !== 'ground')) && f.start > 0 && f.end !== f.start) {
         start = Math.max(runStart, result.catchT ?? runStart);
@@ -673,6 +682,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
       }
       const arr = runBases(tl, id, f.start, f.end, start, speed, {
         slideAtEnd: f.end === 4 && result.throwHome,
+        from: f.start === 0 ? batterFrom : undefined,
         endClip: f.end === 4 ? (bb.outcome === 'hr' ? 'celebrate' : 'idle') : 'idle',
       });
       if (f.end === 4) {

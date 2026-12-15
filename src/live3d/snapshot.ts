@@ -8,7 +8,7 @@ import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
 import { getPitcherArmSlot } from '../engine/editorEngine';
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
-import { resolveFieldDimensions } from './fieldGeometry';
+import { HANWHA_BALLPARK_DIMENSIONS, resolveFieldDimensions } from './fieldGeometry';
 import type { Hand, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
 
 function throwsHand(p: Player): Hand {
@@ -109,7 +109,10 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
     // 구장 정보를 읽지 못해도 3D 중계는 표준 규격으로 진행
   }
   const occupancy = g.input.isPostseason ? 1 : Math.min(1, Math.max(0.35, 0.62 + (capacity < 15000 ? 0.18 : 0)));
-  const value = { name: stadiumName, isDome, capacity, occupancy, dims: resolveFieldDimensions(fenceProfile) };
+  // 대전 한화생명 볼파크: 실제 구장 3D 모델과 같은 공식 규격(비대칭 오각형)으로 표시 (표시 전용)
+  const n = stadiumName.replace(/\s/g, '');
+  const realBallpark = !isDome && (n.includes('한화생명볼파크') || (n.includes('대전') && n.includes('볼파크')));
+  const value = { name: stadiumName, isDome, capacity, occupancy, dims: realBallpark ? HANWHA_BALLPARK_DIMENSIONS : resolveFieldDimensions(fenceProfile) };
   stadiumCache = { key, value };
   return value;
 }

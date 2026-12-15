@@ -19,7 +19,7 @@ import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbA
 import { PlaybackContext, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
 import { drawScoreboard, Stadium } from './scene/Stadium';
-import { StadiumShell, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
+import { StadiumShell, isNativeShell, setCrowdOccupancy, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_CREDITS } from './assetRegistry';
@@ -479,8 +479,32 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const defenseTeam = teamOf(script.defenseTeamId);
   const crowdCount = Math.round(q.crowd * snapshot.stadium.occupancy);
   // 구장 3D 모델 (3D 선수 모델 모드 · 그래픽 '낮음' 제외) — 실패·미지원 구장은 절차 관중석
-  const shellKey = settings.model === 'glb' && settings.quality !== 'low' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId) : null;
-  const shell = useStadiumShell(shellKey, snapshot.stadium.dims);
+  //  실제 크기 모델(대전 한화생명 볼파크)은 화질별 LOD: 높음·최상 = LOD0, 보통 = LOD1, 낮음 = LOD2
+  const shellKey0 = settings.model === 'glb' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId) : null;
+  const shellKey = shellKey0 && (settings.quality !== 'low' || isNativeShell(shellKey0)) ? shellKey0 : null;
+  const shellLod = settings.quality === 'low' ? 2 : settings.quality === 'medium' ? 1 : 0;
+  const shell = useStadiumShell(shellKey, snapshot.stadium.dims, shellLod);
+  // 실제 구장 관중 빌보드: 관중 수(점유율)에 따라 구역 표시
+  useEffect(() => setCrowdOccupancy(shell, snapshot.stadium.occupancy), [shell, snapshot.stadium.occupancy]);
+  const billboardCrowd = Boolean(shell?.crowdSections?.length);
+  // 실제 구장 전광판에 경기 전광판 화면 입히기
+  useEffect(() => {
+    const led = shell?.led;
+    if (!led || !boardTex) return;
+    const prev = led.material;
+    // GLB UV 는 위쪽이 v=0 (flipY=false) 인데 캔버스 텍스처는 flipY=true → 상하 반전 사본 사용 (캔버스는 원본과 공유되어 갱신 반영)
+    const tex = boardTex.clone();
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.y = -1;
+    tex.offset.y = 1;
+    const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+    led.material = m;
+    return () => {
+      led.material = prev;
+      m.dispose();
+      tex.dispose();
+    };
+  }, [shell, boardTex]);
   // 렌더 해상도: 화면 배율과 무관하게 화질 설정 배율로 슈퍼샘플링 (고해상도 화면은 화면 배율까지, 최대 2배)
   const deviceDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
   const dpr = Math.min(2, settings.quality === 'low' ? Math.min(deviceDpr, q.dpr) : Math.max(q.dpr, Math.min(deviceDpr, settings.quality === 'medium' ? 1.5 : 2))) * dprScale;
@@ -530,9 +554,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               shadows={q.shadows}
               fieldModels={glb?.field ?? null}
               shellLoaded={Boolean(shell)}
+              shellNative={Boolean(shell?.native)}
             />
             {shell && <StadiumShell shell={shell} />}
-            {SHOW_CROWD && <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} seats={shell?.seats ?? null} />}
+            {SHOW_CROWD && !billboardCrowd && <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} seats={shell?.seats ?? null} />}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
               const isHome = (m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId;

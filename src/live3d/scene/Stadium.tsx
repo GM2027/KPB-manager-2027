@@ -397,6 +397,8 @@ export interface StadiumProps {
   fieldModels?: { base: THREE.Object3D | null; homePlate: THREE.Object3D | null; rubber: THREE.Object3D | null } | null;
   /** 구장 3D 모델 사용 중 — 절차 관중석·외벽·조명탑·바깥 지면·백스크린 숨김 */
   shellLoaded?: boolean;
+  /** 실제 크기 구장 모델: 담장·폴·백스크린·전광판·더그아웃·불펜을 모델 것으로 (절차 것 숨김) */
+  shellNative?: boolean;
   /** 그라운드 텍스처 최대 해상도 (화질 설정) */
   fieldTexSize?: number;
 }
@@ -415,7 +417,7 @@ export function isStandPhi(phi: number): boolean {
   return Math.abs(phi) > STAND_GAP_DEG;
 }
 
-export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows, fieldModels, shellLoaded, fieldTexSize = 4096 }) => {
+export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows, fieldModels, shellLoaded, shellNative = false, fieldTexSize = 4096 }) => {
   const pieces = useMemo(() => {
     if (!fieldModels) return null;
     const bases = [FIRST_BASE, SECOND_BASE, THIRD_BASE].map((b) => {
@@ -854,9 +856,8 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
       {/* 그라운드: 잔디 줄무늬·내야 흙·트랙·컷아웃을 한 장의 텍스처로 */}
       <mesh geometry={res.fieldGeo} material={mats.groundMat} receiveShadow={shadows} />
       <mesh geometry={res.mound} material={mats.dirtMat} receiveShadow={shadows} castShadow={shadows} />
-      {res.pens.map((g, i) => (
-        <mesh key={`pen${i}`} geometry={g} material={mats.dirtMat} receiveShadow={shadows} />
-      ))}
+      {!shellNative &&
+        res.pens.map((g, i) => <mesh key={`pen${i}`} geometry={g} material={mats.dirtMat} receiveShadow={shadows} />)}
       {res.lines.map((g, i) => (
         <mesh key={`l${i}`} geometry={g} material={mats.chalk} />
       ))}
@@ -869,20 +870,24 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
       )}
       {pieces?.plate ? <primitive object={pieces.plate} /> : <mesh geometry={res.plateGeo} material={mats.chalk} />}
       {pieces?.rubber ? <primitive object={pieces.rubber} /> : <mesh geometry={res.rubberGeo} material={mats.chalk} />}
-      <mesh geometry={res.wallGeo} material={mats.wallMat} receiveShadow={shadows} castShadow={shadows} />
-      <mesh geometry={res.capGeo} material={mats.yellow} />
+      {!shellNative && <mesh geometry={res.wallGeo} material={mats.wallMat} receiveShadow={shadows} castShadow={shadows} />}
+      {!shellNative && <mesh geometry={res.capGeo} material={mats.yellow} />}
       {!shellLoaded && <mesh geometry={res.standGeo} material={mats.seatMat} receiveShadow={shadows} />}
       {!shellLoaded && <mesh geometry={res.backGeo} material={mats.concrete} />}
-      {res.poles.map((g, i) => (
-        <mesh key={`p${i}`} geometry={g} material={mats.yellow} castShadow={shadows} />
-      ))}
-      <mesh geometry={res.eyeGeo} material={mats.dark} />
-      <mesh geometry={res.boardLegs} material={mats.dark} />
-      <mesh geometry={res.boardFrame} material={mats.dark} />
-      <mesh geometry={res.boardGeo} material={boardMat} />
-      {res.dugouts.map((g, i) => (
-        <mesh key={`d${i}`} geometry={g} material={mats.dark} castShadow={shadows} receiveShadow={shadows} />
-      ))}
+      {!shellNative && (
+        <>
+          {res.poles.map((g, i) => (
+            <mesh key={`p${i}`} geometry={g} material={mats.yellow} castShadow={shadows} />
+          ))}
+          <mesh geometry={res.eyeGeo} material={mats.dark} />
+          <mesh geometry={res.boardLegs} material={mats.dark} />
+          <mesh geometry={res.boardFrame} material={mats.dark} />
+          <mesh geometry={res.boardGeo} material={boardMat} />
+          {res.dugouts.map((g, i) => (
+            <mesh key={`d${i}`} geometry={g} material={mats.dark} castShadow={shadows} receiveShadow={shadows} />
+          ))}
+        </>
+      )}
       {!isDome &&
         !shellLoaded &&
         res.towers.map((t, i) => (

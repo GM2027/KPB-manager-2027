@@ -1,0 +1,83 @@
+{
+  "_note": "three.js 좌표 (Y 위, 중견수 = -Z). fov = 세로 화각(도)",
+  "cameras": {
+    "01_top_aerial": {
+      "position": [
+        0,
+        330,
+        -55
+      ],
+      "target": [
+        0,
+        0,
+        -55
+      ],
+      "ortho_size": 300
+    },
+    "02_full_view": {
+      "position": [
+        -150,
+        135,
+        170
+      ],
+      "target": [
+        0,
+        0,
+        -50
+      ],
+      "fov": 42.55
+    },
+    "03_pitcher_broadcast": {
+      "position": [
+        2.2,
+        16.0,
+        -128.0
+      ],
+      "target": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 3.87
+    },
+    "04_behind_home": {
+      "position": [
+        0,
+        21.0,
+        32.0
+      ],
+      "target": [
+        0,
+        0,
+        -60
+      ],
+      "fov": 49.43
+    },
+    "05_outfield_stands": {
+      "position": [
+        -58,
+        14,
+        -112
+      ],
+      "target": [
+        10,
+        4,
+        -10
+      ],
+      "fov": 49.43
+    },
+    "06_night_game": {
+      "position": [
+        130,
+        105,
+        140
+      ],
+      "target": [
+        0,
+        0,
+        -50
+      ],
+      "fov": 42.55
+    }
+  }
+}

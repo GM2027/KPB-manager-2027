@@ -19,7 +19,23 @@ export interface FieldDimensions {
   rightCenterM: number;
   rightM: number;
   fenceHeightM: number;
+  /** 담장을 5개 꼭짓점의 직선(비대칭 오각형)으로 잇기 — 실제 구장 모델(대전 한화생명 볼파크)용 */
+  polygon?: boolean;
 }
+
+/**
+ * 대전 한화생명 볼파크 공식 제원 (좌 99 · 좌중 115 · 중 122 · 우중 112 · 우 95m, 비대칭 오각형)
+ * 3D 중계 표시 전용 — 경기 결과 계산(엔진)에는 쓰지 않는다. 담장 높이는 좌~중 기준 추정치 (우측 몬스터월 8m 는 구장 모델에 포함)
+ */
+export const HANWHA_BALLPARK_DIMENSIONS: FieldDimensions = {
+  leftM: 99,
+  leftCenterM: 115,
+  centerM: 122,
+  rightCenterM: 112,
+  rightM: 95,
+  fenceHeightM: 3.0,
+  polygon: true,
+};
 
 /** 구장 외야 담장 프로필 (stadiumCustomEngine 의 담장 리모델링 규격과 동일한 수치) */
 export const FENCE_PROFILE_DIMENSIONS: Record<string, FieldDimensions> = {
@@ -60,6 +76,17 @@ export function fenceDistanceAt(dims: FieldDimensions, sprayDeg: number): number
   for (let i = 0; i < pts.length - 1; i++) {
     const [a0, v0] = pts[i];
     const [a1, v1] = pts[i + 1];
+    if (d >= a0 && d <= a1 && dims.polygon) {
+      // 두 꼭짓점을 잇는 직선과 방위각 반직선의 교점
+      const r0 = (a0 * Math.PI) / 180;
+      const r1 = (a1 * Math.PI) / 180;
+      const p0x = Math.sin(r0) * v0, p0y = Math.cos(r0) * v0;
+      const ex = Math.sin(r1) * v1 - p0x, ey = Math.cos(r1) * v1 - p0y;
+      const rd = (d * Math.PI) / 180;
+      const dx = Math.sin(rd), dy = Math.cos(rd);
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) > 1e-9) return (p0x * ey - p0y * ex) / den;
+    }
     if (d >= a0 && d <= a1) {
       const t = (d - a0) / (a1 - a0);
       // 부드러운 곡선 (smoothstep)
