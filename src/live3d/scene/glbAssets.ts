@@ -406,7 +406,9 @@ export function loadGlbAssets(): Promise<GlbAssets> {
   if (pending) return pending;
   pending = (async () => {
     const opt = (u: string) => loadGltf(u).catch(() => null);
-    const [helmet, mask, chest, legGuard, base, homePlate, rubber, bodyW, bodyB] = await Promise.all([
+    const bodyKeys = Object.keys(FOREIGN_BODY_URLS) as Live3DBody[];
+    const bodyGltfs = Promise.all(bodyKeys.map((k) => opt(FOREIGN_BODY_URLS[k])));
+    const [helmet, mask, chest, legGuard, base, homePlate, rubber] = await Promise.all([
       opt(EQUIPMENT_URLS.helmet),
       opt(EQUIPMENT_URLS.catcherMask),
       opt(EQUIPMENT_URLS.chestProtector),
@@ -414,9 +416,8 @@ export function loadGlbAssets(): Promise<GlbAssets> {
       opt(EQUIPMENT_URLS.base),
       opt(EQUIPMENT_URLS.homePlate),
       opt(EQUIPMENT_URLS.rubber),
-      opt(FOREIGN_BODY_URLS.foreign_w),
-      opt(FOREIGN_BODY_URLS.foreign_b),
     ]);
+    const bodyLoaded = await bodyGltfs;
     const [player, motionsRes, bat, glove, ball] = await Promise.all([
       loadGltf(PLAYER_MODEL_URL),
       fetch(resolvePublicAssetUrl(MOTIONS_URL)).then((r) => {
@@ -441,7 +442,8 @@ export function loadGlbAssets(): Promise<GlbAssets> {
     const mirror = createMirrorer(template);
     const idle = motions.get('hit_idle')?.clip;
     const bodies = new Map<Live3DBody, BodyVariant>();
-    for (const [key, g] of [['foreign_w', bodyW], ['foreign_b', bodyB]] as const) {
+    for (const [i, key] of bodyKeys.entries()) {
+      const g = bodyLoaded[i];
       if (!g) continue;
       try {
         const v = buildBodyVariant(template, g.scene, idle, mirror);

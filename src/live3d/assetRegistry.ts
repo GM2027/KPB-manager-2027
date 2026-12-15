@@ -39,10 +39,22 @@ export const EQUIPMENT_URLS = {
 export const FOREIGN_BODY_URLS = {
   foreign_w: `${LIVE3D_ASSET_BASE}/models/player_foreign_w.glb`,
   foreign_b: `${LIVE3D_ASSET_BASE}/models/player_foreign_b.glb`,
+  /** 선수 전용 모델 — 류현진 (한화 홈 유니폼·등번호 99 포함 텍스처) */
+  ryu_hyunjin: `${LIVE3D_ASSET_BASE}/models/player_ryu_hyunjin.glb`,
 } as const;
+/** 선수 전용 모델: 전용 텍스처가 맞는 구단 (다른 구단 소속이면 기본 모델) */
+const PLAYER_BODY_TEAMS: Partial<Record<keyof typeof FOREIGN_BODY_URLS, { teamId: string; texture: string }>> = {
+  ryu_hyunjin: { teamId: '한화', texture: `${LIVE3D_ASSET_BASE}/uniforms/player_ryu_hyunjin.jpg` },
+};
+/** 선수 전용 모델의 소속 구단 (등 글자 색을 그 구단 홈 유니폼 기준으로) */
+export function playerBodyTeam(body: keyof typeof FOREIGN_BODY_URLS): string | null {
+  return PLAYER_BODY_TEAMS[body]?.teamId ?? null;
+}
 const FOREIGN_UNIFORM_TEAMS: Record<string, string> = { NC: 'nc' };
 /** 외국인 모델 유니폼 텍스처 (해당 구단 유니폼이 없으면 null → 기본 선수 모델 사용) */
 export function foreignUniformUrl(teamId: string | null | undefined, body: keyof typeof FOREIGN_BODY_URLS): string | null {
+  const special = PLAYER_BODY_TEAMS[body];
+  if (special) return teamId === special.teamId ? special.texture : null;
   const key = teamId ? FOREIGN_UNIFORM_TEAMS[teamId] : undefined;
   if (!key) return null;
   return `${LIVE3D_ASSET_BASE}/uniforms/${key}_${body}.jpg`;

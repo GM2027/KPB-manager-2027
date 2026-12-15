@@ -20,7 +20,7 @@ export interface Live3DPerson {
   body?: Live3DBody;
 }
 
-export type Live3DBody = 'foreign_w' | 'foreign_b';
+export type Live3DBody = 'foreign_w' | 'foreign_b' | 'ryu_hyunjin';
 
 export interface Live3DTeamLook {
   teamId: string;

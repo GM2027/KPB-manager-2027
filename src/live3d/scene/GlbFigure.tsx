@@ -11,6 +11,7 @@ import {
   PLAYER_MODEL_HEIGHT_M,
   PLAYER_TARGET_HEIGHT_M,
   UMPIRE_TEXTURE_URL,
+  playerBodyTeam,
   foreignUniformUrl,
   pitchMotionForArmSlot,
   uniformLettering,
@@ -233,7 +234,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     const umpire = member.side === 'umpire';
     const url = umpire ? UMPIRE_TEXTURE_URL : bodyUrl ?? uniformTextureUrl(team?.teamId, isHome);
     // 외국인 모델 유니폼(흰 바탕)은 남색 글자
-    const letter = body ? { fill: '#1d2d5c', stroke: '#c7a86a' } : uniformLettering(team?.teamId, isHome, team?.primary);
+    const bodyTeam = bodyKey && body ? playerBodyTeam(bodyKey) : null;
+    const letter = bodyTeam ? uniformLettering(bodyTeam, true) : body ? { fill: '#1d2d5c', stroke: '#c7a86a' } : uniformLettering(team?.teamId, isHome, team?.primary);
     const decal = umpire || !member.person ? null : makeBackDecal(member.person.name, member.person.number, letter.fill, letter.stroke);
     const uni = playerUniformMaterial(url, body ? body.normalMap : assets.normalMap, decal);
     const mat = uni.material;
@@ -247,7 +249,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     });
     if (built.bat) built.bat.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
     return () => uni.dispose();
-  }, [built, body, bodyUrl, team?.teamId, team?.primary, isHome, member.side, member.person?.name, member.person?.number, shadows, assets.normalMap]);
+  }, [built, body, bodyKey, bodyUrl, team?.teamId, team?.primary, isHome, member.side, member.person?.name, member.person?.number, shadows, assets.normalMap]);
 
   const mixer = useMemo(() => new THREE.AnimationMixer(built.model), [built]);
   const cache = useRef(new Map<string, THREE.AnimationAction>());

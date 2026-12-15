@@ -37,6 +37,8 @@ const FOREIGN_BODY_OVERRIDES: Record<string, Live3DBody | 'default'> = {};
 export function foreignBody(p: Player): Live3DBody | undefined {
   const o = FOREIGN_BODY_OVERRIDES[p.id];
   if (o) return o === 'default' ? undefined : o;
+  // 선수 전용 모델 (사용자 제공 · 해당 구단 유니폼일 때만 표시)
+  if ((p.name === '류현진') && p.role === '투수') return 'ryu_hyunjin';
   if (p.category !== '외국인' && p.category !== '아시아쿼터') return undefined;
   const nat = (p.nationality || '').trim();
   if (nat === '한국' || nat === '일본' || nat === '대만') return undefined;
