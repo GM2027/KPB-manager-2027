@@ -352,6 +352,49 @@ const CornerBoard: React.FC<{ s: Live3DSnapshot }> = ({ s }) => {
   );
 };
 
+/**
+ * 중계 그래픽 전환 — 나타날 때·사라질 때 모두 부드럽게 (사라질 때도 잠시 유지하며 페이드 아웃)
+ * 화면 표시 전용
+ */
+const FADE_MS = 420;
+const Fade: React.FC<{ show: boolean; className?: string; children: React.ReactNode }> = ({ show, className = '', children }) => {
+  const [mounted, setMounted] = useState(show);
+  const [visible, setVisible] = useState(false);
+  const last = useRef<React.ReactNode>(children);
+  if (show) last.current = children;
+  useEffect(() => {
+    if (show) {
+      setMounted(true);
+      let r2 = 0;
+      const r1 = requestAnimationFrame(() => {
+        r2 = requestAnimationFrame(() => setVisible(true));
+      });
+      return () => {
+        cancelAnimationFrame(r1);
+        cancelAnimationFrame(r2);
+      };
+    }
+    setVisible(false);
+    const t = setTimeout(() => setMounted(false), FADE_MS);
+    return () => clearTimeout(t);
+  }, [show]);
+  if (!mounted) return null;
+  return (
+    <div
+      className={`absolute inset-0 pointer-events-none ${className}`}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? 'none' : 'scale(0.985)',
+        filter: visible ? 'none' : 'blur(2px)',
+        transition: `opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease, filter ${FADE_MS}ms ease`,
+      }}
+    >
+      {/* 사라지는 동안에는 마지막 화면 내용을 그대로 유지 */}
+      {show ? children : last.current}
+    </div>
+  );
+};
+
 const KIND: Record<LiveBattedBall['kind'], string> = { ground: '땅볼', line: '라인드라이브', fly: '뜬공', popup: '내야 뜬공', bunt: '번트' };
 
 export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batted }) => {
@@ -371,6 +414,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
   // 경기 시작(1회) 두 팀 타순 동시 표시 — 한 번만
   const halfKey = `${s.inning}-${s.half}`;
   const [order, setOrder] = useState<'both' | null>(null);
+  const [orderQueued, setOrderQueued] = useState(false);
   const shownOrder = useRef(new Set<string>());
   useEffect(() => {
     if (s.inning !== 1 || s.isFinal || shownOrder.current.size > 0) return;
@@ -378,12 +422,19 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
     if (!startOfHalf || s.phase === 'HALF_END') return;
     shownOrder.current.add('away');
     shownOrder.current.add('home');
-    const delay = matchup ? 4300 : 300;
+    const delay = matchup ? 4200 : 300;
+    setOrderQueued(true);
     const t1 = setTimeout(() => setOrder('both'), delay);
-    const t2 = setTimeout(() => setOrder(null), delay + 5000);
+    const t2 = setTimeout(() => {
+      setOrder(null);
+      setOrderQueued(false);
+    }, delay + 5000);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      // 반 이닝이 타순 표시 중에 끝나도 타순 화면이 남아 있지 않도록 정리
+      setOrder(null);
+      setOrderQueued(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [halfKey]);
@@ -431,15 +482,21 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
         </span>
         <span className="text-[12px] font-black italic text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.8)] tracking-tight">KBO GM 2027</span>
       </div>
-      {!matchup && !order && (
+      <Fade show={!matchup && !order && !orderQueued}>
         <div className="absolute left-2 top-[26px] pointer-events-none">
           <CornerBoard s={s} />
         </div>
-      )}
+      </Fade>
 
-      {matchup && <Matchup s={s} d={d} />}
-      {!matchup && order && d.lineups.away.length + d.lineups.home.length > 0 && <Lineups s={s} d={d} />}
-      {!matchup && !order && pcard && <PitcherCard team={defense} d={d} />}
+      <Fade show={matchup} className="z-30">
+        <Matchup s={s} d={d} />
+      </Fade>
+      <Fade show={!matchup && !!order && d.lineups.away.length + d.lineups.home.length > 0} className="z-20">
+        <Lineups s={s} d={d} />
+      </Fade>
+      <Fade show={!matchup && !order && pcard}>
+        <PitcherCard team={defense} d={d} />
+      </Fade>
 
       {batted && !matchup && (
         <div className="absolute inset-x-0 bottom-[46px] flex justify-center pointer-events-none" data-testid="live3d-batted">
@@ -461,7 +518,9 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
         </div>
       )}
 
-      {showBar && <ScoreBar s={s} d={d} offense={offense} defense={defense} />}
+      <Fade show={showBar}>
+        <ScoreBar s={s} d={d} offense={offense} defense={defense} />
+      </Fade>
     </>
   );
 };
