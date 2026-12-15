@@ -1701,7 +1701,7 @@ def roof_logo(name, phi_from, phi_to, bowl):
     cl = [line[i] + nrm[i] * d_mid for i in range(len(line))]
     s = cumlen(cl)
     total = s[-1]
-    width = min(span * 0.42, total * 0.7 / asp)
+    width = min(span * 0.26, total * 0.42 / asp)
     length = width * asp
     s0 = (total - length) / 2
     half_t = width / span / 2
