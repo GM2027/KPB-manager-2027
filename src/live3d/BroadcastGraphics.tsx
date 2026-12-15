@@ -11,6 +11,33 @@ import type { LiveBattedBall } from '../engine/liveGameEngine';
 import { TeamLogo } from '../components/TeamLogo';
 import type { TeamId } from '../types/kbo';
 import type { Live3DSnapshot, Live3DTeamLook } from './types';
+import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { LIVE3D_ASSET_BASE } from './assetRegistry';
+
+/** 타순 화면 팀별 배경 이미지 (public/live3d/lineup) — 없는 구단(신생 등)은 팀 색 단색 */
+const LINEUP_BG: Partial<Record<TeamId, string>> = {
+  LG: 'lg',
+  한화: 'hanwha',
+  SSG: 'ssg',
+  삼성: 'samsung',
+  NC: 'nc',
+  KT: 'kt',
+  롯데: 'lotte',
+  KIA: 'kia',
+  두산: 'doosan',
+  키움: 'kiwoom',
+};
+
+function lineupBg(team: Live3DTeamLook): React.CSSProperties {
+  const f = LINEUP_BG[team.teamId as TeamId];
+  if (!f) return { background: team.primary };
+  return {
+    backgroundColor: team.primary,
+    backgroundImage: `url("${resolvePublicAssetUrl(`${LIVE3D_ASSET_BASE}/lineup/${f}.jpg`)}")`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  };
+}
 
 export interface BroadcastLineupEntry {
   order: number;
@@ -106,11 +133,11 @@ const Matchup: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) =>
 
 /** ② 타순 — 두 팀 한 화면 (원정 위 · 홈 아래) */
 const LineupRow: React.FC<{ team: Live3DTeamLook; full: string; lineup: BroadcastLineupEntry[]; delay: number; label: string }> = ({ team, full, lineup, delay, label }) => (
-  <div className="relative pl-6 pr-1.5 pb-1.5" style={{ background: team.primary }}>
-    <span className="absolute left-1 top-2 text-[9px] sm:text-[10px] font-black [writing-mode:vertical-rl] [text-orientation:upright]" style={{ color: textOn(team.primary) }}>
+  <div className="relative pl-6 pr-1.5 pb-1.5" style={lineupBg(team)}>
+    <span className="absolute left-1 top-2 text-[9px] sm:text-[10px] font-black text-white [writing-mode:vertical-rl] [text-orientation:upright] drop-shadow-[0_1px_2px_rgba(0,0,0,.9)]">
       {label}
     </span>
-    <div className="bg-black px-2.5 pt-1.5 pb-1 flex items-center justify-between">
+    <div className="bg-black/60 px-2.5 pt-1.5 pb-1 flex items-center justify-between">
       <span className="flex items-center gap-1.5">
         <span className="w-[18px] h-[18px] bg-white rounded-sm flex items-center justify-center overflow-hidden">
           <span className="scale-[0.8]">
@@ -121,10 +148,10 @@ const LineupRow: React.FC<{ team: Live3DTeamLook; full: string; lineup: Broadcas
       </span>
       <span className="text-[9px] sm:text-[10px] font-black tracking-[0.18em] text-slate-400">BATTING ORDER</span>
     </div>
-    <div className="bg-black grid grid-cols-9 gap-[2px] px-1 pb-1">
+    <div className="bg-black/30 grid grid-cols-9 gap-[2px] px-1 pb-1">
       {lineup.slice(0, 9).map((e, i) => (
         <div key={e.id} className="flex flex-col min-w-0 animate-[tvCard_.35s_ease-out_both]" style={{ animationDelay: `${delay + i * 0.04}s` }}>
-          <div className="relative aspect-[5/6] overflow-hidden tv-dots" style={{ background: `linear-gradient(180deg, #111 40%, ${team.primary}66)` }}>
+          <div className="relative aspect-[5/6] overflow-hidden tv-dots" style={{ background: `linear-gradient(180deg, rgba(0,0,0,.55) 40%, ${team.primary}66)` }}>
             {e.photo && <img src={e.photo} alt="" className="absolute inset-0 w-full h-full object-cover object-top" />}
             <span className="absolute left-0.5 top-0.5 min-w-[13px] h-[14px] px-0.5 text-[9.5px] leading-[14px] text-center font-black text-white" style={{ background: '#e11d74' }}>
               {e.order}
@@ -134,7 +161,7 @@ const LineupRow: React.FC<{ team: Live3DTeamLook; full: string; lineup: Broadcas
           <div className="py-[1px] text-center text-[9px] sm:text-[11.5px] font-black truncate" style={{ background: team.primary, color: textOn(team.primary) }}>
             {e.name}
           </div>
-          <div className="py-[1px] text-center text-[9.5px] sm:text-[12.5px] font-black text-white tabular-nums bg-black">{e.avg}</div>
+          <div className="py-[1px] text-center text-[9.5px] sm:text-[12.5px] font-black text-white tabular-nums bg-black/75">{e.avg}</div>
         </div>
       ))}
     </div>
