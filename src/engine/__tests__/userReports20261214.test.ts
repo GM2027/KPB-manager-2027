@@ -17,6 +17,7 @@ import { applyPlayerEditToCareer, playerToEditorDraft, validatePlayerEditorDraft
 import { exportCareerJson, importCareerJson } from '../../storage/careerStorage';
 import { getPitcherSkills } from '../gamePlayEngine';
 import { appendPlayerTeamHistoryInPlace } from '../leagueLifeEngine';
+import { evaluateOpeningDayRookieEligibility } from '../kboAwardsEngine';
 import { assumeUnknownMilitaryStatusInPlace, isMandatoryActiveDutyOverdue } from '../militaryEngine';
 import { sacBuntSuccessRate } from '../ootpRatingsEngine';
 import { syncCareerContractEndSeasonsInPlace } from '../contractSeasonSync';
@@ -325,6 +326,14 @@ function testMissingMilitaryPlayers(): void {
   assert.equal(c.players[id].militaryStatus, '군필');
 }
 
+function testLeeJaesangRookieIneligible(): void {
+  // 2024 1군 89타석 → 60타석 초과, 2027 신인왕 후보 제외
+  const p = base.players['military2027-키움-이재상'];
+  const snap = evaluateOpeningDayRookieEligibility(p, 2027, base);
+  assert.equal(snap.eligible, false);
+  assert.equal(snap.priorPA, 89);
+}
+
 function testPitchMixes(): void {
   const c = cloneCareerState(base);
   const pit = Object.values(c.players).find((p) => p.name === '이용찬' && p.teamId === '두산')!;
@@ -443,6 +452,7 @@ const tests: [string, () => void][] = [
   ['발표된 계약 반영', testAnnouncedContracts],
   ['현실 연봉 정정', testRealisticSalaries],
   ['군 복무 중 누락 선수', testMissingMilitaryPlayers],
+  ['이재상 신인왕 자격 제외', testLeeJaesangRookieIneligible],
   ['투수 구종 정정', testPitchMixes],
   ['에디터 투구폼·데뷔 연도·복무 형태', testEditorNewFields],
   ['로스터 저장·불러오기', testRosterPreset],
