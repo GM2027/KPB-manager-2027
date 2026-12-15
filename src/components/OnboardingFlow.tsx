@@ -17,6 +17,7 @@ import { DraftBoardPanel } from './DraftBoardPanel';
 import { PlayerCategoryTag } from './PlayerCategoryTag';
 import { SponsorLogo } from './SponsorLogo';
 import { TeamLogo } from './TeamLogo';
+import { PreseasonUniformReminder } from './UniformNumberBoard';
 
 interface OnboardingFlowProps {
   career: CareerSave;
@@ -634,6 +635,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           <p className="text-xs text-slate-600 dark:text-slate-400">
             타순(1~9번)과 투수 로테이션을 확인한 뒤 개막을 승인하면 정규시즌(144경기, 3연전 단위 진행)이 열립니다.
           </p>
+          <PreseasonUniformReminder career={career} onUpdateCareer={onUpdateCareer} />
           <div className="flex flex-wrap gap-3">
             <button
               type="button"

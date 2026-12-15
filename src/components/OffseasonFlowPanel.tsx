@@ -97,6 +97,7 @@ import { CountryFlag, NationalityBadge } from './CountryFlag';
 import { MlbTeamLogo } from './MlbTeamLogo';
 import { CampReportItem, SpringCampGameReportModal } from './SpringCampGameReportModal';
 import { TeamLogo } from './TeamLogo';
+import { PreseasonUniformReminder } from './UniformNumberBoard';
 import { SpringCampDepartureAnimation, type SpringCampDepartureAnimationProps } from './SpringCampDepartureAnimation';
 import { SpringCampEventCinematic, type SpringCampEventCinematicSpec } from './SpringCampEventCinematic';
 import {
@@ -1754,6 +1755,8 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
           const MAX_SECOND_MATCHES = 3;
           return (
           <div className="space-y-4 text-xs">
+            {/* 개막 전 등번호 정리 안내 (영구결번 · 미배정 · 중복) */}
+            <PreseasonUniformReminder career={career} onUpdateCareer={onUpdateCareer} />
             {/* 컴팩트 엔트리 점검 & 스프링캠프 3단계 서브탭 바 */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
               <div className="flex flex-wrap items-center gap-1.5">

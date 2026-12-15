@@ -2,6 +2,7 @@ import { cloneCareerState } from '../engine/cloneCareerState';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeftRight, ArrowUp, ExternalLink, GripVertical, Lock, MessageSquare, Plane, ShieldAlert, Sparkles, TrendingUp, UserMinus, Users, X } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
+import { UniformNumberBoard } from './UniformNumberBoard';
 import { computeCareerBattingRates, getLiveCareerStats, getNationalityDisplay, getTwoWayLiveCareerStats } from '../data/playerMetadata';
 import {
   applyAllCoachFormRecommendations,
@@ -236,7 +237,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
   manageRequest = null,
   onManageRequestHandled,
 }) => {
-  const [subTab, setSubTab] = useState<'lineup' | 'roster' | 'growth' | 'injuries'>('lineup');
+  const [subTab, setSubTab] = useState<'lineup' | 'roster' | 'growth' | 'injuries' | 'numbers'>('lineup');
   const [showDiamondView, setShowDiamondView] = useState<boolean>(true);
   const [tierFilter, setTierFilter] = useState<'ALL' | RosterTier>('1군');
   const [roleFilter, setRoleFilter] = useState<'ALL' | '타자' | '투수'>('ALL');
@@ -931,11 +932,12 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
             { id: 'roster', label: `1군·2군·육성 (${firstTeamCount + futuresCount + devCount})` },
             { id: 'growth', label: `성장·훈련 (${career.growthLogs.filter((g) => g.teamId === teamId).length})` },
             { id: 'injuries', label: `부상자 (${injuredPlayers.length})` },
+            { id: 'numbers', label: '등번호' },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => setSubTab(t.id as 'lineup' | 'roster' | 'growth' | 'injuries')}
+              onClick={() => setSubTab(t.id as 'lineup' | 'roster' | 'growth' | 'injuries' | 'numbers')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
                 subTab === t.id
                   ? 'team-accent-bg shadow-xs'
@@ -4097,6 +4099,9 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* TAB 5: 등번호 현황판 (영구결번 · 빈 번호 · 변경) */}
+      {subTab === 'numbers' && <UniformNumberBoard career={career} onUpdateCareer={onUpdateCareer} />}
 
       {/* TAB 4: Injuries & Medical Rehab Clearance (#21) */}
       {subTab === 'injuries' && (
