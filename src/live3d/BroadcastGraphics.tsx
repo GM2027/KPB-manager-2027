@@ -94,32 +94,51 @@ const Matchup: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) =>
   </div>
 );
 
-/** ② 타순 */
-const BattingOrder: React.FC<{ team: Live3DTeamLook; full: string; season: number; lineup: BroadcastLineupEntry[] }> = ({ team, full, season, lineup }) => (
-  <div className="absolute inset-x-0 top-[9%] flex justify-center pointer-events-none animate-[tvIn_.4s_ease-out]" data-testid="live3d-lineup">
-    <div className="relative w-[96%] max-w-[900px] pl-6 pr-2 pb-3" style={{ background: team.primary }}>
-      <span className="absolute left-1 bottom-3 text-[11px] font-black text-white/90 [writing-mode:vertical-rl] rotate-180">{season}</span>
-      <div className="bg-black px-3 pt-2 pb-1 flex items-center justify-between">
-        <span className="text-[12px] sm:text-[15px] font-black tracking-[0.18em] text-white">BATTING ORDER</span>
+/** ② 타순 — 두 팀 한 화면 (원정 위 · 홈 아래) */
+const LineupRow: React.FC<{ team: Live3DTeamLook; full: string; lineup: BroadcastLineupEntry[]; delay: number; label: string }> = ({ team, full, lineup, delay, label }) => (
+  <div className="relative pl-6 pr-1.5 pb-1.5" style={{ background: team.primary }}>
+    <span className="absolute left-1 bottom-2 text-[9px] sm:text-[10px] font-black [writing-mode:vertical-rl] rotate-180" style={{ color: textOn(team.primary) }}>
+      {label}
+    </span>
+    <div className="bg-black px-2.5 pt-1.5 pb-1 flex items-center justify-between">
+      <span className="flex items-center gap-1.5">
+        <span className="w-[18px] h-[18px] bg-white rounded-sm flex items-center justify-center overflow-hidden">
+          <span className="scale-[0.8]">
+            <TeamLogo teamId={team.teamId as TeamId} size="xs" bare />
+          </span>
+        </span>
         <span className="text-[11px] sm:text-[13px] font-black text-white">{full}</span>
-      </div>
-      <div className="bg-black grid grid-cols-9 gap-[2px] px-1 pb-1">
-        {lineup.slice(0, 9).map((e, i) => (
-          <div key={e.id} className="flex flex-col min-w-0 animate-[tvCard_.35s_ease-out_both]" style={{ animationDelay: `${i * 0.05}s` }}>
-            <div className="relative aspect-[3/4] overflow-hidden tv-dots" style={{ background: `linear-gradient(180deg, #111 40%, ${team.primary}66)` }}>
-              {e.photo && <img src={e.photo} alt="" className="absolute inset-0 w-full h-full object-cover object-top" />}
-              <span className="absolute left-0.5 top-0.5 min-w-[14px] h-[15px] px-0.5 text-[10px] leading-[15px] text-center font-black text-white" style={{ background: '#e11d74' }}>
-                {e.order}
-              </span>
-              <span className="absolute left-0.5 top-[18px] text-[10px] font-black text-white/80">{e.hand}</span>
-            </div>
-            <div className="py-0.5 text-center text-[9.5px] sm:text-[12px] font-black truncate" style={{ background: team.primary, color: textOn(team.primary) }}>
-              {e.name}
-            </div>
-            <div className="py-0.5 text-center text-[10px] sm:text-[14px] font-black text-white tabular-nums bg-black">{e.avg}</div>
+      </span>
+      <span className="text-[9px] sm:text-[10px] font-black tracking-[0.18em] text-slate-400">BATTING ORDER</span>
+    </div>
+    <div className="bg-black grid grid-cols-9 gap-[2px] px-1 pb-1">
+      {lineup.slice(0, 9).map((e, i) => (
+        <div key={e.id} className="flex flex-col min-w-0 animate-[tvCard_.35s_ease-out_both]" style={{ animationDelay: `${delay + i * 0.04}s` }}>
+          <div className="relative aspect-[5/6] overflow-hidden tv-dots" style={{ background: `linear-gradient(180deg, #111 40%, ${team.primary}66)` }}>
+            {e.photo && <img src={e.photo} alt="" className="absolute inset-0 w-full h-full object-cover object-top" />}
+            <span className="absolute left-0.5 top-0.5 min-w-[13px] h-[14px] px-0.5 text-[9.5px] leading-[14px] text-center font-black text-white" style={{ background: '#e11d74' }}>
+              {e.order}
+            </span>
+            <span className="absolute left-0.5 top-[16px] text-[9px] font-black text-white/85 drop-shadow">{e.hand}</span>
           </div>
-        ))}
+          <div className="py-[1px] text-center text-[9px] sm:text-[11.5px] font-black truncate" style={{ background: team.primary, color: textOn(team.primary) }}>
+            {e.name}
+          </div>
+          <div className="py-[1px] text-center text-[9.5px] sm:text-[12.5px] font-black text-white tabular-nums bg-black">{e.avg}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const Lineups: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) => (
+  <div className="absolute inset-x-0 top-[5%] flex justify-center pointer-events-none animate-[tvIn_.4s_ease-out] z-20" data-testid="live3d-lineup">
+    <div className="w-[96%] max-w-[860px] flex flex-col gap-1 shadow-2xl">
+      <div className="self-start px-2.5 py-0.5 bg-black text-white text-[10px] sm:text-[11px] font-black tracking-wide">
+        {d.season} 선발 라인업 · {s.stadium.name}
       </div>
+      <LineupRow team={s.away} full={d.awayFull} lineup={d.lineups.away} delay={0} label="원정" />
+      <LineupRow team={s.home} full={d.homeFull} lineup={d.lineups.home} delay={0.25} label="홈" />
     </div>
   </div>
 );
@@ -332,19 +351,19 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
     return () => clearTimeout(t);
   }, [matchup]);
 
-  // 1회 초·말 공격 시작 타순
+  // 경기 시작(1회) 두 팀 타순 동시 표시 — 한 번만
   const halfKey = `${s.inning}-${s.half}`;
-  const [order, setOrder] = useState<'away' | 'home' | null>(null);
+  const [order, setOrder] = useState<'both' | null>(null);
   const shownOrder = useRef(new Set<string>());
   useEffect(() => {
-    if (s.inning !== 1 || s.isFinal) return;
-    const side = s.half === 'top' ? 'away' : 'home';
-    const startOfHalf = s.outs === 0 && (!s.lastPitch || s.lastPitch.paSeq === 0 || s.balls + s.strikes === 0);
-    if (shownOrder.current.has(side) || !startOfHalf || (side === 'home' && s.phase === 'HALF_END')) return;
-    shownOrder.current.add(side);
+    if (s.inning !== 1 || s.isFinal || shownOrder.current.size > 0) return;
+    const startOfHalf = s.outs === 0 && (!s.lastPitch || s.balls + s.strikes === 0);
+    if (!startOfHalf || s.phase === 'HALF_END') return;
+    shownOrder.current.add('away');
+    shownOrder.current.add('home');
     const delay = matchup ? 4300 : 300;
-    const t1 = setTimeout(() => setOrder(side), delay);
-    const t2 = setTimeout(() => setOrder((o) => (o === side ? null : o)), delay + 6000);
+    const t1 = setTimeout(() => setOrder('both'), delay);
+    const t2 = setTimeout(() => setOrder(null), delay + 9000);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -397,8 +416,6 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
   }, [splash]);
 
   const showBar = !matchup && !splashOn;
-  const lineup = order ? d.lineups[order] : [];
-  const orderTeam = order === 'away' ? s.away : s.home;
 
   return (
     <>
@@ -418,7 +435,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
       )}
 
       {matchup && <Matchup s={s} d={d} />}
-      {!matchup && order && lineup.length > 0 && <BattingOrder team={orderTeam} full={order === 'away' ? d.awayFull : d.homeFull} season={d.season} lineup={lineup} />}
+      {!matchup && order && d.lineups.away.length + d.lineups.home.length > 0 && <Lineups s={s} d={d} />}
       {!matchup && !order && pcard && <PitcherCard team={defense} d={d} />}
 
       {batted && !splashOn && !matchup && (
