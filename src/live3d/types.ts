@@ -64,6 +64,8 @@ export interface Live3DSnapshot {
     dims: FieldDimensions;
   };
   isNightDefault: boolean;
+  /** 경기 날씨 (맑음·흐림·강풍·안개·소나기·돔구장) — 3D 하늘·조명 표시 전용 */
+  weather?: string;
   isPostseason: boolean;
 }
 

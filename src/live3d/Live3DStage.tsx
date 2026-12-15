@@ -22,11 +22,46 @@ import { drawScoreboard, Stadium } from './scene/Stadium';
 import { StadiumShell, isNativeShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
-import { LIVE3D_ASSET_CREDITS } from './assetRegistry';
+import { LIVE3D_ASSET_BASE, LIVE3D_ASSET_CREDITS } from './assetRegistry';
 
 export type Live3DMode = 'pitch' | 'pa' | 'highlight';
 export type Live3DCamera = 'auto' | CameraShot | 'free';
-type Lighting = 'auto' | 'day' | 'night';
+type Lighting = 'auto' | 'day' | 'dusk' | 'night';
+
+/** 하늘 텍스처 (등장방형 파노라마) — 날씨·시간대별 */
+type SkyKind = 'clear_day' | 'sunset' | 'overcast' | 'rain' | 'night';
+const SKY_URL = (k: SkyKind) => `${LIVE3D_ASSET_BASE}/textures/sky/sky_${k}.jpg`;
+/** 하늘별 수평선 색 (안개·배경 색) · 배경 밝기 */
+const SKY_LOOK: Record<SkyKind, { fog: string; intensity: number }> = {
+  clear_day: { fog: '#a9c8ec', intensity: 1 },
+  sunset: { fog: '#c99a7e', intensity: 1 },
+  overcast: { fog: '#8a96a6', intensity: 0.95 },
+  rain: { fog: '#7a8593', intensity: 0.85 },
+  night: { fog: '#0a1120', intensity: 1 },
+};
+const skyCache = new Map<SkyKind, Promise<THREE.Texture>>();
+function loadSky(k: SkyKind): Promise<THREE.Texture> {
+  let p = skyCache.get(k);
+  if (!p) {
+    p = new THREE.TextureLoader().loadAsync(SKY_URL(k)).then((t) => {
+      t.mapping = THREE.EquirectangularReflectionMapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    });
+    p.catch(() => skyCache.delete(k));
+    skyCache.set(k, p);
+  }
+  return p;
+}
+/** 경기 날씨·시간대 → 하늘 종류. 야간 경기 1~2회는 해 질 녘(노을) 하늘 */
+function pickSky(weather: string | undefined, phase: 'day' | 'dusk' | 'night'): SkyKind {
+  const wet = weather === '소나기';
+  const grey = weather === '흐림' || weather === '안개';
+  if (phase === 'night') return 'night';
+  if (wet) return 'rain';
+  if (grey) return 'overcast';
+  return phase === 'dusk' ? 'sunset' : 'clear_day';
+}
 
 export interface Live3DHud {
   pitcherName: string;
@@ -147,14 +182,41 @@ const Driver: React.FC<DriverProps> = ({ onTick, onFps }) => {
   return null;
 };
 
-const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadowMap: number }> = ({ night, dome, shadows, shadowMap }) => {
+const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadowMap: number; sky: SkyKind | null; weather?: string }> = ({
+  night,
+  dome,
+  shadows,
+  shadowMap,
+  sky,
+  weather,
+}) => {
   const { scene } = useThree();
   const sun = useRef<THREE.DirectionalLight>(null);
   useEffect(() => {
-    const bg = dome ? '#2a2f38' : night ? '#060b16' : '#8fb9e8';
+    const look = sky ? SKY_LOOK[sky] : null;
+    const bg = dome ? '#2a2f38' : look ? look.fog : night ? '#060b16' : '#8fb9e8';
     scene.background = new THREE.Color(bg);
-    scene.fog = new THREE.Fog(bg, dome ? 220 : 260, 700);
-  }, [scene, night, dome]);
+    // 안개 낀 날은 외야 너머가 뿌옇게
+    const fogNear = dome ? 220 : weather === '안개' ? 120 : weather === '소나기' ? 190 : 260;
+    const fogFar = weather === '안개' ? 420 : 700;
+    scene.fog = new THREE.Fog(bg, fogNear, fogFar);
+    if (!sky || dome) return;
+    let alive = true;
+    loadSky(sky)
+      .then((t) => {
+        if (!alive) return;
+        scene.background = t;
+        scene.backgroundIntensity = look!.intensity;
+        // 파노라마의 해 방향(u≈0.75 = +Z, 홈플레이트 뒤)이 주 조명 방향과 비슷하도록 회전 없음
+        scene.backgroundRotation.set(0, 0, 0);
+      })
+      .catch(() => {
+        // 하늘 텍스처를 못 불러오면 단색 배경 유지
+      });
+    return () => {
+      alive = false;
+    };
+  }, [scene, night, dome, sky, weather]);
   useEffect(() => {
     const l = sun.current;
     if (!l) return;
@@ -172,14 +234,23 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     l.shadow.normalBias = 0.04;
   }, [shadowMap]);
   const sunPos: [number, number, number] = night || dome ? [35, 120, 45] : [-70, 110, 40];
+  // 흐림·비 오는 낮: 햇빛 약하게, 하늘빛(환경광) 회색으로
+  const grey = !night && !dome && (sky === 'overcast' || sky === 'rain');
+  const dusk = !dome && sky === 'sunset';
   return (
     <>
-      <hemisphereLight args={[night ? '#9fb4ff' : '#dbeafe', night ? '#1b2a1b' : '#4d6b3a', night ? 0.45 : dome ? 0.8 : 0.95]} />
+      <hemisphereLight
+        args={[
+          night ? (dusk ? '#c7b2c8' : '#9fb4ff') : grey ? '#c9d1db' : '#dbeafe',
+          night ? '#1b2a1b' : '#4d6b3a',
+          night ? (dusk ? 0.6 : 0.45) : dome ? 0.8 : grey ? 1.15 : 0.95,
+        ]}
+      />
       <directionalLight
         ref={sun}
         position={sunPos}
-        intensity={night ? 2.3 : dome ? 1.8 : 2.7}
-        color={night ? '#fff4dc' : '#fffaf0'}
+        intensity={night ? 2.3 : dome ? 1.8 : grey ? (sky === 'rain' ? 1.2 : 1.5) : 2.7}
+        color={night ? (dusk ? '#ffe2c4' : '#fff4dc') : grey ? '#eef2f7' : '#fffaf0'}
         castShadow={shadows}
         shadow-mapSize-width={shadowMap}
         shadow-mapSize-height={shadowMap}
@@ -485,7 +556,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     [boardTex]
   );
 
-  const night = settings.lighting === 'night' || (settings.lighting === 'auto' && snapshot.isNightDefault);
+  const night = settings.lighting === 'night' || settings.lighting === 'dusk' || (settings.lighting === 'auto' && snapshot.isNightDefault);
+  // 하늘: 야간 경기는 1~2회 노을 → 3회부터 밤하늘 (조명 '노을' 고정 선택 시 계속 노을)
+  const skyPhase: 'day' | 'dusk' | 'night' =
+    settings.lighting === 'dusk' ? 'dusk' : !night ? 'day' : settings.lighting === 'auto' && snapshot.inning <= 2 ? 'dusk' : 'night';
+  const sky = snapshot.stadium.isDome ? null : pickSky(snapshot.weather, skyPhase);
   const script = pbRef.current.script;
   const cast = useMemo(() => script.cast, [castKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const teamOf = (tid: string) => (tid === snapshot.home.teamId ? snapshot.home : snapshot.away);
@@ -561,7 +636,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               onDecline={() => setDprScale((s) => Math.max(0.55, s - 0.15))}
               onIncline={() => setDprScale((s) => Math.min(1, s + 0.1))}
             />
-            <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} />
+            <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} sky={sky} weather={snapshot.weather} />
             <Stadium
               fieldTexSize={settings.quality === 'low' ? 2048 : 4096}
               dims={snapshot.stadium.dims}
@@ -704,6 +779,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               <select value={settings.lighting} onChange={(e) => set('lighting', e.target.value as Lighting)} className="bg-slate-900 border border-white/15 rounded px-1 py-0.5 text-[11px]">
                 <option value="auto">경기 일정 기준</option>
                 <option value="day">주간 경기</option>
+                <option value="dusk">해 질 녘 (노을)</option>
                 <option value="night">야간 경기</option>
               </select>
             </label>

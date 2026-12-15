@@ -160,6 +160,7 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
     linescore: g.getLinescore(),
     stadium,
     isNightDefault: defaultIsNight(ctx.date, stadium.isDome),
+    weather: g.input.weather?.condition,
     isPostseason: Boolean(g.input.isPostseason),
   };
 }
