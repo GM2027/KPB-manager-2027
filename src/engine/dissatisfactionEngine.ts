@@ -375,7 +375,8 @@ export function diagnosePlayerDissatisfaction(
           : isFirstTeamCaliber
           ? 0.13
           : 0.04;
-      if (playRate < expectedRate && p.ability >= 74) {
+      // 현재 선발 로테이션에 들어 있으면 정상 기용 중 (시즌 중 콜업·불펜→선발 전환으로 시즌 전체 경기 대비 등판 수가 적을 뿐)
+      if (playRate < expectedRate && p.ability >= 74 && !teamState.rotationOrder.includes(p.id)) {
         causes.push('출전 기회 부족');
         rawIncrease += isStarterCaliber ? 8 : 5;
       }

@@ -973,6 +973,13 @@ export function executeAtomicCareerMutation<T>(
 // 6. CORE SALARY CAP & FLOOR COMPUTATION (ALL 10 CLUBS)
 // =============================================================================
 
+/** 신생 구단(제11구단)은 창단 초기 5시즌(2027~2031) 동안 경쟁균형세 하한액(과소 지출 제재)을 면제 */
+export const EXPANSION_FLOOR_EXEMPT_LAST_SEASON = 2031;
+
+export function isExpansionFloorExempt(teamId: TeamId, season: number): boolean {
+  return teamId === '신생' && season <= EXPANSION_FLOOR_EXEMPT_LAST_SEASON;
+}
+
 export function computeSalaryCapSummary(
   career: CareerSave,
   teamId: TeamId = career.playerTeamId
@@ -986,7 +993,8 @@ export function computeSalaryCapSummary(
   const capBillion = Number((capManwon / 10000).toFixed(4));
   const floorManwon = getAnnualKboFloorManwon(season);
   const floorBillion = floorManwon === null ? null : Number((floorManwon / 10000).toFixed(4));
-  const floorEnabled = floorBillion !== null;
+  const floorExempt = floorBillion !== null && isExpansionFloorExempt(teamId, season);
+  const floorEnabled = floorBillion !== null && !floorExempt;
 
   // Read club state non-destructively (safe for pure selectors/renders)
   const existingClub = career.competitiveBalance?.clubs?.[teamId];
@@ -1079,7 +1087,7 @@ export function computeSalaryCapSummary(
   const draftPenaltyWarning = exceedCount >= 3;
 
   const underFloorBillion =
-    floorBillion !== null
+    floorBillion !== null && floorEnabled
       ? Number(Math.max(0, floorBillion - teamTop40PayrollBillion).toFixed(4))
       : 0;
   const underFloorProjectedStreak =
@@ -1104,6 +1112,7 @@ export function computeSalaryCapSummary(
     floorEnabled,
     floorBillion,
     floorManwon,
+    floorExemptUntilSeason: floorExempt ? EXPANSION_FLOOR_EXEMPT_LAST_SEASON : undefined,
     grossTop40PayrollBillion,
     teamTop40PayrollBillion,
     franchiseExceptionPlayerId: exceptionContrib?.playerId ?? null,

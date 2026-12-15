@@ -463,6 +463,33 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
           <span className="text-slate-500">억</span>
 
           {mode === 'own' ? (
+            <>
+            <button
+              type="button"
+              data-testid="own-fa-bid"
+              title="FA 경쟁 입찰에 참여합니다. 타 구단과 같은 방식으로 라운드가 지날수록 선수 요구 기준이 내려가며, 우리 구단이 최고 조건이면 단장 승인 대기로 전환됩니다."
+              onClick={() => {
+                const amt = Number(totalStr);
+                if (!Number.isFinite(amt) || amt <= 0) {
+                  onNotice({ type: 'err', text: '올바른 FA 입찰 총액을 입력해 주세요.' });
+                  return;
+                }
+                try {
+                  onNotice(null);
+                  const res = submitUserClubFaBid(career, p.id, effectiveYears, amt);
+                  onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                  onNotice({ type: 'ok', text: res.message });
+                } catch (err) {
+                  onNotice({
+                    type: 'err',
+                    text: err instanceof Error ? err.message : 'FA 입찰 오류',
+                  });
+                }
+              }}
+              className="px-2.5 py-1.5 rounded border border-indigo-500/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/10 font-bold"
+            >
+              재계약 입찰 참여
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -493,6 +520,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
             >
               원소속 재계약 제안
             </button>
+            </>
           ) : (() => {
             const extLifetime = isLifetimeOneClubFaRetentionPlayer(
               career,

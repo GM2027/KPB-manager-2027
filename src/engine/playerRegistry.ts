@@ -257,7 +257,8 @@ export interface GlobalPlayerSearchFilter {
   query: string;
   teamFilter: '전체' | TeamId | '상무' | '울산' | '해외파';
   roleFilter: '전체' | PlayerRole;
-  positionFilter: '전체' | Position;
+  /** '투타겸업': 투타겸업 선수만 (포지션 무관) */
+  positionFilter: '전체' | Position | '투타겸업';
   tierFilter: '전체' | '1군' | '2군' | '육성' | '상무복무' | '해외파' | '은퇴';
   sortBy: 'ability' | 'potential' | 'age' | 'salary' | 'name';
   fogOfWarScouting?: boolean;
@@ -298,7 +299,9 @@ export function searchAllLeaguePlayers(
       }
     }
     if (filter.roleFilter !== '전체' && p.role !== filter.roleFilter) continue;
-    if (filter.positionFilter !== '전체' && p.position !== filter.positionFilter) continue;
+    if (filter.positionFilter === '투타겸업') {
+      if (!p.isTwoWay) continue;
+    } else if (filter.positionFilter !== '전체' && p.position !== filter.positionFilter) continue;
     if (filter.tierFilter !== '전체') {
       if (filter.tierFilter === '상무복무' && !isSangmu) continue;
       if (filter.tierFilter === '해외파' && !isOverseasExported) continue;
@@ -385,7 +388,9 @@ export function searchAllLeaguePlayers(
       for (const up of career.ulsanWhales?.roster ?? []) {
         if (up.transferredToTeamId) continue;
         if (filter.roleFilter !== '전체' && up.role !== filter.roleFilter) continue;
-        if (filter.positionFilter !== '전체' && up.position !== filter.positionFilter) continue;
+        if (filter.positionFilter === '투타겸업') {
+          if (!(up as { isTwoWay?: boolean }).isTwoWay) continue;
+        } else if (filter.positionFilter !== '전체' && up.position !== filter.positionFilter) continue;
         if (q) {
           const hay = `${up.name} 울산 웨일즈 ${up.position} ${up.previousClub} ${up.nationality}`.toLowerCase();
           if (!hay.includes(q)) continue;
@@ -425,7 +430,9 @@ export function searchAllLeaguePlayers(
         if (ov.sourceKboPlayerId && career.players[ov.sourceKboPlayerId]) continue;
         if (ov.status === '은퇴' && !q) continue;
         if (filter.roleFilter !== '전체' && ov.role !== filter.roleFilter) continue;
-        if (filter.positionFilter !== '전체' && ov.position !== filter.positionFilter) continue;
+        if (filter.positionFilter === '투타겸업') {
+          if (!(ov as { isTwoWay?: boolean }).isTwoWay) continue;
+        } else if (filter.positionFilter !== '전체' && ov.position !== filter.positionFilter) continue;
         if (q) {
           const hay = `${ov.name} ${ov.permanentId} ${ov.clubName} ${ov.league} ${ov.position} ${ov.originCategory}`.toLowerCase();
           if (!hay.includes(q)) continue;

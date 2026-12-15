@@ -2,7 +2,7 @@ import { cloneCareerState } from '../engine/cloneCareerState';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeftRight, ArrowUp, ExternalLink, GripVertical, Lock, MessageSquare, Plane, ShieldAlert, Sparkles, TrendingUp, UserMinus, Users, X } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
-import { getLiveCareerStats, getNationalityDisplay, getTwoWayLiveCareerStats } from '../data/playerMetadata';
+import { computeCareerBattingRates, getLiveCareerStats, getNationalityDisplay, getTwoWayLiveCareerStats } from '../data/playerMetadata';
 import {
   applyAllCoachFormRecommendations,
   applyCoachFormRecommendation,
@@ -155,6 +155,8 @@ import {
   canChangePitcherRole,
   changePitcherRole,
   getPitcherAssignedRole,
+  isCatcherCapable,
+  setPersonalCatcher,
   type AssignablePitcherRole,
 } from '../engine/pitcherRoleEngine';
 import {
@@ -426,6 +428,15 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
       bullpenPitchers: bp,
     };
   }, [career.players, myPlayers, teamState.lineupOrder, teamState.rotationOrder, teamState.bullpenOrder]);
+
+  // 전담포수 후보: 우리 구단 1·2군 포수 (1군 우선)
+  const myCatchers = useMemo(
+    () =>
+      myPlayers
+        .filter((p) => isCatcherCapable(p) && (p.rosterTier === '1군' || p.rosterTier === '2군'))
+        .sort((a, b) => (a.rosterTier === '1군' ? 0 : 1) - (b.rosterTier === '1군' ? 0 : 1) || b.ability - a.ability),
+    [myPlayers]
+  );
 
   // 불펜을 보직별로 묶어 표시 (bIdx = 전체 불펜 순번 인덱스)
   const bullpenRoleGroups = useMemo(
@@ -2140,10 +2151,40 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0 self-end @min-[760px]:self-auto">
+                        <div className="flex flex-wrap items-center justify-end gap-1 shrink-0 self-end @min-[760px]:self-auto">
                           <span className="font-mono-stats text-slate-500 mr-0.5">
                             {p.ability}({p.form >= 0 ? `+${p.form}` : p.form})
                           </span>
+                          {myCatchers.length > 0 && (
+                            <select
+                              data-testid="personal-catcher-select"
+                              value={p.personalCatcherId && career.players[p.personalCatcherId] ? p.personalCatcherId : ''}
+                              onChange={(e) => {
+                                const cid = e.target.value || null;
+                                try {
+                                  onUpdateCareer(setPersonalCatcher(career, p.id, cid));
+                                  setNotice(
+                                    cid
+                                      ? `${p.name} 전담포수: ${career.players[cid]?.name ?? ''} (선발 등판 경기에 1군·출전 가능하면 선발 포수로 출전)`
+                                      : `${p.name} 전담포수 지정을 해제했습니다.`
+                                  );
+                                } catch (err) {
+                                  setNotice(err instanceof Error ? err.message : '전담포수 지정 실패');
+                                }
+                              }}
+                              title="전담포수: 이 투수가 선발 등판하는 경기에 선발 포수로 출전"
+                              className={`px-1 py-0.5 rounded border bg-white dark:bg-slate-950 text-[11px] max-w-[104px] ${
+                                p.personalCatcherId ? 'border-sky-500/70 text-sky-700 dark:text-sky-300 font-semibold' : 'team-accent-border'
+                              }`}
+                            >
+                              <option value="">전담포수 ▾</option>
+                              {myCatchers.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}{c.rosterTier !== '1군' ? ` (${c.rosterTier})` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                           {bullpenPitchers.length > 0 && (
                             <select
                               value=""
@@ -2371,7 +2412,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0 self-end @min-[760px]:self-auto">
+                        <div className="flex flex-wrap items-center justify-end gap-1 shrink-0 self-end @min-[760px]:self-auto">
                           <span className="font-mono-stats text-slate-500 mr-0.5">
                             {p.ability}({p.form >= 0 ? `+${p.form}` : p.form})
                           </span>
@@ -4872,8 +4913,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                   const cb = dual.batting;
                   const cp = dual.pitching;
                   const cAvg = cb.AB > 0 ? cb.H / cb.AB : 0;
-                  const cObp = cb.AB + cb.BB > 0 ? (cb.H + cb.BB) / (cb.AB + cb.BB) : 0;
-                  const cSlg = cb.AB > 0 ? (cb.H + cb.HR * 2.2) / cb.AB : 0;
+                  const { obp: cObp, slg: cSlg } = computeCareerBattingRates(selectedPlayer);
                   const cEra = calcERA(cp.ER, cp.outs);
                   return (
                     <div className="space-y-1.5">
@@ -4898,8 +4938,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                 if (selectedPlayer.role === '타자' && 'AB' in liveCareer) {
                   const cb = liveCareer;
                   const cAvg = cb.AB > 0 ? cb.H / cb.AB : 0;
-                  const cObp = cb.AB + cb.BB > 0 ? (cb.H + cb.BB) / (cb.AB + cb.BB) : 0;
-                  const cSlg = cb.AB > 0 ? (cb.H + cb.HR * 2.2) / cb.AB : 0;
+                  const { obp: cObp, slg: cSlg } = computeCareerBattingRates(selectedPlayer);
                   return (
                     <div className="space-y-1">
                       <div className="font-bold flex items-center justify-between">

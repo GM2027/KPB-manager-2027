@@ -1168,7 +1168,7 @@ function testAuditBugfixRegressions() {
   assert.ok(vb.virtualTeamPortrait?.url.includes('/portraits/virtual-team/ssg/us_'), 'empty legacy assignment must be refilled');
   vb.teamId = 'LG'; vb.nationality = '도미니카공화국';
   syncVirtualForeignTeamPortraitsInPlace(vt);
-  assert.equal(resolvePlayerPortraitSync(vb).sourceType, 'silhouette', 'nationality without club photos keeps silhouette');
+  assert.ok(resolvePlayerPortraitSync(vb).src.includes('/portraits/virtual-team/lg/do_'), 'LG Dominican virtual foreigner shows club photo');
   // 구단·국적별 등록 사진 수와 실제 파일이 정확히 일치하고, 국가대표 유니폼 사진은 남아 있지 않아야 함
   const registered = TEAM_IDS.flatMap((tid) =>
     (['일본', '대만', '호주', '미국', '도미니카', '베네수엘라', '쿠바'] as const).flatMap((n) => getVirtualTeamPortraitPool(tid, n))

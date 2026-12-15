@@ -17,6 +17,33 @@ export const ASSIGNABLE_PITCHER_ROLES: AssignablePitcherRole[] = [
 ];
 
 /** 화면에 표시할 현재 보직 */
+export function isCatcherCapable(p: Player): boolean {
+  return p.role === '타자' && (p.position === 'C' || Boolean(p.secondaryPositions?.includes('C')));
+}
+
+/**
+ * 선발투수 전담포수 지정·해제 (우리 구단)
+ * - 지정한 투수가 선발 등판하는 경기에 전담포수가 1군·출전 가능 상태면 선발 포수로 출전합니다.
+ */
+export function setPersonalCatcher(career: CareerSave, pitcherId: string, catcherId: string | null): CareerSave {
+  const pitcher = career.players[pitcherId];
+  if (!pitcher || pitcher.teamId !== career.playerTeamId || pitcher.role !== '투수') {
+    throw new Error('우리 구단 투수만 전담포수를 지정할 수 있습니다.');
+  }
+  if (catcherId) {
+    const c = career.players[catcherId];
+    if (!c || c.teamId !== career.playerTeamId || !isCatcherCapable(c)) {
+      throw new Error('우리 구단 포수만 전담포수로 지정할 수 있습니다.');
+    }
+  }
+  const next = cloneCareerState(career);
+  const np = next.players[pitcherId];
+  if (catcherId) np.personalCatcherId = catcherId;
+  else delete np.personalCatcherId;
+  next.updatedAt = new Date().toISOString();
+  return next;
+}
+
 export function getPitcherAssignedRole(career: CareerSave, p: Player): AssignablePitcherRole {
   if (p.rosterTier === '1군') {
     if (career.teams[p.teamId]?.rotationOrder.includes(p.id)) return '선발';

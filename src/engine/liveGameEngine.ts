@@ -39,6 +39,7 @@ import {
   TeamDefenseMetrics,
 } from './gamePlayEngine';
 import { getPositionProficiency } from './positionEngine';
+import { getPlayerSeasonBatterStats } from './stats';
 import { SeededRng } from './rng';
 
 function num(v: unknown, fallback: number): number {
@@ -160,6 +161,8 @@ export interface LiveTacticAvailability {
   buntHit: boolean;
   steal2: boolean;
   steal3: boolean;
+  /** 더블스틸 (1·2루: 2·3루 동시 도루 / 1·3루: 1루 주자 도루 + 3루 주자 홈 쇄도) */
+  doubleSteal: boolean;
   infieldIn: boolean;
   dpDepth: boolean;
   intentionalWalk: boolean;
@@ -517,6 +520,11 @@ export class LiveBaseballGame {
       buntHit: userBat,
       steal2: userBat && Boolean(this.base1) && !this.base2,
       steal3: userBat && Boolean(this.base2) && !this.base3,
+      doubleSteal:
+        userBat &&
+        this.outs < 2 &&
+        Boolean(this.base1) &&
+        ((Boolean(this.base2) && !this.base3) || (Boolean(this.base3) && !this.base2)),
       infieldIn: userDef && Boolean(this.base3) && this.outs < 2,
       dpDepth: userDef && Boolean(this.base1) && this.outs < 2,
       intentionalWalk: userDef,
@@ -1392,9 +1400,11 @@ export class LiveBaseballGame {
     const bb = this.makeBattedBall(pa, 'hr');
     this.lastPlay!.battedBall = bb;
     this.lastPlay!.isHit = true;
-    const seasonHr = num((batter.stats as { HR?: number } | undefined)?.HR, 0) + batterLine.HR;
+    const isPs = Boolean(this.input.isPostseason);
+    const seasonHr = num(getPlayerSeasonBatterStats(batter, isPs)?.HR, 0) + batterLine.HR;
+    const hrScope = isPs ? '포스트시즌' : '시즌';
     this.pushLog(
-      `${this.terminalPitchPrefix(pa)}큽니다! 큽니다! ${this.hrDirection(bb.sprayDeg)} 담장을 넘어갑니다!! ${batter.name}의 ${bb.distanceM}m ${kindLabel} 홈런! (시즌 ${seasonHr}호)`,
+      `${this.terminalPitchPrefix(pa)}큽니다! 큽니다! ${this.hrDirection(bb.sprayDeg)} 담장을 넘어갑니다!! ${batter.name}의 ${bb.distanceM}m ${kindLabel} 홈런! (${hrScope} ${seasonHr}호)`,
       'homerun'
     );
     const scoringRunners = [...runners, this.batterRunner(pa, pa.runsAreEarnedNow)];
@@ -1407,7 +1417,7 @@ export class LiveBaseballGame {
     for (const r of scoringRunners) {
       if (this.recordRunScored(batSide, defSide, r, batterLine, true)) walkOff = true;
     }
-    this.setBanner('homerun', `${kindLabel} 홈런!`, `${batter.name} · 시즌 ${seasonHr}호 · ${bb.distanceM}m`, batSide.teamId);
+    this.setBanner('homerun', `${kindLabel} 홈런!`, `${batter.name} · ${hrScope} ${seasonHr}호 · ${bb.distanceM}m`, batSide.teamId);
     if (walkOff || this.checkWalkOff()) this.concludeWalkOff();
   }
 
@@ -1962,6 +1972,105 @@ export class LiveBaseballGame {
     }
     this.version += 1;
     return { ok: true, message: success ? `${target}루 도루 성공!` : '도루 실패' };
+  }
+
+  /**
+   * 더블스틸
+   * - 1·2루: 두 주자가 동시에 출발, 포수는 선행 주자(3루)를 노림. 선행 주자 세이프면 2·3루, 아웃이면 후행 주자만 2루 진루
+   * - 1·3루: 1루 주자 도루 시 포수가 2루로 송구하면 3루 주자가 홈 쇄도 (송구하지 않으면 1루 주자만 2루 진루)
+   */
+  orderDoubleSteal(): LiveActionResult {
+    const av = this.getTacticAvailability();
+    if (!av.doubleSteal) return { ok: false, message: '지금은 더블스틸을 지시할 수 없습니다.' };
+    const batSide = this.battingSide;
+    const defSide = this.fieldingSide;
+    const def = computeTeamDefenseMetrics(defSide);
+    const pitcherRt = defSide.currentPitcher;
+    const pitcherHold = num(pitcherRt.player.ootpRatings?.pitching?.holdRunner, 60);
+    const catcher = defSide.activeLineup.find((s) => s.pos === 'C')?.player.name ?? '포수';
+    const nameOf = (r: RunnerOnBase) => this.lookupPlayer(r.batterId)?.name ?? '주자';
+    const creditSb = (r: RunnerOnBase) => {
+      const line = batSide.batterMap.get(r.batterId);
+      if (line) line.SB += 1;
+    };
+    let message: string;
+    let walkOff = false;
+
+    if (this.base2 && this.base1 && !this.base3) {
+      const lead = this.base2;
+      const trail = this.base1;
+      const skill = lead.stealAbility * 0.6 + lead.speed * 0.4;
+      const throwSkill = pitcherHold * 0.4 + def.catcherArm * 0.6;
+      // 두 주자가 동시에 뛰어 수비 혼란 → 단독 3루 도루보다 약간 유리
+      const success = clamp(0.7 + (skill - throwSkill) * 0.0045 + this.battingCoach.stealAdj, 0.45, 0.9);
+      if (this.rng.next() < success) {
+        creditSb(lead);
+        creditSb(trail);
+        this.base3 = lead;
+        this.base2 = trail;
+        this.base1 = null;
+        this.pushLog(`더블스틸! ${nameOf(lead)}·${nameOf(trail)} 동시 스타트 … 모두 세이프! 2·3루`, 'good');
+        this.setBanner('steal', '더블스틸 성공', `${nameOf(lead)} · ${nameOf(trail)}`, batSide.teamId);
+        message = '더블스틸 성공! 2·3루';
+      } else {
+        creditSb(trail);
+        this.outs += 1;
+        this.virtualOutsWithoutError += 1;
+        pitcherRt.line.outs += 1;
+        this.base2 = trail;
+        this.base1 = null;
+        this.pushLog(`더블스틸 시도 … 포수 ${catcher}가 3루로 송구, ${nameOf(lead)} 아웃! ${nameOf(trail)}는 2루 진루 (${this.outs}아웃)`, 'bad');
+        message = '더블스틸 실패 (선행 주자 아웃, 후행 주자 2루)';
+      }
+    } else if (this.base3 && this.base1 && !this.base2) {
+      const runner3 = this.base3;
+      const runner1 = this.base1;
+      // 포수가 2루로 송구할 확률 (점수 차가 크거나 2아웃이면 더 쉽게 송구)
+      const throwProb = clamp(0.5 + (this.outs === 1 ? 0.08 : 0), 0.35, 0.7);
+      if (this.rng.next() >= throwProb) {
+        creditSb(runner1);
+        this.base2 = runner1;
+        this.base1 = null;
+        this.pushLog(`1·3루 더블스틸 작전 … 포수 ${catcher}가 2루 송구를 포기, ${nameOf(runner1)} 2루 도루 성공 (3루 주자 귀루)`, 'good');
+        message = '포수가 송구하지 않아 1루 주자만 2루 진루';
+      } else {
+        const homeSkill = runner3.speed * 0.7 + runner3.stealAbility * 0.3;
+        const homeSuccess = clamp(0.5 + (homeSkill - 60) * 0.006 - (def.catcherArm - 65) * 0.002, 0.28, 0.75);
+        creditSb(runner1);
+        this.base2 = runner1;
+        this.base1 = null;
+        this.base3 = null;
+        if (this.rng.next() < homeSuccess) {
+          creditSb(runner3);
+          const slot = batSide.activeLineup[this.currentSlotIdx];
+          const batterLine = slot ? batSide.batterMap.get(slot.player.id) : undefined;
+          this.pushLog(`1·3루 더블스틸! 포수 ${catcher}의 2루 송구 틈에 3루 주자 ${nameOf(runner3)} 홈 쇄도 … 세이프! 득점`, 'score');
+          this.setBanner('steal', '더블스틸 홈스틸 성공', nameOf(runner3), batSide.teamId);
+          if (batterLine && this.recordRunScored(batSide, defSide, runner3, batterLine, false)) walkOff = true;
+          message = '더블스틸로 홈 득점!';
+        } else {
+          this.outs += 1;
+          this.virtualOutsWithoutError += 1;
+          pitcherRt.line.outs += 1;
+          this.pushLog(`1·3루 더블스틸 … 3루 주자 ${nameOf(runner3)} 홈 쇄도, 중계 플레이에 걸려 홈에서 아웃! (${this.outs}아웃)`, 'bad');
+          message = '더블스틸 실패 (3루 주자 홈 아웃, 1루 주자 2루 진루)';
+        }
+      }
+    } else {
+      return { ok: false, message: '지금은 더블스틸을 지시할 수 없습니다.' };
+    }
+
+    if (walkOff) {
+      this.concludeWalkOff();
+    } else if (this.outs >= 3) {
+      this.endHalf();
+    } else {
+      const keepTactic = this.offenseTactic;
+      this.prepareNextPa();
+      if (keepTactic === 'contact' || keepTactic === 'power') this.offenseTactic = keepTactic;
+    }
+    this.version += 1;
+    return { ok: true, message };
   }
 
   intentionalWalk(): LiveActionResult {

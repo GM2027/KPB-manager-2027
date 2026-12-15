@@ -646,10 +646,42 @@ export function buildRealisticGameLineupAndBench(
   const maxPreGameSwaps = isPostseason ? 1 : isDoubleheaderGame2 ? 3 : 2;
   let swapsDone = 0;
 
+  // Priority 0: 선발투수 전담포수 (지정 포수가 1군 벤치에 있고 지치지 않았으면 선발 포수로 출전)
+  let personalCatcherApplied = false;
+  const personalCatcherId = ownStarter?.personalCatcherId;
+  if (personalCatcherId && starters.length === 9) {
+    const cSlot = starters.findIndex((s) => s.position === 'C');
+    if (cSlot >= 0) {
+      const curC = starters[cSlot].player;
+      if (curC.id === personalCatcherId) {
+        personalCatcherApplied = true;
+      } else {
+        const pc = benchPool.find(
+          (b) =>
+            b.id === personalCatcherId &&
+            (b.position === 'C' || b.secondaryPositions?.includes('C')) &&
+            (b.fatigue ?? 0) < 85
+        );
+        if (pc) {
+          starters[cSlot] = {
+            player: pc,
+            position: 'C',
+            battingOrder: cSlot + 1,
+            restedRegularId: curC.id,
+            rotationReason: `${ownStarter!.name} 전담포수`,
+          };
+          benchPool = [curC, ...benchPool.filter((b) => b.id !== pc.id)];
+          rotationNotes.push(`${KBO_TEAMS[teamId].shortName} 전담포수 출전: ${ownStarter!.name} 선발 → 포수 ${pc.name} (${curC.name} 벤치)`);
+          personalCatcherApplied = true;
+        }
+      }
+    }
+  }
+
   if (benchPool.length > 0 && starters.length === 9) {
     // Priority A: Backup Catcher Rotation (catchers take heavy physical load)
     const catcherSlotIdx = starters.findIndex((s) => s.position === 'C');
-    if (catcherSlotIdx >= 0 && swapsDone < maxPreGameSwaps) {
+    if (catcherSlotIdx >= 0 && swapsDone < maxPreGameSwaps && !personalCatcherApplied) {
       const startC = starters[catcherSlotIdx].player;
       const backupC = benchPool.find((b) => b.position === 'C' || b.secondaryPositions?.includes('C'));
       if (backupC) {

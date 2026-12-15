@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { buildBattingProfile, buildPitchRepertoire } from '../engine/deepFranchise';
 import { computeEffectiveFieldingAtPosition } from '../engine/positionEngine';
@@ -77,6 +77,61 @@ function polarPoint(cx: number, cy: number, radius: number, angleDeg: number): [
   return [cx + radius * Math.cos(rad), cy + radius * Math.sin(rad)];
 }
 
+/** <html class="dark"> 여부를 실시간 추적 (테마 전환 시 즉시 반영) */
+function useDocumentDarkMode(): boolean {
+  const read = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const [dark, setDark] = useState(read);
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(() => setDark(read()));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, []);
+  return dark;
+}
+
+/**
+ * 다크 모드에서 어두운 구단 색(남색·검정 등)이 배경에 묻히지 않도록 밝기를 끌어올림
+ * (#RRGGBB만 처리, 이미 충분히 밝은 색은 그대로)
+ */
+export function brightenColorForDark(color: string, minLightness = 0.6): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(color.trim());
+  if (!m) return color;
+  const n = parseInt(m[1], 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let l = (max + min) / 2;
+  if (l >= minLightness) return color;
+  const dlt = max - min;
+  let h = 0;
+  let s = dlt === 0 ? 0 : dlt / (1 - Math.abs(2 * l - 1));
+  if (dlt !== 0) {
+    if (max === r) h = ((g - b) / dlt) % 6;
+    else if (max === g) h = (b - r) / dlt + 2;
+    else h = (r - g) / dlt + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  // 색조는 유지하고 밝기·채도를 올려 어두운 배경에서도 선명하게 (무채색 검정 계열은 하늘색으로)
+  if (s < 0.12) {
+    h = 199;
+    s = 0.8;
+  } else {
+    s = Math.max(s, 0.7);
+  }
+  l = minLightness;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const mm = l - c / 2;
+  const [r1, g1, b1] =
+    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  const to = (v: number) => Math.round((v + mm) * 255);
+  return `#${((1 << 24) | (to(r1) << 16) | (to(g1) << 8) | to(b1)).toString(16).slice(1)}`;
+}
+
 interface ScoutingRadarChartProps {
   primaryAxes: RadarAxis[];
   primaryLabel: string;
@@ -94,13 +149,16 @@ interface ScoutingRadarChartProps {
 export const ScoutingRadarChart: React.FC<ScoutingRadarChartProps> = ({
   primaryAxes,
   primaryLabel,
-  primaryColor = '#0EA5E9',
+  primaryColor: primaryColorRaw = '#0EA5E9',
   secondaryAxes,
   secondaryLabel,
-  secondaryColor = '#F59E0B',
+  secondaryColor: secondaryColorRaw = '#F59E0B',
   size = 216,
   title,
 }) => {
+  const isDark = useDocumentDarkMode();
+  const primaryColor = isDark ? brightenColorForDark(primaryColorRaw) : primaryColorRaw;
+  const secondaryColor = isDark ? brightenColorForDark(secondaryColorRaw) : secondaryColorRaw;
   const cx = 120;
   const cy = 114;
   const maxR = 76;
@@ -205,7 +263,7 @@ export const ScoutingRadarChart: React.FC<ScoutingRadarChartProps> = ({
           transition={{ duration: 0.4, ease: 'easeOut' }}
           style={{ transformOrigin: `${cx}px ${cy}px` }}
           fill={primaryColor}
-          fillOpacity={secondaryAxes ? 0.24 : 0.28}
+          fillOpacity={secondaryAxes ? 0.24 : isDark ? 0.36 : 0.28}
           stroke={primaryColor}
           strokeWidth="2.2"
         />

@@ -204,8 +204,9 @@ export function buildInitialRivalries(): RivalryRecord[] {
  * 이미 진행된 gamesLedger 경기 기록에서 시즌 상대전적을 동기화합니다.
  */
 export function ensureRivalryState(career: CareerSave): RivalryRecord[] {
-  if (!career.rivalries || career.rivalries.length === 0) {
-    const seeded = buildInitialRivalries();
+  if (!career.rivalries || (career.rivalries.length === 0 && !(career.dismissedRivalryIds?.length))) {
+    const dismissed = new Set(career.dismissedRivalryIds ?? []);
+    const seeded = buildInitialRivalries().filter((r) => !dismissed.has(r.id));
     // Backfill season head-to-head from existing gamesLedger if any
     for (const g of career.gamesLedger ?? []) {
       const hit = seeded.find(
@@ -406,8 +407,12 @@ export function recordGameRivalryOutcome(
 
   let newlyCreated = false;
 
-  // 포스트시즌에서 맞붙은 비라이벌 구단은 자동으로 신흥 라이벌 관계 형성
-  if (!rivalry && game.isPostseason) {
+  // 포스트시즌에서 맞붙은 비라이벌 구단은 자동으로 신흥 라이벌 관계 형성 (단장이 해제한 관계는 다시 만들지 않음)
+  if (
+    !rivalry &&
+    game.isPostseason &&
+    !(career.dismissedRivalryIds ?? []).includes(makeRivalryId(game.homeTeam, game.awayTeam))
+  ) {
     const teamA = game.homeTeam;
     const teamB = game.awayTeam;
     const isKs = game.postseasonRound === 'KOREAN_SERIES';
@@ -507,6 +512,33 @@ export function resetRivalriesForNewSeason(career: CareerSave): void {
 }
 
 /**
+ * 우리 구단과 상대 구단의 라이벌 관계 자체를 해제합니다 (연고지·기본 라이벌·포스트시즌 신흥 라이벌 모두).
+ * 해제한 관계는 포스트시즌 맞대결로 자동 재생성되지 않으며, '중점 라이벌 지정'으로 언제든 다시 만들 수 있습니다.
+ */
+export function dismissUserRivalry(
+  career: CareerSave,
+  targetTeamId: TeamId
+): { nextCareer: CareerSave; message: string } {
+  const myTeam = career.playerTeamId;
+  if (targetTeamId === myTeam) throw new Error('우리 구단은 라이벌 대상이 아닙니다.');
+  const next: CareerSave = cloneCareerState(career);
+  const list = ensureRivalryState(next);
+  const hit = list.find(
+    (r) => (r.teamA === myTeam && r.teamB === targetTeamId) || (r.teamA === targetTeamId && r.teamB === myTeam)
+  );
+  if (!hit) throw new Error(`${KBO_TEAMS[targetTeamId].shortName}와는 라이벌 관계가 아닙니다.`);
+  next.rivalries = list.filter((r) => r !== hit);
+  const dismissed = new Set(next.dismissedRivalryIds ?? []);
+  dismissed.add(hit.id);
+  next.dismissedRivalryIds = [...dismissed];
+  next.updatedAt = new Date().toISOString();
+  return {
+    nextCareer: next,
+    message: `${KBO_TEAMS[targetTeamId].shortName}와의 [${hit.name}] 라이벌 관계를 해제했습니다. 이후 맞대결은 일반 경기로 치러집니다.`,
+  };
+}
+
+/**
  * 사용자가 우리 구단의 중점 숙적 라이벌을 지정하거나 해제합니다.
  * 기존 라이벌리가 없는 상대 구단도 '단장 지정 라이벌'로 신규 등록할 수 있습니다.
  */
@@ -540,6 +572,12 @@ export function toggleUserFocusRivalry(
     if (r.teamA === myTeam || r.teamB === myTeam) {
       r.userFocused = false;
     }
+  }
+
+  // 단장이 직접 다시 지정하면 해제 기록 삭제
+  const focusId = makeRivalryId(myTeam, targetTeamId);
+  if (next.dismissedRivalryIds?.includes(focusId)) {
+    next.dismissedRivalryIds = next.dismissedRivalryIds.filter((id) => id !== focusId);
   }
 
   if (!hit) {

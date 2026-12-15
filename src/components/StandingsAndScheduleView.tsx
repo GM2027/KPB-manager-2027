@@ -8,6 +8,7 @@ import {
   getRivalryRecordForTeam,
   getRivalryTier,
   getRivalryTierLabel,
+  dismissUserRivalry,
   getTeamRivalries,
   toggleUserFocusRivalry,
 } from '../engine/rivalryEngine';
@@ -75,6 +76,23 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
       onNotify?.(message, 'success');
     } catch (err) {
       onNotify?.(err instanceof Error ? err.message : '라이벌 지정 오류', 'error');
+    }
+  };
+
+  const handleDismissRival = (targetTeamId: TeamId, rivalryName: string) => {
+    if (!onUpdateCareer) return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`[${rivalryName}] 라이벌 관계를 해제할까요?\n해제 후 맞대결은 일반 경기로 치러지며, 필요하면 '중점 라이벌 지정'으로 다시 만들 수 있습니다.`)
+    ) {
+      return;
+    }
+    try {
+      const { nextCareer, message } = dismissUserRivalry(career, targetTeamId);
+      onUpdateCareer(nextCareer);
+      onNotify?.(message, 'success');
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : '라이벌 해제 오류', 'error');
     }
   };
 
@@ -677,7 +695,15 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
                 </div>
 
                 {involvesMe && onUpdateCareer && (
-                  <div className="pt-1 flex justify-end">
+                  <div className="pt-1 flex flex-wrap justify-end gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="dismiss-rivalry"
+                      onClick={() => handleDismissRival(oppId, riv.name)}
+                      className="px-2.5 py-1 text-[11px] font-bold rounded border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                    >
+                      라이벌 해제
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleToggleFocusRival(oppId)}

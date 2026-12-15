@@ -18,6 +18,7 @@ import {
   KBO_TEAMS,
   normalizeChampionHistory,
   getActiveTeamIds,
+  isExpansionCareer,
 } from '../data/kboTeams';
 import {
   buildRealisticRetirementAchievement,
@@ -153,6 +154,11 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
     [career.players, myTeam]
   );
 
+  const futuresTeamLabel = (ftid: string): string =>
+    ftid === '신생'
+      ? `${career.expansion?.profile?.name ?? KBO_TEAMS['신생']?.name ?? '신생 구단'} 2군`
+      : FUTURES_TEAMS_META[ftid as FuturesTeamId]?.officialName ?? ftid;
+
   const buildFuturesDivisionRows = (ids: FuturesTeamId[]) => {
     const map = career.futuresStandings;
     return ids
@@ -171,7 +177,8 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
         const denom = row.wins + row.losses;
         return {
           ...row,
-          officialName: meta.officialName,
+          officialName:
+            tid === '신생' ? `${career.expansion?.profile?.name ?? KBO_TEAMS['신생']?.name ?? '신생 구단'} 2군` : meta.officialName,
           homeCity: meta.homeCity,
           division: meta.division,
           badgeColor: meta.badgeColor,
@@ -185,9 +192,13 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
     () => buildFuturesDivisionRows(FUTURES_NORTH_TEAMS),
     [career.futuresStandings]
   );
+  const futuresSouthIds: FuturesTeamId[] = isExpansionCareer(career)
+    ? [...FUTURES_SOUTH_TEAMS, '신생']
+    : [...FUTURES_SOUTH_TEAMS];
   const futuresSouthSorted = useMemo(
-    () => buildFuturesDivisionRows(FUTURES_SOUTH_TEAMS),
-    [career.futuresStandings]
+    () => buildFuturesDivisionRows(futuresSouthIds),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [career.futuresStandings, futuresSouthIds.length]
   );
 
   const upcomingNationalSchedule = useMemo(
@@ -230,7 +241,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
   // 퓨처스리그 전체 구단(상무 포함) 타격/투구 TOP 15 리더보드 집계
   const futuresLeaderboardRows = useMemo(() => {
     const northSet = new Set<string>(FUTURES_NORTH_TEAMS);
-    const southSet = new Set<string>(FUTURES_SOUTH_TEAMS);
+    const southSet = new Set<string>(isExpansionCareer(career) ? [...FUTURES_SOUTH_TEAMS, '신생'] : FUTURES_SOUTH_TEAMS);
     const allPool = Object.values(career.players).filter(
       (p) =>
         p.rosterTier !== '은퇴' &&
@@ -649,7 +660,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
             {(
               [
                 { title: '북부리그 (6개 구단 · 상무 피닉스 포함)', rows: futuresNorthSorted, accent: 'text-blue-600 dark:text-blue-400' },
-                { title: '남부리그 (6개 구단 · 울산 웨일즈 포함)', rows: futuresSouthSorted, accent: 'text-emerald-600 dark:text-emerald-400' },
+                { title: `남부리그 (${futuresSouthSorted.length}개 구단 · 울산 웨일즈${futuresSouthSorted.length > 6 ? '·창단 구단' : ''} 포함)`, rows: futuresSouthSorted, accent: 'text-emerald-600 dark:text-emerald-400' },
               ] as const
             ).map((div) => (
               <div
@@ -945,7 +956,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                           <td className="py-2 px-2 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
                               <FuturesTeamLogo teamId={row.ftid} size="xs" />
-                              <span>{FUTURES_TEAMS_META[row.ftid]?.officialName ?? row.ftid}</span>
+                              <span>{futuresTeamLabel(row.ftid)}</span>
                             </span>
                           </td>
                           <td className="py-2 px-2 text-center font-mono-stats">{row.player.position}</td>
@@ -1043,7 +1054,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                           <td className="py-2 px-2 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
                               <FuturesTeamLogo teamId={row.ftid} size="xs" />
-                              <span>{FUTURES_TEAMS_META[row.ftid]?.officialName ?? row.ftid}</span>
+                              <span>{futuresTeamLabel(row.ftid)}</span>
                             </span>
                           </td>
                           <td className="py-2 px-2 text-center font-mono-stats">{row.player.position}</td>

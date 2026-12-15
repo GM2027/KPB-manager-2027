@@ -365,7 +365,34 @@ function resolveKboEntryYear(player: Player, season: number): number {
  * 이전 시즌까지의 KBO 1군 통산 이닝(아웃)·타석 산출
  * - 당해 시즌 성적(player.stats) 및 퓨처스리그 기록(futuresStats, verifiedFutures2026)은 완전 배제
  */
+/**
+ * 군 보류로 2027 명단에 뒤늦게 추가되어 연도별 1군 기록이 비어 있는 실존 선수의 확인된 1군 누적 하한
+ * (신인왕 자격 오판 방지 · 언론 보도 기준 최소치, 실제 누적은 이보다 같거나 많음)
+ * - 주승우(키움): 2024 55경기 51⅔이닝 14세이브
+ * - 육청명(KT): 2024 13경기 44⅔이닝
+ * - 김범석(LG): 2023 10경기 27타수 + 2024 4월까지 36타수 → 60타석 초과
+ */
+const KNOWN_PRIOR_FIRST_TEAM_MINIMUMS: Record<string, { fromSeason: number; outs?: number; pa?: number }> = {
+  'military2027-키움-주승우': { fromSeason: 2025, outs: 155 },
+  'military2027-KT-육청명': { fromSeason: 2025, outs: 134 },
+  'military2027-LG-김범석': { fromSeason: 2025, pa: 63 },
+};
+
 function computePriorKboFirstTeamTotals(
+  player: Player,
+  season: number,
+  effectiveYears: number
+): { priorOuts: number; priorPA: number } {
+  const raw = computePriorKboFirstTeamTotalsRaw(player, season, effectiveYears);
+  const known = KNOWN_PRIOR_FIRST_TEAM_MINIMUMS[player.id];
+  if (!known || season < known.fromSeason) return raw;
+  return {
+    priorOuts: Math.max(raw.priorOuts, known.outs ?? 0),
+    priorPA: Math.max(raw.priorPA, known.pa ?? 0),
+  };
+}
+
+function computePriorKboFirstTeamTotalsRaw(
   player: Player,
   season: number,
   effectiveYears: number

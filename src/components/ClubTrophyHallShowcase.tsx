@@ -12,7 +12,7 @@ import {
 } from '../types/kbo';
 import { GoldenGloveIcon } from './GoldenGloveIcon';
 import { GameEventAnimationPayload, GameEventAnimations } from './GameEventAnimations';
-import { KboMvpTrophyIcon, KboRoyTrophyIcon } from './KboAwardTrophyIcons';
+import { ClubAchievementBadgeIcon, KboAllStarBadgeIcon, KboMvpTrophyIcon, KboRoyTrophyIcon } from './KboAwardTrophyIcons';
 import { KboOfficialTrophySvg } from './KoreanSeriesTrophyLogo';
 import { TeamLogo } from './TeamLogo';
 
@@ -671,9 +671,9 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
                       ) : cat.key === 'GG' ? (
                         <GoldenGloveIcon className="w-6 h-6" />
                       ) : cat.key === 'ALLSTAR' ? (
-                        <Star className="w-5 h-5 text-amber-300 fill-amber-300/40" />
+                        <KboAllStarBadgeIcon className="w-7 h-7" />
                       ) : (
-                        <Shield className="w-5 h-5 text-emerald-400 fill-emerald-400/20" />
+                        <ClubAchievementBadgeIcon className="w-7 h-7" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">

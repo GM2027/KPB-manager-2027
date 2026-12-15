@@ -1517,7 +1517,11 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
 
               <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {salaryCap.floorEnabled ? `${career.season} 하한액 기준` : '하한액 제도 (2027 도입)'}
+                  {salaryCap.floorEnabled
+                    ? `${career.season} 하한액 기준`
+                    : salaryCap.floorExemptUntilSeason
+                    ? '하한액 (신생 구단 면제 중)'
+                    : '하한액 제도 (2027 도입)'}
                 </div>
                 <div className="text-base font-black font-mono-stats text-slate-900 dark:text-white mt-0.5">
                   {salaryCap.floorEnabled && salaryCap.floorManwon !== null
@@ -1533,6 +1537,10 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
                     ) : (
                       <span className="text-emerald-700 dark:text-emerald-400 font-semibold">하한 기준 충족</span>
                     )
+                  ) : salaryCap.floorExemptUntilSeason ? (
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                      창단 초기 {salaryCap.floorExemptUntilSeason}시즌까지 하한 미달 제재·구단주 평가 감점 없음
+                    </span>
                   ) : (
                     <span className="text-slate-500 dark:text-slate-400">2027시즌부터 과소 지출 제재 적용</span>
                   )}

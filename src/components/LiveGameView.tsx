@@ -35,6 +35,7 @@ import {
 import { getPositionProficiency } from '../engine/positionEngine';
 import { getEffectiveHitterPrimaryPosition } from '../engine/lineupValidationEngine';
 import { getPlayerSeasonBatterStats } from '../engine/stats';
+import { getPitcherRestDays } from '../engine/pitchingUsageEngine';
 import type { PreparedLiveUserGame } from '../engine/simulator';
 import { BatterStats, BoxscoreBatterLine, BoxscorePitcherLine, PitcherStats, Player, TeamId } from '../types/kbo';
 import { PlayerPortrait } from './PlayerPortrait';
@@ -103,6 +104,15 @@ function batterSeason(p: Player): { avg: string; hr: number; rbi: number; ops: s
   const obp = obpDen > 0 ? (h + bb + hbp) / obpDen : 0;
   const slg = ab > 0 ? tb / ab : 0;
   return { avg: fmt3(ab > 0 ? h / ab : 0), hr: s.HR ?? 0, rbi: s.RBI ?? 0, ops: fmt3(obp + slg), sb: s.SB ?? 0 };
+}
+
+/** 불펜 투수 휴식 표시 (선수단 화면과 같은 기준: 마지막 등판일로부터 경과 일수) */
+function pitcherRestLabel(p: Player, date: string, round: number): string {
+  if (!p.lastPitchedDate && (p.lastPitchedRound ?? 0) <= 0) return '등판 대기';
+  const days = getPitcherRestDays(p, date, round);
+  if (days === 0) return '오늘 등판';
+  const last = p.lastPitchedDate ? ` (${p.lastPitchedDate.slice(5)})` : '';
+  return days >= 7 ? `충분 휴식${last}` : `${days}일 휴식${last}`;
 }
 
 function pitcherSeason(p: Player): { era: string; w: number; l: number; so: number; sv: number; hld: number; ip: string } | null {
@@ -941,7 +951,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               <span>
                 {r.name} <span className="text-slate-500">{r.pitchRole ?? '불펜'}</span>
               </span>
-              <span className="text-slate-400">피로 {Math.round(r.fatigue ?? 0)}</span>
+              <span className="text-slate-400">
+                {pitcherRestLabel(r, prepared.ctx.date, prepared.ctx.round)} · 피로 {Math.round(r.fatigue ?? 0)}
+              </span>
             </div>
           ))}
         </div>
@@ -990,6 +1002,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 </div>
                 <div className="text-right text-[11px]">
                   <div className="font-black text-white">OVR {Math.round(r.ability)}</div>
+                  <div className="text-sky-300" data-testid="live-bullpen-rest">
+                    {pitcherRestLabel(r, prepared.ctx.date, prepared.ctx.round)}
+                  </div>
                   <div className={(r.fatigue ?? 0) >= 55 ? 'text-rose-300' : 'text-slate-400'}>
                     피로 {Math.round(r.fatigue ?? 0)}
                     {(r.consecutivePitchDays ?? 0) > 0 ? ` · 연투 ${r.consecutivePitchDays}일` : ''}
@@ -1643,6 +1658,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 </button>
                 <button type="button" disabled={!av.steal3} onClick={() => step(() => act(g.orderSteal(3)))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
                   <Footprints className="w-3.5 h-3.5" /> 3루 도루
+                </button>
+                <button type="button" data-testid="live-double-steal" disabled={!av.doubleSteal} onClick={() => step(() => act(g.orderDoubleSteal()))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
+                  <Footprints className="w-3.5 h-3.5" /> 더블스틸
                 </button>
                 <button type="button" onClick={() => setModal({ type: 'pinch_hit' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
                   <UserPlus className="w-3.5 h-3.5" /> 대타

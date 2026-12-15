@@ -9,6 +9,7 @@ import {
 } from '../engine/allStarEngine';
 import { CareerSave } from '../types/kbo';
 import { TeamLogo } from './TeamLogo';
+import { KboAllStarBadgeIcon } from './KboAwardTrophyIcons';
 
 interface AllStarGamePanelProps {
   career: CareerSave;
@@ -115,7 +116,7 @@ export const AllStarGamePanel: React.FC<AllStarGamePanelProps> = ({
 
       {!activeRecord ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-2">
-          <Star className="w-8 h-8 text-amber-400 mx-auto" />
+          <KboAllStarBadgeIcon className="w-14 h-14 mx-auto" />
           <div className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
             {career.season} KBO 올스타전 전반기 팬투표 집계 중 · 개최일 {allStarSchedule.formattedDate} (D-{Math.max(0, allStarSchedule.daysUntil)})
           </div>

@@ -1410,6 +1410,72 @@ export function getLiveCareerStats(player: Player): CareerBatterStats | CareerPi
   return mergeCareerPitcherLive(p, cur);
 }
 
+/**
+ * 통산 타율·출루율·장타율·OPS (2루타·3루타·사구 반영)
+ * 통산 누적에는 2루타·3루타가 없으므로 연도별 기록에서 장타 비율·사구 비율을 구해 통산 전체에 적용합니다.
+ */
+export function computeCareerBattingRates(player: Player): { avg: number; obp: number; slg: number; ops: number } {
+  const tot = (
+    player.role === '타자' ? getLiveCareerStats(player) : getTwoWayLiveCareerStats(player).batting
+  ) as CareerBatterStats;
+  const cur =
+    player.role === '타자'
+      ? player.stats && 'AB' in player.stats
+        ? (player.stats as BatterStats)
+        : null
+      : player.twoWayAltStats && 'AB' in player.twoWayAltStats
+        ? (player.twoWayAltStats as BatterStats)
+        : null;
+  const rows = (player.role === '타자' ? player.historicalSeasons : player.twoWayAltHistoricalSeasons) ?? [];
+  const curAb = safeStatNum(cur?.AB);
+  let extraBases = 0;
+  let nonHrHits = 0;
+  let hbpSum = 0;
+  let hbpPa = 0;
+  for (const row of rows) {
+    const ab = safeStatNum(row.AB);
+    const h = safeStatNum(row.H);
+    const hr = safeStatNum(row.HR);
+    if (ab <= 0) continue;
+    // 현재 시즌이 이미 연도별 기록에 들어간 경우 중복 집계 방지
+    if (cur && curAb > 0 && ab === curAb && h === safeStatNum(cur.H)) continue;
+    let extra: number | null = null;
+    if (typeof row.B2 === 'number' || typeof row.B3 === 'number') {
+      extra = safeStatNum(row.B2) + 2 * safeStatNum(row.B3);
+    } else if (typeof row.SLG === 'number' && row.SLG > 0) {
+      extra = Math.max(0, row.SLG * ab - h - 3 * hr);
+    }
+    if (extra !== null && h > 0) {
+      extraBases += extra;
+      nonHrHits += Math.max(0, h - hr);
+    }
+    const pa = safeStatNum(row.PA);
+    if (pa > 0 && typeof row.OBP === 'number' && row.OBP > 0) {
+      hbpSum += Math.max(0, Math.round(row.OBP * pa) - h - safeStatNum(row.BB));
+      hbpPa += pa;
+    }
+  }
+  if (cur && curAb > 0) {
+    extraBases += safeStatNum(cur.B2) + 2 * safeStatNum(cur.B3);
+    nonHrHits += Math.max(0, safeStatNum(cur.H) - safeStatNum(cur.HR));
+    hbpSum += safeStatNum(cur.HBP);
+    hbpPa += safeStatNum(cur.PA) || curAb + safeStatNum(cur.BB);
+  }
+  const extraRate = nonHrHits > 0 ? Math.min(0.6, extraBases / nonHrHits) : 0.24;
+  const ab = safeStatNum(tot.AB);
+  const h = safeStatNum(tot.H);
+  const hr = safeStatNum(tot.HR);
+  const bb = safeStatNum(tot.BB);
+  const pa = Math.max(safeStatNum(tot.PA), ab + bb);
+  const hbp = hbpPa > 0 ? Math.round((hbpSum / hbpPa) * pa) : 0;
+  const tb = h + 3 * hr + extraRate * Math.max(0, h - hr);
+  const avg = ab > 0 ? h / ab : 0;
+  const obpDenom = Math.max(pa, ab + bb + hbp);
+  const obp = obpDenom > 0 ? (h + bb + hbp) / obpDenom : 0;
+  const slg = ab > 0 ? tb / ab : 0;
+  return { avg, obp, slg, ops: obp + slg };
+}
+
 function buildHistoricalBatterRowFromStats(
   player: Player,
   season: number,

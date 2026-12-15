@@ -27,7 +27,7 @@ interface GlobalPlayerSearchModalProps {
   onJumpToOverseas?: (permanentId: string) => void;
 }
 
-const POSITIONS: ('전체' | Position)[] = [
+const POSITIONS: ('전체' | Position | '투타겸업')[] = [
   '전체',
   'SP',
   'RP',
@@ -41,6 +41,7 @@ const POSITIONS: ('전체' | Position)[] = [
   'CF',
   'RF',
   'DH',
+  '투타겸업',
 ];
 
 export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = ({
@@ -55,7 +56,7 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
   const [query, setQuery] = useState('');
   const [teamFilter, setTeamFilter] = useState<GlobalPlayerSearchFilter['teamFilter']>('전체');
   const [roleFilter, setRoleFilter] = useState<'전체' | PlayerRole>('전체');
-  const [positionFilter, setPositionFilter] = useState<'전체' | Position>('전체');
+  const [positionFilter, setPositionFilter] = useState<'전체' | Position | '투타겸업'>('전체');
   const [tierFilter, setTierFilter] = useState<GlobalPlayerSearchFilter['tierFilter']>('전체');
   const [sortBy, setSortBy] = useState<GlobalPlayerSearchFilter['sortBy']>('ability');
 
@@ -195,7 +196,7 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
 
               <select
                 value={positionFilter}
-                onChange={(e) => setPositionFilter(e.target.value as '전체' | Position)}
+                onChange={(e) => setPositionFilter(e.target.value as '전체' | Position | '투타겸업')}
                 className="px-2.5 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-800 dark:text-slate-200"
               >
                 {POSITIONS.map((pos) => (

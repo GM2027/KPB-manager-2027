@@ -4716,6 +4716,13 @@ export function executeNationalTeamTournament(
     else if (scoreRoll >= 0.34) resultTitle = '동메달';
     else if (scoreRoll >= 0.2) resultTitle = '4강 진출';
     else resultTitle = '조별리그 탈락';
+  } else if (isAsianGames) {
+    // 아시안게임: 한국은 2010·2014·2018·2023 4연속 금메달 — 대만·일본(사회인 위주)과 경쟁해도 우승 확률이 높음
+    // 기준 전력(평균 OVR 74)에서 약 75%, OVR 1당 ±4%p (평균 70 ≈ 59% · 78 ≈ 91%)
+    if (scoreRoll >= 0.25) resultTitle = '우승';
+    else if (scoreRoll >= 0.1) resultTitle = '준우승';
+    else if (scoreRoll >= 0.03) resultTitle = '4강 진출';
+    else resultTitle = '조별리그 탈락';
   } else {
     if (scoreRoll >= 0.72) resultTitle = '우승';
     else if (scoreRoll >= 0.5) resultTitle = '준우승';

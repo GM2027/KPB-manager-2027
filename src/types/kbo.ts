@@ -649,6 +649,8 @@ export interface Player {
   /** 투타겸업 선수의 보조 역할 연도별 공식 성적 보존 */
   twoWayAltHistoricalSeasons?: V18SeasonStatRecord[];
   pitchRole?: '선발' | '마무리' | '셋업맨' | '필승조' | '중간계투' | '중간' | '추격조' | '롱릴리프' | '예비';
+  /** 선발투수 전담포수 (이 투수가 선발 등판하는 경기에 지정 포수가 선발 포수로 출전) */
+  personalCatcherId?: string;
   /** 사용자가 수동 지정한 투수 보직 유지 여부 */
   pitchRoleLockedByUser?: boolean;
   age: number; // 게임 내 현재 날짜·생년월일 기준 만 나이
@@ -1587,6 +1589,8 @@ export interface SalaryCapSummary {
   capBillion: number;
   capManwon: number;
   floorEnabled: boolean;
+  /** 신생 구단 창단 초기 하한액 면제 마지막 시즌 (면제 중일 때만) */
+  floorExemptUntilSeason?: number;
   floorBillion: number | null;
   floorManwon: number | null;
   grossTop40PayrollBillion: number;
@@ -3884,6 +3888,8 @@ export interface CareerSave {
   faReleasedSeason?: number;
   // 구단 간 라이벌 관계 및 동적 열기·상대전적 상태
   rivalries?: RivalryRecord[];
+  /** 단장이 해제한 라이벌 관계 id (포스트시즌 자동 생성 등으로 다시 만들어지지 않음) */
+  dismissedRivalryIds?: string[];
   // KBO 경쟁균형세(샐러리캡·하한액·예외선수·연속초과·드래프트제재·시즌별 이력) 통합 상태
   competitiveBalance?: CompetitiveBalanceState;
   // 고졸 육성선수 연간 구단별 영입 횟수 추적 (키: `${season}-${teamId}`)
