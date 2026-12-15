@@ -22,14 +22,18 @@ interface ShellConfig {
   plate: [number, number];
   /** 중견수 방향이 -Z 에서 +X 쪽으로 돌아간 각도(도) */
   rotDeg: number;
+  /** 그라운드 높이 측정 광선 시작 높이 (돔 지붕 아래에서 쏘기 · 기본 5) */
+  rayY?: number;
+  /** 그라운드 면이 기울어진 모델: 내야~외야 여러 점으로 평면을 맞춰 높이 기준으로 사용 */
+  groundFit?: boolean;
 }
 
 /** 구장 모델 (홈플레이트 위치·방향은 위에서 내려다본 렌더로 측정) */
 const SHELLS: Record<string, ShellConfig> = {
   lg: { file: 'lg', plate: [0.018, 0.284], rotDeg: 0 },
   doosan: { file: 'doosan', plate: [0.0, 0.275], rotDeg: 2 },
-  kiwoom: { file: 'kiwoom', plate: [0.0, 0.451], rotDeg: 0 },
-  hanwha: { file: 'hanwha', plate: [0.0, 0.37], rotDeg: 0 },
+  kiwoom: { file: 'kiwoom', plate: [0.19, 0.634], rotDeg: 1.3, rayY: 0.1 },
+  hanwha: { file: 'hanwha', plate: [-0.001, 0.581], rotDeg: 0, groundFit: true },
   nc: { file: 'nc', plate: [-0.033, 0.36], rotDeg: 0 },
   lotte: { file: 'lotte', plate: [0.0, 0.364], rotDeg: 0 },
   ssg: { file: 'ssg', plate: [-0.065, 0.183], rotDeg: 15 },
@@ -42,8 +46,8 @@ const SHELLS: Record<string, ShellConfig> = {
 export function stadiumShellKey(stadiumName: string, homeTeamId: string): string | null {
   const n = stadiumName.replace(/\s/g, '');
   if (n.includes('잠실')) return homeTeamId === '두산' ? 'doosan' : homeTeamId === 'LG' ? 'lg' : 'lg';
-  // 고척(돔)·대전 모델은 그라운드 면이 기울어 있어 관중석 맞춤이 어긋남 → 절차 구장 유지 (모델 파일은 보관)
-  if (n.includes('고척') || n.includes('한화생명') || n.includes('대전')) return null;
+  if (n.includes('고척')) return 'kiwoom';
+  if (n.includes('한화생명') || n.includes('대전')) return 'hanwha';
   if (n.includes('창원NC') || n.includes('창원엔씨')) return 'nc';
   if (n.includes('사직')) return 'lotte';
   if (n.includes('랜더스필드') || n.includes('문학')) return 'ssg';
@@ -134,7 +138,8 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
   // 그라운드 높이: 홈 위에서 아래로 쏜 광선이 처음 닿는 면 (모델 바닥면·지붕 영향 없음) — 실패 시 중앙값
   let y0 = near.length ? near[Math.floor(near.length / 2)] : 0;
   {
-    const rc = new THREE.Raycaster(new THREE.Vector3(px, 5, pz), new THREE.Vector3(0, -1, 0));
+    const rayY = cfg.rayY ?? 5;
+    const rc = new THREE.Raycaster(new THREE.Vector3(px, rayY, pz), new THREE.Vector3(0, -1, 0));
     const hits: number[] = [];
     for (const { geo } of geos) {
       const tmp = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
@@ -146,7 +151,7 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
           // 모델 회전 반영 (toLocal 의 역변환)
           const c = Math.cos(rot);
           const s = Math.sin(rot);
-          rc.ray.origin.set(px + lx * c + lz * s, 5, pz - lx * s + lz * c);
+          rc.ray.origin.set(px + lx * c + lz * s, rayY, pz - lx * s + lz * c);
           const h = rc.intersectObject(tmp, false)[0];
           if (h) hits.push(h.point.y);
         }
@@ -158,6 +163,50 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
       y0 = hits[Math.floor(hits.length / 2)];
     }
   }
+  // 기울어진 그라운드: y = y0 + gx·x + gz·z 평면 (기본은 수평)
+  let gx = 0;
+  let gz = 0;
+  let gc = y0;
+  if (cfg.groundFit) {
+    const rayY = cfg.rayY ?? 5;
+    const pts: [number, number, number][] = [];
+    const rc = new THREE.Raycaster();
+    const tmps = geos.map(({ geo }) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
+    const c = Math.cos(rot);
+    const s = Math.sin(rot);
+    for (let r = 0.05; r <= 0.9; r += 0.05) {
+      for (let ph = -40; ph <= 40; ph += 10) {
+        const lx = Math.sin((ph * Math.PI) / 180) * r;
+        const lz = -Math.cos((ph * Math.PI) / 180) * r;
+        const wx = px + lx * c + lz * s;
+        const wz = pz - lx * s + lz * c;
+        rc.set(new THREE.Vector3(wx, rayY, wz), new THREE.Vector3(0, -1, 0));
+        const h = rc.intersectObjects(tmps, false)[0];
+        if (h) pts.push([wx, h.point.y, wz]);
+      }
+    }
+    tmps.forEach((m) => (m.material as THREE.Material).dispose());
+    // 최소제곱 평면 → 잔차 큰 점(담장·구조물) 제외 후 다시 맞춤
+    let use = pts;
+    for (let iter = 0; iter < 3 && use.length >= 6; iter++) {
+      let sx = 0, sz = 0, sy = 0, sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0;
+      const n = use.length;
+      for (const [x, y, z] of use) {
+        sx += x; sz += z; sy += y; sxx += x * x; szz += z * z; sxz += x * z; sxy += x * y; szy += z * y;
+      }
+      const mx = sx / n, mz = sz / n, my = sy / n;
+      const cxx = sxx / n - mx * mx, czz = szz / n - mz * mz, cxz = sxz / n - mx * mz;
+      const cxy = sxy / n - mx * my, czy = szy / n - mz * my;
+      const det = cxx * czz - cxz * cxz;
+      if (Math.abs(det) < 1e-12) break;
+      gx = (cxy * czz - czy * cxz) / det;
+      gz = (czy * cxx - cxy * cxz) / det;
+      gc = my - gx * mx - gz * mz;
+      use = pts.filter(([x, y, z]) => Math.abs(y - (gc + gx * x + gz * z)) < 0.006);
+    }
+    y0 = gc + gx * px + gz * pz;
+  }
+  const groundY = (x: number, z: number) => (cfg.groundFit ? gc + gx * x + gz * z : y0);
 
   // 2) 방위각별 모델 담장 반경 Bm — 그라운드보다 확실히 높은 첫 정점까지 거리
   const bins = Math.round(360 / BIN_DEG);
@@ -167,7 +216,7 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
   for (const { geo } of geos) {
     const a = geo.getAttribute('position').array as Float32Array;
     for (let i = 0; i < a.length; i += 3) {
-      const hh = a[i + 1] - y0;
+      const hh = a[i + 1] - groundY(a[i], a[i + 2]);
       if (hh < H_THR || hh > H_MAX) continue;
       const [x, z] = toLocal(a[i], a[i + 2]);
       const r = Math.hypot(x, z);
@@ -223,16 +272,17 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
       const B = bmAt(phi);
       const bt = boundaryRadius(dims, phi);
       // 높이는 0.72배 — 모형 비율의 높은 1층 벽·기둥을 실제 구장 비율에 가깝게
-      const h = (a[i + 1] - y0) * scale * 0.72;
+      const gy = groundY(a[i], a[i + 2]);
+      const h = (a[i + 1] - gy) * scale * 0.72;
       let r2: number;
       let y2: number;
       // 그라운드 높이의 정점만 '담장 안'으로 (높은 구조물은 항상 관중석 쪽)
-      if (r < B - 0.004 && a[i + 1] - y0 > H_MAX) {
+      if (r < B - 0.004 && a[i + 1] - gy > H_MAX) {
         // 그라운드 위 지붕(돔) — 삼각형째 버림
         inside[vi] = 2;
         r2 = r;
         y2 = h;
-      } else if (r < B - 0.004 && a[i + 1] - y0 < H_THR * 0.5) {
+      } else if (r < B - 0.004 && a[i + 1] - gy < H_THR * 0.5) {
         r2 = (r * bt) / B;
         y2 = -0.6; // 모델 그라운드는 절차 그라운드 아래로
         inside[vi] = 1;

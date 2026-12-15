@@ -11,6 +11,7 @@ import {
   PLAYER_MODEL_HEIGHT_M,
   PLAYER_TARGET_HEIGHT_M,
   UMPIRE_TEXTURE_URL,
+  foreignUniformUrl,
   pitchMotionForArmSlot,
   uniformLettering,
   uniformTextureUrl,
@@ -111,12 +112,17 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
   // 좌투·좌타 = 좌우 반전 모션 (모델은 그대로 두어 유니폼 글자·등번호가 정방향)
   const mirrored = member.side === 'offense' ? member.person?.bats === 'L' : member.side === 'defense' && member.person?.throws === 'L';
 
+  // 외국인 선수 체형 모델 (해당 구단 유니폼 텍스처가 있을 때만, 없으면 기본 모델)
+  const bodyKey = member.side !== 'umpire' ? member.person?.body : undefined;
+  const bodyUrl = bodyKey ? foreignUniformUrl(team?.teamId, bodyKey) : null;
+  const body = bodyKey && bodyUrl ? assets.bodies.get(bodyKey) ?? null : null;
+
   const built = useMemo(() => {
     const root = new THREE.Group();
     const scaler = new THREE.Group();
     scaler.scale.setScalar(PLAYER_TARGET_HEIGHT_M / PLAYER_MODEL_HEIGHT_M);
     const mirror = new THREE.Group();
-    const model = cloneSkinned(assets.template);
+    const model = cloneSkinned(body ? body.template : assets.template);
     mirror.add(model);
     scaler.add(mirror);
     root.add(scaler);
@@ -135,7 +141,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     // 장비 (손 뼈는 Armature 배율 0.01 을 상속하므로 역배율 적용) — 좌타는 왼손, 좌투 글러브는 오른손
     const topHand = (mirrored ? leftHand : rightHand) as THREE.Object3D | null;
     const gloveHand = (mirrored ? rightHand : leftHand) as THREE.Object3D | null;
-    const grip = mirrored ? assets.batInLeftHand : assets.batInRightHand;
+    const grip = body ? (mirrored ? body.batInLeftHand : body.batInRightHand) : mirrored ? assets.batInLeftHand : assets.batInRightHand;
     let bat: THREE.Object3D | null = null;
     if (assets.bat && topHand && grip) {
       const holder = new THREE.Group();
@@ -152,6 +158,12 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       holder.scale.set(mirrored ? -100 : 100, 100, 100);
       holder.position.set(0, 9, 3);
       holder.rotation.set(0, mirrored ? -Math.PI / 2 : Math.PI / 2, 0);
+      if (body) {
+        // 다른 체형 리그: 손 뼈 좌표축 차이 보정 (기본 리그에서와 같은 월드 자세가 되도록)
+        const c = body.handCorr[mirrored ? 'Right' : 'Left'];
+        holder.quaternion.premultiply(c);
+        holder.position.applyQuaternion(c);
+      }
       gloveHand.add(holder);
       glove = holder;
     }
@@ -198,7 +210,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
         if (g) gear.push(g);
     }
     return { root, mirror, model, bat, glove, bottomArm, topArm, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
-  }, [assets, mirrored, member.side, member.role, member.actorId]);
+  }, [assets, body, mirrored, member.side, member.role, member.actorId]);
 
   // 장비 색: 헬멧 = 공격팀 대표색 (광택), 포수 장비 = 수비팀 대표색을 어둡게, 심판 = 검정
   useEffect(() => {
@@ -219,10 +231,11 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
   // 유니폼 재질
   useEffect(() => {
     const umpire = member.side === 'umpire';
-    const url = umpire ? UMPIRE_TEXTURE_URL : uniformTextureUrl(team?.teamId, isHome);
-    const letter = uniformLettering(team?.teamId, isHome, team?.primary);
+    const url = umpire ? UMPIRE_TEXTURE_URL : bodyUrl ?? uniformTextureUrl(team?.teamId, isHome);
+    // 외국인 모델 유니폼(흰 바탕)은 남색 글자
+    const letter = body ? { fill: '#1d2d5c', stroke: '#c7a86a' } : uniformLettering(team?.teamId, isHome, team?.primary);
     const decal = umpire || !member.person ? null : makeBackDecal(member.person.name, member.person.number, letter.fill, letter.stroke);
-    const uni = playerUniformMaterial(url, assets.normalMap, decal);
+    const uni = playerUniformMaterial(url, body ? body.normalMap : assets.normalMap, decal);
     const mat = uni.material;
     built.model.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
@@ -234,7 +247,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     });
     if (built.bat) built.bat.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
     return () => uni.dispose();
-  }, [built, team?.teamId, team?.primary, isHome, member.side, member.person?.name, member.person?.number, shadows, assets.normalMap]);
+  }, [built, body, bodyUrl, team?.teamId, team?.primary, isHome, member.side, member.person?.name, member.person?.number, shadows, assets.normalMap]);
 
   const mixer = useMemo(() => new THREE.AnimationMixer(built.model), [built]);
   const cache = useRef(new Map<string, THREE.AnimationAction>());
@@ -258,7 +271,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
         const cacheKey = `m:${key}@${ts}`;
         let action = cache.current.get(cacheKey);
         if (!action) {
-          const base = mirrored ? assets.mirror(motion.clip) : motion.clip;
+          const base0 = mirrored ? assets.mirror(motion.clip) : motion.clip;
+          const base = body ? body.retarget(base0) : base0;
           action = mixer.clipAction(ts === 1 ? base : base.clone());
           action.timeScale = ts;
           if (!motion.loop) {
@@ -276,7 +290,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     const cacheKey = `p:${c}`;
     let action = cache.current.get(cacheKey);
     if (!action) {
-      action = mixer.clipAction(mirrored ? assets.mirror(proc) : proc);
+      const p0 = mirrored ? assets.mirror(proc) : proc;
+      action = mixer.clipAction(body ? body.retarget(p0) : p0);
       if (!isLoopingClip(c)) {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;

@@ -135,6 +135,8 @@ export interface RetargetOptions {
   warp?: (t: number) => number;
   /** 좌우 반전 (좌투·좌타용): 왼쪽↔오른쪽 뼈를 바꾸고 X 방향을 반사 — 모델은 뒤집지 않아 등번호·글자가 정방향 */
   mirror?: boolean;
+  /** 엉덩이 월드 위치를 그대로 옮김 (같은 체격 리그끼리 변환 — 외국인 선수 모델 등) */
+  absoluteHips?: boolean;
 }
 
 /** 좌우 대응 뼈 이름 */
@@ -306,9 +308,12 @@ export function retargetClip(src: RetargetSource, tgt: RetargetTarget, opts: Ret
     const wx = opts.inPlace ? tgtHipsBind.x : (zero ? tgtHipsBind.x : 0) + rot.x;
     const wz = opts.inPlace ? tgtHipsBind.z : (zero ? tgtHipsBind.z : 0) + rot.z;
     let wy = opts.plantFeet ? tgtHipsBind.y : _v.y * hipsScale;
+    if (opts.absoluteHips) {
+      wy = _v.y * hipsScale;
+    }
     const hipsBone = tgt.bones.get('Hips')!;
     const setHips = () => {
-      const local = new THREE.Vector3(wx, wy, wz).applyMatrix4(armWorldInv);
+      const local = (opts.absoluteHips ? new THREE.Vector3(_v.x * hipsScale, wy, _v.z * hipsScale) : new THREE.Vector3(wx, wy, wz)).applyMatrix4(armWorldInv);
       hipsBone.position.copy(local);
     };
     setHips();

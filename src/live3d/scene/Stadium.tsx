@@ -69,6 +69,229 @@ function stripeTexture(): THREE.CanvasTexture {
   return t;
 }
 
+/**
+ * 그라운드 전체 위에서 본 텍스처 (지면 좌표 1:1 매핑)
+ *  · 외야·내야 잔디: 중견수 방향 줄무늬 / 파울 지역: 파울라인과 나란한 줄무늬
+ *  · 내야 흙 호(투수판 중심 28.96m) · 주로 · 베이스 주변 잔디 컷아웃 · 홈 원 · 마운드 원
+ *  · 경고 트랙 · 코치스 박스
+ */
+export interface FieldTextureResult {
+  map: THREE.CanvasTexture;
+  bump: THREE.CanvasTexture;
+}
+
+function noiseCanvas(size: number, amp: number, seed: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  let s = seed;
+  for (let i = 0; i < img.data.length; i += 4) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const v = 128 + ((s / 4294967296) - 0.5) * amp;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult {
+  const pts = boundaryPoints(dims, 1);
+  let minX = 0;
+  let maxX = 0;
+  let minZ = 0;
+  let maxZ = 0;
+  for (const p of pts) {
+    const rad = (p.phi * Math.PI) / 180;
+    const x = Math.sin(rad) * p.r;
+    const z = -Math.cos(rad) * p.r;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+  }
+  minX -= 2;
+  maxX += 2;
+  minZ -= 2;
+  maxZ += 2;
+  const W = maxX - minX;
+  const H = maxZ - minZ;
+  const s = Math.min(maxPx / W, maxPx / H);
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(W * s);
+  c.height = Math.ceil(H * s);
+  const ctx = c.getContext('2d')!;
+  // 캔버스 좌표 = 지면 (x, z) — 1 단위 = 1m
+  ctx.setTransform(s, 0, 0, s, -minX * s, -minZ * s);
+
+  const LIGHT = '#5a9c41';
+  const DARK = '#4a8935';
+  const DIRT = '#b6713f';
+  const TRACK = '#a5643a';
+  const STRIPE = 5;
+  const BIG = 400;
+
+  const stripes = (rot: number) => {
+    ctx.save();
+    ctx.rotate(rot);
+    for (let k = -BIG / STRIPE; k < BIG / STRIPE; k++) {
+      ctx.fillStyle = k % 2 === 0 ? LIGHT : DARK;
+      if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
+      else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
+    }
+    ctx.restore();
+  };
+  const wedge = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-BIG, -BIG);
+    ctx.lineTo(BIG, -BIG);
+    ctx.closePath();
+  };
+
+  // 1) 파울 지역 (파울라인과 나란한 줄무늬) — 왼쪽 / 오른쪽
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(side < 0 ? -BIG : 0, -BIG, BIG, BIG * 2);
+    ctx.clip();
+    stripes(side < 0 ? Math.PI / 4 : -Math.PI / 4);
+    ctx.restore();
+  }
+  // 2) 페어 지역 (중견수 방향 줄무늬)
+  ctx.save();
+  wedge();
+  ctx.clip();
+  stripes(0);
+  ctx.restore();
+
+  // 3) 경고 트랙
+  ctx.beginPath();
+  for (let phi = -52; phi <= 52; phi += 1) {
+    const p = polarToField(phi, boundaryRadius(dims, phi) + 0.5);
+    if (phi === -52) ctx.moveTo(p[0], p[2]);
+    else ctx.lineTo(p[0], p[2]);
+  }
+  for (let phi = 52; phi >= -52; phi -= 1) {
+    const p = polarToField(phi, boundaryRadius(dims, phi) - 4.6);
+    ctx.lineTo(p[0], p[2]);
+  }
+  ctx.closePath();
+  ctx.fillStyle = TRACK;
+  ctx.fill();
+
+  // 4) 내야 흙 (투수판 중심 반경 28.96m 호, 파울라인과 만나는 지점까지)
+  const R = 28.96;
+  const M = MOUND_DISTANCE_M;
+  const tLine = M * Math.SQRT1_2 + Math.sqrt(M * M * 0.5 - (M * M - R * R));
+  const aL = Math.atan2(-tLine * Math.SQRT1_2 + M, -tLine * Math.SQRT1_2); // 3루쪽 끝 (캔버스 각도, 중심 = 마운드)
+  const aR = Math.atan2(-tLine * Math.SQRT1_2 + M, tLine * Math.SQRT1_2);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-tLine * Math.SQRT1_2, -tLine * Math.SQRT1_2);
+  ctx.arc(0, -M, R, aL, aR, false);
+  ctx.closePath();
+  ctx.fillStyle = DIRT;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(70,40,18,0.35)';
+  ctx.lineWidth = 0.14;
+  ctx.beginPath();
+  ctx.arc(0, -M, R, aL, aR, false);
+  ctx.stroke();
+
+  // 5) 주로 (홈 ~ 내야 흙 끝, 파울라인 중심 폭 1.83m)
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.rotate(side < 0 ? (-3 * Math.PI) / 4 : -Math.PI / 4);
+    ctx.fillStyle = DIRT;
+    ctx.fillRect(-1, -0.92, tLine + 1, 1.84);
+    ctx.restore();
+  }
+
+  // 6) 내야 잔디 (베이스 라인에서 0.91m 안쪽 사각형) + 베이스 컷아웃
+  const half = BASE_DISTANCE_M * Math.SQRT1_2;
+  const k = half - 0.91 * Math.SQRT2;
+  const cz = -half;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, cz + k);
+  ctx.lineTo(k, cz);
+  ctx.lineTo(0, cz - k);
+  ctx.lineTo(-k, cz);
+  ctx.closePath();
+  ctx.clip();
+  stripes(0);
+  ctx.fillStyle = DIRT;
+  for (const b of [FIRST_BASE, SECOND_BASE, THIRD_BASE]) {
+    ctx.beginPath();
+    ctx.arc(b[0], b[2], 4.0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(70,40,18,0.3)';
+  ctx.lineWidth = 0.12;
+  ctx.beginPath();
+  ctx.moveTo(0, cz + k);
+  ctx.lineTo(k, cz);
+  ctx.lineTo(0, cz - k);
+  ctx.lineTo(-k, cz);
+  ctx.closePath();
+  ctx.stroke();
+
+  // 7) 홈 원 · 마운드 원
+  ctx.fillStyle = DIRT;
+  ctx.beginPath();
+  ctx.arc(0, -0.3, 3.96, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -M, 2.74, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 8) 코치스 박스 (1·3루 파울 지역, 파울라인에서 4.57m · 길이 6.1m · 꺾임 3.05m)
+  ctx.strokeStyle = '#f4f4ee';
+  ctx.lineWidth = 0.1;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.rotate(side < 0 ? (-3 * Math.PI) / 4 : -Math.PI / 4);
+    // 로컬 +x = 파울라인 방향, 파울 지역 = 3루 쪽은 -y, 1루 쪽은 +y
+    const o = side < 0 ? -4.57 : 4.57;
+    const back = side < 0 ? 3.05 : -3.05;
+    ctx.beginPath();
+    ctx.moveTo(19.0, o + back);
+    ctx.lineTo(19.0, o);
+    ctx.lineTo(25.1, o);
+    ctx.lineTo(25.1, o + back);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 9) 잔디·흙 결 노이즈
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const pat = ctx.createPattern(noiseCanvas(256, 70, 7), 'repeat');
+  if (pat) {
+    ctx.globalAlpha = 0.45;
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  // ShapeGeometry UV = (x, -z) [m] → 캔버스 (x - minX, z - minZ)
+  map.repeat.set(1 / W, 1 / H);
+  map.offset.set(-minX / W, maxZ / H);
+  map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
+
+  const bump = new THREE.CanvasTexture(noiseCanvas(256, 255, 3));
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(0.7, 0.7);
+  return { map, bump };
+}
+
 function dirtTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 128;
@@ -123,6 +346,8 @@ export interface StadiumProps {
   fieldModels?: { base: THREE.Object3D | null; homePlate: THREE.Object3D | null; rubber: THREE.Object3D | null } | null;
   /** 구장 3D 모델 사용 중 — 절차 관중석·외벽·조명탑·바깥 지면·백스크린 숨김 */
   shellLoaded?: boolean;
+  /** 그라운드 텍스처 최대 해상도 (화질 설정) */
+  fieldTexSize?: number;
 }
 
 /** 관중석 표면의 한 점 (phi, depth 0~1) */
@@ -139,7 +364,7 @@ export function isStandPhi(phi: number): boolean {
   return Math.abs(phi) > STAND_GAP_DEG;
 }
 
-export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows, fieldModels, shellLoaded }) => {
+export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows, fieldModels, shellLoaded, fieldTexSize = 4096 }) => {
   const pieces = useMemo(() => {
     if (!fieldModels) return null;
     const bases = [FIRST_BASE, SECOND_BASE, THIRD_BASE].map((b) => {
@@ -167,9 +392,12 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
     const grassTex = stripeTexture();
     const dirtTex = dirtTexture();
     const seatTex = seatTexture(homePrimary, homeSecondary);
-    disposables.push(grassTex, dirtTex, seatTex);
+    const ground = fieldTexture(dims, fieldTexSize);
+    disposables.push(grassTex, dirtTex, seatTex, ground.map, ground.bump);
 
     const grassMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 });
+    const groundMat = new THREE.MeshStandardMaterial({ map: ground.map, bumpMap: ground.bump, bumpScale: 0.9, roughness: 0.96 });
+    disposables.push(groundMat);
     const dirtMat = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 1 });
     const chalk = new THREE.MeshStandardMaterial({ color: '#f5f5f0', roughness: 0.6 });
     const wallMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(homeSecondary).lerp(new THREE.Color('#0d3b2a'), 0.6), roughness: 0.8, side: THREE.DoubleSide });
@@ -248,6 +476,17 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
       g.rotateX(-Math.PI / 2);
       g.translate(0, 0.03, -L / 2);
       g.rotateY((-th * Math.PI) / 180);
+      lines.push(g);
+    }
+    // 포수석 라인 (타석 뒤 모서리에서 2.44m · 폭 1.09m)
+    for (const [w, d, x, z] of [
+      [0.06, 2.44, -0.545, 0.83 + 1.22],
+      [0.06, 2.44, 0.545, 0.83 + 1.22],
+      [1.15, 0.06, 0, 0.83 + 2.44],
+    ]) {
+      const g = new THREE.PlaneGeometry(w, d);
+      g.rotateX(-Math.PI / 2);
+      g.translate(x, 0.035, z);
       lines.push(g);
     }
     // 타석 라인
@@ -472,7 +711,7 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
     const linesMerged = lines;
     return {
       disposables,
-      mats: { grassMat, dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark },
+      mats: { grassMat, groundMat, dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark },
       fieldGeo,
       dirtGeo,
       infieldGrassGeo,
@@ -498,7 +737,7 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
       towers,
       cfR,
     };
-  }, [dims, homePrimary, homeSecondary]);
+  }, [dims, homePrimary, homeSecondary, fieldTexSize]);
 
   useEffect(() => () => res.disposables.forEach((d) => d.dispose()), [res]);
 
@@ -527,11 +766,8 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
           <meshStandardMaterial color={night ? '#151a22' : '#5b6b52'} roughness={1} />
         </mesh>
       )}
-      <mesh geometry={res.fieldGeo} material={mats.grassMat} receiveShadow={shadows} />
-      <mesh geometry={res.trackGeo} material={mats.dirtMat} receiveShadow={shadows} />
-      <mesh geometry={res.dirtGeo} material={mats.dirtMat} receiveShadow={shadows} />
-      <mesh geometry={res.infieldGrassGeo} material={mats.grassMat} receiveShadow={shadows} />
-      <mesh geometry={res.homeCircle} material={mats.dirtMat} receiveShadow={shadows} />
+      {/* 그라운드: 잔디 줄무늬·내야 흙·트랙·컷아웃을 한 장의 텍스처로 */}
+      <mesh geometry={res.fieldGeo} material={mats.groundMat} receiveShadow={shadows} />
       <mesh geometry={res.mound} material={mats.dirtMat} receiveShadow={shadows} castShadow={shadows} />
       {res.pens.map((g, i) => (
         <mesh key={`pen${i}`} geometry={g} material={mats.dirtMat} receiveShadow={shadows} />

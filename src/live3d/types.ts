@@ -16,7 +16,11 @@ export interface Live3DPerson {
   bats: Hand | 'S';
   /** 투구폼 (오버핸드·쓰리쿼터·사이드암·언더핸드 · 투수만) */
   armSlot?: string;
+  /** 3D 체형 모델 (외국인 선수 전용 모델 · 없으면 기본 선수 모델) */
+  body?: Live3DBody;
 }
+
+export type Live3DBody = 'foreign_w' | 'foreign_b';
 
 export interface Live3DTeamLook {
   teamId: string;

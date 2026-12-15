@@ -9,8 +9,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
-import { EQUIPMENT_URLS, MOTIONS_URL, PLAYER_MODEL_URL, type MotionKey } from '../assetRegistry';
-import type { ClipName } from '../types';
+import { EQUIPMENT_URLS, FOREIGN_BODY_URLS, MOTIONS_URL, PLAYER_MODEL_URL, type MotionKey } from '../assetRegistry';
+import type { ClipName, Live3DBody } from '../types';
 import {
   bindPosesFromSkeleton,
   collectTarget,
@@ -35,8 +35,22 @@ export interface EquipmentModel {
   object: THREE.Object3D;
 }
 
+/** 다른 체형 모델 (외국인 선수) — 기본 리그용 클립을 이 리그로 다시 리타깃해 쓴다 */
+export interface BodyVariant {
+  template: THREE.Object3D;
+  normalMap: THREE.Texture | null;
+  /** 기본 리그 클립 → 이 리그 클립 (처음 요청 시 계산 후 보관) */
+  retarget(clip: THREE.AnimationClip): THREE.AnimationClip;
+  batInRightHand: THREE.Matrix4 | null;
+  batInLeftHand: THREE.Matrix4 | null;
+  /** 손 뼈 기준 장비 회전 보정 (기본 리그 손 좌표 → 이 리그 손 좌표) */
+  handCorr: { Left: THREE.Quaternion; Right: THREE.Quaternion };
+}
+
 export interface GlbAssets {
   template: THREE.Object3D;
+  /** 외국인 선수 체형 모델 (파일이 없으면 비어 있음 → 기본 모델) */
+  bodies: Map<Live3DBody, BodyVariant>;
   normalMap: THREE.Texture | null;
   motions: Map<MotionKey, MotionClip>;
   procedural: Map<ClipName, THREE.AnimationClip>;
@@ -203,6 +217,81 @@ function createMirrorer(template: THREE.Object3D): (clip: THREE.AnimationClip) =
   };
 }
 
+function firstSkeleton(o: THREE.Object3D): THREE.Skeleton | null {
+  let sk: THREE.Skeleton | null = null;
+  o.traverse((x) => {
+    if (!sk && (x as THREE.SkinnedMesh).isSkinnedMesh) sk = (x as THREE.SkinnedMesh).skeleton;
+  });
+  return sk;
+}
+
+/** 기본 리그 → 다른 체형 리그 리타깃기 (엉덩이 위치는 높이 비율로 그대로 옮김) */
+function createBodyRetargeter(baseTemplate: THREE.Object3D, bodyTemplate: THREE.Object3D): (clip: THREE.AnimationClip) => THREE.AnimationClip {
+  const cache = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
+  let ctx: { srcInst: THREE.Object3D; tgt: RetargetTarget; byName: Map<string, THREE.Object3D>; binds: Map<string, BindPose>; scale: number } | null = null;
+  return (clip) => {
+    const hit = cache.get(clip);
+    if (hit) return hit;
+    if (!ctx) {
+      const srcInst = cloneSkinned(baseTemplate);
+      const tgt = collectTarget(cloneSkinned(bodyTemplate));
+      const sk = firstSkeleton(srcInst);
+      if (!tgt || !sk) return clip;
+      const byName = new Map<string, THREE.Object3D>();
+      srcInst.traverse((o) => byName.set(o.name, o));
+      const binds = bindPosesFromSkeleton(sk);
+      const srcHipsY = binds.get('mixamorigHips')?.p.y ?? 1;
+      const scale = (tgt.bind.get('Hips')?.p.y ?? srcHipsY) / srcHipsY;
+      ctx = { srcInst, tgt, byName, binds, scale };
+    }
+    const { srcInst, tgt, byName, binds, scale } = ctx;
+    const src: RetargetSource = {
+      root: srcInst,
+      clip,
+      map: (t) => (binds.has('mixamorig' + t) ? 'mixamorig' + t : null),
+      bone: (n) => byName.get(n) ?? null,
+      bind: (n) => binds.get(n) ?? null,
+      dirChild: (n) => {
+        const c = TARGET_DIR_CHILD[n.replace('mixamorig', '') as TargetBone];
+        return c && binds.has('mixamorig' + c) ? 'mixamorig' + c : null;
+      },
+      hips: 'mixamorigHips',
+    };
+    resetTargetToBind(tgt);
+    const out = retargetClip(src, tgt, { name: clip.name + '_B', fps: 30, absoluteHips: true, hipsScale: scale });
+    cache.set(clip, out);
+    return out;
+  };
+}
+
+function buildBodyVariant(baseTemplate: THREE.Object3D, body: THREE.Object3D, idle: THREE.AnimationClip | undefined, mirror: (c: THREE.AnimationClip) => THREE.AnimationClip): BodyVariant | null {
+  const baseSk = firstSkeleton(baseTemplate);
+  const bodySk = firstSkeleton(body);
+  if (!baseSk || !bodySk || !bodySk.bones.some((b) => b.name === 'mixamorigHips')) return null;
+  let normalMap: THREE.Texture | null = null;
+  body.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (m.isSkinnedMesh) normalMap = (m.material as THREE.MeshStandardMaterial).normalMap ?? null;
+  });
+  const retarget = createBodyRetargeter(baseTemplate, body);
+  const bb = bindPosesFromSkeleton(baseSk);
+  const tb = bindPosesFromSkeleton(bodySk);
+  const corr = (side: 'Left' | 'Right') => {
+    const a = bb.get('mixamorig' + side + 'Hand')?.q;
+    const b = tb.get('mixamorig' + side + 'Hand')?.q;
+    return a && b ? b.clone().invert().multiply(a) : new THREE.Quaternion();
+  };
+  const ridle = idle ? retarget(idle) : undefined;
+  return {
+    template: body,
+    normalMap,
+    retarget,
+    batInRightHand: computeBatGrip(body, ridle),
+    batInLeftHand: idle ? computeBatGrip(body, retarget(mirror(idle)), true) : null,
+    handCorr: { Left: corr('Left'), Right: corr('Right') },
+  };
+}
+
 /** 배트: 준비 자세(hit_idle 첫 프레임)에서 아랫손→윗손 방향을 배트 축으로 삼아 윗손 기준 변환을 구한다 */
 function computeBatGrip(template: THREE.Object3D, idleClip: THREE.AnimationClip | undefined, lefty = false): THREE.Matrix4 | null {
   if (!idleClip) return null;
@@ -317,7 +406,7 @@ export function loadGlbAssets(): Promise<GlbAssets> {
   if (pending) return pending;
   pending = (async () => {
     const opt = (u: string) => loadGltf(u).catch(() => null);
-    const [helmet, mask, chest, legGuard, base, homePlate, rubber] = await Promise.all([
+    const [helmet, mask, chest, legGuard, base, homePlate, rubber, bodyW, bodyB] = await Promise.all([
       opt(EQUIPMENT_URLS.helmet),
       opt(EQUIPMENT_URLS.catcherMask),
       opt(EQUIPMENT_URLS.chestProtector),
@@ -325,6 +414,8 @@ export function loadGlbAssets(): Promise<GlbAssets> {
       opt(EQUIPMENT_URLS.base),
       opt(EQUIPMENT_URLS.homePlate),
       opt(EQUIPMENT_URLS.rubber),
+      opt(FOREIGN_BODY_URLS.foreign_w),
+      opt(FOREIGN_BODY_URLS.foreign_b),
     ]);
     const [player, motionsRes, bat, glove, ball] = await Promise.all([
       loadGltf(PLAYER_MODEL_URL),
@@ -349,8 +440,19 @@ export function loadGlbAssets(): Promise<GlbAssets> {
     const procedural = bakeProcedural(template);
     const mirror = createMirrorer(template);
     const idle = motions.get('hit_idle')?.clip;
+    const bodies = new Map<Live3DBody, BodyVariant>();
+    for (const [key, g] of [['foreign_w', bodyW], ['foreign_b', bodyB]] as const) {
+      if (!g) continue;
+      try {
+        const v = buildBodyVariant(template, g.scene, idle, mirror);
+        if (v) bodies.set(key, v);
+      } catch {
+        // 변환 실패 시 기본 모델 사용
+      }
+    }
     return {
       template,
+      bodies,
       normalMap,
       motions,
       procedural,
@@ -413,7 +515,7 @@ function uniformTexture(url: string): Promise<THREE.Texture> {
     p = new THREE.TextureLoader().loadAsync(resolvePublicAssetUrl(url)).then((tex) => {
       tex.flipY = false; // glTF UV 규약
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = 8;
       return tex;
     });
     textureCache.set(url, p);

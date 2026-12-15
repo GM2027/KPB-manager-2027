@@ -35,6 +35,19 @@ export const EQUIPMENT_URLS = {
   rubber: `${LIVE3D_ASSET_BASE}/models/rubber.glb`,
 } as const;
 
+/** 외국인 선수 전용 모델 (사용자 제공 · 엉덩이 높이를 기본 모델에 맞춰 변환) — 현재 NC 유니폼만 제공 */
+export const FOREIGN_BODY_URLS = {
+  foreign_w: `${LIVE3D_ASSET_BASE}/models/player_foreign_w.glb`,
+  foreign_b: `${LIVE3D_ASSET_BASE}/models/player_foreign_b.glb`,
+} as const;
+const FOREIGN_UNIFORM_TEAMS: Record<string, string> = { NC: 'nc' };
+/** 외국인 모델 유니폼 텍스처 (해당 구단 유니폼이 없으면 null → 기본 선수 모델 사용) */
+export function foreignUniformUrl(teamId: string | null | undefined, body: keyof typeof FOREIGN_BODY_URLS): string | null {
+  const key = teamId ? FOREIGN_UNIFORM_TEAMS[teamId] : undefined;
+  if (!key) return null;
+  return `${LIVE3D_ASSET_BASE}/uniforms/${key}_${body}.jpg`;
+}
+
 /** 선수 모델 원본 키(m) → 실제 키 맞춤 배율 */
 export const PLAYER_MODEL_HEIGHT_M = 1.7;
 export const PLAYER_TARGET_HEIGHT_M = 1.82;

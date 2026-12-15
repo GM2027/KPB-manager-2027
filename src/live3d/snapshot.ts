@@ -9,7 +9,7 @@ import { getPitcherArmSlot } from '../engine/editorEngine';
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import { resolveFieldDimensions } from './fieldGeometry';
-import type { Hand, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
+import type { Hand, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
 
 function throwsHand(p: Player): Hand {
   const rep = p.pitchRepertoire?.throws;
@@ -28,6 +28,22 @@ function batsHand(p: Player): Hand | 'S' {
   return 'R';
 }
 
+/**
+ * 외국인·아시아쿼터 선수의 3D 체형 모델 (사용자 지정 규칙)
+ * - 일본·대만 = 기본 선수 모델 / 미국·호주 = foreign_w / 그 외 국적 = foreign_b
+ * - FOREIGN_BODY_OVERRIDES 에 선수 id 를 넣으면 개별 지정이 우선
+ */
+const FOREIGN_BODY_OVERRIDES: Record<string, Live3DBody | 'default'> = {};
+export function foreignBody(p: Player): Live3DBody | undefined {
+  const o = FOREIGN_BODY_OVERRIDES[p.id];
+  if (o) return o === 'default' ? undefined : o;
+  if (p.category !== '외국인' && p.category !== '아시아쿼터') return undefined;
+  const nat = (p.nationality || '').trim();
+  if (nat === '한국' || nat === '일본' || nat === '대만') return undefined;
+  if (nat === '미국' || nat === '호주') return 'foreign_w';
+  return 'foreign_b';
+}
+
 export function toPerson(p: Player | null | undefined): Live3DPerson | null {
   if (!p) return null;
   return {
@@ -37,6 +53,7 @@ export function toPerson(p: Player | null | undefined): Live3DPerson | null {
     throws: throwsHand(p),
     bats: batsHand(p),
     armSlot: p.role === '투수' ? getPitcherArmSlot(p) || undefined : undefined,
+    body: foreignBody(p),
   };
 }
 

@@ -78,10 +78,10 @@ function loadSettings(): Settings {
 }
 
 const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
-  low: { dpr: 0.75, crowd: 1500, shadowMap: 512, shadows: false, trail: false, aa: false, label: '낮음' },
-  medium: { dpr: 1, crowd: 4000, shadowMap: 1024, shadows: true, trail: false, aa: false, label: '보통' },
-  high: { dpr: 1.5, crowd: 8000, shadowMap: 2048, shadows: true, trail: true, aa: true, label: '높음' },
-  ultra: { dpr: 2, crowd: 14000, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
+  low: { dpr: 0.85, crowd: 1200, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
+  medium: { dpr: 1.25, crowd: 2500, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
+  high: { dpr: 1.75, crowd: 4500, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
+  ultra: { dpr: 2, crowd: 8000, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
 };
 
 const CAMERA_LABEL: Record<Live3DCamera, string> = {
@@ -478,7 +478,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   // 구장 3D 모델 (3D 선수 모델 모드 · 그래픽 '낮음' 제외) — 실패·미지원 구장은 절차 관중석
   const shellKey = settings.model === 'glb' && settings.quality !== 'low' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId) : null;
   const shell = useStadiumShell(shellKey, snapshot.stadium.dims);
-  const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, q.dpr) * dprScale;
+  // 렌더 해상도: 화면 배율과 무관하게 화질 설정 배율로 슈퍼샘플링 (고해상도 화면은 화면 배율까지, 최대 2배)
+  const deviceDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  const dpr = Math.min(2, settings.quality === 'low' ? Math.min(deviceDpr, q.dpr) : Math.max(q.dpr, Math.min(deviceDpr, settings.quality === 'medium' ? 1.5 : 2))) * dprScale;
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
@@ -510,11 +512,12 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
         >
           <PlaybackContext.Provider value={pbRef}>
             <PerformanceMonitor
-              onDecline={() => setDprScale((s) => Math.max(0.6, s - 0.15))}
+              onDecline={() => setDprScale((s) => Math.max(0.8, s - 0.1))}
               onIncline={() => setDprScale((s) => Math.min(1, s + 0.1))}
             />
             <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} />
             <Stadium
+              fieldTexSize={settings.quality === 'low' ? 2048 : 4096}
               dims={snapshot.stadium.dims}
               isDome={snapshot.stadium.isDome}
               night={night}

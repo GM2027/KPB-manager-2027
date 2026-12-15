@@ -375,7 +375,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
     shownOrder.current.add('home');
     const delay = matchup ? 4300 : 300;
     const t1 = setTimeout(() => setOrder('both'), delay);
-    const t2 = setTimeout(() => setOrder(null), delay + 9000);
+    const t2 = setTimeout(() => setOrder(null), delay + 5000);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
