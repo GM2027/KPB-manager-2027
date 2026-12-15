@@ -6,6 +6,7 @@
  * - 재생이 끝나면 onPlaybackState(false) 로 알려, 자동 중계가 다음 진행을 요청하도록 한다.
  */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { BroadcastGraphics, type BroadcastData } from './BroadcastGraphics';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -35,6 +36,8 @@ export interface Live3DHud {
   batterPhoto?: string;
   lastLog?: string;
   introSub?: string;
+  /** TV 중계 스타일 그래픽 데이터 (없으면 기존 간단 그래픽) */
+  broadcast?: BroadcastData;
 }
 
 export interface Live3DStageProps {
@@ -249,9 +252,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   pbRef.current.rate = settings.rate;
   pbRef.current.cameraOverride = settings.camera === 'auto' ? null : settings.camera;
 
+  const [busy, setBusyState] = useState(false);
   const setBusy = useCallback((b: boolean) => {
     if (busyRef.current === b) return;
     busyRef.current = b;
+    setBusyState(b);
     cbRef.current.onPlaybackState(b);
   }, []);
 
@@ -476,6 +481,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const lp = snapshot.lastPitch;
   const bb = showBatted;
   const awayBatting = snapshot.half === 'top';
+  const tv = hud.broadcast ?? null;
 
   return (
     <div className="relative w-full h-full bg-black select-none overflow-hidden" data-testid="live3d-stage">
@@ -532,6 +538,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       </PlaybackContext.Provider>
 
       {/* ── 방송 그래픽: 스코어 버그 ── */}
+      {tv ? (
+        <BroadcastGraphics snapshot={snapshot} data={tv} batted={bb} playing={busy} />
+      ) : (
       <div className="absolute left-2 top-2 pointer-events-none" data-testid="live3d-scorebug">
         <div className="flex items-stretch rounded-md overflow-hidden shadow-xl border border-white/15 text-white text-[12px] font-black bg-black/70 backdrop-blur-sm">
           <div className="flex flex-col">
@@ -577,6 +586,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
           투구수 {snapshot.pitcherPitchCount}
         </div>
       </div>
+      )}
 
       {/* ── 설정 ── */}
       <div className="absolute right-2 top-2 flex flex-col items-end gap-1 z-10">
@@ -678,6 +688,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       )}
 
       {/* ── 하단: 투수 · 타자 · 투구/타구 정보 ── */}
+      {!tv && (
       <div className="absolute inset-x-0 bottom-0 p-2 flex items-end justify-between gap-2 pointer-events-none">
         <div className="flex items-center gap-1.5 bg-black/65 rounded-md px-1.5 py-1 max-w-[42%]" data-testid="live3d-pitcher">
           {hud.pitcherPhoto && <img src={hud.pitcherPhoto} alt="" className="w-7 h-7 rounded object-cover object-top bg-slate-700" />}
@@ -708,6 +719,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
           {hud.batterPhoto && <img src={hud.batterPhoto} alt="" className="w-7 h-7 rounded object-cover object-top bg-slate-700" />}
         </div>
       </div>
+      )}
       <style>{`@keyframes live3dpop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}`}</style>
     </div>
   );

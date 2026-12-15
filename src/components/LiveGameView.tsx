@@ -868,6 +868,55 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       batterSub: b ? `${handLabel(b, false)} · ${batterToday(bLine)}${bs ? ` · ${bs.avg} ${bs.hr}홈런` : ''}` : '',
       batterPhoto: b ? photo(b) : undefined,
       lastLog,
+      broadcast: (() => {
+        const handCode = (pl: Player): 'L' | 'R' | 'S' => {
+          const h = handLabel(pl, false);
+          return h === '좌타' ? 'L' : h === '양타' ? 'S' : 'R';
+        };
+        const lineupOf = (side: typeof g.away) =>
+          side.activeLineup.map((sl, i) => ({
+            order: i + 1,
+            id: sl.player.id,
+            name: sl.player.name,
+            hand: handCode(sl.player),
+            avg: batterSeason(sl.player)?.avg ?? '-',
+            photo: photo(sl.player),
+          }));
+        const pst = p.stats as Partial<PitcherStats> | undefined;
+        const outs = pst?.outs ?? 0;
+        const ph = pst?.H ?? 0;
+        const pbb = pst?.BB ?? 0;
+        const fullName = (tid: TeamId) => (KBO_TEAMS as Record<string, { name?: string }>)[tid]?.name ?? teamShort(tid);
+        return {
+          season: Number(String(prepared.ctx.date ?? '').slice(0, 4)) || 2027,
+          awayFull: fullName(awayTeam),
+          homeFull: fullName(homeTeam),
+          lineups: { away: lineupOf(g.away), home: lineupOf(g.home) },
+          batter: b
+            ? {
+                id: b.id,
+                name: b.name,
+                order: batterSlot ? batterSlot.slotIndex + 1 : null,
+                avg: bs?.avg ?? '-',
+              }
+            : null,
+          pitcher: {
+            id: p.id,
+            name: p.name,
+            photo: photo(p),
+            era: ps?.era ?? '-.--',
+            stats: [
+              ['경기', pst?.G ?? 0],
+              ['승-패', `${ps?.w ?? 0}-${ps?.l ?? 0}`],
+              ['이닝', ps?.ip ?? '0'],
+              ['피안타', ph],
+              ['볼넷', pbb],
+              ['탈삼진', ps?.so ?? 0],
+              ['WHIP', outs > 0 ? (((ph + pbb) * 3) / outs).toFixed(2) : '-'],
+            ] as [string, string | number][],
+          },
+        };
+      })(),
       introSub: awaySp && homeSp ? `${teamShort(awayTeam)} ${awaySp} vs ${teamShort(homeTeam)} ${homeSp}` : undefined,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

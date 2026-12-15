@@ -1,0 +1,450 @@
+/**
+ * 3D 중계 — TV 중계 스타일 그래픽
+ *  · 경기 시작 매치업 화면 (양 팀 색 띠 + 엠블럼 + 구장)
+ *  · 1회 공격 시작 시 타순 (BATTING ORDER)
+ *  · 투수 등판 시 시즌 기록 카드
+ *  · 하단 스코어 바 (이닝 · 팀 · 점수 · 주자 · 볼카운트 · 아웃 · 투구수 · 구속 · 투수 · 타자)
+ *  · 득점·이닝 교대 시 전체 폭 스코어 전환
+ * 방송사·후원사 로고는 넣지 않는다. 화면 표시 전용 (경기 상태 변경 없음).
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import type { LiveBattedBall } from '../engine/liveGameEngine';
+import { TeamLogo } from '../components/TeamLogo';
+import type { TeamId } from '../types/kbo';
+import type { Live3DSnapshot, Live3DTeamLook } from './types';
+
+export interface BroadcastLineupEntry {
+  order: number;
+  id: string;
+  name: string;
+  hand: 'L' | 'R' | 'S';
+  avg: string;
+  photo?: string;
+}
+
+export interface BroadcastData {
+  season: number;
+  awayFull: string;
+  homeFull: string;
+  lineups: { away: BroadcastLineupEntry[]; home: BroadcastLineupEntry[] };
+  batter: { id: string; name: string; order: number | null; avg: string } | null;
+  pitcher: { id: string; name: string; photo?: string; era: string; stats: [string, string | number][] };
+}
+
+interface Props {
+  snapshot: Live3DSnapshot;
+  data: BroadcastData;
+  batted: LiveBattedBall | null;
+  /** 스크립트 재생 중 (타구 등) */
+  playing?: boolean;
+}
+
+const CSS = `
+@keyframes tvIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes tvBandL{0%{transform:translateX(-100%)}100%{transform:none}}
+@keyframes tvBandR{0%{transform:translateX(100%)}100%{transform:none}}
+@keyframes tvUp{0%{opacity:0;transform:translateY(18px)}100%{opacity:1;transform:none}}
+@keyframes tvLeft{0%{opacity:0;transform:translateX(-30px)}100%{opacity:1;transform:none}}
+@keyframes tvCard{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+@keyframes tvPulse{0%,100%{opacity:1}50%{opacity:.4}}
+.tv-dots{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px);background-size:6px 6px}
+`;
+
+function textOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return '#fff';
+  const n = parseInt(m[1], 16);
+  const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.62 ? '#0b1220' : '#ffffff';
+}
+
+const Logo: React.FC<{ team: Live3DTeamLook; px: number }> = ({ team, px }) => (
+  <div style={{ width: px, height: px }} className="flex items-center justify-center shrink-0">
+    <div style={{ transform: `scale(${px / 80})` }}>
+      <TeamLogo teamId={team.teamId as TeamId} size="xl" bare />
+    </div>
+  </div>
+);
+
+/** ① 매치업 */
+const Matchup: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) => (
+  <div className="absolute inset-0 z-30 flex flex-col justify-center pointer-events-none animate-[tvIn_.4s_ease-out]" data-testid="live3d-matchup">
+    <div className="self-center px-4 py-1 bg-slate-900/95 text-white text-[11px] font-black tracking-wide">{d.season} KBO 리그</div>
+    <div className="relative flex h-[34%] min-h-[120px] gap-[3px] bg-black/85">
+      {[
+        [s.away, 'L'],
+        [s.home, 'R'],
+      ].map(([t, sd]) => (
+        <div
+          key={sd as string}
+          className={`tv-dots relative flex-1 flex items-center justify-center overflow-hidden ${sd === 'L' ? 'rounded-r-2xl animate-[tvBandL_.45s_ease-out]' : 'rounded-l-2xl animate-[tvBandR_.45s_ease-out]'}`}
+          style={{ background: `linear-gradient(180deg, ${(t as Live3DTeamLook).primary}, ${(t as Live3DTeamLook).primary}d0)` }}
+        >
+          <div className="drop-shadow-[0_6px_14px_rgba(0,0,0,.45)] animate-[tvUp_.5s_ease-out_.15s_both]">
+            <Logo team={t as Live3DTeamLook} px={120} />
+          </div>
+        </div>
+      ))}
+    </div>
+    <div className="flex items-center bg-black/90 px-4 py-1.5">
+      <span className="flex-1 text-[15px] sm:text-[20px] font-black text-slate-300">{d.awayFull}</span>
+      <span className="text-[11px] sm:text-[13px] font-bold text-white">{s.stadium.name}</span>
+      <span className="flex-1 text-right text-[15px] sm:text-[20px] font-black text-slate-300">{d.homeFull}</span>
+    </div>
+  </div>
+);
+
+/** ② 타순 */
+const BattingOrder: React.FC<{ team: Live3DTeamLook; full: string; season: number; lineup: BroadcastLineupEntry[] }> = ({ team, full, season, lineup }) => (
+  <div className="absolute inset-x-0 top-[9%] flex justify-center pointer-events-none animate-[tvIn_.4s_ease-out]" data-testid="live3d-lineup">
+    <div className="relative w-[96%] max-w-[900px] pl-6 pr-2 pb-3" style={{ background: team.primary }}>
+      <span className="absolute left-1 bottom-3 text-[11px] font-black text-white/90 [writing-mode:vertical-rl] rotate-180">{season}</span>
+      <div className="bg-black px-3 pt-2 pb-1 flex items-center justify-between">
+        <span className="text-[12px] sm:text-[15px] font-black tracking-[0.18em] text-white">BATTING ORDER</span>
+        <span className="text-[11px] sm:text-[13px] font-black text-white">{full}</span>
+      </div>
+      <div className="bg-black grid grid-cols-9 gap-[2px] px-1 pb-1">
+        {lineup.slice(0, 9).map((e, i) => (
+          <div key={e.id} className="flex flex-col min-w-0 animate-[tvCard_.35s_ease-out_both]" style={{ animationDelay: `${i * 0.05}s` }}>
+            <div className="relative aspect-[3/4] overflow-hidden tv-dots" style={{ background: `linear-gradient(180deg, #111 40%, ${team.primary}66)` }}>
+              {e.photo && <img src={e.photo} alt="" className="absolute inset-0 w-full h-full object-cover object-top" />}
+              <span className="absolute left-0.5 top-0.5 min-w-[14px] h-[15px] px-0.5 text-[10px] leading-[15px] text-center font-black text-white" style={{ background: '#e11d74' }}>
+                {e.order}
+              </span>
+              <span className="absolute left-0.5 top-[18px] text-[10px] font-black text-white/80">{e.hand}</span>
+            </div>
+            <div className="py-0.5 text-center text-[9.5px] sm:text-[12px] font-black truncate" style={{ background: team.primary, color: textOn(team.primary) }}>
+              {e.name}
+            </div>
+            <div className="py-0.5 text-center text-[10px] sm:text-[14px] font-black text-white tabular-nums bg-black">{e.avg}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+/** ③ 투수 시즌 카드 */
+const PitcherCard: React.FC<{ team: Live3DTeamLook; d: BroadcastData }> = ({ team, d }) => (
+  <div className="absolute left-2 sm:left-[6%] top-[22%] w-[150px] sm:w-[180px] pointer-events-none animate-[tvLeft_.4s_ease-out] shadow-2xl" data-testid="live3d-pitcher-card">
+    <div className="px-2 pt-1 pb-1 border-t-2" style={{ background: team.primary, borderColor: '#e11d74' }}>
+      <div className="text-[10px] font-bold" style={{ color: textOn(team.primary), opacity: 0.85 }}>
+        {team.shortName}
+      </div>
+      <div className="flex items-baseline justify-between">
+        <span className="text-[16px] sm:text-[19px] font-black truncate" style={{ color: textOn(team.primary) }}>
+          {d.pitcher.name}
+        </span>
+        <span className="text-[16px] sm:text-[19px] font-black italic tabular-nums" style={{ color: textOn(team.primary) }}>
+          {d.pitcher.era}
+        </span>
+      </div>
+    </div>
+    <div className="bg-black px-2 py-0.5 text-[10.5px] font-black text-white">{d.season} 시즌</div>
+    <div className="bg-white px-2 py-1 rounded-br-2xl">
+      {d.pitcher.stats.map(([k, v]) => (
+        <div key={k} className="flex items-baseline justify-between leading-tight py-[1px]">
+          <span className="text-[10.5px] font-bold text-slate-700">{k}</span>
+          <span className="text-[14px] sm:text-[16px] font-black italic tabular-nums" style={{ color: team.primary === '#ffffff' ? '#0b1220' : team.primary }}>
+            {v}
+          </span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/** ⑤ 득점·이닝 교대 전체 폭 스코어 */
+const ScoreSplash: React.FC<{ s: Live3DSnapshot }> = ({ s }) => (
+  <div className="absolute inset-x-0 bottom-0 h-[22%] min-h-[84px] flex pointer-events-none animate-[tvUp_.35s_ease-out]" data-testid="live3d-score-splash">
+    {[
+      [s.away, s.awayRuns, 'L'],
+      [s.home, s.homeRuns, 'R'],
+    ].map(([t, r, sd]) => {
+      const team = t as Live3DTeamLook;
+      const left = sd === 'L';
+      return (
+        <div key={sd as string} className={`tv-dots relative flex-1 flex items-center ${left ? 'justify-start' : 'justify-end flex-row-reverse'} gap-3 px-3 overflow-hidden`} style={{ background: `linear-gradient(180deg, ${team.primary}, ${team.primary}cc)` }}>
+          <Logo team={team} px={70} />
+          <span className="absolute inset-0 flex items-center justify-center text-[38px] font-black italic tracking-[0.25em] opacity-[0.12]" style={{ color: textOn(team.primary) }}>
+            {team.shortName}
+          </span>
+          <span className={`relative ${left ? 'ml-auto mr-[14%]' : 'mr-auto ml-[14%]'} text-[48px] sm:text-[64px] font-black text-white drop-shadow-[0_3px_0_rgba(0,0,0,.35)] tabular-nums`}>{r as number}</span>
+        </div>
+      );
+    })}
+    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-md bg-black text-white text-[18px] font-black">
+      {s.isFinal ? '경기 종료' : `${s.inning} ${s.half === 'top' ? '▲' : '▼'}`}
+    </div>
+  </div>
+);
+
+const Bases: React.FC<{ bases: Live3DSnapshot['bases']; away: string; home: string }> = ({ bases }) => (
+  <svg viewBox="0 0 44 20" className="w-[38px] h-[18px]">
+    {[
+      [33, 10, 0],
+      [22, 6, 1],
+      [11, 10, 2],
+    ].map(([x, y, i]) => (
+      <rect key={i} x={x - 4.5} y={y - 4.5} width={9} height={9} transform={`rotate(45 ${x} ${y})`} fill={bases[i] ? '#ffffff' : 'rgba(255,255,255,.12)'} stroke="rgba(255,255,255,.75)" strokeWidth={0.9} />
+    ))}
+  </svg>
+);
+
+/** ④ 하단 스코어 바 */
+const ScoreBar: React.FC<{ s: Live3DSnapshot; d: BroadcastData; offense: Live3DTeamLook; defense: Live3DTeamLook }> = ({ s, d, offense, defense }) => {
+  const outs = s.phase === 'HALF_END' ? 0 : s.outs;
+  const lp = s.lastPitch;
+  return (
+    <div className="absolute inset-x-0 bottom-0 pointer-events-none animate-[tvUp_.3s_ease-out]" data-testid="live3d-scorebug">
+      <div className="flex flex-wrap items-stretch bg-[#0b0b0f]/95 text-white border-t border-white/10 text-[12px] sm:text-[13px] font-black">
+        <div className="hidden sm:flex items-center px-3 bg-gradient-to-r from-blue-700 to-blue-600 text-[10.5px] tracking-wide whitespace-nowrap">{d.season} KBO 리그</div>
+        <div className="flex items-center gap-1.5 px-2 py-1">
+          <span className="px-1.5 rounded-sm border border-white/50 text-[11px] leading-[16px] tabular-nums">
+            {s.isFinal ? '종료' : `${s.inning} ${s.half === 'top' ? '▲' : '▼'}`}
+          </span>
+          <span className="w-[34px] text-center truncate">{s.away.shortName}</span>
+          <span className="min-w-[22px] h-[20px] px-1 rounded-[5px] text-center leading-[20px] tabular-nums" style={{ background: s.away.primary, color: textOn(s.away.primary) }}>
+            {s.awayRuns}
+          </span>
+          <Bases bases={s.bases} away={s.away.primary} home={s.home.primary} />
+          <span className="min-w-[22px] h-[20px] px-1 rounded-[5px] text-center leading-[20px] tabular-nums" style={{ background: s.home.primary, color: textOn(s.home.primary) }}>
+            {s.homeRuns}
+          </span>
+          <span className="w-[34px] text-center truncate">{s.home.shortName}</span>
+        </div>
+        <div className="flex items-center gap-1.5 px-2 py-1">
+          <span className="px-1.5 rounded border border-white/30 tabular-nums text-[12px] leading-[18px]">
+            {s.balls}-{s.strikes}
+          </span>
+          <span className="inline-flex gap-[3px]">
+            {[0, 1].map((i) => (
+              <span key={i} className="w-[9px] h-[9px] rounded-full" style={{ background: i < outs ? '#ef4444' : 'rgba(255,255,255,.18)', boxShadow: i < outs ? '0 0 6px #ef4444' : undefined }} />
+            ))}
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-300 tabular-nums">
+            <svg viewBox="0 0 12 12" className="w-[11px] h-[11px]">
+              <circle cx="6" cy="6" r="5.2" fill="#f8fafc" />
+              <path d="M3 2.4 Q5 6 3 9.6 M9 2.4 Q7 6 9 9.6" stroke="#ef4444" strokeWidth="0.9" fill="none" />
+            </svg>
+            {s.pitcherPitchCount}
+          </span>
+          {lp && (
+            <span key={lp.id} className="ml-0.5 px-1.5 rounded bg-yellow-400 text-slate-950 text-[11px] leading-[18px] tabular-nums animate-[tvCard_.3s_ease-out]">
+              {lp.velocityKmh}km
+            </span>
+          )}
+        </div>
+        <div className="flex flex-1 min-w-[220px] items-stretch">
+          <div className="flex-1 min-w-0 flex items-center gap-1 px-2" style={{ background: defense.primary, color: textOn(defense.primary) }}>
+            <span className="px-1 rounded-sm text-[10px] bg-[#e11d74] text-white">P</span>
+            <span className="truncate">{d.pitcher.name}</span>
+          </div>
+          <div className="flex-1 min-w-0 flex items-center gap-1 px-2" style={{ background: offense.primary, color: textOn(offense.primary) }}>
+            {d.batter?.order && <span className="text-[11px] opacity-90">{d.batter.order}</span>}
+            <span className="truncate">{d.batter?.name ?? '-'}</span>
+            <span className="ml-auto italic tabular-nums text-[11.5px]">{d.batter?.avg ?? ''}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** 왼쪽 위 스코어보드 */
+const CornerBoard: React.FC<{ s: Live3DSnapshot }> = ({ s }) => {
+  const awayBat = s.half === 'top';
+  const outs = s.phase === 'HALF_END' ? 0 : s.outs;
+  return (
+    <div className="mt-1 flex items-stretch rounded overflow-hidden shadow-[0_3px_10px_rgba(0,0,0,.5)] border border-white/15 bg-[#0b0b0f]/90 text-white animate-[tvLeft_.35s_ease-out]" data-testid="live3d-corner-board">
+      <div className="flex flex-col">
+        {(
+          [
+            [s.away, s.awayRuns, awayBat],
+            [s.home, s.homeRuns, !awayBat],
+          ] as const
+        ).map(([t, r, bat]) => (
+          <div key={t.teamId} className="flex items-center h-[17px]" style={{ background: `linear-gradient(90deg, ${t.primary}, ${t.primary}b3)` }}>
+            <div className="w-[17px] h-[17px] flex items-center justify-center bg-white/95 shrink-0">
+              <div className="scale-[0.75]">
+                <TeamLogo teamId={t.teamId as TeamId} size="xs" bare />
+              </div>
+            </div>
+            <span className="pl-1 w-[28px] truncate text-[9.5px] font-black" style={{ color: textOn(t.primary) }}>
+              {t.shortName}
+            </span>
+            <span className="w-2 text-[6.5px] text-yellow-300">{bat && !s.isFinal ? '◀' : ''}</span>
+            <span key={r} className="min-w-[16px] pr-1 text-right text-[12px] font-black tabular-nums animate-[tvCard_.4s_ease-out]">
+              {r}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col items-center justify-center px-1 border-l border-white/10 min-w-[20px]">
+        {s.isFinal ? (
+          <span className="text-[10px] font-black text-yellow-300">종료</span>
+        ) : (
+          <>
+            <span className={`text-[6px] leading-none ${awayBat ? 'text-yellow-300' : 'text-slate-600'}`}>▲</span>
+            <span className="text-[11px] font-black leading-none tabular-nums">{s.inning}</span>
+            <span className={`text-[6px] leading-none ${!awayBat ? 'text-yellow-300' : 'text-slate-600'}`}>▼</span>
+          </>
+        )}
+      </div>
+      <div className="flex items-center px-0.5 border-l border-white/10 scale-[0.8]">
+        <Bases bases={s.bases} away={s.away.primary} home={s.home.primary} />
+      </div>
+      <div className="flex flex-col justify-center gap-[1px] px-1 border-l border-white/10">
+        {(
+          [
+            ['B', s.balls, 3, '#22c55e'],
+            ['S', s.strikes, 2, '#facc15'],
+            ['O', outs, 2, '#ef4444'],
+          ] as const
+        ).map(([l, n, m, c]) => (
+          <div key={l} className="flex items-center gap-1">
+            <span className="w-1.5 text-[6.5px] font-black text-slate-400 leading-none">{l}</span>
+            <span className="inline-flex gap-[2px]">
+              {Array.from({ length: m }).map((_, i) => (
+                <span key={i} className="w-[5px] h-[5px] rounded-full" style={{ background: i < n ? c : 'rgba(255,255,255,.16)' }} />
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const KIND: Record<LiveBattedBall['kind'], string> = { ground: '땅볼', line: '라인드라이브', fly: '뜬공', popup: '내야 뜬공', bunt: '번트' };
+
+export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batted }) => {
+  const awayBat = s.half === 'top';
+  const offense = awayBat ? s.away : s.home;
+  const defense = awayBat ? s.home : s.away;
+
+  // 경기 시작 매치업 (첫 투구 전 진입 시)
+  const fresh = s.inning === 1 && s.half === 'top' && !s.lastPitch && s.awayRuns + s.homeRuns === 0;
+  const [matchup, setMatchup] = useState(fresh);
+  useEffect(() => {
+    if (!matchup) return;
+    const t = setTimeout(() => setMatchup(false), 4200);
+    return () => clearTimeout(t);
+  }, [matchup]);
+
+  // 1회 초·말 공격 시작 타순
+  const halfKey = `${s.inning}-${s.half}`;
+  const [order, setOrder] = useState<'away' | 'home' | null>(null);
+  const shownOrder = useRef(new Set<string>());
+  useEffect(() => {
+    if (s.inning !== 1 || s.isFinal) return;
+    const side = s.half === 'top' ? 'away' : 'home';
+    const startOfHalf = s.outs === 0 && (!s.lastPitch || s.lastPitch.paSeq === 0 || s.balls + s.strikes === 0);
+    if (shownOrder.current.has(side) || !startOfHalf || (side === 'home' && s.phase === 'HALF_END')) return;
+    shownOrder.current.add(side);
+    const delay = matchup ? 4300 : 300;
+    const t1 = setTimeout(() => setOrder(side), delay);
+    const t2 = setTimeout(() => setOrder((o) => (o === side ? null : o)), delay + 6000);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [halfKey]);
+
+  // 투수 등판 카드 — 매치업·타순 화면이 끝난 뒤 표시
+  const pid = d.pitcher.id;
+  const [pcardPending, setPcardPending] = useState(true);
+  const [pcard, setPcard] = useState(false);
+  useEffect(() => {
+    setPcardPending(true);
+  }, [pid]);
+  const orderPending = s.inning === 1 && !shownOrder.current.has(s.half === 'top' ? 'away' : 'home');
+  useEffect(() => {
+    if (!pcardPending || matchup || order || orderPending) return;
+    const t1 = setTimeout(() => {
+      setPcard(true);
+      setPcardPending(false);
+    }, 700);
+    return () => clearTimeout(t1);
+  }, [pcardPending, matchup, order, orderPending]);
+  useEffect(() => {
+    if (!pcard) return;
+    const t = setTimeout(() => setPcard(false), 5200);
+    return () => clearTimeout(t);
+  }, [pcard]);
+
+  // 득점·이닝 교대 전체 폭 스코어
+  const runs = s.awayRuns + s.homeRuns;
+  const prevRuns = useRef(runs);
+  const prevHalf = useRef(halfKey);
+  const [splash, setSplash] = useState(0);
+  useEffect(() => {
+    const scored = runs !== prevRuns.current;
+    const changed = halfKey !== prevHalf.current;
+    prevRuns.current = runs;
+    prevHalf.current = halfKey;
+    if (!scored && !changed) return;
+    const t1 = setTimeout(() => setSplash((n) => n + 1), scored ? 1600 : 200);
+    return () => clearTimeout(t1);
+  }, [runs, halfKey]);
+  const [splashOn, setSplashOn] = useState(false);
+  useEffect(() => {
+    if (!splash) return;
+    setSplashOn(true);
+    const t = setTimeout(() => setSplashOn(false), 3600);
+    return () => clearTimeout(t);
+  }, [splash]);
+
+  const showBar = !matchup && !splashOn;
+  const lineup = order ? d.lineups[order] : [];
+  const orderTeam = order === 'away' ? s.away : s.home;
+
+  return (
+    <>
+      <style>{CSS}</style>
+      {/* 좌상단 LIVE 표시 */}
+      <div className="absolute left-2 top-2 pointer-events-none flex items-center gap-1" data-testid="live3d-live-bug">
+        <span className="px-1.5 rounded-sm bg-yellow-400 text-slate-950 text-[10px] font-black italic tracking-wide flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-[tvPulse_1.2s_infinite]" />
+          {s.isFinal ? 'END' : 'LIVE'}
+        </span>
+        <span className="text-[12px] font-black italic text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.8)] tracking-tight">KBO GM 2027</span>
+      </div>
+      {!matchup && !order && (
+        <div className="absolute left-2 top-[26px] pointer-events-none">
+          <CornerBoard s={s} />
+        </div>
+      )}
+
+      {matchup && <Matchup s={s} d={d} />}
+      {!matchup && order && lineup.length > 0 && <BattingOrder team={orderTeam} full={order === 'away' ? d.awayFull : d.homeFull} season={d.season} lineup={lineup} />}
+      {!matchup && !order && pcard && <PitcherCard team={defense} d={d} />}
+
+      {batted && !splashOn && !matchup && (
+        <div className="absolute inset-x-0 bottom-[46px] flex justify-center pointer-events-none" data-testid="live3d-batted">
+          <div className="flex items-stretch overflow-hidden rounded-sm shadow-xl animate-[tvUp_.3s_ease-out] text-white">
+            <span className="px-2 flex items-center text-[10px] font-black bg-[#e11d74]">{KIND[batted.kind]}</span>
+            {(
+              [
+                ['타구속도', `${Math.round(batted.exitVeloKmh)}km/h`],
+                ['발사각', `${Math.round(batted.launchDeg)}°`],
+                ['비거리', `${Math.round(batted.distanceM)}m`],
+              ] as const
+            ).map(([k, v]) => (
+              <span key={k} className="px-2 py-0.5 bg-black/85 border-l border-white/10 text-center">
+                <span className="block text-[8.5px] text-slate-400 font-bold">{k}</span>
+                <span className="block text-[13px] font-black tabular-nums text-yellow-300">{v}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {splashOn && <ScoreSplash s={s} />}
+      {showBar && <ScoreBar s={s} d={d} offense={offense} defense={defense} />}
+    </>
+  );
+};
+
+export default BroadcastGraphics;
