@@ -149,6 +149,8 @@ interface PlayerDetailModalProps {
   onClose: () => void;
   onUpdateCareer?: (next: CareerSave) => void;
   onComparePlayer?: (playerId: string) => void;
+  /** 우리 구단 선수 — 선수단 화면의 관리 카드(면담·엔트리 이동·투타겸업)로 이동 */
+  onManagePlayer?: (playerId: string) => void;
 }
 
 export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
@@ -158,6 +160,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
   onClose,
   onUpdateCareer,
   onComparePlayer,
+  onManagePlayer,
 }) => {
   const [scoutNotice, setScoutNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [editingNumber, setEditingNumber] = useState(false);
@@ -745,6 +748,19 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onManagePlayer &&
+              player.teamId === career.playerTeamId &&
+              !['FA', '은퇴', '해외이적', '제외후보'].includes(player.rosterTier) && (
+                <button
+                  type="button"
+                  data-testid="player-detail-manage"
+                  onClick={() => onManagePlayer(player.id)}
+                  className="px-2.5 py-1.5 rounded text-xs font-bold border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1 transition cursor-pointer"
+                  title="선수 면담·1군/2군 이동·투타 겸업 설정 등 선수단 관리 카드 열기"
+                >
+                  <span>선수 관리</span>
+                </button>
+              )}
             {onComparePlayer && player.rosterTier !== '은퇴' && player.rosterTier !== '해외이적' && (
               <button
                 type="button"

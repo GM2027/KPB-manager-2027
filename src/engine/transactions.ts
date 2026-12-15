@@ -5547,8 +5547,10 @@ export function reorderLineupOrder(
       `${toIndex + 1}번 타순은 ${next.players[blocker.playerId]?.name ?? '다른 선수'} 선수로 고정되어 있습니다. 고정을 먼저 해제해 주세요.`
     );
   }
-  const [moved] = lineup.splice(fromIndex, 1);
-  lineup.splice(toIndex, 0, moved);
+  // 두 타순 맞바꾸기 (예: 8번 ↔ 2번) — 사이 타자들은 그대로 유지
+  const moved = lineup[fromIndex];
+  lineup[fromIndex] = lineup[toIndex];
+  lineup[toIndex] = moved;
   team.lineupOrder =
     orderPins.length > 0
       ? applyPinnedOrder(

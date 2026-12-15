@@ -447,15 +447,15 @@ function testRotationLineupBullpenReordering() {
     assert.equal(p.lastPitchedDate, snap.lastDate, `Pitcher ${p.name} lastPitchedDate must remain preserved`);
   }
 
-  // 4) Batting lineup direct reorder: 9번 -> 1번 & preserve fielding positions
+  // 4) Batting lineup direct reorder: 9번 <-> 1번 맞바꾸기 & preserve fielding positions
   const origLineup = [...moved.teams[moved.playerTeamId].lineupOrder];
   const origPositions = { ...moved.teams[moved.playerTeamId].lineupPositions };
   assert.equal(origLineup.length, 9, 'Starting lineup must have 9 batters');
   const afterLineupMove = reorderLineupOrder(moved, 8, 0);
   assert.deepEqual(
     afterLineupMove.teams[afterLineupMove.playerTeamId].lineupOrder,
-    [origLineup[8], ...origLineup.slice(0, 8)],
-    'Moving 9th batter to 1st must auto-shift batters 1..8 down'
+    [origLineup[8], ...origLineup.slice(1, 8), origLineup[0]],
+    'Moving 9th batter to 1st must swap the two batters (others stay in place)'
   );
   for (const bid of origLineup) {
     assert.equal(

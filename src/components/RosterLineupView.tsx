@@ -205,6 +205,8 @@ interface RosterLineupViewProps {
   fogOfWarScouting?: boolean;
   onUpdateCareer: (next: CareerSave, backup?: CareerSave) => void;
   onSelectPlayer?: (playerId: string) => void;
+  /** 전체 상세의 '선수 관리' 버튼 → 관리 카드 열기 요청 */
+  manageRequest?: { id: string; n: number } | null;
 }
 
 const LINEUP_REST_POLICIES: { value: LineupRestPolicy; desc: string }[] = [
@@ -229,6 +231,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
   fogOfWarScouting = false,
   onUpdateCareer,
   onSelectPlayer,
+  manageRequest = null,
 }) => {
   const [subTab, setSubTab] = useState<'lineup' | 'roster' | 'growth' | 'injuries'>('lineup');
   const [showDiamondView, setShowDiamondView] = useState<boolean>(true);
@@ -276,20 +279,21 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
   const openPlayerCard = (playerId: string) => {
     const target = career.players[playerId];
     if (!target) return;
-    const isActiveOwnClubPlayer =
-      target.teamId === career.playerTeamId &&
-      target.rosterTier !== 'FA' &&
-      target.rosterTier !== '은퇴' &&
-      target.rosterTier !== '해외이적' &&
-      target.rosterTier !== '제외후보';
-    if (isActiveOwnClubPlayer) {
-      setSelectedPlayer(target);
-    } else if (onSelectPlayer) {
+    // 선수 이름 클릭은 어디서나 전체 상세로 통일 — 관리 카드는 전체 상세의 '선수 관리' 버튼으로 연다
+    if (onSelectPlayer) {
       onSelectPlayer(playerId);
     } else {
       setSelectedPlayer(target);
     }
   };
+
+  // 전체 상세에서 '선수 관리' 요청 시 관리 카드 열기
+  useEffect(() => {
+    if (!manageRequest) return;
+    const target = career.players[manageRequest.id];
+    if (target) setSelectedPlayer(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manageRequest?.n]);
 
   const handleReorderList = (
     kind: 'lineup' | 'rotation' | 'bullpen',
@@ -1642,14 +1646,14 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                     >
                         <span
                           className="mt-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-grab active:cursor-grabbing shrink-0"
-                          title="드래그하여 타순 이동"
+                          title="드래그하여 다른 타순과 맞바꾸기"
                         >
                           <GripVertical className="w-3.5 h-3.5" />
                         </span>
                       <div className="min-w-0 flex-1">
                         <button
                           type="button"
-                          onClick={() => setSelectedPlayer(p)}
+                          onClick={() => openPlayerCard(p.id)}
                           className="max-w-full overflow-hidden text-left font-bold flex items-center gap-1 @min-[480px]:gap-1.5 min-w-0 whitespace-nowrap"
                         >
                         <span className="font-mono-stats team-accent-text w-4 shrink-0">
@@ -1896,7 +1900,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         >
                           <button
                             type="button"
-                            onClick={() => setSelectedPlayer(bh)}
+                            onClick={() => openPlayerCard(bh.id)}
                             className="min-w-0 @min-[480px]:flex-1 flex items-center gap-2 text-left"
                           >
                             <PlayerPortrait
@@ -2093,7 +2097,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            onClick={() => setSelectedPlayer(p)}
+                            onClick={() => openPlayerCard(p.id)}
                             className="max-w-full overflow-hidden font-semibold flex items-center gap-1 @min-[480px]:gap-1.5 min-w-0 text-left whitespace-nowrap"
                           >
                             <span className="font-mono-stats team-accent-text shrink-0">
@@ -2348,7 +2352,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           <div className="min-w-0 flex-1">
                             <button
                               type="button"
-                              onClick={() => setSelectedPlayer(p)}
+                              onClick={() => openPlayerCard(p.id)}
                               className="max-w-full overflow-hidden font-medium flex items-center gap-1 @min-[480px]:gap-1.5 min-w-0 text-left whitespace-nowrap"
                             >
                               <span className="font-mono-stats text-[11px] team-accent-text shrink-0">
@@ -2589,7 +2593,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         </span>
                         <button
                           type="button"
-                          onClick={() => setSelectedPlayer(mv.player)}
+                          onClick={() => openPlayerCard(mv.player.id)}
                           className="truncate hover:text-orange-600 dark:hover:text-orange-400 hover:underline text-left cursor-pointer"
                         >
                           {mv.player.name}
@@ -2745,7 +2749,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                               <div className="font-bold flex items-center gap-1.5 flex-wrap">
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedPlayer(player)}
+                                  onClick={() => openPlayerCard(player.id)}
                                   className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline text-left cursor-pointer"
                                 >
                                   {player.name}
@@ -2854,7 +2858,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       <div className="font-bold flex items-center gap-1.5 flex-wrap">
                         <button
                           type="button"
-                          onClick={() => setSelectedPlayer(rec.player)}
+                          onClick={() => openPlayerCard(rec.player.id)}
                           className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline truncate"
                         >
                           {rec.player.name}
@@ -3227,7 +3231,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       <td className="py-1.5 px-3 font-semibold whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => setSelectedPlayer(p)}
+                          onClick={() => openPlayerCard(p.id)}
                           className="hover:text-orange-600 dark:hover:text-orange-400 text-left inline-flex items-center gap-2 whitespace-nowrap"
                         >
                           <PlayerPortrait player={p} season={career.season} size="xs" showTeamBadge={false} showSourceTag={false} />
@@ -3657,7 +3661,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           <label className="text-[11px] font-bold text-slate-500">1. 대상 선수 선택</label>
                           <button
                             type="button"
-                            onClick={() => setSelectedPlayer(selectedLabPlayer)}
+                            onClick={() => selectedLabPlayer && openPlayerCard(selectedLabPlayer.id)}
                             className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                           >
                             선수 세부능력치 보기
@@ -3893,7 +3897,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => setSelectedPlayer(p)}
+                            onClick={() => openPlayerCard(p.id)}
                             className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline text-left"
                           >
                             {p.name}
@@ -4123,7 +4127,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       <div className="flex items-center gap-2 flex-wrap">
                         <button
                           type="button"
-                          onClick={() => setSelectedPlayer(p)}
+                          onClick={() => openPlayerCard(p.id)}
                           className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 hover:underline cursor-pointer"
                         >
                           {p.name}

@@ -130,6 +130,7 @@ import { useMobileUi } from '../hooks/useMobileUi';
 
 // Secondary tabs loaded on demand to shrink initial JS bundle and keep tab switching snappy.
 const AnalyticsCenterView = lazy(() => import('./AnalyticsCenterView').then((m) => ({ default: m.AnalyticsCenterView })));
+const PlayerStatsCenterView = lazy(() => import('./PlayerStatsCenterView').then((m) => ({ default: m.PlayerStatsCenterView })));
 const LeagueAcquisitionsView = lazy(() => import('./LeagueAcquisitionsView').then((m) => ({ default: m.LeagueAcquisitionsView })));
 const DraftPostingAwardsView = lazy(() => import('./DraftPostingAwardsView').then((m) => ({ default: m.DraftPostingAwardsView })));
 const FinancesSavesView = lazy(() => import('./FinancesSavesView').then((m) => ({ default: m.FinancesSavesView })));
@@ -182,6 +183,7 @@ type NavTab =
   | 'standings'
   | 'calendar'
   | 'analytics'
+  | 'playerStats'
   | 'roster'
   | 'contracts'
   | 'acquisitions'
@@ -279,11 +281,14 @@ const NAV_GROUPS: NavGroupItem[] = [
   },
   {
     id: 'analytics',
-    label: '데이터 분석센터',
+    label: '분석센터 · 선수 기록실',
     section: '구단 · 경기',
     icon: BarChart3,
     defaultTab: 'analytics',
-    tabs: [{ id: 'analytics', label: '데이터 분석센터', icon: BarChart3 }],
+    tabs: [
+      { id: 'analytics', label: '데이터 분석센터', icon: BarChart3 },
+      { id: 'playerStats', label: '선수 기록실', icon: BookOpen },
+    ],
   },
   {
     id: 'frontOffice',
@@ -475,6 +480,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     allowSweepBanner?: boolean;
   } | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  /** 전체 상세 → 선수단 관리 카드 열기 요청 */
+  const [manageRequest, setManageRequest] = useState<{ id: string; n: number } | null>(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [showManagerRecDetails, setShowManagerRecDetails] = useState(false);
   const [compareModal, setCompareModal] = useState<{ open: boolean; leftId: string | null }>({
@@ -3844,6 +3851,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
             />
           )}
 
+          {activeTab === 'playerStats' && (
+            <PlayerStatsCenterView career={career} onSelectPlayer={(pid) => setSelectedPlayerId(pid)} />
+          )}
+
           {activeTab === 'roster' && (
             <div className="space-y-3">
               {returnToPreGame && (
@@ -3875,6 +3886,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 fogOfWarScouting={Boolean(settings.fogOfWarScouting)}
                 onUpdateCareer={applyCareerUpdate}
                 onSelectPlayer={setSelectedPlayerId}
+                manageRequest={manageRequest}
               />
             </div>
           )}
@@ -4185,6 +4197,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
         fogOfWarScouting={Boolean(settings.fogOfWarScouting)}
         onClose={() => setSelectedPlayerId(null)}
         onUpdateCareer={onUpdateCareer}
+        onManagePlayer={(pid) => {
+          setSelectedPlayerId(null);
+          setActiveTab('roster');
+          setManageRequest({ id: pid, n: Date.now() });
+        }}
         onComparePlayer={(pid) => {
           setSelectedPlayerId(null);
           setCompareModal({ open: true, leftId: pid });
