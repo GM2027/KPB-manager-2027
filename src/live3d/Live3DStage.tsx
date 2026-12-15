@@ -77,6 +77,9 @@ function loadSettings(): Settings {
   }
 }
 
+/** 관중 표시 (사용자 요청으로 끔 — 관중석·구장 모델은 그대로, 다시 켜려면 true) */
+const SHOW_CROWD = false;
+
 const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
   low: { dpr: 0.85, crowd: 1200, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
   medium: { dpr: 1.25, crowd: 2500, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
@@ -529,7 +532,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               shellLoaded={Boolean(shell)}
             />
             {shell && <StadiumShell shell={shell} />}
-            <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} seats={shell?.seats ?? null} />
+            {SHOW_CROWD && <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} seats={shell?.seats ?? null} />}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
               const isHome = (m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId;

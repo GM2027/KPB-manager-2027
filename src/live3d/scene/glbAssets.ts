@@ -45,6 +45,8 @@ export interface BodyVariant {
   batInLeftHand: THREE.Matrix4 | null;
   /** 손 뼈 기준 장비 회전 보정 (기본 리그 손 좌표 → 이 리그 손 좌표) */
   handCorr: { Left: THREE.Quaternion; Right: THREE.Quaternion };
+  /** 보호 장비 위치 보정: 뼈 이름(접두어 없음) → (이 리그 − 기본 리그) 기본 자세 위치 차 (m, 모델 공간) */
+  boneShift: Map<string, THREE.Vector3>;
 }
 
 export interface GlbAssets {
@@ -282,7 +284,13 @@ function buildBodyVariant(baseTemplate: THREE.Object3D, body: THREE.Object3D, id
     return a && b ? b.clone().invert().multiply(a) : new THREE.Quaternion();
   };
   const ridle = idle ? retarget(idle) : undefined;
+  const boneShift = new Map<string, THREE.Vector3>();
+  for (const [name, bp] of tb) {
+    const ref = bb.get(name);
+    if (ref && name.startsWith('mixamorig')) boneShift.set(name.slice(9), bp.p.clone().sub(ref.p));
+  }
   return {
+    boneShift,
     template: body,
     normalMap,
     retarget,
@@ -486,7 +494,8 @@ const materialCache = new Map<string, THREE.MeshStandardMaterial>();
 export function uniformMaterial(url: string, normalMap: THREE.Texture | null): THREE.MeshStandardMaterial {
   const hit = materialCache.get(url);
   if (hit) return hit;
-  const mat = new THREE.MeshStandardMaterial({ color: '#d9d9d9', roughness: 0.82, metalness: 0, normalMap });
+  // glTF 노멀맵은 Y 축이 반대 — GLTFLoader 가 자동으로 하는 normalScale.y = -1 을 직접 만든 재질에도 적용 (얼굴 찌그러짐 방지)
+  const mat = new THREE.MeshStandardMaterial({ color: '#d9d9d9', roughness: 0.82, metalness: 0, normalMap, normalScale: new THREE.Vector2(1, -1) });
   materialCache.set(url, mat);
   new THREE.TextureLoader().load(resolvePublicAssetUrl(url), (tex) => {
     tex.flipY = false; // glTF UV 규약
@@ -573,7 +582,7 @@ export function makeBackDecal(name: string, num: number | null, fill: string, st
 }
 
 export function playerUniformMaterial(url: string, normalMap: THREE.Texture | null, decal: THREE.Texture | null): PlayerUniform {
-  const mat = new THREE.MeshStandardMaterial({ color: '#d9d9d9', roughness: 0.82, metalness: 0, normalMap });
+  const mat = new THREE.MeshStandardMaterial({ color: '#d9d9d9', roughness: 0.82, metalness: 0, normalMap, normalScale: new THREE.Vector2(1, -1) });
   let alive = true;
   uniformTexture(url)
     .then((tex) => {

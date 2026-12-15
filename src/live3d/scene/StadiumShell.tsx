@@ -271,9 +271,9 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
       const phi = (Math.atan2(x, -z) * 180) / Math.PI;
       const B = bmAt(phi);
       const bt = boundaryRadius(dims, phi);
-      // 높이는 0.72배 — 모형 비율의 높은 1층 벽·기둥을 실제 구장 비율에 가깝게
+      // 높이는 수평과 같은 배율 (모델 비율 그대로 — 찌그러짐 방지)
       const gy = groundY(a[i], a[i + 2]);
-      const h = (a[i + 1] - gy) * scale * 0.72;
+      const h = (a[i + 1] - gy) * scale;
       let r2: number;
       let y2: number;
       // 그라운드 높이의 정점만 '담장 안'으로 (높은 구조물은 항상 관중석 쪽)
@@ -334,7 +334,7 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
         n.normalize();
         if (n.y < 0.72) continue;
         const cy = (A.y + Bv.y + C.y) / 3;
-        if (cy < 0.6 || cy > 38) continue;
+        if (cy < 0.6 || cy > 55) continue;
         const cx = (A.x + Bv.x + C.x) / 3;
         const cz = (A.z + Bv.z + C.z) / 3;
         const phi = (Math.atan2(cx, -cz) * 180) / Math.PI;

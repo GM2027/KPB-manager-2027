@@ -116,7 +116,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
   // 외국인 선수 체형 모델 (해당 구단 유니폼 텍스처가 있을 때만, 없으면 기본 모델)
   const bodyKey = member.side !== 'umpire' ? member.person?.body : undefined;
   const bodyUrl = bodyKey ? foreignUniformUrl(team?.teamId, bodyKey) : null;
-  const body = bodyKey && bodyUrl ? assets.bodies.get(bodyKey) ?? null : null;
+  const body = bodyKey && bodyUrl ? assets.bodies?.get(bodyKey) ?? null : null;
 
   const built = useMemo(() => {
     const root = new THREE.Group();
@@ -174,8 +174,12 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     const attach = (src: THREE.Object3D | null, boneName: string, pos: [number, number, number], flipX = false, kind = '', yaw = 0, pitch = 0): THREE.Object3D | null => {
       const bone = bones.get(boneName);
       if (!src || !bone) return null;
+      // 체형 모델이 다르면 해당 뼈의 기본 자세 위치 차만큼 옮김 (머리 높이가 다른 모델의 헬멧·마스크 등)
+      const at = new THREE.Vector3(...pos);
+      const shift = body?.boneShift?.get(boneName);
+      if (shift) at.add(shift);
       const world = new THREE.Matrix4().compose(
-        new THREE.Vector3(...pos),
+        at,
         new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')),
         new THREE.Vector3(flipX ? -1 : 1, 1, 1)
       );
