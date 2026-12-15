@@ -140,7 +140,19 @@ function bakeProcedural(template: THREE.Object3D): Map<ClipName, THREE.Animation
       hips: 'hips',
     };
     resetTargetToBind(tgt);
-    out.set(name, retargetClip(src, tgt, { name, fps: 30, hipsScale: tgtLeg / srcLeg, plantFeet: true, inPlace: true }));
+    const keys = Array.from(new Set(Array.from(clip.tracks[0]?.times ?? []))).sort((a, b) => a - b);
+    const warp = (t: number) => {
+      for (let i = 0; i < keys.length - 1; i++) {
+        const a = keys[i];
+        const b = keys[i + 1];
+        if (t >= a && t <= b && b > a) {
+          const u = (t - a) / (b - a);
+          return a + (b - a) * u * u * (3 - 2 * u);
+        }
+      }
+      return t;
+    };
+    out.set(name, retargetClip(src, tgt, { name, fps: 30, hipsScale: tgtLeg / srcLeg, plantFeet: true, inPlace: true, warp }));
   }
   return out;
 }

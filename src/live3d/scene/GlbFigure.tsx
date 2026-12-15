@@ -33,6 +33,59 @@ interface Resolved {
 }
 
 const _target = new THREE.Vector3();
+const _S = new THREE.Vector3();
+const _E = new THREE.Vector3();
+const _W = new THREE.Vector3();
+const _T = new THREE.Vector3();
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _q1 = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+
+/** 뼈의 월드 회전을 delta 만큼 돌린 값으로 지역 회전 갱신 */
+function rotateBoneWorld(bone: THREE.Object3D, delta: THREE.Quaternion): void {
+  bone.getWorldQuaternion(_q1);
+  _q1.premultiply(delta);
+  if (bone.parent) {
+    bone.parent.getWorldQuaternion(_q2);
+    _q1.premultiply(_q2.invert());
+  }
+  bone.quaternion.copy(_q1);
+  bone.updateMatrixWorld(true);
+}
+
+/**
+ * 2관절 IK (어깨-팔꿈치-손목): 손목을 목표점으로. 팔꿈치는 현재 굽힘 방향을 유지.
+ * weight 로 원래 자세와 섞는다.
+ */
+function solveArmIK(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, target: THREE.Vector3, weight: number): void {
+  arm.getWorldPosition(_S);
+  fore.getWorldPosition(_E);
+  hand.getWorldPosition(_W);
+  const la = _S.distanceTo(_E);
+  const lb = _E.distanceTo(_W);
+  _T.copy(_W).lerp(target, weight);
+  const toT = _a.copy(_T).sub(_S);
+  const d = Math.min(Math.max(toT.length(), Math.abs(la - lb) + 1e-4), la + lb - 1e-4);
+  const dir = toT.normalize();
+  // 팔꿈치 굽힘 방향 (현재 팔꿈치의 dir 수직 성분)
+  const pole = _b.copy(_E).sub(_S);
+  pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
+  if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0).sub(dir.clone().multiplyScalar(-dir.y));
+  pole.normalize();
+  const cosA = THREE.MathUtils.clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1);
+  const sinA = Math.sqrt(1 - cosA * cosA);
+  const newE = _S.clone().add(dir.clone().multiplyScalar(la * cosA)).add(pole.multiplyScalar(la * sinA));
+  rotateBoneWorld(arm, new THREE.Quaternion().setFromUnitVectors(_E.clone().sub(_S).normalize(), newE.clone().sub(_S).normalize()));
+  fore.getWorldPosition(_E);
+  hand.getWorldPosition(_W);
+  const goal = _S.clone().add(dir.clone().multiplyScalar(d));
+  rotateBoneWorld(fore, new THREE.Quaternion().setFromUnitVectors(_W.clone().sub(_E).normalize(), goal.sub(_E).normalize()));
+}
+
+/** 달리기 모션 1주기(0.63s)가 실제 속도 약 6m/s 에 해당 — 이동 속도에 맞춰 재생 속도 조절(발 미끄러짐 감소) */
+const RUN_REF_SPEED = 6;
+const BOTTOM_GRIP_Y = -0.4; // 배트 고정 공간: 윗손 손바닥 -0.31, 아랫손 손바닥 -0.40 (m)
 
 export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, assets }) => {
   const pb = useContext(PlaybackContext);
@@ -51,10 +104,15 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     root.add(scaler);
     let rightHand: THREE.Object3D | null = null;
     let leftHand: THREE.Object3D | null = null;
+    const bones = new Map<string, THREE.Object3D>();
     model.traverse((o) => {
       if (o.name === 'mixamorigRightHand') rightHand = o;
       if (o.name === 'mixamorigLeftHand') leftHand = o;
+      if (o.name.startsWith('mixamorig')) bones.set(o.name.slice(9), o);
     });
+    // 배트 아랫손 (우타 = 왼손, 좌타 = 오른손)
+    const side = mirrored ? 'Right' : 'Left';
+    const bottomArm = { arm: bones.get(side + 'Arm') ?? null, fore: bones.get(side + 'ForeArm') ?? null, hand: bones.get(side + 'Hand') ?? null };
     // 장비 (손 뼈는 Armature 배율 0.01 을 상속하므로 역배율 적용) — 좌타는 왼손, 좌투 글러브는 오른손
     const topHand = (mirrored ? leftHand : rightHand) as THREE.Object3D | null;
     const gloveHand = (mirrored ? rightHand : leftHand) as THREE.Object3D | null;
@@ -78,7 +136,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       gloveHand.add(holder);
       glove = holder;
     }
-    return { root, mirror, model, bat, glove };
+    return { root, mirror, model, bat, glove, bottomArm };
   }, [assets, mirrored]);
 
   // 유니폼 재질
@@ -146,13 +204,15 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     return { action, offset: 0 };
   };
 
-  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null; action: THREE.AnimationAction | null }>({
+  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null; action: THREE.AnimationAction | null; speed: number; grip: number }>({
     clip: null,
     since: 0,
     pos: null,
     yaw: 0,
     lastTarget: null,
     action: null,
+    speed: 0,
+    grip: 0,
   });
 
   useEffect(() => {
@@ -184,6 +244,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       let desiredYaw = s.yaw;
       const lookAt = sampleLook(track.keys, t);
       const moving = s.lastTarget ? _target.distanceTo(s.lastTarget) / Math.max(1e-3, dt) : 0;
+      s.speed += (moving / Math.max(0.25, st.rate) - s.speed) * (1 - Math.exp(-6 * dt));
       if (moving > 1.2 && s.lastTarget) desiredYaw = Math.atan2(_target.x - s.lastTarget.x, _target.z - s.lastTarget.z);
       else if (lookAt) desiredYaw = Math.atan2(lookAt[0] - _target.x, lookAt[2] - _target.z);
       let dy = desiredYaw - s.yaw;
@@ -203,7 +264,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
         next.action.reset();
         next.action.time = Math.max(0, Math.min(next.action.getClip().duration, next.offset + (t - c.since) * next.action.timeScale));
         next.action.setEffectiveWeight(1);
-        if (prev && prev !== next.action) next.action.crossFadeFrom(prev, 0.2, false);
+        if (prev && prev !== next.action) next.action.crossFadeFrom(prev, 0.26, false);
         next.action.play();
         s.action = next.action;
       }
@@ -211,7 +272,26 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       s.since = c.since;
       if (built.bat) built.bat.visible = member.side === 'offense' && BAT_CLIPS.has(c.clip);
     }
+    // 달리기 재생 속도 = 실제 이동 속도
+    const cm = s.clip ? CLIP_MOTION_MAP[s.clip] : undefined;
+    if (s.action && cm?.motion === 'run') {
+      s.action.timeScale = THREE.MathUtils.clamp(s.speed / RUN_REF_SPEED, 0.55, 1.45);
+    }
     mixer.update(dt * st.rate);
+
+    // 배트를 두 손으로: 아랫손을 배트 손잡이로 (IK)
+    const holdingBat = Boolean(built.bat?.visible && root.visible);
+    s.grip += ((holdingBat ? 1 : 0) - s.grip) * (1 - Math.exp(-12 * dt));
+    const { arm, fore, hand } = built.bottomArm;
+    if (s.grip > 0.01 && built.bat && arm && fore && hand) {
+      root.updateMatrixWorld(true);
+      const target = new THREE.Vector3(0, BOTTOM_GRIP_Y, 0).applyMatrix4(built.bat.matrixWorld);
+      // 손목 뼈 원점은 손바닥보다 약 6cm 팔꿈치 쪽
+      fore.getWorldPosition(_E);
+      hand.getWorldPosition(_W);
+      target.sub(_W.clone().sub(_E).normalize().multiplyScalar(0.06));
+      solveArmIK(arm, fore, hand, target, s.grip);
+    }
   });
 
   return <primitive object={built.root} />;

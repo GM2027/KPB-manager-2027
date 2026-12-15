@@ -41,6 +41,8 @@ const OUTFIELD = new Set(['LF', 'CF', 'RF']);
 
 const G = 9.8;
 const RUN_SPEED = 7.4;
+/** 타자 스윙 시작 ~ 임팩트 (준비·앞발 디딤 포함) */
+const SWING_LEAD = 0.61;
 const JOG_SPEED = 6.2;
 const TROT_SPEED = 8.6; // 홈런 베이스 일주 (화면 연출상 다소 빠르게)
 const IF_THROW_SPEED = 29;
@@ -622,7 +624,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   const tC = tA;
   if (batterId) {
     const swingClip: ClipName = bb.kind === 'bunt' ? 'bunt' : 'swing';
-    tl.key(batterId, { t: bb.kind === 'bunt' ? 0.4 : tC - 0.2, clip: swingClip });
+    tl.key(batterId, { t: bb.kind === 'bunt' ? 0.4 : Math.max(0, tC - SWING_LEAD), clip: swingClip });
   }
   tl.sound(tC, 'bat', bb.outcome === 'hr' ? 1.15 : bb.kind === 'bunt' ? 0.35 : 0.9);
   const contact: Vec3 = [batSide === 'R' ? -0.35 : 0.35, 0.85, -0.45];
@@ -715,8 +717,8 @@ function finishPitchOnly(
   const mitt: Vec3 = [pitchPlateTarget(p)[0], pitchPlateTarget(p)[1], 1.0];
   const res = p.result;
   if (batterId) {
-    if (res === 'swinging_strike') tl.key(batterId, { t: tA - 0.2, clip: 'swing_miss' });
-    else if (res === 'foul') tl.key(batterId, { t: tA - 0.2, clip: 'swing' });
+    if (res === 'swinging_strike') tl.key(batterId, { t: Math.max(0, tA - SWING_LEAD), clip: 'swing_miss' });
+    else if (res === 'foul') tl.key(batterId, { t: Math.max(0, tA - SWING_LEAD), clip: 'swing' });
     else if (res === 'bunt_foul') tl.key(batterId, { t: 0.5, clip: 'bunt' });
     else if (res === 'ball' && rand() < 0.25) tl.key(batterId, { t: tA - 0.12, clip: 'check_swing' });
     tl.key(batterId, { t: tA + 0.9, clip: 'bat_stance' });

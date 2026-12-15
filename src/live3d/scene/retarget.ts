@@ -131,6 +131,8 @@ export interface RetargetOptions {
   zeroStart?: boolean;
   /** 수평 이동 제거 (제자리 동작) */
   inPlace?: boolean;
+  /** 원본 샘플 시각 변환 (절차 클립 포즈 사이 가감속 등) */
+  warp?: (t: number) => number;
   /** 좌우 반전 (좌투·좌타용): 왼쪽↔오른쪽 뼈를 바꾸고 X 방향을 반사 — 모델은 뒤집지 않아 등번호·글자가 정방향 */
   mirror?: boolean;
 }
@@ -261,7 +263,7 @@ export function retargetClip(src: RetargetSource, tgt: RetargetTarget, opts: Ret
   const total = Math.max(1, Math.round((end - start) * fps));
   for (let f = 0; f <= total; f++) {
     const t = Math.min(end, start + f / fps);
-    mixer.setTime(t);
+    mixer.setTime(opts.warp ? opts.warp(t) : t);
     src.root.updateMatrixWorld(true);
     tgt.armature.updateMatrixWorld(true);
     tgt.armature.getWorldQuaternion(armWorldQ);

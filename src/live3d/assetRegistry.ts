@@ -83,8 +83,8 @@ export function pitchMotionForArmSlot(armSlot: string | undefined | null): Motio
  */
 export const CLIP_MOTION_MAP: Partial<Record<ClipName, { motion: MotionKey | 'pitch'; sync?: number; timeScale?: number; continueFrom?: ClipName[] }>> = {
   bat_stance: { motion: 'hit_idle' },
-  swing: { motion: 'hit', sync: 0.2 },
-  swing_miss: { motion: 'swing_miss', sync: 0.2 },
+  swing: { motion: 'hit', sync: 0.61 },
+  swing_miss: { motion: 'swing_miss', sync: 0.61 },
   bunt: { motion: 'bunt' },
   pitch_windup: { motion: 'pitch', sync: 1.55 },
   pitch_stretch: { motion: 'pitch', sync: 1.05 },
