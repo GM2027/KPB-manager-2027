@@ -274,8 +274,11 @@ const UMPIRE_SPOTS: Record<string, Vec3> = {
   '3B': add(THIRD_BASE, [-3.2, 0, -1.2]),
 };
 
-function baseCast(s: Live3DSnapshot, batter: Live3DPerson | null, runners: (Live3DPerson | null)[]): CastMember[] {
+function baseCast(s: Live3DSnapshot, batter: Live3DPerson | null, runners: (Live3DPerson | null)[], batSide?: Hand): CastMember[] {
   const cast: CastMember[] = [];
+  // 양타자: 3D 모델의 좌·우 동작(미러링)은 person.bats 로 정해지므로, 이번 타석에 실제로 서는 타석 방향으로 바꿔 넘김
+  // (그대로 'S' 면 좌타석에 서도 우타 동작으로 스윙해 뒤를 보고 치는 것처럼 보임)
+  if (batter && batter.bats === 'S' && batSide) batter = { ...batter, bats: batSide };
   for (const pos of FIELD_POSITIONS) {
     cast.push({ actorId: `F:${pos}`, person: s.fielders[pos] ?? null, side: 'defense', role: pos });
   }
@@ -349,7 +352,7 @@ export function planIdle(s: Live3DSnapshot): PlaybackScript {
   // 대기 장면: 투수는 세트 자세(팔을 든 자세) 대신 편하게 서 있음
   placeIdle(tl, s, batter, side, 0, 'idle');
   tl.cam(0, 'broadcast');
-  const cast = baseCast(s, batter, s.bases);
+  const cast = baseCast(s, batter, s.bases, side);
   return finalize(tl, `idle:${s.version}`, cast, { offenseTeamId: off, defenseTeamId: def }, {
     highlight: false,
     summary: { outcome: 'idle', ballCaughtInAir: false, ballOverFence: false, batterEndBase: null },
@@ -530,7 +533,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   const layoutSnap = sameHalf ? prev : next;
   const runnersOnBefore = layoutSnap.bases.some(Boolean);
   placeIdle(tl, layoutSnap, batter, batSide, 0, 'pitch_set');
-  const cast = baseCast(layoutSnap, batter, layoutSnap.bases);
+  const cast = baseCast(layoutSnap, batter, layoutSnap.bases, batSide);
   const batterId = batter ? `O:${batter.id}` : null;
   const key = `ev:${newPitch?.id ?? 'x'}:${newPlay?.seq ?? 'x'}:${next.version}`;
   const rand = makeRand(hashSeed(key));
@@ -1059,7 +1062,7 @@ function planBaseMove(prev: Live3DSnapshot, next: Live3DSnapshot): PlaybackScrip
   const batSide = battingSide(batter, pitcherThrows);
   const { off, def } = offenseDefense(prev);
   placeIdle(tl, prev, batter, batSide, 0, 'pitch_set');
-  const cast = baseCast(prev, batter, prev.bases);
+  const cast = baseCast(prev, batter, prev.bases, batSide);
   tl.key('F:P', { t: 0.1, clip: 'pitch_stretch' });
   tl.key('F:P', { t: 1.2, clip: 'pitch_follow' });
   tl.cam(0.4, 'infield');

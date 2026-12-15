@@ -621,6 +621,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     return out;
   }, [prepared]);
   const engineRef = useRef<LiveBaseballGame | null>(null);
+  const seenPlayersRef = useRef(new Map<string, Player>());
   if (!engineRef.current) {
     engineRef.current = new LiveBaseballGame(prepared.input, userTeam, prepared.seed, teamNames);
   }
@@ -1014,6 +1015,19 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     );
   };
 
+  // 박스스코어 좌·우타 표기용: 경기 중 한 번이라도 라인업·벤치에 있던 선수 정보 (교체돼 나간 선수 포함)
+  const seenPlayers = seenPlayersRef.current;
+  for (const sd of [g.away, g.home]) {
+    for (const s of sd.activeLineup) seenPlayers.set(s.player.id, s.player);
+    for (const p of sd.benchPool) if (!seenPlayers.has(p.id)) seenPlayers.set(p.id, p);
+    for (const p of sd.manualBench ?? []) if (!seenPlayers.has(p.id)) seenPlayers.set(p.id, p);
+  }
+  const batSideShort = (playerId: string): string | null => {
+    const p = seenPlayers.get(playerId);
+    if (!p) return null;
+    const h = handLabel(p, false);
+    return h.startsWith('좌') ? '좌' : h.startsWith('양') ? '양' : '우';
+  };
   const renderBoxScore = (side: typeof g.away) => {
     const lines = side.batterOrder.map((id) => side.batterMap.get(id)!).filter(Boolean);
     return (
@@ -1041,7 +1055,13 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   <span className="text-slate-500 mr-1">{l.battingOrder}</span>
                   {l.isSubstitute ? <span className="text-violet-300 mr-0.5">↳</span> : null}
                   {l.name}
-                  <span className="text-slate-500 ml-1">{l.position}</span>
+                  <span className="text-slate-500 ml-1">
+                    {l.position}
+                    {(() => {
+                      const h = batSideShort(l.playerId);
+                      return h ? <span className={h === '좌' ? 'text-sky-300' : h === '양' ? 'text-violet-300' : 'text-amber-200'}>/{h}</span> : null;
+                    })()}
+                  </span>
                 </td>
                 <td className="text-center">{l.AB}</td>
                 <td className="text-center">{l.H}</td>

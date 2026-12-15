@@ -420,6 +420,58 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
 }
 
 /**
+ * 관중석 의자 경량화: 중계 카메라에서 보이는 면(좌석 윗면·앞턱, 등받이 앞면·윗면)만 남긴 8 삼각형 의자.
+ * Blender 의자(좌석 0.44×0.38 · 등받이 뒤쪽 +Z · 높이 0.91m)와 크기가 맞을 때만 교체 (원본 36 삼각형).
+ */
+const CHAIR_MIN = new THREE.Vector3(-0.22, 0, -0.19);
+const CHAIR_SIZE = new THREE.Vector3(0.44, 0.91, 0.415);
+const liteChairs = new Map<string, THREE.BufferGeometry>();
+/** box = 원본 의자 지오메트리의 로컬 범위 (압축 GLB 는 좌표가 정규화되어 있어 실제 치수 → 로컬 좌표로 변환) */
+function liteChairGeometry(box: THREE.Box3): THREE.BufferGeometry {
+  const key = [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z].map((v) => v.toFixed(4)).join(',');
+  const hit = liteChairs.get(key);
+  if (hit) return hit;
+  const size = box.getSize(new THREE.Vector3());
+  const toLocal = (p: [number, number, number]): [number, number, number] => [
+    box.min.x + ((p[0] - CHAIR_MIN.x) / CHAIR_SIZE.x) * size.x,
+    box.min.y + ((p[1] - CHAIR_MIN.y) / CHAIR_SIZE.y) * size.y,
+    box.min.z + ((p[2] - CHAIR_MIN.z) / CHAIR_SIZE.z) * size.z,
+  ];
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const quad = (pts: [number, number, number][], n: [number, number, number]) => {
+    const [a, b, c, d] = pts.map((p) => new THREE.Vector3(...toLocal(p)));
+    const cr = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    const order = cr.dot(new THREE.Vector3(...n)) >= 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c];
+    for (const v of order) {
+      pos.push(v.x, v.y, v.z);
+      nor.push(...n);
+    }
+  };
+  const x = 0.22;
+  quad([[-x, 0.45, -0.19], [x, 0.45, -0.19], [x, 0.45, 0.19], [-x, 0.45, 0.19]], [0, 1, 0]); // 좌석 윗면
+  quad([[-x, 0.39, -0.19], [x, 0.39, -0.19], [x, 0.45, -0.19], [-x, 0.45, -0.19]], [0, 0, -1]); // 좌석 앞턱
+  quad([[-x, 0.45, 0.175], [x, 0.45, 0.175], [x, 0.91, 0.175], [-x, 0.91, 0.175]], [0, 0, -1]); // 등받이 앞면
+  quad([[-x, 0.91, 0.175], [x, 0.91, 0.175], [x, 0.91, 0.225], [-x, 0.91, 0.225]], [0, 1, 0]); // 등받이 윗면
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0.5), 2));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  liteChairs.set(key, g);
+  return g;
+}
+/** Blender 관중석 의자인지: 축별 비율이 0.44 : 0.91 : 0.415 (균일 배율 압축이어도 비율은 유지) */
+function isBlenderChair(g: THREE.BufferGeometry): boolean {
+  if (!g.boundingBox) g.computeBoundingBox();
+  const s = g.boundingBox!.getSize(new THREE.Vector3());
+  if (s.y <= 0) return false;
+  const near = (v: number, t: number) => Math.abs(v - t) < 0.02;
+  return near(s.x / s.y, CHAIR_SIZE.x / CHAIR_SIZE.y) && near(s.z / s.y, CHAIR_SIZE.z / CHAIR_SIZE.y);
+}
+
+/**
  * 실제 크기 모델: 그대로 배치. 모델의 그라운드(Field_*)는 게임 그라운드(같은 잔디·흙 사진)와 겹치므로 숨기고,
  * 관중 빌보드(Crowd_*)는 게임의 3D 관중 모델을 쓰므로 숨긴다. 관중 자리 = 좌석 인스턴스 위치.
  */
@@ -463,6 +515,7 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     }
     if (name.startsWith('Tier_')) treads.push(mesh);
     const inst = o as THREE.InstancedMesh;
+    if (inst.isInstancedMesh && isBlenderChair(inst.geometry)) inst.geometry = liteChairGeometry(inst.geometry.boundingBox!.clone());
     if (inst.isInstancedMesh) {
       for (let i = 0; i < inst.count; i++) {
         inst.getMatrixAt(i, m4);

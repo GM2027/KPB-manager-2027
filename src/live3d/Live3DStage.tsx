@@ -80,6 +80,9 @@ function loadSettings(): Settings {
 /** 관중 표시 (3D 모델 관중 · 끄려면 false) */
 const SHOW_CROWD = true;
 
+/** 화질별 최대 렌더 픽셀 수 (CSS 크기 × 배율²) */
+const MAX_RENDER_PIXELS: Record<Live3DQuality, number> = { low: 0.9e6, medium: 1.6e6, high: 2.2e6, ultra: 2.8e6 };
+
 const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
   low: { dpr: 0.85, crowd: 400, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
   medium: { dpr: 1.25, crowd: 800, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
@@ -192,6 +195,17 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
 const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlaybackState, onSound, onFatal, sfxVolume, onSfxVolume }) => {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [dprScale, setDprScale] = useState(1);
+  // 중계 화면(CSS) 크기 — 렌더 픽셀 수 상한 계산용
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [stageArea, setStageArea] = useState(0);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setStageArea(el.clientWidth * el.clientHeight));
+    ro.observe(el);
+    setStageArea(el.clientWidth * el.clientHeight);
+    return () => ro.disconnect();
+  }, []);
   // GLB 선수 모델·모션 (실패 시 간이 모델 유지)
   const [glbAssets, setGlbAssets] = useState<GlbAssets | null>(null);
   const [glbState, setGlbState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -508,7 +522,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   }, [shell, boardTex]);
   // 렌더 해상도: 화면 배율과 무관하게 화질 설정 배율로 슈퍼샘플링 (고해상도 화면은 화면 배율까지, 최대 2배)
   const deviceDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  const dpr = Math.min(2, settings.quality === 'low' ? Math.min(deviceDpr, q.dpr) : Math.max(q.dpr, Math.min(deviceDpr, settings.quality === 'medium' ? 1.5 : 2))) * dprScale;
+  const dpr0 = Math.min(2, settings.quality === 'low' ? Math.min(deviceDpr, q.dpr) : Math.max(q.dpr, Math.min(deviceDpr, settings.quality === 'medium' ? 1.5 : 2)));
+  // 렌더 픽셀 수 상한: 큰 화면(전체 화면·고해상도 모니터)에서 슈퍼샘플링이 GPU 를 과부하시키지 않도록
+  const pixelBudget = MAX_RENDER_PIXELS[settings.quality];
+  const dprCap = stageArea > 0 ? Math.max(0.75, Math.sqrt(pixelBudget / stageArea)) : dpr0;
+  const dpr = Math.max(0.5, Math.min(dpr0, dprCap) * dprScale);
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
@@ -518,7 +536,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const tv = hud.broadcast ?? null;
 
   return (
-    <div className="relative w-full h-full bg-black select-none overflow-hidden" data-testid="live3d-stage">
+    <div ref={stageRef} className="relative w-full h-full bg-black select-none overflow-hidden" data-testid="live3d-stage">
       <PlaybackContext.Provider value={pbRef}>
         <Canvas
           key={settings.quality}
@@ -540,7 +558,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
         >
           <PlaybackContext.Provider value={pbRef}>
             <PerformanceMonitor
-              onDecline={() => setDprScale((s) => Math.max(0.8, s - 0.1))}
+              onDecline={() => setDprScale((s) => Math.max(0.55, s - 0.15))}
               onIncline={() => setDprScale((s) => Math.min(1, s + 0.1))}
             />
             <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} />

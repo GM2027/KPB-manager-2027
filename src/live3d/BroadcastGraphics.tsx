@@ -4,7 +4,6 @@
  *  · 1회 공격 시작 시 타순 (BATTING ORDER)
  *  · 투수 등판 시 시즌 기록 카드
  *  · 하단 스코어 바 (이닝 · 팀 · 점수 · 주자 · 볼카운트 · 아웃 · 투구수 · 구속 · 투수 · 타자)
- *  · 득점·이닝 교대 시 전체 폭 스코어 전환
  * 방송사·후원사 로고는 넣지 않는다. 화면 표시 전용 (경기 상태 변경 없음).
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -180,31 +179,6 @@ const PitcherCard: React.FC<{ team: Live3DTeamLook; d: BroadcastData }> = ({ tea
           </span>
         </div>
       ))}
-    </div>
-  </div>
-);
-
-/** ⑤ 득점·이닝 교대 전체 폭 스코어 */
-const ScoreSplash: React.FC<{ s: Live3DSnapshot }> = ({ s }) => (
-  <div className="absolute inset-x-0 bottom-0 h-[22%] min-h-[84px] flex pointer-events-none animate-[tvUp_.35s_ease-out]" data-testid="live3d-score-splash">
-    {[
-      [s.away, s.awayRuns, 'L'],
-      [s.home, s.homeRuns, 'R'],
-    ].map(([t, r, sd]) => {
-      const team = t as Live3DTeamLook;
-      const left = sd === 'L';
-      return (
-        <div key={sd as string} className={`tv-dots relative flex-1 flex items-center ${left ? 'justify-start' : 'justify-end flex-row-reverse'} gap-3 px-3 overflow-hidden`} style={{ background: `linear-gradient(180deg, ${team.primary}, ${team.primary}cc)` }}>
-          <Logo team={team} px={70} />
-          <span className="absolute inset-0 flex items-center justify-center text-[38px] font-black italic tracking-[0.25em] opacity-[0.12]" style={{ color: textOn(team.primary) }}>
-            {team.shortName}
-          </span>
-          <span className={`relative ${left ? 'ml-auto mr-[14%]' : 'mr-auto ml-[14%]'} text-[48px] sm:text-[64px] font-black text-white drop-shadow-[0_3px_0_rgba(0,0,0,.35)] tabular-nums`}>{r as number}</span>
-        </div>
-      );
-    })}
-    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-md bg-black text-white text-[18px] font-black">
-      {s.isFinal ? '경기 종료' : `${s.inning} ${s.half === 'top' ? '▲' : '▼'}`}
     </div>
   </div>
 );
@@ -412,29 +386,8 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
     return () => clearTimeout(t);
   }, [pcard]);
 
-  // 득점·이닝 교대 전체 폭 스코어
-  const runs = s.awayRuns + s.homeRuns;
-  const prevRuns = useRef(runs);
-  const prevHalf = useRef(halfKey);
-  const [splash, setSplash] = useState(0);
-  useEffect(() => {
-    const scored = runs !== prevRuns.current;
-    const changed = halfKey !== prevHalf.current;
-    prevRuns.current = runs;
-    prevHalf.current = halfKey;
-    if (!scored && !changed) return;
-    const t1 = setTimeout(() => setSplash((n) => n + 1), scored ? 1600 : 200);
-    return () => clearTimeout(t1);
-  }, [runs, halfKey]);
-  const [splashOn, setSplashOn] = useState(false);
-  useEffect(() => {
-    if (!splash) return;
-    setSplashOn(true);
-    const t = setTimeout(() => setSplashOn(false), 3600);
-    return () => clearTimeout(t);
-  }, [splash]);
-
-  const showBar = !matchup && !splashOn;
+  // 득점·이닝 교대 때 아래에서 올라오던 전체 폭 스코어 화면은 사용자 요청으로 제거 (스코어는 하단 바·왼쪽 위 보드로 표시)
+  const showBar = !matchup;
 
   return (
     <>
@@ -457,7 +410,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
       {!matchup && order && d.lineups.away.length + d.lineups.home.length > 0 && <Lineups s={s} d={d} />}
       {!matchup && !order && pcard && <PitcherCard team={defense} d={d} />}
 
-      {batted && !splashOn && !matchup && (
+      {batted && !matchup && (
         <div className="absolute inset-x-0 bottom-[46px] flex justify-center pointer-events-none" data-testid="live3d-batted">
           <div className="tv-edge flex items-stretch overflow-hidden rounded-[4px] border border-white/15 animate-[tvUp_.3s_ease-out] text-white">
             <span className="tv-gloss px-2 flex items-center text-[10px] font-black bg-gradient-to-b from-[#f0378a] to-[#c3125f]">{KIND[batted.kind]}</span>
@@ -477,7 +430,6 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
         </div>
       )}
 
-      {splashOn && <ScoreSplash s={s} />}
       {showBar && <ScoreBar s={s} d={d} offense={offense} defense={defense} />}
     </>
   );
