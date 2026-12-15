@@ -214,9 +214,17 @@ function computeBatGrip(template: THREE.Object3D, idleClip: THREE.AnimationClip 
   const Lp = lh.getWorldPosition(new THREE.Vector3());
   // 손목 뼈 원점 → 손바닥 중심 (전완 방향으로 약 6cm)
   const palmR = R.clone().add(R.clone().sub(rf.getWorldPosition(new THREE.Vector3())).normalize().multiplyScalar(0.06));
-  let dir = R.clone().sub(Lp);
-  if (dir.length() < 0.02) dir = new THREE.Vector3(0, 1, 0);
-  dir.normalize();
+  // 준비 자세: 배트를 세워 뒤쪽 어깨(포수 쪽) 위로 약 35° 기울임 — 두 손을 잇는 선(누운 배트) 대신
+  const rearArm = tgt.bones.get(lefty ? 'LeftArm' : 'RightArm');
+  const frontArm = tgt.bones.get(lefty ? 'RightArm' : 'LeftArm');
+  const back = new THREE.Vector3();
+  if (rearArm && frontArm) {
+    back.copy(rearArm.getWorldPosition(new THREE.Vector3())).sub(frontArm.getWorldPosition(new THREE.Vector3()));
+    back.y = 0;
+    if (back.lengthSq() > 1e-6) back.normalize();
+  }
+  const dir = new THREE.Vector3(0, 1, 0).addScaledVector(back, 0.7).normalize();
+  void Lp;
   // 배트 길이 0.86m, 손잡이 끝이 아랫손 아래 5cm
   const center = palmR.clone().add(dir.clone().multiplyScalar(0.86 / 2 - 0.12));
   const worldQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
@@ -341,6 +349,115 @@ export function disposeGlbMaterials(): void {
     m.dispose();
   }
   materialCache.clear();
+  for (const t of textureCache.values()) t.then((tex) => tex.dispose()).catch(() => undefined);
+  textureCache.clear();
+}
+
+// ── 선수별 유니폼 재질: 공유 텍스처 + 등 부분에 등번호·이름 (정지 자세 좌표로 투영 → UV 이음새와 무관) ──
+const textureCache = new Map<string, Promise<THREE.Texture>>();
+function uniformTexture(url: string): Promise<THREE.Texture> {
+  let p = textureCache.get(url);
+  if (!p) {
+    p = new THREE.TextureLoader().loadAsync(resolvePublicAssetUrl(url)).then((tex) => {
+      tex.flipY = false; // glTF UV 규약
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    });
+    textureCache.set(url, p);
+  }
+  return p;
+}
+
+/** 등 글자 영역 (모델 정지 자세, m) — 유니폼 텍스처에서 원래 무늬를 지운 영역 안쪽 */
+const BACK_X = 0.155;
+const BACK_Y0 = 1.115;
+const BACK_Y1 = 1.4;
+
+export interface PlayerUniform {
+  material: THREE.MeshStandardMaterial;
+  dispose(): void;
+}
+
+/** 등번호·이름 캔버스 (위: 이름, 아래: 번호) */
+export function makeBackDecal(name: string, num: number | null, fill: string, stroke: string): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const W = 320;
+  const H = Math.round((W * (BACK_Y1 - BACK_Y0)) / (2 * BACK_X));
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  const draw = (text: string, cy: number, size: number, family: string, maxW: number, line: number) => {
+    let s = size;
+    g.font = `900 ${s}px ${family}`;
+    const w = g.measureText(text).width;
+    if (w > maxW) {
+      s = Math.floor((s * maxW) / w);
+      g.font = `900 ${s}px ${family}`;
+    }
+    g.lineWidth = line * (s / size);
+    g.strokeStyle = stroke;
+    g.strokeText(text, W / 2, cy);
+    g.fillStyle = fill;
+    g.fillText(text, W / 2, cy);
+  };
+  const nameText = (name || '').trim();
+  if (nameText) draw(nameText, H * 0.13, Math.round(H * 0.2), '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif', W * 0.86, 6);
+  if (num != null) draw(String(num), H * 0.6, Math.round(H * 0.66), '"Arial Black","Helvetica Neue",Arial,sans-serif', W * 0.92, 12);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function playerUniformMaterial(url: string, normalMap: THREE.Texture | null, decal: THREE.Texture | null): PlayerUniform {
+  const mat = new THREE.MeshStandardMaterial({ color: '#d9d9d9', roughness: 0.82, metalness: 0, normalMap });
+  let alive = true;
+  uniformTexture(url)
+    .then((tex) => {
+      if (!alive) return;
+      mat.map = tex;
+      mat.color.set('#ffffff');
+      mat.needsUpdate = true;
+    })
+    .catch(() => undefined);
+  if (decal) {
+    const uniforms = { uBackDecal: { value: decal } };
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRestPos;\nvarying vec3 vRestN;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRestPos = position;\nvRestN = normal;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uBackDecal;\nvarying vec3 vRestPos;\nvarying vec3 vRestN;')
+        .replace(
+          '#include <map_fragment>',
+          [
+            '#include <map_fragment>',
+            `if (vRestN.z < -0.25 && abs(vRestPos.x) < ${BACK_X.toFixed(3)} && vRestPos.y > ${BACK_Y0.toFixed(3)} && vRestPos.y < ${BACK_Y1.toFixed(3)}) {`,
+            `  vec2 duv = vec2((${BACK_X.toFixed(3)} - vRestPos.x) / ${(2 * BACK_X).toFixed(3)}, (vRestPos.y - ${BACK_Y0.toFixed(3)}) / ${(BACK_Y1 - BACK_Y0).toFixed(3)});`,
+            '  vec4 dc = texture2D(uBackDecal, duv);',
+            '  diffuseColor.rgb = mix(diffuseColor.rgb, dc.rgb, dc.a);',
+            '}',
+          ].join('\n')
+        );
+    };
+    mat.customProgramCacheKey = () => 'kbo-back-decal';
+  }
+  return {
+    material: mat,
+    dispose() {
+      alive = false;
+      mat.dispose();
+      decal?.dispose();
+    },
+  };
 }
 
 export { cloneSkinned };

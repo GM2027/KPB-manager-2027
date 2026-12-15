@@ -12,9 +12,10 @@ import {
   PLAYER_TARGET_HEIGHT_M,
   UMPIRE_TEXTURE_URL,
   pitchMotionForArmSlot,
+  uniformLettering,
   uniformTextureUrl,
 } from '../assetRegistry';
-import { cloneSkinned, uniformMaterial, type GlbAssets } from './glbAssets';
+import { cloneSkinned, makeBackDecal, playerUniformMaterial, type GlbAssets } from './glbAssets';
 import { isLoopingClip } from './rig';
 import { BAT_CLIPS } from './Figure';
 import { PlaybackContext, sampleClip, sampleLook, samplePos, sampleVisible } from './playbackState';
@@ -83,6 +84,14 @@ function solveArmIK(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Objec
   rotateBoneWorld(fore, new THREE.Quaternion().setFromUnitVectors(_W.clone().sub(_E).normalize(), goal.sub(_E).normalize()));
 }
 
+const _M = new THREE.Matrix4();
+const _Mi = new THREE.Matrix4();
+const _P = new THREE.Vector3();
+const _Q = new THREE.Quaternion();
+const _Sc = new THREE.Vector3();
+const _Y = new THREE.Vector3(0, 1, 0);
+const _dir = new THREE.Vector3();
+
 /** 달리기 모션 1주기(0.63s)가 실제 속도 약 6m/s 에 해당 — 이동 속도에 맞춰 재생 속도 조절(발 미끄러짐 감소) */
 const RUN_REF_SPEED = 6;
 const BOTTOM_GRIP_Y = -0.4; // 배트 고정 공간: 윗손 손바닥 -0.31, 아랫손 손바닥 -0.40 (m)
@@ -113,6 +122,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     // 배트 아랫손 (우타 = 왼손, 좌타 = 오른손)
     const side = mirrored ? 'Right' : 'Left';
     const bottomArm = { arm: bones.get(side + 'Arm') ?? null, fore: bones.get(side + 'ForeArm') ?? null, hand: bones.get(side + 'Hand') ?? null };
+    const topArm = { hand: (mirrored ? leftHand : rightHand) as THREE.Object3D | null };
     // 장비 (손 뼈는 Armature 배율 0.01 을 상속하므로 역배율 적용) — 좌타는 왼손, 좌투 글러브는 오른손
     const topHand = (mirrored ? leftHand : rightHand) as THREE.Object3D | null;
     const gloveHand = (mirrored ? rightHand : leftHand) as THREE.Object3D | null;
@@ -136,13 +146,17 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       gloveHand.add(holder);
       glove = holder;
     }
-    return { root, mirror, model, bat, glove, bottomArm };
+    return { root, mirror, model, bat, glove, bottomArm, topArm, grip: grip ? grip.clone() : null };
   }, [assets, mirrored]);
 
   // 유니폼 재질
   useEffect(() => {
-    const url = member.side === 'umpire' ? UMPIRE_TEXTURE_URL : uniformTextureUrl(team?.teamId, isHome);
-    const mat = uniformMaterial(url, assets.normalMap);
+    const umpire = member.side === 'umpire';
+    const url = umpire ? UMPIRE_TEXTURE_URL : uniformTextureUrl(team?.teamId, isHome);
+    const letter = uniformLettering(team?.teamId, isHome, team?.primary);
+    const decal = umpire || !member.person ? null : makeBackDecal(member.person.name, member.person.number, letter.fill, letter.stroke);
+    const uni = playerUniformMaterial(url, assets.normalMap, decal);
+    const mat = uni.material;
     built.model.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
       if (m.isSkinnedMesh) {
@@ -152,7 +166,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       }
     });
     if (built.bat) built.bat.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
-  }, [built, team?.teamId, isHome, member.side, shadows, assets.normalMap]);
+    return () => uni.dispose();
+  }, [built, team?.teamId, team?.primary, isHome, member.side, member.person?.name, member.person?.number, shadows, assets.normalMap]);
 
   const mixer = useMemo(() => new THREE.AnimationMixer(built.model), [built]);
   const cache = useRef(new Map<string, THREE.AnimationAction>());
@@ -279,8 +294,30 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     }
     mixer.update(dt * st.rate);
 
-    // 배트를 두 손으로: 아랫손을 배트 손잡이로 (IK)
+    // 배트 방향: 윗손 고정 그립(준비 자세에서 세운 배트). 손목이 돌아 배트 끝이 땅을 향하면
+    // 위로 뒤집어(어깨 뒤로 감기는 팔로스루) 눕거나 땅을 찌르지 않게 한다.
     const holdingBat = Boolean(built.bat?.visible && root.visible);
+    if (holdingBat && built.bat && built.grip && built.topArm.hand) {
+      const th = built.topArm.hand;
+      root.updateMatrixWorld(true);
+      _M.multiplyMatrices(th.matrixWorld, built.grip);
+      _M.decompose(_P, _Q, _Sc);
+      _dir.copy(_Y).applyQuaternion(_Q);
+      if (_dir.y < 0) {
+        const half = 0.43 * _Sc.y - 0.12 * _Sc.y; // 배트 중심 ~ 윗손 손바닥
+        _a.copy(_P).addScaledVector(_dir, -half); // 손바닥 위치
+        _b.set(_dir.x, -0.8 * _dir.y, _dir.z).normalize();
+        _q1.setFromUnitVectors(_dir, _b);
+        _Q.premultiply(_q1);
+        _P.copy(_a).addScaledVector(_b, half);
+      }
+      _M.compose(_P, _Q, _Sc);
+      built.bat.matrix.copy(_Mi.copy(th.matrixWorld).invert().multiply(_M));
+      built.bat.matrixWorldNeedsUpdate = true;
+      built.bat.updateMatrixWorld(true);
+    }
+
+    // 배트를 두 손으로: 아랫손을 배트 손잡이로 (IK)
     s.grip += ((holdingBat ? 1 : 0) - s.grip) * (1 - Math.exp(-12 * dt));
     const { arm, fore, hand } = built.bottomArm;
     if (s.grip > 0.01 && built.bat && arm && fore && hand) {

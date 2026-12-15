@@ -50,6 +50,39 @@ export function uniformTextureUrl(teamId: string | null | undefined, home: boole
   if (!key) return `${LIVE3D_ASSET_BASE}/uniforms/generic.jpg`;
   return `${LIVE3D_ASSET_BASE}/uniforms/${key}_${home ? 'home' : 'away'}.jpg`;
 }
+/** 등번호·이름 색 (글자 채움·외곽선) — 유니폼 바탕색 기준 */
+export interface UniformLettering {
+  fill: string;
+  stroke: string;
+}
+const UNIFORM_LETTERING: Record<string, UniformLettering> = {
+  lg_home: { fill: '#16161a', stroke: '#c30452' },
+  lg_away: { fill: '#ffffff', stroke: '#c30452' },
+  kt_home: { fill: '#16161a', stroke: '#e2231a' },
+  kt_away: { fill: '#ffffff', stroke: '#e2231a' },
+  nc_home: { fill: '#1d2d5c', stroke: '#c7a86a' },
+  nc_away: { fill: '#d8bb7c', stroke: '#ffffff' },
+  ssg_home: { fill: '#ce0e2d', stroke: '#5c0614' },
+  ssg_away: { fill: '#ffffff', stroke: '#5c0614' },
+  kia_home: { fill: '#16161a', stroke: '#ea0029' },
+  kia_away: { fill: '#ffffff', stroke: '#16161a' },
+  doosan_home: { fill: '#131230', stroke: '#ed1c24' },
+  doosan_away: { fill: '#ffffff', stroke: '#ed1c24' },
+  lotte_home: { fill: '#d00f31', stroke: '#041e42' },
+  lotte_away: { fill: '#ffffff', stroke: '#d00f31' },
+  samsung_home: { fill: '#074ca1', stroke: '#ffffff' },
+  samsung_away: { fill: '#ffffff', stroke: '#0a2a66' },
+  kiwoom_home: { fill: '#570514', stroke: '#d8b4ba' },
+  kiwoom_away: { fill: '#ffffff', stroke: '#2a0008' },
+  hanwha_home: { fill: '#ff6600', stroke: '#16161a' },
+  hanwha_away: { fill: '#ffffff', stroke: '#16161a' },
+};
+/** 등번호·이름 색 (신생 구단 = 범용 유니폼 위에 구단 대표색) */
+export function uniformLettering(teamId: string | null | undefined, home: boolean, primary?: string): UniformLettering {
+  const key = teamId ? UNIFORM_KEYS[teamId] : undefined;
+  const hit = key ? UNIFORM_LETTERING[`${key}_${home ? 'home' : 'away'}`] : undefined;
+  return hit ?? { fill: primary || '#1b2a4a', stroke: '#ffffff' };
+}
 export const UMPIRE_TEXTURE_URL = `${LIVE3D_ASSET_BASE}/uniforms/umpire.jpg`;
 export function hasTeamUniform(teamId: string | null | undefined): boolean {
   return Boolean(teamId && UNIFORM_KEYS[teamId]);
