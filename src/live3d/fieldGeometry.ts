@@ -21,6 +21,10 @@ export interface FieldDimensions {
   fenceHeightM: number;
   /** 담장을 5개 꼭짓점의 직선(비대칭 오각형)으로 잇기 — 실제 구장 모델(대전 한화생명 볼파크)용 */
   polygon?: boolean;
+  /** 경고 트랙 색 덧칠 (예: KT 위즈 파크 붉은 트랙) — 표시 전용 */
+  trackTint?: string;
+  /** 홈플레이트 주변 흙 원 반경 (기본 3.96m) — 표시 전용 */
+  homeDirtRadiusM?: number;
 }
 
 /**
@@ -49,6 +53,21 @@ export const SAMSUNG_LIONS_PARK_DIMENSIONS: FieldDimensions = {
   rightM: 99.5,
   fenceHeightM: 3.2,
   polygon: true,
+};
+
+/**
+ * 수원 KT 위즈 파크 (곡선 담장) — 3D 구장 모델(blender/kt_wiz_park)과 같은 규격.
+ * 좌우 98m · 좌우중간 115m · 중앙 120m · 담장 4m (요청 사양)
+ */
+export const KT_WIZ_PARK_DIMENSIONS: FieldDimensions = {
+  leftM: 98,
+  leftCenterM: 115,
+  centerM: 120,
+  rightCenterM: 115,
+  rightM: 98,
+  fenceHeightM: 4.0,
+  trackTint: 'rgba(190,38,28,0.5)',
+  homeDirtRadiusM: 5.2,
 };
 
 /** 구장 외야 담장 프로필 (stadiumCustomEngine 의 담장 리모델링 규격과 동일한 수치) */

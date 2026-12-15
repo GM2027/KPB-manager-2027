@@ -1,0 +1,4 @@
+# 빌드 산출물 (generate_kt_wiz_park.py 로 다시 생성) — 게임용 압축 GLB 는 public/live3d/stadiums 에 있음
+out/*
+!out/kt_camera_positions.json
+!out/build_summary.json

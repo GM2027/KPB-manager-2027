@@ -50,7 +50,13 @@ const SHELLS: Record<string, ShellConfig> = {
   lotte: { file: 'lotte', plate: [0.0, 0.364], rotDeg: 0 },
   ssg: { file: 'ssg', plate: [-0.065, 0.183], rotDeg: 15 },
   kia: { file: 'kia', plate: [-0.076, 0.32], rotDeg: 8.5 },
-  kt: { file: 'kt', plate: [-0.07, 0.222], rotDeg: 16.5 },
+  // 수원 KT 위즈 파크: Blender 절차 모델 (blender/kt_wiz_park/generate_kt_wiz_park.py)
+  kt: {
+    file: 'kt',
+    plate: [-0.07, 0.222],
+    rotDeg: 16.5,
+    native: { lodFiles: ['kt_wiz_park', 'kt_wiz_park_lod1', 'kt_wiz_park_lod2'] },
+  },
   // 대구 삼성 라이온즈 파크: Blender 절차 모델 (blender/samsung_lions_park/generate_samsung_lions_park.py)
   samsung: {
     file: 'samsung',

@@ -1,0 +1,339 @@
+{
+  "lod2": {
+    "seats": 21900,
+    "triangles_without_instances": 27125,
+    "crowd_sections": 0
+  },
+  "lod1": {
+    "seats": 22217,
+    "triangles_without_instances": 72493,
+    "crowd_sections": 64
+  },
+  "lod0": {
+    "seats": 22914,
+    "triangles_without_instances": 963351,
+    "crowd_sections": 64
+  },
+  "crowd_sections": [
+    {
+      "mesh": "Crowd_L_00",
+      "seats": 55,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_01",
+      "seats": 56,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_02",
+      "seats": 71,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_03",
+      "seats": 71,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_04",
+      "seats": 76,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_05",
+      "seats": 79,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_06",
+      "seats": 80,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_07",
+      "seats": 89,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_08",
+      "seats": 193,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_09",
+      "seats": 158,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_10",
+      "seats": 155,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_11",
+      "seats": 256,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_12",
+      "seats": 469,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_13",
+      "seats": 542,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_14",
+      "seats": 264,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_25",
+      "seats": 272,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_26",
+      "seats": 545,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_27",
+      "seats": 465,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_28",
+      "seats": 245,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_29",
+      "seats": 154,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_30",
+      "seats": 172,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_31",
+      "seats": 189,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_32",
+      "seats": 92,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_33",
+      "seats": 80,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_34",
+      "seats": 79,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_35",
+      "seats": 74,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_36",
+      "seats": 75,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_37",
+      "seats": 67,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_38",
+      "seats": 56,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_L_39",
+      "seats": 57,
+      "deck": "L"
+    },
+    {
+      "mesh": "Crowd_O_15",
+      "seats": 196,
+      "deck": "O"
+    },
+    {
+      "mesh": "Crowd_O_16",
+      "seats": 205,
+      "deck": "O"
+    },
+    {
+      "mesh": "Crowd_O_17",
+      "seats": 165,
+      "deck": "O"
+    },
+    {
+      "mesh": "Crowd_O_18",
+      "seats": 222,
+      "deck": "O"
+    },
+    {
+      "mesh": "Crowd_O_19",
+      "seats": 15,
+      "deck": "O"
+    },
+    {
+      "mesh": "Crowd_O_24",
+      "seats": 93,
+      "deck": "O"
+    },
+    {
+      "mesh": "Crowd_U_00",
+      "seats": 96,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_01",
+      "seats": 97,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_02",
+      "seats": 91,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_03",
+      "seats": 100,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_04",
+      "seats": 100,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_05",
+      "seats": 101,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_06",
+      "seats": 106,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_07",
+      "seats": 288,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_08",
+      "seats": 332,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_09",
+      "seats": 219,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_10",
+      "seats": 213,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_11",
+      "seats": 345,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_12",
+      "seats": 475,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_13",
+      "seats": 140,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_26",
+      "seats": 34,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_27",
+      "seats": 469,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_28",
+      "seats": 339,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_29",
+      "seats": 212,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_30",
+      "seats": 223,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_31",
+      "seats": 333,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_32",
+      "seats": 288,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_33",
+      "seats": 105,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_34",
+      "seats": 99,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_35",
+      "seats": 100,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_36",
+      "seats": 98,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_37",
+      "seats": 96,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_38",
+      "seats": 97,
+      "deck": "U"
+    },
+    {
+      "mesh": "Crowd_U_39",
+      "seats": 93,
+      "deck": "U"
+    }
+  ]
+}

@@ -107,7 +107,7 @@ const Matchup: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) =>
 /** ② 타순 — 두 팀 한 화면 (원정 위 · 홈 아래) */
 const LineupRow: React.FC<{ team: Live3DTeamLook; full: string; lineup: BroadcastLineupEntry[]; delay: number; label: string }> = ({ team, full, lineup, delay, label }) => (
   <div className="relative pl-6 pr-1.5 pb-1.5" style={{ background: team.primary }}>
-    <span className="absolute left-1 bottom-2 text-[9px] sm:text-[10px] font-black [writing-mode:vertical-rl] rotate-180" style={{ color: textOn(team.primary) }}>
+    <span className="absolute left-1 top-2 text-[9px] sm:text-[10px] font-black [writing-mode:vertical-rl] [text-orientation:upright]" style={{ color: textOn(team.primary) }}>
       {label}
     </span>
     <div className="bg-black px-2.5 pt-1.5 pb-1 flex items-center justify-between">

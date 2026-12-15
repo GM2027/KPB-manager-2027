@@ -1,0 +1,119 @@
+{
+  "_note": "수원 KT 위즈 파크 모델 설정값. 단위 m. estimated=true 인 항목은 공개 자료로 확인되지 않은 추정치이며, 사용자 제공 항공·관중석 사진을 보고 맞춘 값이다.",
+  "name": "수원 KT 위즈 파크",
+  "coordinate_system": {
+    "blender": "Z 위, 홈플레이트 꼭짓점 = 원점, 중견수 = +Y, 1루(우측) = +X",
+    "gltf_threejs": "Y 위, 중견수 = -Z, 1루 = +X (게임 3D 중계 좌표와 동일, 1 단위 = 1m)"
+  },
+  "official": {
+    "_source": "요청 사양 (좌우 98 · 좌우중간 115 · 중앙 120m · 펜스 4m · 지상 4층 · 개방형 · 천연잔디)",
+    "left_m": 98.0,
+    "left_center_m": 115.0,
+    "center_m": 120.0,
+    "right_center_m": 115.0,
+    "right_m": 98.0,
+    "fence_height_m": 4.0,
+    "floors": 4,
+    "outfield_shape": "곡선 담장 (게임 3D 중계 표준 곡선과 같은 보간)",
+    "roof": "개방형 (상층 관중석 위 흰색 곡선 지붕)",
+    "grass": "천연잔디",
+    "home_cheering_side": { "value": "3B", "estimated": true, "_why": "홈 응원단상·응원석 3루 측 (관중석 사진)" }
+  },
+  "field": {
+    "base_distance_m": 27.43,
+    "mound_distance_m": 18.44,
+    "mound_height_m": 0.25,
+    "foul_width_m": { "value": 17.0, "estimated": true, "_why": "게임 3D 중계 경계(boundaryRadius)와 같은 폭 — 실제 구장 모델이 게임 그라운드와 맞도록" },
+    "backstop_radius_m": { "value": 19.0, "estimated": true, "_why": "홈 뒤 곡선 관중석 앞면까지 거리 (사진 비례)" },
+    "warning_track_m": 4.6,
+    "grass_tile_m": 2.4,
+    "dirt_tile_m": 3.0,
+    "stripe_width_m": 4.2,
+    "home_dirt_radius_m": { "value": 5.2, "estimated": true, "_why": "홈플레이트 주변 흙 원 (사진: 원형 흙 + 로고 링)" }
+  },
+  "bowl": {
+    "lower_rows": { "value": 20, "estimated": true },
+    "lower_row_depth_m": { "value": 0.85, "estimated": true },
+    "lower_row_rise_m": { "value": 0.38, "estimated": true },
+    "lower_start_height_m": { "value": 1.3, "estimated": true },
+    "concourse_depth_m": { "value": 4.5, "estimated": true },
+    "club_level_height_m": { "value": 4.2, "estimated": true },
+    "club_level_depth_m": { "value": 7.0, "estimated": true },
+    "upper_rows": { "value": 16, "estimated": true },
+    "upper_row_depth_m": { "value": 0.85, "estimated": true },
+    "upper_row_rise_m": { "value": 0.52, "estimated": true },
+    "upper_phi_3b_from_deg": { "value": 58.0, "estimated": true, "_why": "3루 쪽 상층(스카이존)·지붕이 좌측 폴 가까이까지 (항공 사진)" },
+    "upper_phi_1b_from_deg": { "value": 62.0, "estimated": true, "_why": "1루 쪽 상층·지붕 (항공 사진)" },
+    "roof_height_m": { "value": 29.0, "estimated": true },
+    "roof_span_m": { "value": 24.0, "estimated": true },
+    "seat_pitch_m": 0.55,
+    "aisle_every_m": { "value": 12.0, "estimated": true },
+    "aisle_width_m": 1.2
+  },
+  "features": {
+    "home_dugout_side": { "value": "3B", "estimated": true, "_why": "홈 더그아웃 3루 측 (추정)" },
+    "dugout_center_from_home_m": { "value": 20.0, "estimated": true },
+    "dugout_length_m": { "value": 17.0, "estimated": true },
+    "cheer_stage_side": "3B",
+    "cheer_stage_from_home_m": { "value": 38.0, "estimated": true },
+    "center_table_phi_abs_deg": { "value": 160.0, "estimated": true, "_why": "|방위각| 이상 = 홈플레이트 뒤 중앙 테이블석" },
+    "center_table_rows": { "value": 7, "estimated": true },
+    "gray_section_phi_abs_deg": { "value": [[118.0, 132.0], [84.0, 92.0]], "estimated": true, "_why": "회색 좌석 구역 (항공 사진의 회색 띠)" },
+    "skybox_phi_abs_deg": { "value": [110.0, 180.0], "estimated": true },
+    "exciting_phi_abs_deg": { "value": [48.0, 66.0], "estimated": true, "_why": "파울라인 옆 그라운드 높이 익사이팅석" },
+    "scoreboard": {
+      "phi_deg": 17.0, "gap_behind_fence_m": 16.0, "led_width_m": 30.0, "led_height_m": 14.0, "led_bottom_m": 9.0,
+      "estimated": true, "_why": "대형 직사각형 전광판 (우중간), 크기·위치는 사진 비례 추정"
+    },
+    "sub_scoreboard": { "phi_deg": 31.0, "gap_behind_fence_m": 14.0, "width_m": 8.5, "height_m": 11.0, "bottom_m": 8.0, "estimated": true },
+    "center_board": { "phi_deg": -3.0, "gap_behind_fence_m": 6.0, "width_m": 22.0, "height_m": 5.0, "bottom_m": 6.5, "estimated": true,
+      "_why": "중앙 백스크린 위 가로형 보조 광고 전광판 (사진)" },
+    "outfield_stands_phi_deg": { "value": [-44.0, -8.0], "estimated": true, "_why": "좌측~좌중간 외야석 (사진)" },
+    "outfield_stands_rf_phi_deg": { "value": [36.0, 44.5], "estimated": true },
+    "outfield_rows": { "value": 13, "estimated": true },
+    "camping_phi_deg": { "value": [-44.0, -36.0], "estimated": true, "_why": "위즈 캠핑존 (좌측 외야석 끝, 텐트)" },
+    "outfield_tables_phi_deg": { "value": [-30.0, -18.0], "estimated": true },
+    "highfive_phi_deg": { "value": [-8.0, -5.0], "estimated": true, "_why": "외야 하이파이브존 (좌중간 담장 뒤 통로)" },
+    "sports_pub_phi_deg": { "value": [36.0, 44.5], "estimated": true, "_why": "우측 외야 스포츠펍 (외야석 위 유리 건물)" },
+    "batters_eye_phi_deg": { "value": [-6.0, 6.0], "estimated": true },
+    "bullpen_phi_deg": { "value": [22.0, 34.0], "estimated": true, "_why": "우중간 담장 뒤 불펜 (추정)" },
+    "terrace_phi_deg": { "value": [8.0, 14.0], "estimated": true, "_why": "중앙 우측 외야 테라스" },
+    "roof_light_towers_phi_deg": { "value": [-140.0, -95.0, 95.0, 140.0], "estimated": true },
+    "outfield_light_poles_phi_deg": { "value": [-30.0, 26.0], "estimated": true },
+    "solar_panel_area": { "phi_deg": [48.0, 70.0], "behind_m": 40.0, "estimated": true, "_why": "1루 측 외부 주차장 위 태양광 패널 (항공 사진)" },
+    "wordmark": "kt wiz"
+  },
+  "exterior": {
+    "main_stadium": { "phi_deg": -62.0, "distance_m": 230.0, "radius_x_m": 95.0, "radius_y_m": 70.0, "height_m": 24.0, "estimated": true,
+      "_why": "수원종합운동장 주경기장 (좌측 외야 바깥, 사진)" },
+    "dome_gym": { "phi_deg": 24.0, "distance_m": 215.0, "radius_m": 42.0, "height_m": 26.0, "estimated": true,
+      "_why": "수원실내체육관 돔 (중견수 우측 바깥, 사진)" },
+    "apartment_ring_m": { "value": [300.0, 520.0], "estimated": true }
+  },
+  "lighting": {
+    "facade_light_mesh_prefix": "Facade_Light",
+    "home_leading": "#e8202a",
+    "home_trailing": "#3a3f48",
+    "tied_or_pregame": "#f2f2f2"
+  },
+  "crowd": {
+    "_note": "관중 빌보드는 구역(섹션)별 메시 Crowd_<층>_<번호>. 게임은 관중 수(점유율)에 따라 구역을 켜고 끔.",
+    "images": ["kt_crowd_01.png", "kt_crowd_02.png"]
+  },
+  "runtime_hooks": {
+    "led_main_mesh": "LED_Main",
+    "sub_led_mesh": "LED_Sub",
+    "ad_board_prefix": "AdBoard_",
+    "ribbon_led_prefix": "Ribbon_LED",
+    "facade_light_prefix": "Facade_Light",
+    "field_mesh_prefix": "Field_",
+    "ground_logo_decal": "Decal_Logo",
+    "seat_surface_prefix": "Tier_",
+    "crowd_prefix": "Crowd_"
+  },
+  "lod": {
+    "lod0": "좌석 GPU 인스턴싱 · 전체 구조물 (게임 화질 높음·최상)",
+    "lod1": "좌석을 좌석 열 텍스처 면으로 대체 (게임 화질 보통)",
+    "lod2": "난간·그물·계단·외부 건물 단순화 (게임 화질 낮음)"
+  }
+}

@@ -231,6 +231,11 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
     ctx.fillStyle = 'rgba(40,20,8,0.12)';
     ctx.fill();
   }
+  if (dims.trackTint) {
+    // 구장 고유 트랙 색 (KT 위즈 파크: 붉은 워닝트랙)
+    ctx.fillStyle = dims.trackTint;
+    ctx.fill();
+  }
 
   // 4) 내야 흙 (투수판 중심 반경 28.96m 호, 파울라인과 만나는 지점까지)
   const R = 28.96;
@@ -293,7 +298,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
   // 7) 홈 원 · 마운드 원
   ctx.fillStyle = dirtFill;
   ctx.beginPath();
-  ctx.arc(0, -0.3, 3.96, 0, Math.PI * 2);
+  ctx.arc(0, -0.3, dims.homeDirtRadiusM ?? 3.96, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
   ctx.arc(0, -M, 2.74, 0, Math.PI * 2);
