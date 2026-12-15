@@ -49,7 +49,13 @@ const SHELLS: Record<string, ShellConfig> = {
   nc: { file: 'nc', plate: [-0.033, 0.36], rotDeg: 0 },
   lotte: { file: 'lotte', plate: [0.0, 0.364], rotDeg: 0 },
   ssg: { file: 'ssg', plate: [-0.065, 0.183], rotDeg: 15 },
-  kia: { file: 'kia', plate: [-0.076, 0.32], rotDeg: 8.5 },
+  // 광주-기아 챔피언스 필드: Blender 절차 모델 (blender/kia_champions_field/generate_kia_champions_field.py)
+  kia: {
+    file: 'kia',
+    plate: [-0.076, 0.32],
+    rotDeg: 8.5,
+    native: { lodFiles: ['kia_champions_field', 'kia_champions_field_lod1', 'kia_champions_field_lod2'] },
+  },
   // 수원 KT 위즈 파크: Blender 절차 모델 (blender/kt_wiz_park/generate_kt_wiz_park.py)
   kt: {
     file: 'kt',

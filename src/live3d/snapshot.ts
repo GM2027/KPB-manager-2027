@@ -8,7 +8,7 @@ import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
 import { getPitcherArmSlot } from '../engine/editorEngine';
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
-import { HANWHA_BALLPARK_DIMENSIONS, KT_WIZ_PARK_DIMENSIONS, SAMSUNG_LIONS_PARK_DIMENSIONS, resolveFieldDimensions } from './fieldGeometry';
+import { HANWHA_BALLPARK_DIMENSIONS, KIA_CHAMPIONS_FIELD_DIMENSIONS, KT_WIZ_PARK_DIMENSIONS, SAMSUNG_LIONS_PARK_DIMENSIONS, resolveFieldDimensions } from './fieldGeometry';
 import type { Hand, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
 
 function throwsHand(p: Player): Hand {
@@ -116,13 +116,17 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   const lionsPark = !isDome && n.includes('라이온즈파크');
   // 수원 KT 위즈 파크: 자체 제작 3D 모델과 같은 곡선 담장 규격 (표시 전용)
   const wizPark = !isDome && (n.includes('위즈파크') || n.includes('케이티위즈'));
+  // 광주-기아 챔피언스 필드: 자체 제작 3D 모델과 같은 곡선 담장 규격 (표시 전용)
+  const championsField = !isDome && n.includes('챔피언스필드') && (n.includes('광주') || n.includes('기아'));
   const dims = realBallpark
     ? HANWHA_BALLPARK_DIMENSIONS
     : lionsPark
       ? SAMSUNG_LIONS_PARK_DIMENSIONS
       : wizPark
         ? KT_WIZ_PARK_DIMENSIONS
-        : resolveFieldDimensions(fenceProfile);
+        : championsField
+          ? KIA_CHAMPIONS_FIELD_DIMENSIONS
+          : resolveFieldDimensions(fenceProfile);
   const value = { name: stadiumName, isDome, capacity, occupancy, dims };
   stadiumCache = { key, value };
   return value;

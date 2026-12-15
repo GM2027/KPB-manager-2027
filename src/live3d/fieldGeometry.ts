@@ -70,6 +70,19 @@ export const KT_WIZ_PARK_DIMENSIONS: FieldDimensions = {
   homeDirtRadiusM: 5.2,
 };
 
+/**
+ * 광주-기아 챔피언스 필드 (곡선 담장) — 3D 구장 모델(blender/kia_champions_field)과 같은 규격.
+ * 좌우 99m · 좌우중간 117m · 중앙 121m · 담장 3.4m (요청 사양) — 표시 전용
+ */
+export const KIA_CHAMPIONS_FIELD_DIMENSIONS: FieldDimensions = {
+  leftM: 99,
+  leftCenterM: 117,
+  centerM: 121,
+  rightCenterM: 117,
+  rightM: 99,
+  fenceHeightM: 3.4,
+};
+
 /** 구장 외야 담장 프로필 (stadiumCustomEngine 의 담장 리모델링 규격과 동일한 수치) */
 export const FENCE_PROFILE_DIMENSIONS: Record<string, FieldDimensions> = {
   극단투수친화: { leftM: 105, leftCenterM: 118, centerM: 126, rightCenterM: 118, rightM: 105, fenceHeightM: 5.0 },

@@ -1,0 +1,139 @@
+{
+  "_note": "광주-기아 챔피언스 필드 모델 설정값. 단위 m. estimated=true 인 항목은 공개 자료로 확인되지 않은 추정치이며, 사용자 제공 항공 사진(2024·2025)을 보고 맞춘 값이다.",
+  "name": "광주-기아 챔피언스 필드",
+  "coordinate_system": {
+    "blender": "Z 위, 홈플레이트 꼭짓점 = 원점, 중견수 = +Y, 1루(우측) = +X",
+    "gltf_threejs": "Y 위, 중견수 = -Z, 1루 = +X (게임 3D 중계 좌표와 동일, 1 단위 = 1m)"
+  },
+  "official": {
+    "_source": "요청 사양 (좌우 99 · 좌우중간 117 · 중앙 121m · 펜스 3.4m · 20,500석 · 지하 2층 지상 5층 · 개방형 · 천연잔디)",
+    "left_m": 99.0,
+    "left_center_m": 117.0,
+    "center_m": 121.0,
+    "right_center_m": 117.0,
+    "right_m": 99.0,
+    "fence_height_m": 3.4,
+    "capacity": 20500,
+    "floors_above": 5,
+    "floors_below": 2,
+    "outfield_shape": "곡선 담장 (게임 3D 중계 표준 곡선과 같은 보간)",
+    "roof": "개방형 (5층 상단 관중석 위 원호형 지붕 · 흰색 철골 트러스)",
+    "grass": "천연잔디",
+    "home_cheering_side": "3B"
+  },
+  "field": {
+    "base_distance_m": 27.43,
+    "mound_distance_m": 18.44,
+    "mound_height_m": 0.25,
+    "foul_width_m": { "value": 17.0, "estimated": true, "_why": "게임 3D 중계 경계(boundaryRadius)와 같은 폭 — 실제 구장 모델이 게임 그라운드와 맞도록" },
+    "backstop_radius_m": { "value": 19.0, "estimated": true, "_why": "홈 뒤 관중석 앞면까지 거리 (항공 사진 비례)" },
+    "warning_track_m": 4.6,
+    "foul_track_m": { "value": 3.0, "estimated": true, "_why": "파울 지역 관중석 앞 흙 트랙 (항공 사진)" },
+    "grass_tile_m": 2.4,
+    "dirt_tile_m": 3.0,
+    "stripe_width_m": 4.2,
+    "home_dirt_radius_m": 3.96
+  },
+  "bowl": {
+    "lower_rows": { "value": 19, "estimated": true },
+    "lower_row_depth_m": { "value": 0.85, "estimated": true },
+    "lower_row_rise_m": { "value": 0.36, "estimated": true },
+    "lower_start_height_m": { "value": 1.3, "estimated": true },
+    "concourse_depth_m": { "value": 5.0, "estimated": true },
+    "club_level_height_m": { "value": 4.6, "estimated": true, "_why": "3층 스카이박스·기자석 층" },
+    "club_level_depth_m": { "value": 7.5, "estimated": true },
+    "upper_rows": { "value": 16, "estimated": true, "_why": "5층 상단 관중석 (항공 사진의 넓은 상단석)" },
+    "upper_row_depth_m": { "value": 0.85, "estimated": true },
+    "upper_row_rise_m": { "value": 0.5, "estimated": true },
+    "upper_phi_3b_from_deg": { "value": 50.0, "estimated": true, "_why": "상단석·지붕이 좌측 폴 가까이까지 (외야 쪽 항공 사진)" },
+    "upper_phi_1b_from_deg": { "value": 50.0, "estimated": true, "_why": "상단석·지붕이 우측 폴 가까이까지" },
+    "roof_height_m": { "value": 32.0, "estimated": true },
+    "roof_span_m": { "value": 21.0, "estimated": true },
+    "roof_arch_rise_m": { "value": 2.6, "estimated": true, "_why": "원호형 지붕 위로 볼록한 높이" },
+    "seat_pitch_m": 0.55,
+    "aisle_every_m": { "value": 12.0, "estimated": true },
+    "aisle_width_m": 1.2
+  },
+  "features": {
+    "home_dugout_side": { "value": "3B", "estimated": false, "_why": "KIA 홈 더그아웃·홈 응원석 3루 측" },
+    "dugout_center_from_home_m": { "value": 20.0, "estimated": true },
+    "dugout_length_m": { "value": 18.0, "estimated": true },
+    "cheer_stage_side": "3B",
+    "away_cheer_side": "1B",
+    "cheer_stage_from_home_m": { "value": 40.0, "estimated": true },
+    "center_table_phi_abs_deg": { "value": 162.0, "estimated": true, "_why": "|방위각| 이상 = 홈플레이트 뒤 중앙 테이블석" },
+    "center_table_rows": { "value": 8, "estimated": true },
+    "champion_seat_phi_abs_deg": { "value": [150.0, 162.0], "estimated": true, "_why": "중앙 테이블석 옆 챔피언석 (검은 고급 좌석, 앞 6열)" },
+    "champion_seat_rows": { "value": 6, "estimated": true },
+    "gray_section_phi_abs_deg": { "value": [[166.0, 180.0]], "estimated": true, "_why": "홈 뒤 하단 회색 좌석 띠 (항공 사진)" },
+    "seat_zones": {
+      "_why": "좌석 구역 이름 (게임 표시용 · 방위각 구간은 추정). 하단·상단 모두 2025 교체 붉은 좌석",
+      "K9": [120.0, 150.0], "K8": [95.0, 120.0], "K5": [70.0, 95.0], "EV_upper": "상단 전체", "family": [50.0, 70.0],
+      "estimated": true
+    },
+    "skybox_phi_abs_deg": { "value": [105.0, 180.0], "estimated": true },
+    "surprise_phi_abs_deg": { "value": [52.0, 64.0], "estimated": true, "_why": "파울라인 끝 그라운드 높이 서프라이즈석" },
+    "scoreboard": {
+      "phi_deg": 0.0, "gap_behind_fence_m": 14.0, "led_width_m": 36.0, "led_height_m": 15.0, "led_bottom_m": 11.0,
+      "body_width_m": 44.0, "body_depth_m": 8.0, "base_height_m": 7.5, "top_m": 33.0,
+      "estimated": true, "_why": "중앙 외야 대형 직사각형 전광판 (후면 흰 외장재 · CHAMPIONS FIELD 로고), 크기는 사진 비례 추정"
+    },
+    "speed_board": { "width_m": 11.0, "height_m": 2.4, "estimated": true, "_why": "전광판 하단 스피드건 표시 영역 (LED_Sub)" },
+    "outfield_stands_phi_deg": { "value": [-35.0, -12.0], "estimated": true, "_why": "좌측 외야석 (계단식 · 피크닉석)" },
+    "outfield_stands_rf_phi_deg": { "value": [12.0, 35.0], "estimated": true, "_why": "우측 외야석" },
+    "outfield_rows": { "value": 9, "estimated": true },
+    "picnic_phi_deg": { "value": [-30.0, -20.0], "estimated": true, "_why": "외야 피크닉석 (좌측 외야 앞 3열 테이블)" },
+    "family_phi_deg": { "value": [20.0, 30.0], "estimated": true, "_why": "가족석 (우측 외야 앞 3열 테이블)" },
+    "lawn_phi_deg": { "value": [-12.0, -6.0], "estimated": true, "_why": "외야 잔디 관람 공간 (좌중간 담장 뒤 잔디 경사)" },
+    "homerun_zone_phi_deg": { "value": [6.0, 12.0], "estimated": true, "_why": "홈런존 (우중간 담장 뒤 데크)" },
+    "batters_eye_phi_deg": { "value": [-6.0, 6.0], "estimated": true },
+    "bullpen_lf_phi_deg": { "value": [-44.5, -36.0], "estimated": true, "_why": "좌측 외야 폴 옆 불펜 (항공 사진의 녹색 직사각형)" },
+    "bullpen_rf_phi_deg": { "value": [36.0, 44.5], "estimated": true },
+    "distance_markers": [[-45.0, "99"], [-22.5, "117"], [0.0, "121"], [22.5, "117"], [45.0, "99"]],
+    "roof_light_towers_phi_deg": { "value": [-150.0, -112.0, -74.0, 74.0, 112.0, 150.0], "estimated": true,
+      "_why": "지붕 앞 가장자리 흰 격자 조명 (항공 사진 좌우 3개씩)" },
+    "outfield_light_poles_phi_deg": { "value": [-41.0, 41.0], "estimated": true, "_why": "외야 양 모서리 원통형 조명탑" },
+    "roof_solar_phi_abs_deg": { "value": 170.0, "estimated": true, "_why": "홈 뒤 지붕 위 태양광 패널 (항공 사진)" },
+    "roof_wordmarks": [
+      { "text": "CHAMPIONS FIELD", "phi_from": -82.0, "phi_to": -166.0 },
+      { "text": "GWANGJU KIA", "phi_from": 166.0, "phi_to": 104.0 }
+    ],
+    "ground_wordmark": "KIA TIGERS",
+    "welcome_sign": "WELCOME TO GWANGJU-KIA CHAMPIONS FIELD"
+  },
+  "exterior": {
+    "practice_field": { "phi_deg": 150.0, "distance_m": 215.0, "radius_m": 60.0, "estimated": true,
+      "_why": "1루~홈 뒤 바깥 보조 야구장 (항공 사진)" },
+    "stream": { "side": "3B", "offset_m": 52.0, "width_m": 30.0, "estimated": true, "_why": "3루 쪽 대로 너머 하천 (offset = 대로 중심에서 거리, 항공 사진)" },
+    "apartment_ring_m": { "value": [320.0, 560.0], "estimated": true },
+    "lowrise_ring_m": { "value": [190.0, 320.0], "estimated": true, "_why": "외야 뒤 저층 주택·상가 (항공 사진)" },
+    "mountain_ridge_m": { "value": 1600.0, "estimated": true, "_why": "원거리 무등산 능선 배경" }
+  },
+  "ads": {
+    "_note": "광고판 이미지는 textures/ads/ 에 각각 개별 파일. 실제 2027 시즌 공식 스폰서로 확인되지 않았으므로 모두 게임용 가상 광고 배치이며, 상표 로고가 아닌 글자 디자인이다.",
+    "virtual_placement": true
+  },
+  "lighting": {
+    "facade_glow_material": "Facade_Glow",
+    "ribbon_led_color": "#4fd6ff"
+  },
+  "crowd": {
+    "_note": "관중 빌보드는 구역(섹션)별 메시 Crowd_<층>_<번호>. 게임은 관중 수(점유율)에 따라 구역을 켜고 끔. 관중 모델: crowd/crowd_kia.glb 가 있으면 사용, 없으면 KT 구장의 붉은·검은 유니폼 관중 모델을 공유",
+    "images": ["kia_crowd_01.png", "kia_crowd_02.png"]
+  },
+  "runtime_hooks": {
+    "led_main_mesh": "LED_Main",
+    "sub_led_mesh": "LED_Sub",
+    "ad_board_prefix": "AdBoard_",
+    "ribbon_led_prefix": "Ribbon_LED",
+    "field_mesh_prefix": "Field_",
+    "ground_logo_decal": "Decal_Logo",
+    "seat_surface_prefix": "Tier_",
+    "crowd_prefix": "Crowd_"
+  },
+  "lod": {
+    "lod0": "좌석 GPU 인스턴싱 · 전체 구조물 (게임 화질 높음·최상)",
+    "lod1": "좌석을 좌석 열 텍스처 면으로 대체 (게임 화질 보통)",
+    "lod2": "난간·그물·계단·외부 건물 단순화 (게임 화질 낮음)"
+  }
+}
