@@ -49,6 +49,13 @@ export interface GlbAssets {
   bat: THREE.Object3D | null;
   glove: THREE.Object3D | null;
   ball: THREE.Object3D | null;
+  /** 타자·주자 헬멧 (팀 색으로 곱해 쓰는 회색조 텍스처) */
+  helmet: THREE.Object3D | null;
+  catcherMask: THREE.Object3D | null;
+  chestProtector: THREE.Object3D | null;
+  legGuard: THREE.Object3D | null;
+  /** 그라운드 — 베이스·홈플레이트·투수판 (실측 크기, 윗면 y=0 기준) */
+  field: { base: THREE.Object3D | null; homePlate: THREE.Object3D | null; rubber: THREE.Object3D | null };
 }
 
 interface MotionsFile {
@@ -235,7 +242,7 @@ function computeBatGrip(template: THREE.Object3D, idleClip: THREE.AnimationClip 
 }
 
 /** 장비 GLB 를 지정 크기(긴 축)로 맞춘 그룹으로 감싼다. 배트는 굵은 쪽(배럴)이 +Y 가 되게 맞춤 */
-function normalizeEquipment(scene: THREE.Object3D, size: number, kind: 'bat' | 'glove' | 'ball'): THREE.Object3D {
+function normalizeEquipment(scene: THREE.Object3D, size: number, kind: 'bat' | 'glove' | 'ball' | 'gear'): THREE.Object3D {
   const box = new THREE.Box3().setFromObject(scene);
   const dim = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
@@ -280,9 +287,45 @@ function normalizeEquipment(scene: THREE.Object3D, size: number, kind: 'bat' | '
   return wrap;
 }
 
+/** 그라운드 부품: 가로(x) 폭을 실측에 맞추고 윗면을 y = top 에 둔다 (땅속 고정 말뚝은 그라운드 아래로 숨음) */
+function groundPiece(scene: THREE.Object3D, widthM: number, top: number): THREE.Object3D {
+  const box = new THREE.Box3().setFromObject(scene);
+  const dim = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const k = widthM / (dim.x || 1);
+  // 윗면 = 정점 높이 상위 2% (말뚝·두께 영향 제외한 실제 윗면은 bbox 상단과 같음)
+  scene.position.set(-center.x, -box.max.y, -center.z);
+  const inner = new THREE.Group();
+  inner.add(scene);
+  inner.scale.setScalar(k);
+  inner.position.y = top;
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) {
+      m.receiveShadow = true;
+      const mat = m.material as THREE.MeshStandardMaterial;
+      if (mat?.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+    }
+  });
+  const wrap = new THREE.Group();
+  wrap.add(inner);
+  wrap.userData.depth = dim.z * k;
+  return wrap;
+}
+
 export function loadGlbAssets(): Promise<GlbAssets> {
   if (pending) return pending;
   pending = (async () => {
+    const opt = (u: string) => loadGltf(u).catch(() => null);
+    const [helmet, mask, chest, legGuard, base, homePlate, rubber] = await Promise.all([
+      opt(EQUIPMENT_URLS.helmet),
+      opt(EQUIPMENT_URLS.catcherMask),
+      opt(EQUIPMENT_URLS.chestProtector),
+      opt(EQUIPMENT_URLS.legGuard),
+      opt(EQUIPMENT_URLS.base),
+      opt(EQUIPMENT_URLS.homePlate),
+      opt(EQUIPMENT_URLS.rubber),
+    ]);
     const [player, motionsRes, bat, glove, ball] = await Promise.all([
       loadGltf(PLAYER_MODEL_URL),
       fetch(resolvePublicAssetUrl(MOTIONS_URL)).then((r) => {
@@ -317,6 +360,15 @@ export function loadGlbAssets(): Promise<GlbAssets> {
       bat: bat ? normalizeEquipment(bat.scene, 0.86, 'bat') : null,
       glove: glove ? normalizeEquipment(glove.scene, 0.3, 'glove') : null,
       ball: ball ? normalizeEquipment(ball.scene, 0.11, 'ball') : null,
+      helmet: helmet ? normalizeEquipment(helmet.scene, 0.3, 'gear') : null,
+      catcherMask: mask ? normalizeEquipment(mask.scene, 0.29, 'gear') : null,
+      chestProtector: chest ? normalizeEquipment(chest.scene, 0.5, 'gear') : null,
+      legGuard: legGuard ? normalizeEquipment(legGuard.scene, 0.5, 'gear') : null,
+      field: {
+        base: base ? groundPiece(base.scene, 0.381, 0.09) : null,
+        homePlate: homePlate ? groundPiece(homePlate.scene, 0.432, 0.035) : null,
+        rubber: rubber ? groundPiece(rubber.scene, 0.97, 0.03) : null,
+      },
     };
   })();
   pending.catch(() => {

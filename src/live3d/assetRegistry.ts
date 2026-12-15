@@ -8,7 +8,9 @@
  *   (모션이 없는 동작 — 수비 준비·포구·송구·슬라이딩·세리머니·심판 등 — 은 절차적 클립을 같은 리그로 실시간 리타깃)
  * - 장비: 배트·글러브·공 GLB (원본 17만~320만 폴리곤 → 수천 폴리곤으로 경량화)
  * - 심판: 전용 모델 없음 → 선수 모델 + 기본 유니폼을 남색으로 재채색한 텍스처 (임시)
- * - 야구장·관중·전광판: 코드로 생성한 절차적 지오메트리 (제공된 스타디움 폴더가 비어 있음)
+ * - 야구장: 사용자 제공 구장 모델(public/live3d/stadiums, 8개 구장)을 담장 규격에 맞춰 변형해 관중석·외관으로 사용
+ *   (고척·대전 및 모델 없는 구장, 저화질 설정은 절차적 구장). 베이스·홈플레이트·투수판도 사용자 제공 모델
+ * - 관중: 인스턴스 인물 지오메트리 (구장 모델의 관중석 면에 배치) · 전광판: 절차적
  * - 효과음: Web Audio API 합성음 (audioManager)
  *
  * 원본(수십~100MB)은 저장소에 넣지 않으며, 변환 결과만 public/live3d 아래에 둔다.
@@ -24,6 +26,13 @@ export const EQUIPMENT_URLS = {
   bat: `${LIVE3D_ASSET_BASE}/models/bat.glb`,
   glove: `${LIVE3D_ASSET_BASE}/models/glove.glb`,
   ball: `${LIVE3D_ASSET_BASE}/models/ball.glb`,
+  helmet: `${LIVE3D_ASSET_BASE}/models/helmet.glb`,
+  catcherMask: `${LIVE3D_ASSET_BASE}/models/catcher_mask.glb`,
+  chestProtector: `${LIVE3D_ASSET_BASE}/models/chest_protector.glb`,
+  legGuard: `${LIVE3D_ASSET_BASE}/models/leg_guards.glb`,
+  base: `${LIVE3D_ASSET_BASE}/models/base.glb`,
+  homePlate: `${LIVE3D_ASSET_BASE}/models/homeplate.glb`,
+  rubber: `${LIVE3D_ASSET_BASE}/models/rubber.glb`,
 } as const;
 
 /** 선수 모델 원본 키(m) → 실제 키 맞춤 배율 */
@@ -130,9 +139,9 @@ export const CLIP_MOTION_MAP: Partial<Record<ClipName, { motion: MotionKey | 'pi
 
 export const LIVE3D_ASSET_STATUS = {
   playerModel: 'glb',
-  stadium: 'procedural',
+  stadium: 'glb-shell+procedural',
   crowd: 'procedural-instanced',
   sound: 'webaudio-synth',
 } as const;
 
-export const LIVE3D_ASSET_CREDITS = '선수·장비 3D 모델: 사용자 제공(Meshy AI 생성) · 모션: 사용자 제공(Mixamo·Meshy)';
+export const LIVE3D_ASSET_CREDITS = '선수·장비·구장 3D 모델: 사용자 제공(Meshy AI 생성) · 모션: 사용자 제공(Mixamo·Meshy)';

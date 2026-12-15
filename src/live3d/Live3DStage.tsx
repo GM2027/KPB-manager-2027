@@ -19,6 +19,7 @@ import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbA
 import { PlaybackContext, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
 import { drawScoreboard, Stadium } from './scene/Stadium';
+import { StadiumShell, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_CREDITS } from './assetRegistry';
@@ -474,6 +475,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const offenseTeam = teamOf(script.offenseTeamId);
   const defenseTeam = teamOf(script.defenseTeamId);
   const crowdCount = Math.round(q.crowd * snapshot.stadium.occupancy);
+  // 구장 3D 모델 (3D 선수 모델 모드 · 그래픽 '낮음' 제외) — 실패·미지원 구장은 절차 관중석
+  const shellKey = settings.model === 'glb' && settings.quality !== 'low' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId) : null;
+  const shell = useStadiumShell(shellKey, snapshot.stadium.dims);
   const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, q.dpr) * dprScale;
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
@@ -518,8 +522,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               homeSecondary={snapshot.home.secondary}
               scoreboardTexture={boardTex}
               shadows={q.shadows}
+              fieldModels={glb?.field ?? null}
+              shellLoaded={Boolean(shell)}
             />
-            <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} />
+            {shell && <StadiumShell shell={shell} />}
+            <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} seats={shell?.seats ?? null} />
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
               const isHome = (m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId;
@@ -672,12 +679,19 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       {caption && (
         <div key={caption.id} className="absolute inset-x-0 top-[30%] flex justify-center pointer-events-none" data-testid="live3d-caption">
           <div
-            className={`px-6 py-2.5 rounded-xl text-center shadow-2xl border border-white/20 animate-[live3dpop_0.35s_ease-out] ${
-              caption.tone === 'gold' ? 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950' : caption.tone === 'big' ? 'bg-gradient-to-r from-slate-900/90 to-slate-800/90 text-white' : 'bg-black/65 text-white'
+            className={`relative overflow-hidden pl-7 pr-6 py-2.5 rounded-[6px] text-center shadow-[0_8px_28px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.25)] border animate-[live3dpop_0.35s_ease-out] ${
+              caption.tone === 'gold'
+                ? 'bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 text-slate-950 border-yellow-100/70'
+                : caption.tone === 'big'
+                  ? 'bg-gradient-to-b from-[#2a2f42] via-[#141722] to-[#07080d] text-white border-white/25'
+                  : 'bg-gradient-to-b from-[#1d2130]/90 to-[#07080d]/90 text-white border-white/15'
             }`}
           >
-            <div className={`${caption.tone === 'normal' ? 'text-lg' : 'text-2xl sm:text-3xl'} font-black tracking-tight`}>{caption.text}</div>
-            {caption.sub && <div className="text-[12px] font-bold opacity-90 mt-0.5">{caption.sub}</div>}
+            {/* 왼쪽 강조 띠 + 상단 광택 */}
+            <span className={`absolute left-0 inset-y-0 w-[6px] ${caption.tone === 'gold' ? 'bg-red-600' : 'bg-gradient-to-b from-[#f0378a] to-[#b30f55]'}`} />
+            <span className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
+            <div className={`relative ${caption.tone === 'normal' ? 'text-lg' : 'text-2xl sm:text-3xl'} font-black tracking-tight drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{caption.text}</div>
+            {caption.sub && <div className="relative text-[12px] font-bold opacity-90 mt-0.5">{caption.sub}</div>}
           </div>
         </div>
       )}

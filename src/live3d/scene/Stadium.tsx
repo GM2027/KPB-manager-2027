@@ -119,6 +119,10 @@ export interface StadiumProps {
   homeSecondary: string;
   scoreboardTexture: THREE.Texture | null;
   shadows: boolean;
+  /** 사용자 제공 베이스·홈플레이트·투수판 모델 (없으면 절차 도형) */
+  fieldModels?: { base: THREE.Object3D | null; homePlate: THREE.Object3D | null; rubber: THREE.Object3D | null } | null;
+  /** 구장 3D 모델 사용 중 — 절차 관중석·외벽·조명탑·바깥 지면·백스크린 숨김 */
+  shellLoaded?: boolean;
 }
 
 /** 관중석 표면의 한 점 (phi, depth 0~1) */
@@ -135,7 +139,29 @@ export function isStandPhi(phi: number): boolean {
   return Math.abs(phi) > STAND_GAP_DEG;
 }
 
-export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows }) => {
+export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows, fieldModels, shellLoaded }) => {
+  const pieces = useMemo(() => {
+    if (!fieldModels) return null;
+    const bases = [FIRST_BASE, SECOND_BASE, THIRD_BASE].map((b) => {
+      if (!fieldModels.base) return null;
+      const o = fieldModels.base.clone(true);
+      o.position.set(b[0], 0, b[2]);
+      o.rotation.y = Math.PI / 4;
+      return o;
+    });
+    let plate: THREE.Object3D | null = null;
+    if (fieldModels.homePlate) {
+      // 홈플레이트 뾰족한 꼭짓점 = 원점(포수 쪽), 앞변은 투수 쪽
+      plate = fieldModels.homePlate.clone(true);
+      plate.position.set(0, 0, -(fieldModels.homePlate.userData.depth ?? 0.43) / 2);
+    }
+    let rubber: THREE.Object3D | null = null;
+    if (fieldModels.rubber) {
+      rubber = fieldModels.rubber.clone(true);
+      rubber.position.set(0, MOUND_HEIGHT_M, -MOUND_DISTANCE_M);
+    }
+    return { bases, plate, rubber };
+  }, [fieldModels]);
   const res = useMemo(() => {
     const disposables: { dispose: () => void }[] = [];
     const grassTex = stripeTexture();
@@ -496,9 +522,11 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
   const { mats } = res;
   return (
     <group>
-      <mesh geometry={res.outer} receiveShadow>
-        <meshStandardMaterial color={night ? '#151a22' : '#5b6b52'} roughness={1} />
-      </mesh>
+      {!shellLoaded && (
+        <mesh geometry={res.outer} receiveShadow>
+          <meshStandardMaterial color={night ? '#151a22' : '#5b6b52'} roughness={1} />
+        </mesh>
+      )}
       <mesh geometry={res.fieldGeo} material={mats.grassMat} receiveShadow={shadows} />
       <mesh geometry={res.trackGeo} material={mats.dirtMat} receiveShadow={shadows} />
       <mesh geometry={res.dirtGeo} material={mats.dirtMat} receiveShadow={shadows} />
@@ -511,15 +539,19 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
       {res.lines.map((g, i) => (
         <mesh key={`l${i}`} geometry={g} material={mats.chalk} />
       ))}
-      {[FIRST_BASE, SECOND_BASE, THIRD_BASE].map((b, i) => (
-        <mesh key={`b${i}`} geometry={res.baseGeo} material={mats.chalk} position={[b[0], 0.04, b[2]]} rotation={[0, Math.PI / 4, 0]} castShadow={shadows} />
-      ))}
-      <mesh geometry={res.plateGeo} material={mats.chalk} />
-      <mesh geometry={res.rubberGeo} material={mats.chalk} />
+      {[FIRST_BASE, SECOND_BASE, THIRD_BASE].map((b, i) =>
+        pieces?.bases[i] ? (
+          <primitive key={`b${i}`} object={pieces.bases[i]!} />
+        ) : (
+          <mesh key={`b${i}`} geometry={res.baseGeo} material={mats.chalk} position={[b[0], 0.04, b[2]]} rotation={[0, Math.PI / 4, 0]} castShadow={shadows} />
+        )
+      )}
+      {pieces?.plate ? <primitive object={pieces.plate} /> : <mesh geometry={res.plateGeo} material={mats.chalk} />}
+      {pieces?.rubber ? <primitive object={pieces.rubber} /> : <mesh geometry={res.rubberGeo} material={mats.chalk} />}
       <mesh geometry={res.wallGeo} material={mats.wallMat} receiveShadow={shadows} castShadow={shadows} />
       <mesh geometry={res.capGeo} material={mats.yellow} />
-      <mesh geometry={res.standGeo} material={mats.seatMat} receiveShadow={shadows} />
-      <mesh geometry={res.backGeo} material={mats.concrete} />
+      {!shellLoaded && <mesh geometry={res.standGeo} material={mats.seatMat} receiveShadow={shadows} />}
+      {!shellLoaded && <mesh geometry={res.backGeo} material={mats.concrete} />}
       {res.poles.map((g, i) => (
         <mesh key={`p${i}`} geometry={g} material={mats.yellow} castShadow={shadows} />
       ))}
@@ -531,13 +563,14 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
         <mesh key={`d${i}`} geometry={g} material={mats.dark} castShadow={shadows} receiveShadow={shadows} />
       ))}
       {!isDome &&
+        !shellLoaded &&
         res.towers.map((t, i) => (
           <group key={`t${i}`}>
             <mesh geometry={t.pole} material={mats.concrete} />
             <mesh geometry={t.panel} material={panelMat} />
           </group>
         ))}
-      {isDome && <DomeRoof />}
+      {isDome && !shellLoaded && <DomeRoof />}
     </group>
   );
 };

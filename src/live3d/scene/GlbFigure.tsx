@@ -84,6 +84,15 @@ function solveArmIK(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Objec
   rotateBoneWorld(fore, new THREE.Quaternion().setFromUnitVectors(_W.clone().sub(_E).normalize(), goal.sub(_E).normalize()));
 }
 
+/** 재질이 해당 장비 객체에 속하는지 */
+function isUnder(mat: THREE.Material, obj: THREE.Object3D): boolean {
+  let hit = false;
+  obj.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === mat) hit = true;
+  });
+  return hit;
+}
+
 const _M = new THREE.Matrix4();
 const _Mi = new THREE.Matrix4();
 const _P = new THREE.Vector3();
@@ -146,8 +155,66 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       gloveHand.add(holder);
       glove = holder;
     }
-    return { root, mirror, model, bat, glove, bottomArm, topArm, grip: grip ? grip.clone() : null };
-  }, [assets, mirrored]);
+    // 보호 장비 — 기본 자세(모델 공간)의 목표 위치를 뼈 기준 변환으로 고정 (모션을 따라 움직임)
+    root.updateMatrixWorld(true);
+    const gearMats: THREE.MeshStandardMaterial[] = [];
+    const attach = (src: THREE.Object3D | null, boneName: string, pos: [number, number, number], flipX = false, kind = '', yaw = 0, pitch = 0): THREE.Object3D | null => {
+      const bone = bones.get(boneName);
+      if (!src || !bone) return null;
+      const world = new THREE.Matrix4().compose(
+        new THREE.Vector3(...pos),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')),
+        new THREE.Vector3(flipX ? -1 : 1, 1, 1)
+      );
+      const holder = new THREE.Group();
+      holder.matrixAutoUpdate = false;
+      holder.matrix.copy(new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(model.matrixWorld).multiply(world));
+      const obj = src.clone(true);
+      obj.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          const mat = (m.material as THREE.MeshStandardMaterial).clone();
+          m.material = mat;
+          gearMats.push(mat);
+        }
+      });
+      holder.add(obj);
+      holder.userData.gear = kind;
+      bone.add(holder);
+      return holder;
+    };
+    const role = member.role;
+    const isCatcher = member.side === 'defense' && role === 'C';
+    const isPlateUmp = member.side === 'umpire' && member.actorId === 'U:HP';
+    const helmet = member.side === 'offense' ? attach(assets.helmet, 'Head', [0.006, 1.625, -0.035], mirrored, 'helmet') : null;
+    const gear: THREE.Object3D[] = [];
+    if (isCatcher || isPlateUmp) {
+      for (const g of [
+        attach(assets.catcherMask, 'Head', [0.004, 1.59, 0.045], false, 'mask'),
+        attach(assets.chestProtector, 'Spine1', [0, 1.13, 0.045], false, 'chest'),
+        isCatcher ? attach(assets.legGuard, 'LeftLeg', [0.18, 0.33, 0.035], false, 'legL') : null,
+        isCatcher ? attach(assets.legGuard, 'RightLeg', [-0.175, 0.33, 0.035], true, 'legR') : null,
+      ])
+        if (g) gear.push(g);
+    }
+    return { root, mirror, model, bat, glove, bottomArm, topArm, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
+  }, [assets, mirrored, member.side, member.role, member.actorId]);
+
+  // 장비 색: 헬멧 = 공격팀 대표색 (광택), 포수 장비 = 수비팀 대표색을 어둡게, 심판 = 검정
+  useEffect(() => {
+    const umpire = member.side === 'umpire';
+    const base = new THREE.Color(umpire ? '#202227' : team?.primary ?? '#1f2937');
+    for (const mat of built.gearMats) {
+      const isHelmet = built.helmet ? isUnder(mat, built.helmet) : false;
+      mat.color.copy(isHelmet ? base : base.clone().lerp(new THREE.Color('#111318'), 0.45));
+      mat.roughness = isHelmet ? 0.32 : 0.6;
+      mat.metalness = 0.05;
+      mat.needsUpdate = true;
+    }
+    if (built.helmet) built.helmet.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
+    for (const g of built.gear) g.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
+  }, [built, team?.primary, member.side, shadows]);
+  useEffect(() => () => built.gearMats.forEach((m) => m.dispose()), [built]);
 
   // 유니폼 재질
   useEffect(() => {

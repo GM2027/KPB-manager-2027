@@ -48,6 +48,13 @@ const CSS = `
 @keyframes tvCard{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
 @keyframes tvPulse{0%,100%{opacity:1}50%{opacity:.4}}
 .tv-dots{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px);background-size:6px 6px}
+@keyframes tvSheen{0%{left:-70%}30%,100%{left:140%}}
+.tv-panel{background:linear-gradient(180deg,#242838 0%,#10121a 48%,#07080d 100%)}
+.tv-gloss{position:relative;overflow:hidden}
+.tv-gloss::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.06) 46%,rgba(0,0,0,.10) 54%,rgba(0,0,0,.24) 100%)}
+.tv-sheen{position:relative;overflow:hidden}
+.tv-sheen::before{content:'';position:absolute;top:0;bottom:0;width:45%;left:-70%;z-index:2;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);animation:tvSheen 5s ease-in-out 1s infinite}
+.tv-edge{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.55)}
 `;
 
 function textOn(hex: string): string {
@@ -80,11 +87,15 @@ const Matchup: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) =>
           className={`tv-dots relative flex-1 flex items-center justify-center overflow-hidden ${sd === 'L' ? 'rounded-r-2xl animate-[tvBandL_.45s_ease-out]' : 'rounded-l-2xl animate-[tvBandR_.45s_ease-out]'}`}
           style={{ background: `linear-gradient(180deg, ${(t as Live3DTeamLook).primary}, ${(t as Live3DTeamLook).primary}d0)` }}
         >
-          <div className="drop-shadow-[0_6px_14px_rgba(0,0,0,.45)] animate-[tvUp_.5s_ease-out_.15s_both]">
+          <span className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-black/35" />
+          <div className="relative drop-shadow-[0_6px_14px_rgba(0,0,0,.45)] animate-[tvUp_.5s_ease-out_.15s_both]">
             <Logo team={t as Live3DTeamLook} px={120} />
           </div>
         </div>
       ))}
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[54px] h-[54px] rounded-full tv-panel tv-edge border-2 border-white/80 flex items-center justify-center text-[20px] font-black italic text-white animate-[tvIn_.4s_ease-out_.3s_both]">
+        VS
+      </div>
     </div>
     <div className="flex items-center bg-black/90 px-4 py-1.5">
       <span className="flex-1 text-[15px] sm:text-[20px] font-black text-slate-300">{d.awayFull}</span>
@@ -146,7 +157,7 @@ const Lineups: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) =>
 /** ③ 투수 시즌 카드 */
 const PitcherCard: React.FC<{ team: Live3DTeamLook; d: BroadcastData }> = ({ team, d }) => (
   <div className="absolute left-2 sm:left-[6%] top-[22%] w-[150px] sm:w-[180px] pointer-events-none animate-[tvLeft_.4s_ease-out] shadow-2xl" data-testid="live3d-pitcher-card">
-    <div className="px-2 pt-1 pb-1 border-t-2" style={{ background: team.primary, borderColor: '#e11d74' }}>
+    <div className="tv-gloss tv-sheen px-2 pt-1 pb-1 border-t-2" style={{ background: team.primary, borderColor: '#e11d74' }}>
       <div className="text-[10px] font-bold" style={{ color: textOn(team.primary), opacity: 0.85 }}>
         {team.shortName}
       </div>
@@ -216,18 +227,19 @@ const ScoreBar: React.FC<{ s: Live3DSnapshot; d: BroadcastData; offense: Live3DT
   const lp = s.lastPitch;
   return (
     <div className="absolute inset-x-0 bottom-0 pointer-events-none animate-[tvUp_.3s_ease-out]" data-testid="live3d-scorebug">
-      <div className="flex flex-wrap items-stretch bg-[#0b0b0f]/95 text-white border-t border-white/10 text-[12px] sm:text-[13px] font-black">
-        <div className="hidden sm:flex items-center px-3 bg-gradient-to-r from-blue-700 to-blue-600 text-[10.5px] tracking-wide whitespace-nowrap">{d.season} KBO 리그</div>
+      <div className="h-[2px]" style={{ background: `linear-gradient(90deg, ${s.away.primary}, #e11d74 50%, ${s.home.primary})` }} />
+      <div className="tv-panel flex flex-wrap items-stretch text-white text-[12px] sm:text-[13px] font-black shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
+        <div className="tv-gloss tv-sheen hidden sm:flex items-center px-3 bg-gradient-to-r from-blue-800 to-blue-600 text-[10.5px] tracking-wide whitespace-nowrap">{d.season} KBO 리그</div>
         <div className="flex items-center gap-1.5 px-2 py-1">
           <span className="px-1.5 rounded-sm border border-white/50 text-[11px] leading-[16px] tabular-nums">
             {s.isFinal ? '종료' : `${s.inning} ${s.half === 'top' ? '▲' : '▼'}`}
           </span>
           <span className="w-[34px] text-center truncate">{s.away.shortName}</span>
-          <span className="min-w-[22px] h-[20px] px-1 rounded-[5px] text-center leading-[20px] tabular-nums" style={{ background: s.away.primary, color: textOn(s.away.primary) }}>
+          <span key={`a${s.awayRuns}`} className="tv-gloss min-w-[22px] h-[20px] px-1 rounded-[5px] text-center leading-[20px] tabular-nums shadow-[0_1px_3px_rgba(0,0,0,.6)] animate-[tvCard_.4s_ease-out]" style={{ background: s.away.primary, color: textOn(s.away.primary) }}>
             {s.awayRuns}
           </span>
           <Bases bases={s.bases} away={s.away.primary} home={s.home.primary} />
-          <span className="min-w-[22px] h-[20px] px-1 rounded-[5px] text-center leading-[20px] tabular-nums" style={{ background: s.home.primary, color: textOn(s.home.primary) }}>
+          <span key={`h${s.homeRuns}`} className="tv-gloss min-w-[22px] h-[20px] px-1 rounded-[5px] text-center leading-[20px] tabular-nums shadow-[0_1px_3px_rgba(0,0,0,.6)] animate-[tvCard_.4s_ease-out]" style={{ background: s.home.primary, color: textOn(s.home.primary) }}>
             {s.homeRuns}
           </span>
           <span className="w-[34px] text-center truncate">{s.home.shortName}</span>
@@ -255,11 +267,11 @@ const ScoreBar: React.FC<{ s: Live3DSnapshot; d: BroadcastData; offense: Live3DT
           )}
         </div>
         <div className="flex flex-1 min-w-[220px] items-stretch">
-          <div className="flex-1 min-w-0 flex items-center gap-1 px-2" style={{ background: defense.primary, color: textOn(defense.primary) }}>
+          <div className="tv-gloss flex-1 min-w-0 flex items-center gap-1 px-2" style={{ background: defense.primary, color: textOn(defense.primary) }}>
             <span className="px-1 rounded-sm text-[10px] bg-[#e11d74] text-white">P</span>
             <span className="truncate">{d.pitcher.name}</span>
           </div>
-          <div className="flex-1 min-w-0 flex items-center gap-1 px-2" style={{ background: offense.primary, color: textOn(offense.primary) }}>
+          <div className="tv-gloss flex-1 min-w-0 flex items-center gap-1 px-2 border-l border-black/30" style={{ background: offense.primary, color: textOn(offense.primary) }}>
             {d.batter?.order && <span className="text-[11px] opacity-90">{d.batter.order}</span>}
             <span className="truncate">{d.batter?.name ?? '-'}</span>
             <span className="ml-auto italic tabular-nums text-[11.5px]">{d.batter?.avg ?? ''}</span>
@@ -275,7 +287,7 @@ const CornerBoard: React.FC<{ s: Live3DSnapshot }> = ({ s }) => {
   const awayBat = s.half === 'top';
   const outs = s.phase === 'HALF_END' ? 0 : s.outs;
   return (
-    <div className="mt-1 flex items-stretch rounded overflow-hidden shadow-[0_3px_10px_rgba(0,0,0,.5)] border border-white/15 bg-[#0b0b0f]/90 text-white animate-[tvLeft_.35s_ease-out]" data-testid="live3d-corner-board">
+    <div className="tv-panel tv-edge mt-1 flex items-stretch rounded-[5px] overflow-hidden border border-white/20 text-white animate-[tvLeft_.35s_ease-out]" data-testid="live3d-corner-board">
       <div className="flex flex-col">
         {(
           [
@@ -283,7 +295,7 @@ const CornerBoard: React.FC<{ s: Live3DSnapshot }> = ({ s }) => {
             [s.home, s.homeRuns, !awayBat],
           ] as const
         ).map(([t, r, bat]) => (
-          <div key={t.teamId} className="flex items-center h-[17px]" style={{ background: `linear-gradient(90deg, ${t.primary}, ${t.primary}b3)` }}>
+          <div key={t.teamId} className="tv-gloss flex items-center h-[17px] border-b border-black/30 last:border-b-0" style={{ background: `linear-gradient(90deg, ${t.primary}, ${t.primary}b3)` }}>
             <div className="w-[17px] h-[17px] flex items-center justify-center bg-white/95 shrink-0">
               <div className="scale-[0.75]">
                 <TeamLogo teamId={t.teamId as TeamId} size="xs" bare />
@@ -447,8 +459,8 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
 
       {batted && !splashOn && !matchup && (
         <div className="absolute inset-x-0 bottom-[46px] flex justify-center pointer-events-none" data-testid="live3d-batted">
-          <div className="flex items-stretch overflow-hidden rounded-sm shadow-xl animate-[tvUp_.3s_ease-out] text-white">
-            <span className="px-2 flex items-center text-[10px] font-black bg-[#e11d74]">{KIND[batted.kind]}</span>
+          <div className="tv-edge flex items-stretch overflow-hidden rounded-[4px] border border-white/15 animate-[tvUp_.3s_ease-out] text-white">
+            <span className="tv-gloss px-2 flex items-center text-[10px] font-black bg-gradient-to-b from-[#f0378a] to-[#c3125f]">{KIND[batted.kind]}</span>
             {(
               [
                 ['타구속도', `${Math.round(batted.exitVeloKmh)}km/h`],
@@ -456,7 +468,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
                 ['비거리', `${Math.round(batted.distanceM)}m`],
               ] as const
             ).map(([k, v]) => (
-              <span key={k} className="px-2 py-0.5 bg-black/85 border-l border-white/10 text-center">
+              <span key={k} className="tv-panel px-2 py-0.5 border-l border-white/10 text-center">
                 <span className="block text-[8.5px] text-slate-400 font-bold">{k}</span>
                 <span className="block text-[13px] font-black tabular-nums text-yellow-300">{v}</span>
               </span>
