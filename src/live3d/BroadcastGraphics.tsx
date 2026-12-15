@@ -111,7 +111,11 @@ const Matchup: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) =>
         <div
           key={sd as string}
           className={`tv-dots relative flex-1 flex items-center justify-center overflow-hidden ${sd === 'L' ? 'rounded-r-2xl animate-[tvBandL_.45s_ease-out]' : 'rounded-l-2xl animate-[tvBandR_.45s_ease-out]'}`}
-          style={{ background: `linear-gradient(180deg, ${(t as Live3DTeamLook).primary}, ${(t as Live3DTeamLook).primary}d0)` }}
+          style={
+            LINEUP_BG[(t as Live3DTeamLook).teamId as TeamId]
+              ? lineupBg(t as Live3DTeamLook)
+              : { background: `linear-gradient(180deg, ${(t as Live3DTeamLook).primary}, ${(t as Live3DTeamLook).primary}d0)` }
+          }
         >
           <span className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-black/35" />
           <div className="relative drop-shadow-[0_6px_14px_rgba(0,0,0,.45)] animate-[tvUp_.5s_ease-out_.15s_both]">
