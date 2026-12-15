@@ -344,7 +344,8 @@ export function planIdle(s: Live3DSnapshot): PlaybackScript {
   const batter = s.phase === 'HALF_END' || s.isFinal ? null : s.batter;
   const side = battingSide(batter, pitcherThrows);
   const { off, def } = offenseDefense(s);
-  placeIdle(tl, s, batter, side, 0, 'pitch_set');
+  // 대기 장면: 투수는 세트 자세(팔을 든 자세) 대신 편하게 서 있음
+  placeIdle(tl, s, batter, side, 0, 'idle');
   tl.cam(0, 'broadcast');
   const cast = baseCast(s, batter, s.bases);
   return finalize(tl, `idle:${s.version}`, cast, { offenseTeamId: off, defenseTeamId: def }, {

@@ -60,6 +60,17 @@ export function foreignUniformUrl(teamId: string | null | undefined, body: keyof
   return `${LIVE3D_ASSET_BASE}/uniforms/${key}_${body}.jpg`;
 }
 
+/** 그라운드 잔디 사진 (사용자 제공: 밝은 줄무늬 · 진한 줄무늬) */
+export const GRASS_TEXTURE_URLS = {
+  light: `${LIVE3D_ASSET_BASE}/textures/grass_light.jpg`,
+  dark: `${LIVE3D_ASSET_BASE}/textures/grass_dark.jpg`,
+  /** 흙 (사용자 제공) */
+  dirt: `${LIVE3D_ASSET_BASE}/textures/dirt.jpg`,
+} as const;
+
+/** 관중 모델 (사용자 제공: 의자에 앉은 4인 1조 · 2종) */
+export const CROWD_MODEL_URLS = [`${LIVE3D_ASSET_BASE}/models/crowd_a.glb`, `${LIVE3D_ASSET_BASE}/models/crowd_b.glb`] as const;
+
 /** 선수 모델 원본 키(m) → 실제 키 맞춤 배율 */
 export const PLAYER_MODEL_HEIGHT_M = 1.7;
 export const PLAYER_TARGET_HEIGHT_M = 1.82;

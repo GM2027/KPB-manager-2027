@@ -12,6 +12,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { FieldDimensions } from '../fieldGeometry';
 import { isStandPhi, STAND_DEPTH_M, standPoint } from './Stadium';
 import { PlaybackContext } from './playbackState';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { resolvePublicAssetUrl } from '../../utils/assetUrl';
+import { CROWD_MODEL_URLS } from '../assetRegistry';
 
 interface CrowdProps {
   dims: FieldDimensions;
@@ -66,7 +69,213 @@ function personGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
-export const Crowd: React.FC<CrowdProps> = ({ dims, count, homeColor, awayColor, seats }) => {
+// ── 3D 모델 관중 (사용자 제공: 의자에 앉은 4인 1조 모델 2종) ──
+const GROUP_PEOPLE = 4;
+/** 모델 폭 1.9 → 실제 4좌석 폭 약 2.0m */
+const GROUP_SCALE = 1.05;
+/** 조끼리 최소 간격 (m) — 겹쳐 파묻히지 않게 */
+const GROUP_MIN_GAP = 1.45;
+
+interface CrowdModel {
+  geometry: THREE.BufferGeometry;
+  material: THREE.MeshStandardMaterial;
+}
+let crowdModelsPromise: Promise<CrowdModel[]> | null = null;
+function loadCrowdModels(): Promise<CrowdModel[]> {
+  if (!crowdModelsPromise) {
+    const loader = new GLTFLoader();
+    crowdModelsPromise = Promise.all(
+      CROWD_MODEL_URLS.map(
+        (u) =>
+          new Promise<CrowdModel>((res, rej) =>
+            loader.load(
+              resolvePublicAssetUrl(u),
+              (g) => {
+                let mesh: THREE.Mesh | null = null;
+                g.scene.updateMatrixWorld(true);
+                g.scene.traverse((o) => {
+                  if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
+                });
+                if (!mesh) return rej(new Error('crowd mesh missing'));
+                const m = mesh as THREE.Mesh;
+                const geo = m.geometry.clone();
+                geo.applyMatrix4(m.matrixWorld);
+                geo.computeBoundingBox();
+                // 바닥(의자 다리·발) = y 0, 가로 중심 = 0
+                const bb = geo.boundingBox!;
+                geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+                geo.scale(GROUP_SCALE, GROUP_SCALE, GROUP_SCALE);
+                const src = m.material as THREE.MeshStandardMaterial;
+                if (src.map) {
+                  src.map.colorSpace = THREE.SRGBColorSpace;
+                  src.map.anisotropy = 4;
+                }
+                res({ geometry: geo, material: src });
+              },
+              undefined,
+              rej
+            )
+          )
+      )
+    );
+    crowdModelsPromise.catch(() => {
+      crowdModelsPromise = null;
+    });
+  }
+  return crowdModelsPromise;
+}
+
+const ModelCrowd: React.FC<CrowdProps & { models: CrowdModel[] }> = ({ dims, count, seats, models }) => {
+  const pb = useContext(PlaybackContext);
+  const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const groups = Math.max(1, Math.round(count / GROUP_PEOPLE));
+  const perModel = Math.ceil(groups / models.length);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uExcite: { value: 0 } }), []);
+  const materials = useMemo(
+    () =>
+      models.map(({ material }, mi) => {
+        const m = material.clone();
+        m.roughness = 0.9;
+        m.metalness = 0;
+        m.onBeforeCompile = (shader) => {
+          Object.assign(shader.uniforms, uniforms);
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+              uniform float uTime;
+              uniform float uExcite;
+              float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`
+            )
+            .replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+              float cid = float(gl_InstanceID) + ${(mi * 7919).toFixed(1)};
+              float keen = smoothstep(0.25, 0.9, hash1(cid + 0.37));
+              // 함성: 조 전체가 들썩 (윗몸일수록 크게)
+              float lift = uExcite * keen * (0.08 + 0.06 * max(0.0, sin(uTime * 7.0 + cid * 1.73)));
+              transformed.y += lift * smoothstep(0.3, 1.0, transformed.y);`
+            );
+        };
+        m.customProgramCacheKey = () => 'kbo-crowd-model-' + mi;
+        return m;
+      }),
+    [models, uniforms]
+  );
+  useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
+
+  useEffect(() => {
+    const meshes = refs.current;
+    if (meshes.some((m) => !m)) return;
+    let seed = 13579;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    // 후보 위치
+    const cand: [number, number, number][] = [];
+    if (seats && seats.length >= 3) {
+      const n = seats.length / 3;
+      for (let t = 0; t < groups * 10 && cand.length < groups * 10; t++) {
+        const i = Math.floor(rnd() * n) * 3;
+        cand.push([seats[i], seats[i + 1] - 0.05, seats[i + 2]]);
+      }
+    } else {
+      const rows = Math.round(STAND_DEPTH_M / 0.9);
+      for (let t = 0; t < groups * 10; t++) {
+        const phi = -180 + rnd() * 360;
+        if (!isStandPhi(phi)) continue;
+        const row = Math.floor(rnd() * rows);
+        const p = standPoint(dims, phi, (row + 0.5) / rows);
+        cand.push([p[0], p[1] - 0.2, p[2]]);
+      }
+    }
+    // 간격 유지 (격자 해시)
+    const cell = GROUP_MIN_GAP;
+    const grid = new Map<string, [number, number, number][]>();
+    const key = (x: number, y: number, z: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+    const ok = (p: [number, number, number]) => {
+      const cx = Math.floor(p[0] / cell), cy = Math.floor(p[1] / cell), cz = Math.floor(p[2] / cell);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        for (const q of grid.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) {
+          if (Math.hypot(q[0] - p[0], (q[1] - p[1]) * 1.6, q[2] - p[2]) < GROUP_MIN_GAP) return false;
+        }
+      }
+      return true;
+    };
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const sc = new THREE.Vector3();
+    const pos = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const placed = meshes.map(() => 0);
+    let total = 0;
+    for (const p of cand) {
+      if (total >= groups) break;
+      if (!ok(p)) continue;
+      const k = key(p[0], p[1], p[2]);
+      const list = grid.get(k) ?? [];
+      list.push(p);
+      grid.set(k, list);
+      const mi = total % meshes.length;
+      if (placed[mi] >= perModel) continue;
+      pos.set(p[0], p[1], p[2]);
+      // 내야 중심(홈 앞 22m)을 바라봄
+      q.setFromAxisAngle(up, Math.atan2(-p[0], -(p[2] + 22)) + (rnd() - 0.5) * 0.12);
+      const s = 0.96 + rnd() * 0.08;
+      sc.set(s, s, s);
+      m4.compose(pos, q, sc);
+      meshes[mi]!.setMatrixAt(placed[mi], m4);
+      placed[mi]++;
+      total++;
+    }
+    meshes.forEach((m, i) => {
+      m!.count = placed[i];
+      m!.instanceMatrix.needsUpdate = true;
+      m!.computeBoundingSphere();
+    });
+  }, [dims, groups, perModel, seats, models]);
+
+  useFrame((state) => {
+    uniforms.uTime.value = state.clock.elapsedTime;
+    uniforms.uExcite.value = pb?.current.excite ?? 0;
+  });
+  return (
+    <>
+      {models.map((m, i) => (
+        <instancedMesh
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          args={[m.geometry, materials[i], perModel]}
+          frustumCulled={false}
+        />
+      ))}
+    </>
+  );
+};
+
+/** 관중: 3D 모델 관중 (불러오지 못하면 기존 인스턴스 인물 관중) */
+export const Crowd: React.FC<CrowdProps> = (props) => {
+  const [models, setModels] = React.useState<CrowdModel[] | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadCrowdModels()
+      .then((m) => alive && setModels(m))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (models) return <ModelCrowd {...props} models={models} />;
+  if (failed) return <FigureCrowd {...props} />;
+  return null;
+};
+
+/** 기존 인스턴스 인물 관중 (3D 모델 관중을 쓸 수 없을 때) */
+const FigureCrowd: React.FC<CrowdProps> = ({ dims, count, homeColor, awayColor, seats }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
   const pb = useContext(PlaybackContext);
   const uniforms = useMemo(

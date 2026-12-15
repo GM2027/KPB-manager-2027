@@ -207,6 +207,8 @@ interface RosterLineupViewProps {
   onSelectPlayer?: (playerId: string) => void;
   /** 전체 상세의 '선수 관리' 버튼 → 관리 카드 열기 요청 */
   manageRequest?: { id: string; n: number } | null;
+  /** 관리 카드 열기 요청 처리 완료 (요청을 비워 화면 재진입 시 다시 열리지 않게) */
+  onManageRequestHandled?: () => void;
 }
 
 const LINEUP_REST_POLICIES: { value: LineupRestPolicy; desc: string }[] = [
@@ -232,6 +234,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
   onUpdateCareer,
   onSelectPlayer,
   manageRequest = null,
+  onManageRequestHandled,
 }) => {
   const [subTab, setSubTab] = useState<'lineup' | 'roster' | 'growth' | 'injuries'>('lineup');
   const [showDiamondView, setShowDiamondView] = useState<boolean>(true);
@@ -292,6 +295,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
     if (!manageRequest) return;
     const target = career.players[manageRequest.id];
     if (target) setSelectedPlayer(target);
+    onManageRequestHandled?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manageRequest?.n]);
 

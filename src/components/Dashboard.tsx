@@ -3887,6 +3887,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onUpdateCareer={applyCareerUpdate}
                 onSelectPlayer={setSelectedPlayerId}
                 manageRequest={manageRequest}
+                onManageRequestHandled={() => setManageRequest(null)}
               />
             </div>
           )}

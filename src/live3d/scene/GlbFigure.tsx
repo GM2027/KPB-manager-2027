@@ -139,6 +139,11 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     const side = mirrored ? 'Right' : 'Left';
     const bottomArm = { arm: bones.get(side + 'Arm') ?? null, fore: bones.get(side + 'ForeArm') ?? null, hand: bones.get(side + 'Hand') ?? null };
     const topArm = { hand: (mirrored ? leftHand : rightHand) as THREE.Object3D | null };
+    // 손목 기본(바인드) 회전 — 서 있는 자세에서 손목을 곧게 펴는 데 사용
+    const wristRest = (['LeftHand', 'RightHand'] as const)
+      .map((n) => bones.get(n))
+      .filter((b): b is THREE.Object3D => Boolean(b))
+      .map((b) => ({ bone: b, rest: b.quaternion.clone() }));
     // 장비 (손 뼈는 Armature 배율 0.01 을 상속하므로 역배율 적용) — 좌타는 왼손, 좌투 글러브는 오른손
     const topHand = (mirrored ? leftHand : rightHand) as THREE.Object3D | null;
     const gloveHand = (mirrored ? rightHand : leftHand) as THREE.Object3D | null;
@@ -214,7 +219,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       ])
         if (g) gear.push(g);
     }
-    return { root, mirror, model, bat, glove, bottomArm, topArm, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
+    return { root, mirror, model, bat, glove, bottomArm, topArm, wristRest, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
   }, [assets, body, mirrored, member.side, member.role, member.actorId]);
 
   // 장비 색: 헬멧 = 공격팀 대표색 (광택), 포수 장비 = 수비팀 대표색을 어둡게, 심판 = 검정
@@ -291,13 +296,19 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
         return { action, offset };
       }
     }
-    const proc = assets.procedural.get(c);
+    const bodyProc = body?.procedural?.get(c);
+    const proc = bodyProc ?? assets.procedural.get(c);
     if (!proc) return null;
     const cacheKey = `p:${c}`;
     let action = cache.current.get(cacheKey);
     if (!action) {
-      const p0 = mirrored ? assets.mirror(proc) : proc;
-      action = mixer.clipAction(body ? body.retarget(p0) : p0);
+      let clip: THREE.AnimationClip;
+      if (bodyProc && body) clip = mirrored ? body.mirror(bodyProc) : bodyProc;
+      else {
+        const p0 = mirrored ? assets.mirror(proc) : proc;
+        clip = body ? body.retarget(p0) : p0;
+      }
+      action = mixer.clipAction(clip);
       if (!isLoopingClip(c)) {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
@@ -307,7 +318,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     return { action, offset: 0 };
   };
 
-  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null; action: THREE.AnimationAction | null; speed: number; grip: number }>({
+  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null; action: THREE.AnimationAction | null; speed: number; grip: number; settled: boolean; wrist: number }>({
     clip: null,
     since: 0,
     pos: null,
@@ -316,6 +327,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     action: null,
     speed: 0,
     grip: 0,
+    settled: false,
+    wrist: 0,
   });
 
   useEffect(() => {
@@ -373,6 +386,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       }
       s.clip = c.clip;
       s.since = c.since;
+      s.settled = false;
       if (built.bat) built.bat.visible = member.side === 'offense' && BAT_CLIPS.has(c.clip);
     }
     // 달리기 재생 속도 = 실제 이동 속도
@@ -381,6 +395,24 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       s.action.timeScale = THREE.MathUtils.clamp(s.speed / RUN_REF_SPEED, 0.55, 1.45);
     }
     mixer.update(dt * st.rate);
+
+    // 서 있는 자세(idle)에서는 손목을 곧게 폄 (자연스럽게 0.4초에 걸쳐)
+    s.wrist = THREE.MathUtils.clamp(s.wrist + (s.clip === 'idle' ? dt : -dt) / 0.4, 0, 1);
+    if (s.wrist > 0) for (const w of built.wristRest) w.bone.quaternion.slerp(w.rest, s.wrist);
+
+    // 투구 마무리 동작이 끝나면 마지막 프레임(팔을 든 자세)에 멈춰 있지 않고 차렷 자세로 돌아감
+    if (s.clip === 'pitch_follow' && !s.settled && s.action && s.action.time >= s.action.getClip().duration - 1e-3) {
+      const rest = resolve('idle');
+      if (rest && rest.action !== s.action) {
+        const prev = s.action;
+        rest.action.reset();
+        rest.action.setEffectiveWeight(1);
+        rest.action.crossFadeFrom(prev, 0.45, false);
+        rest.action.play();
+        s.action = rest.action;
+      }
+      s.settled = true;
+    }
 
     // 배트 방향: 윗손 고정 그립(준비 자세에서 세운 배트). 손목이 돌아 배트 끝이 땅을 향하면
     // 위로 뒤집어(어깨 뒤로 감기는 팔로스루) 눕거나 땅을 찌르지 않게 한다.

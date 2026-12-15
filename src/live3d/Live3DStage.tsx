@@ -77,14 +77,14 @@ function loadSettings(): Settings {
   }
 }
 
-/** 관중 표시 (사용자 요청으로 끔 — 관중석·구장 모델은 그대로, 다시 켜려면 true) */
-const SHOW_CROWD = false;
+/** 관중 표시 (3D 모델 관중 · 끄려면 false) */
+const SHOW_CROWD = true;
 
 const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
-  low: { dpr: 0.85, crowd: 1200, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
-  medium: { dpr: 1.25, crowd: 2500, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
-  high: { dpr: 1.75, crowd: 4500, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
-  ultra: { dpr: 2, crowd: 8000, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
+  low: { dpr: 0.85, crowd: 400, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
+  medium: { dpr: 1.25, crowd: 800, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
+  high: { dpr: 1.75, crowd: 1300, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
+  ultra: { dpr: 2, crowd: 1800, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
 };
 
 const CAMERA_LABEL: Record<Live3DCamera, string> = {

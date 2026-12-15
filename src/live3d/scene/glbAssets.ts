@@ -47,6 +47,10 @@ export interface BodyVariant {
   handCorr: { Left: THREE.Quaternion; Right: THREE.Quaternion };
   /** 보호 장비 위치 보정: 뼈 이름(접두어 없음) → (이 리그 − 기본 리그) 기본 자세 위치 차 (m, 모델 공간) */
   boneShift: Map<string, THREE.Vector3>;
+  /** 이 리그에 직접 구운 절차 클립 (기본 리그를 거쳐 다시 옮기면 팔이 T자로 남는 문제 방지) */
+  procedural: Map<ClipName, THREE.AnimationClip>;
+  /** 이 리그용 좌우 반전 */
+  mirror: (c: THREE.AnimationClip) => THREE.AnimationClip;
 }
 
 export interface GlbAssets {
@@ -291,6 +295,8 @@ function buildBodyVariant(baseTemplate: THREE.Object3D, body: THREE.Object3D, id
   }
   return {
     boneShift,
+    procedural: bakeProcedural(body),
+    mirror: createMirrorer(body),
     template: body,
     normalMap,
     retarget,

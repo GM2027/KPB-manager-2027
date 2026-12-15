@@ -3,6 +3,8 @@
  */
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { resolvePublicAssetUrl } from '../../utils/assetUrl';
+import { GRASS_TEXTURE_URLS } from '../assetRegistry';
 import {
   BASE_DISTANCE_M,
   boundaryRadius,
@@ -75,6 +77,39 @@ function stripeTexture(): THREE.CanvasTexture {
  *  · 내야 흙 호(투수판 중심 28.96m) · 주로 · 베이스 주변 잔디 컷아웃 · 홈 원 · 마운드 원
  *  · 경고 트랙 · 코치스 박스
  */
+/** 잔디 사진 텍스처 (사용자 제공: 진한 잔디 · 밝은 잔디 → 줄무늬 두 색) */
+export interface GrassImages {
+  light: HTMLImageElement;
+  dark: HTMLImageElement;
+  /** 흙 사진 (사용자 제공) — 내야 흙·주로·홈/마운드 원·경고 트랙 */
+  dirt?: HTMLImageElement;
+}
+/** 흙 사진 한 장이 덮는 실제 크기 (m) */
+const DIRT_TILE_M = 3;
+/** 사진 한 장이 덮는 실제 크기 (m) */
+const GRASS_TILE_M = 2.4;
+let grassImagesPromise: Promise<GrassImages> | null = null;
+function loadGrassImages(): Promise<GrassImages> {
+  if (!grassImagesPromise) {
+    const one = (url: string) =>
+      new Promise<HTMLImageElement>((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = resolvePublicAssetUrl(url);
+      });
+    grassImagesPromise = Promise.all([
+      one(GRASS_TEXTURE_URLS.light),
+      one(GRASS_TEXTURE_URLS.dark),
+      one(GRASS_TEXTURE_URLS.dirt).catch(() => undefined),
+    ]).then(([light, dark, dirt]) => ({ light, dark, dirt }));
+    grassImagesPromise.catch(() => {
+      grassImagesPromise = null;
+    });
+  }
+  return grassImagesPromise;
+}
+
 export interface FieldTextureResult {
   map: THREE.CanvasTexture;
   bump: THREE.CanvasTexture;
@@ -96,7 +131,7 @@ function noiseCanvas(size: number, amp: number, seed: number): HTMLCanvasElement
   return c;
 }
 
-function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult {
+function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages | null): FieldTextureResult {
   const pts = boundaryPoints(dims, 1);
   let minX = 0;
   let maxX = 0;
@@ -132,11 +167,22 @@ function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult 
   const STRIPE = 5;
   const BIG = 400;
 
+  // 사진 잔디가 있으면 줄무늬를 사진 패턴으로 칠함 (1 단위 = 1m 좌표계 기준 크기)
+  const pattern = (img: HTMLImageElement | undefined, fallback: string, tileM = GRASS_TILE_M): string | CanvasPattern => {
+    if (!img) return fallback;
+    const p = ctx.createPattern(img, 'repeat');
+    if (!p) return fallback;
+    p.setTransform(new DOMMatrix().scale(tileM / img.width, tileM / img.height));
+    return p;
+  };
+  const lightFill = pattern(grass?.light, LIGHT);
+  const darkFill = pattern(grass?.dark, DARK);
+  const dirtFill = pattern(grass?.dirt, DIRT, DIRT_TILE_M);
   const stripes = (rot: number) => {
     ctx.save();
     ctx.rotate(rot);
     for (let k = -BIG / STRIPE; k < BIG / STRIPE; k++) {
-      ctx.fillStyle = k % 2 === 0 ? LIGHT : DARK;
+      ctx.fillStyle = k % 2 === 0 ? lightFill : darkFill;
       if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
       else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
     }
@@ -178,8 +224,13 @@ function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult 
     ctx.lineTo(p[0], p[2]);
   }
   ctx.closePath();
-  ctx.fillStyle = TRACK;
+  ctx.fillStyle = grass?.dirt ? dirtFill : TRACK;
   ctx.fill();
+  if (grass?.dirt) {
+    // 경고 트랙은 내야 흙보다 약간 어둡게
+    ctx.fillStyle = 'rgba(40,20,8,0.12)';
+    ctx.fill();
+  }
 
   // 4) 내야 흙 (투수판 중심 반경 28.96m 호, 파울라인과 만나는 지점까지)
   const R = 28.96;
@@ -192,7 +243,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult 
   ctx.lineTo(-tLine * Math.SQRT1_2, -tLine * Math.SQRT1_2);
   ctx.arc(0, -M, R, aL, aR, false);
   ctx.closePath();
-  ctx.fillStyle = DIRT;
+  ctx.fillStyle = dirtFill;
   ctx.fill();
   ctx.strokeStyle = 'rgba(70,40,18,0.35)';
   ctx.lineWidth = 0.14;
@@ -204,7 +255,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult 
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.rotate(side < 0 ? (-3 * Math.PI) / 4 : -Math.PI / 4);
-    ctx.fillStyle = DIRT;
+    ctx.fillStyle = dirtFill;
     ctx.fillRect(-1, -0.92, tLine + 1, 1.84);
     ctx.restore();
   }
@@ -222,7 +273,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult 
   ctx.closePath();
   ctx.clip();
   stripes(0);
-  ctx.fillStyle = DIRT;
+  ctx.fillStyle = dirtFill;
   for (const b of [FIRST_BASE, SECOND_BASE, THIRD_BASE]) {
     ctx.beginPath();
     ctx.arc(b[0], b[2], 4.0, 0, Math.PI * 2);
@@ -240,7 +291,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult 
   ctx.stroke();
 
   // 7) 홈 원 · 마운드 원
-  ctx.fillStyle = DIRT;
+  ctx.fillStyle = dirtFill;
   ctx.beginPath();
   ctx.arc(0, -0.3, 3.96, 0, Math.PI * 2);
   ctx.fill();
@@ -270,7 +321,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number): FieldTextureResult 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const pat = ctx.createPattern(noiseCanvas(256, 70, 7), 'repeat');
   if (pat) {
-    ctx.globalAlpha = 0.45;
+    ctx.globalAlpha = grass ? 0.18 : 0.45;
     ctx.globalCompositeOperation = 'soft-light';
     ctx.fillStyle = pat;
     ctx.fillRect(0, 0, c.width, c.height);
@@ -740,6 +791,40 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
   }, [dims, homePrimary, homeSecondary, fieldTexSize]);
 
   useEffect(() => () => res.disposables.forEach((d) => d.dispose()), [res]);
+
+  // 잔디 사진을 불러오면 그라운드 텍스처를 사진 잔디로 다시 그림 (실패 시 기존 단색 줄무늬 유지)
+  useEffect(() => {
+    let alive = true;
+    let made: THREE.Texture | null = null;
+    let madeDirt: THREE.Texture | null = null;
+    loadGrassImages()
+      .then((grass) => {
+        if (!alive) return;
+        const next = fieldTexture(dims, fieldTexSize, grass);
+        next.bump.dispose();
+        made = next.map;
+        res.mats.groundMat.map = next.map;
+        res.mats.groundMat.needsUpdate = true;
+        // 마운드·불펜 흙도 사진으로
+        if (grass.dirt) {
+          const dt = new THREE.Texture(grass.dirt);
+          dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
+          dt.repeat.set(2, 2);
+          dt.colorSpace = THREE.SRGBColorSpace;
+          dt.anisotropy = 8;
+          dt.needsUpdate = true;
+          madeDirt = dt;
+          res.mats.dirtMat.map = dt;
+          res.mats.dirtMat.needsUpdate = true;
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      made?.dispose();
+      madeDirt?.dispose();
+    };
+  }, [res, dims, fieldTexSize]);
 
   const panelMat = useMemo(
     () =>
