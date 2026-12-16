@@ -112,17 +112,17 @@ function loadSettings(): Settings {
   }
 }
 
-/** 관중 표시 (3D 모델 관중 · 끄려면 false) */
+/** 관중 표시 (새 인스턴스 관중 · 끄려면 false) */
 const SHOW_CROWD = true;
 
 /** 화질별 최대 렌더 픽셀 수 (CSS 크기 × 배율²) */
 const MAX_RENDER_PIXELS: Record<Live3DQuality, number> = { low: 0.9e6, medium: 1.6e6, high: 2.2e6, ultra: 2.8e6 };
 
-const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
-  low: { dpr: 0.85, crowd: 400, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
-  medium: { dpr: 1.25, crowd: 800, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
-  high: { dpr: 1.75, crowd: 1300, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
-  ultra: { dpr: 2, crowd: 1800, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
+const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; crowdDetail: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
+  low: { dpr: 0.85, crowd: 2200, crowdDetail: 250, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
+  medium: { dpr: 1.25, crowd: 3500, crowdDetail: 600, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
+  high: { dpr: 1.75, crowd: 6500, crowdDetail: 1200, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
+  ultra: { dpr: 2, crowd: 11000, crowdDetail: 2000, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
 };
 
 const CAMERA_LABEL: Record<Live3DCamera, string> = {
@@ -578,7 +578,6 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const teamOf = (tid: string) => (tid === snapshot.home.teamId ? snapshot.home : snapshot.away);
   const offenseTeam = teamOf(script.offenseTeamId);
   const defenseTeam = teamOf(script.defenseTeamId);
-  const crowdCount = Math.round(q.crowd * snapshot.stadium.occupancy);
   // 구장 3D 모델 (3D 선수 모델 모드 · 그래픽 '낮음' 제외) — 실패·미지원 구장은 절차 관중석
   //  실제 크기 모델(대전 한화생명 볼파크)은 화질별 LOD: 높음·최상 = LOD0, 보통 = LOD1, 낮음 = LOD2
   const shellKey0 = settings.model === 'glb' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId, snapshot.stadium.season) : null;
@@ -649,10 +648,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     if (ledCloneRef.current) ledCloneRef.current.needsUpdate = true;
   }, [bigboard, boardSnap, boardBanner, bigCanvas, bigTex]);
   const ledTex = bigboard ? bigTex : boardTex;
-  // 실제 구장 관중 빌보드: 관중 수(점유율)에 따라 구역 표시
+  // 실제 구장 모델의 관중 그림판은 쓰지 않음 (새 관중으로 교체 · 항상 숨김)
   useEffect(() => setCrowdOccupancy(shell, snapshot.stadium.occupancy), [shell, snapshot.stadium.occupancy]);
   useEffect(() => setFacadeLights(shell, snapshot.homeRuns, snapshot.awayRuns), [shell, snapshot.homeRuns, snapshot.awayRuns]);
-  const billboardCrowd = Boolean(shell?.crowdSections?.length);
   // 실제 구장 전광판에 경기 전광판 화면 입히기
   useEffect(() => {
     const led = shell?.led;
@@ -731,7 +729,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               shellNative={Boolean(shell?.native)}
             />
             {shell && <StadiumShell shell={shell} />}
-            {SHOW_CROWD && !billboardCrowd && <Crowd dims={snapshot.stadium.dims} count={crowdCount} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} seats={shell?.seats ?? null} />}
+            {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} detailCount={q.crowdDetail} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
               const isHome = (m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId;

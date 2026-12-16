@@ -212,6 +212,8 @@ export interface ShellResult {
   led?: THREE.Mesh | null;
   /** 관중 빌보드 구역 (관중 수에 따라 표시) */
   crowdSections?: THREE.Object3D[];
+  /** 좌석 위치가 바닥(단 윗면)이면 앉은 엉덩이 높이만큼 올림 (의자 인스턴스 위치 = 좌석 면이면 0) */
+  seatLift?: number;
   /** 외벽 조명 재질 (Facade_Light* — 점수 상황에 따라 색 변경) */
   facadeLights?: THREE.MeshStandardMaterial[];
   /** 점검용: 배율·방위각별 모델 담장 반경 */
@@ -514,6 +516,7 @@ function buildShell(src: THREE.Group, cfg: ShellConfig, dims: FieldDimensions): 
   return {
     object: out,
     seats: new Float32Array(seats),
+    seatLift: 0.42,
     dispose: () => disposables.forEach((d) => d.dispose()),
     debug: { scale, y0, bm: [-180, -135, -90, -45, -20, 0, 20, 45, 90, 135].map((p) => +bmAt(p).toFixed(3)) },
   };
@@ -625,6 +628,7 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     }
   });
   // 좌석 인스턴스가 없는 LOD: 좌석 단 윗면에서 자리 추출
+  const fromChairs = seats.length > 0;
   if (!seats.length) {
     const A = new THREE.Vector3();
     const B = new THREE.Vector3();
@@ -655,7 +659,7 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     }
   }
   // 모델은 캐시에 남겨 재사용 (정리하지 않음)
-  return { object: src, seats: new Float32Array(seats), dispose: () => {}, native: true, led, crowdSections, facadeLights: [...facadeLights] };
+  return { object: src, seats: new Float32Array(seats), seatLift: fromChairs ? 0 : 0.42, dispose: () => {}, native: true, led, crowdSections, facadeLights: [...facadeLights] };
 }
 
 /** 외벽 조명 색: 홈팀 리드 = 파랑, 추격 = 빨강, 동점 = 흰빛 (Facade_Light 메시가 있는 구장만) */
@@ -679,11 +683,10 @@ export function setCrowdOccupancy(shell: ShellResult | null, occupancy: number) 
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return ((h >>> 0) % 1000) / 1000;
   };
-  for (const o of list) {
-    // 하단(L) 구역은 먼저 채워지도록 가중
-    const bias = o.name.startsWith('Crowd_L') ? -0.15 : o.name.startsWith('Crowd_U') ? 0.1 : 0;
-    o.visible = hash(o.name) + bias < occupancy;
-  }
+  // 2026.12: 관중 그림판은 새 인스턴스 관중(Crowd.tsx)으로 교체 → 항상 숨김 (모델 파일·구역 정보는 그대로 둠)
+  void hash;
+  void occupancy;
+  for (const o of list) o.visible = false;
 }
 
 /** 구장 모델을 불러와 담장 규격에 맞춘 결과 (점검·미리보기용) */

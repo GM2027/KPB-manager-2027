@@ -1,9 +1,15 @@
 /**
- * 3D 중계 — 인스턴싱 관중 (InstancedMesh 1회 드로우콜)
- * 관중 수 = 품질별 최대 인원 × 관중석 점유율.
- * - 구장 3D 모델이 있으면 모델 좌석 면 위에, 없으면 절차 관중석 경사면 위에 배치
- * - 사람 모양: 상체·머리·머리카락/모자·양팔 (부위별 색은 셰이더에서 개인마다 다르게)
- * - 함성 시 일어서기·두 팔 들기·응원 흔들기 (버텍스 셰이더)
+ * 3D 중계 — 관중 (2026.12 전면 교체)
+ *
+ * 기존 관중(사용자 제공 4인 1조 모델 · 단순 인물 · 자체 제작 구장의 관중 그림판)을 모두 대신하는 단일 관중 시스템.
+ * - 좌석 하나에 한 명씩 앉음: 구장 3D 모델의 좌석 위치(없으면 절차 관중석 격자)에서 관중석 점유율만큼 고름
+ *   · 내야 · 아래쪽 줄이 먼저 차고 외야 · 위쪽 줄은 덜 참
+ * - 2단계 상세도 (InstancedMesh 2개 = 드로우콜 2회)
+ *   · 홈 뒤·내야 아래쪽(중계 화면에 크게 잡히는 자리) = 상세 인물 (바지·신발·소매·모자 챙·응원봉)
+ *   · 나머지 = 경량 인물
+ * - 응원석: 1루 쪽 = 홈 팬, 3루 쪽 = 원정 팬, 외야 = 섞임 — 유니폼(구단 색/흰색) · 모자 · 응원봉 색
+ * - 공격 팀 팬이 더 크게 반응: 함성 때 일어서서 팔을 들어 흔들고, 평소에는 일부가 박수 · 몸을 들썩임 (버텍스 셰이더)
+ * 표시 전용 — 경기 결과와 무관.
  */
 import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -12,276 +18,312 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { FieldDimensions } from '../fieldGeometry';
 import { isStandPhi, STAND_DEPTH_M, standPoint } from './Stadium';
 import { PlaybackContext } from './playbackState';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { resolvePublicAssetUrl } from '../../utils/assetUrl';
-import { CROWD_MODEL_URLS } from '../assetRegistry';
 
 interface CrowdProps {
   dims: FieldDimensions;
-  count: number;
+  /** 최대 관중 수 (화질별 상한 × 점유율은 내부에서 계산) */
+  maxCount: number;
+  /** 그중 상세 인물 수 상한 */
+  detailCount: number;
+  /** 관중석 점유율 0~1 */
+  occupancy: number;
   homeColor: string;
   awayColor: string;
+  homeTeamId: string;
   /** 구장 모델 좌석 위치 (x, y, z 반복) — 없으면 절차 관중석 */
   seats?: Float32Array | null;
+  /** 좌석 위치를 올릴 높이 (바닥 면에서 뽑은 자리 = 앉은 엉덩이 높이) */
+  seatLift?: number;
 }
 
-// 부위 코드 (aPart): 0 상의 · 1 피부 · 2 머리카락/모자 · 3 팔(상의)
-function personGeometry(): THREE.BufferGeometry {
+// 부위 코드 (aPart): 0 상의 · 1 피부 · 2 머리카락/모자 · 3 소매 · 4 허벅지(바지) · 5 응원봉 · 6 모자 챙 · 7 정강이·신발
+function tagged(g: THREE.BufferGeometry, part: number, arm = 0): THREE.BufferGeometry {
+  // 인덱스 유지 (정점 재사용 → 정점 셰이더 부담 감소)
+  const ng = g;
+  const n = ng.getAttribute('position').count;
+  ng.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1));
+  ng.setAttribute('aArm', new THREE.BufferAttribute(new Float32Array(n).fill(arm), 1));
+  ng.deleteAttribute('uv');
+  return ng;
+}
+const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+
+/** 상세 인물 (앉은 자세, 엉덩이 = 좌석 면 y 0, 앞 = +Z) — 약 220 삼각형 */
+function detailedPerson(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const tag = (g: THREE.BufferGeometry, part: number, arm = 0) => {
-    const ng = g.index ? g.toNonIndexed() : g;
-    const n = ng.getAttribute('position').count;
-    ng.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n).fill(part), 1));
-    ng.setAttribute('aArm', new THREE.BufferAttribute(new Float32Array(n).fill(arm), 1));
-    ng.deleteAttribute('uv');
-    parts.push(ng);
-  };
-  // 상체 (앉은 자세 기준, 엉덩이 = 0)
-  const torso = new THREE.CapsuleGeometry(0.19, 0.36, 1, 6);
-  torso.scale(1.15, 1, 0.75);
-  torso.translate(0, 0.42, 0);
-  tag(torso, 0);
-  // 허벅지 (앞으로 뻗음)
-  const lap = new THREE.BoxGeometry(0.36, 0.13, 0.36);
-  lap.translate(0, 0.1, 0.16);
-  tag(lap, 0);
-  // 목·머리
-  const head = new THREE.SphereGeometry(0.115, 7, 5);
-  head.scale(1, 1.12, 1);
-  head.translate(0, 0.84, 0.01);
-  tag(head, 1);
-  // 머리카락 / 모자 윗부분
-  const hair = new THREE.SphereGeometry(0.122, 7, 3, 0, Math.PI * 2, 0, Math.PI * 0.5);
-  hair.translate(0, 0.865, -0.005);
-  tag(hair, 2);
-  // 양팔 (어깨 피벗 기준으로 아래로 늘어뜨림)
+  parts.push(tagged(box(0.34, 0.13, 0.4, 0, 0.065, 0.17), 4)); // 허벅지
+  parts.push(tagged(box(0.3, 0.4, 0.12, 0, -0.19, 0.36), 7)); // 정강이
+  parts.push(tagged(box(0.3, 0.07, 0.2, 0, -0.39, 0.41), 7)); // 신발
+  const torso = new THREE.CylinderGeometry(0.165, 0.15, 0.46, 7);
+  torso.scale(1, 1, 0.68);
+  torso.translate(0, 0.33, 0);
+  parts.push(tagged(torso, 0));
+  const head = new THREE.SphereGeometry(0.105, 7, 5);
+  head.scale(1, 1.1, 1);
+  head.translate(0, 0.68, 0.01);
+  parts.push(tagged(head, 1));
+  const hair = new THREE.SphereGeometry(0.113, 7, 3, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  hair.translate(0, 0.705, 0);
+  parts.push(tagged(hair, 2));
+  parts.push(tagged(box(0.17, 0.018, 0.1, 0, 0.71, 0.12), 6)); // 모자 챙
   for (const sx of [-1, 1]) {
-    const arm = new THREE.CapsuleGeometry(0.055, 0.42, 1, 4);
-    arm.translate(sx * 0.255, 0.66 - 0.25, 0.05);
-    tag(arm, 3, sx);
-    const hand = new THREE.SphereGeometry(0.055, 4, 3);
-    hand.translate(sx * 0.255, 0.66 - 0.5, 0.06);
-    tag(hand, 1, sx);
+    parts.push(tagged(box(0.095, 0.25, 0.095, sx * 0.205, 0.41, 0.02), 3, sx)); // 위팔(소매)
+    parts.push(tagged(box(0.08, 0.08, 0.27, sx * 0.19, 0.29, 0.14), 1, sx)); // 아래팔(맨살)
   }
-  const merged = mergeGeometries(parts);
+  parts.push(tagged(box(0.04, 0.34, 0.04, 0.19, 0.42, 0.28), 5, 1)); // 응원봉 (오른손)
+  const merged = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
   merged.computeVertexNormals();
   return merged;
 }
 
-// ── 3D 모델 관중 (사용자 제공: 의자에 앉은 4인 1조 모델 2종) ──
-const GROUP_PEOPLE = 4;
-/** 모델 폭 1.9 → 실제 4좌석 폭 약 2.0m */
-const GROUP_SCALE = 1.05;
-/** 조끼리 최소 간격 (m) — 겹쳐 파묻히지 않게 */
-const GROUP_MIN_GAP = 1.45;
-
-interface CrowdModel {
-  geometry: THREE.BufferGeometry;
-  material: THREE.MeshStandardMaterial;
+/** 경량 인물 (멀리 있는 관중) — 72 삼각형 */
+function lightPerson(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  parts.push(tagged(box(0.32, 0.12, 0.36, 0, 0.06, 0.17), 4));
+  parts.push(tagged(box(0.3, 0.48, 0.21, 0, 0.32, 0), 0));
+  parts.push(tagged(box(0.18, 0.2, 0.18, 0, 0.67, 0.01), 1));
+  parts.push(tagged(box(0.19, 0.06, 0.19, 0, 0.79, 0.0), 2));
+  for (const sx of [-1, 1]) parts.push(tagged(box(0.085, 0.34, 0.085, sx * 0.205, 0.37, 0.04), 3, sx));
+  const merged = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  merged.computeVertexNormals();
+  return merged;
 }
-let crowdModelsPromise: Promise<CrowdModel[]> | null = null;
-function loadCrowdModels(): Promise<CrowdModel[]> {
-  if (!crowdModelsPromise) {
-    const loader = new GLTFLoader();
-    crowdModelsPromise = Promise.all(
-      CROWD_MODEL_URLS.map(
-        (u) =>
-          new Promise<CrowdModel>((res, rej) =>
-            loader.load(
-              resolvePublicAssetUrl(u),
-              (g) => {
-                let mesh: THREE.Mesh | null = null;
-                g.scene.updateMatrixWorld(true);
-                g.scene.traverse((o) => {
-                  if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
-                });
-                if (!mesh) return rej(new Error('crowd mesh missing'));
-                const m = mesh as THREE.Mesh;
-                const geo = m.geometry.clone();
-                geo.applyMatrix4(m.matrixWorld);
-                geo.computeBoundingBox();
-                // 바닥(의자 다리·발) = y 0, 가로 중심 = 0
-                const bb = geo.boundingBox!;
-                geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
-                geo.scale(GROUP_SCALE, GROUP_SCALE, GROUP_SCALE);
-                const src = m.material as THREE.MeshStandardMaterial;
-                if (src.map) {
-                  src.map.colorSpace = THREE.SRGBColorSpace;
-                  src.map.anisotropy = 4;
-                }
-                res({ geometry: geo, material: src });
-              },
-              undefined,
-              rej
-            )
-          )
-      )
-    );
-    crowdModelsPromise.catch(() => {
-      crowdModelsPromise = null;
-    });
+
+const VERT_HEAD = `#include <common>
+uniform float uTime;
+uniform float uExHome;
+uniform float uExAway;
+uniform float uSeed;
+uniform vec3 uHome;
+uniform vec3 uAway;
+attribute float aPart;
+attribute float aArm;
+attribute float aFan;
+varying vec3 vCrowd;
+float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`;
+
+const VERT_BODY = `#include <begin_vertex>
+float id = float(gl_InstanceID) + uSeed;
+float h1 = hash1(id + 0.37);
+float h2 = hash1(id * 1.7 + 4.1);
+float h3 = hash1(id * 2.3 + 9.7);
+float h4 = hash1(id * 3.1 + 1.3);
+// 응원 팀별 흥분도 (공격 팀 팬이 크게 반응 · 중립 관중은 절반)
+float ex = aFan > 0.5 ? uExHome : (aFan < -0.5 ? uExAway : 0.5 * max(uExHome, uExAway));
+float keen = smoothstep(0.12, 0.8, h2);
+float e = clamp(ex * keen * 1.25, 0.0, 1.0);
+float stand = smoothstep(0.2, 0.65, e);
+float wave = sin(uTime * 7.0 + id * 1.73);
+bool isCap = h3 < 0.48 && aFan != 0.0 || h3 < 0.12;
+bool hasStick = aFan != 0.0 && h4 < 0.38;
+vec3 p = transformed;
+// 모자 챙·응원봉: 해당 없는 사람은 접어서 숨김
+if (aPart > 5.5 && aPart < 6.5 && !isCap) p = vec3(0.0, 0.7, 0.0);
+if (aPart > 4.5 && aPart < 5.5 && !hasStick) p = vec3(0.19, 0.29, 0.2);
+// 일어서기: 허벅지는 엉덩이 기준으로 세우고, 정강이는 뒤로 당김, 나머지는 위로
+if (aPart > 3.5 && aPart < 4.5) {
+  float th = stand * 1.5708;
+  float y = p.y; float z = p.z;
+  p.y = y * cos(th) - z * sin(th);
+  p.z = y * sin(th) + z * cos(th);
+}
+if (aPart > 6.5) p.z -= stand * 0.3;
+// 팔: 어깨 기준 회전 — 함성 = 머리 위로 흔들기, 평소 = 일부 박수
+if (abs(aArm) > 0.5) {
+  vec3 sh = vec3(aArm * 0.205, 0.53, 0.02);
+  vec3 d = p - sh;
+  float clap = (1.0 - e) * step(0.7, h1) * max(0.0, sin(uTime * 8.5 + id * 2.1));
+  float lift = e * (2.35 + 0.45 * wave) + clap * 0.55 + (1.0 - e) * 0.05;
+  float c = cos(-lift); float s = sin(-lift);
+  d = vec3(d.x, c * d.y - s * d.z, s * d.y + c * d.z);
+  // 함성 때 팔을 양옆으로 벌려 흔들고, 박수 땐 안으로 모음
+  d.x += aArm * e * 0.12 * (0.5 + 0.5 * wave) - aArm * clap * 0.08;
+  p = sh + d;
+}
+if (aPart < 6.5) p.y += stand * 0.45;
+// 들썩임 · 숨쉬기
+p.y += e * 0.06 * max(0.0, wave) + sin(uTime * 1.3 + id) * 0.008;
+transformed = p;
+// 색
+vec3 shirt = vec3(1.0);
+#ifdef USE_INSTANCING_COLOR
+shirt = instanceColor;
+#endif
+vec3 skin = mix(vec3(0.96, 0.8, 0.67), vec3(0.74, 0.55, 0.42), h1);
+vec3 hairC = mix(vec3(0.05, 0.045, 0.04), vec3(0.3, 0.21, 0.14), step(0.9, h3));
+vec3 team = aFan < -0.5 ? uAway : uHome;
+vec3 capC = aFan == 0.0 ? mix(vec3(0.12), vec3(0.85), step(0.06, h3)) : (h4 > 0.75 ? vec3(0.95) : team);
+vec3 pants = mix(vec3(0.1, 0.12, 0.17), vec3(0.32, 0.33, 0.36), step(0.55, h2)) * (0.8 + 0.4 * h4);
+vec3 stick = team * 1.25 + 0.1;
+vCrowd = aPart < 0.5 ? shirt
+  : aPart < 1.5 ? skin
+  : aPart < 2.5 ? (isCap ? capC : hairC)
+  : aPart < 3.5 ? shirt * 0.94
+  : aPart < 4.5 ? pants
+  : aPart < 5.5 ? stick
+  : aPart < 6.5 ? capC * 0.9
+  : pants * 0.75;`;
+
+function crowdMaterial(uniforms: Record<string, THREE.IUniform>, seed: number, key: string): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms, { uSeed: { value: seed } });
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <begin_vertex>', VERT_BODY);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCrowd;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vCrowd;');
+  };
+  m.customProgramCacheKey = () => 'kbo-crowd-v3-' + key;
+  return m;
+}
+
+/** 결정적 난수 */
+function makeRng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** 절차 관중석 좌석 격자 (구장 모델이 없을 때): 줄 간격 0.85m · 좌석 간격 0.55m */
+function proceduralSeats(dims: FieldDimensions): Float32Array {
+  const out: number[] = [];
+  const rows = Math.round(STAND_DEPTH_M / 0.85);
+  for (let row = 0; row < rows; row++) {
+    const depth = (row + 0.5) / rows;
+    let phi = -180;
+    while (phi < 180) {
+      const p = standPoint(dims, phi, depth);
+      const r = Math.max(20, Math.hypot(p[0], p[2]));
+      if (isStandPhi(phi)) out.push(p[0], p[1] + 0.42, p[2]);
+      phi += ((0.55 / r) * 180) / Math.PI;
+    }
   }
-  return crowdModelsPromise;
+  return new Float32Array(out);
 }
 
-const ModelCrowd: React.FC<CrowdProps & { models: CrowdModel[] }> = ({ dims, count, seats, models }) => {
-  const pb = useContext(PlaybackContext);
-  const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
-  const groups = Math.max(1, Math.round(count / GROUP_PEOPLE));
-  const perModel = Math.ceil(groups / models.length);
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uExcite: { value: 0 } }), []);
-  const materials = useMemo(
-    () =>
-      models.map(({ material }, mi) => {
-        const m = material.clone();
-        m.roughness = 0.9;
-        m.metalness = 0;
-        m.onBeforeCompile = (shader) => {
-          Object.assign(shader.uniforms, uniforms);
-          shader.vertexShader = shader.vertexShader
-            .replace(
-              '#include <common>',
-              `#include <common>
-              uniform float uTime;
-              uniform float uExcite;
-              float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`
-            )
-            .replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-              float cid = float(gl_InstanceID) + ${(mi * 7919).toFixed(1)};
-              float keen = smoothstep(0.25, 0.9, hash1(cid + 0.37));
-              // 함성: 조 전체가 들썩 (윗몸일수록 크게)
-              float lift = uExcite * keen * (0.08 + 0.06 * max(0.0, sin(uTime * 7.0 + cid * 1.73)));
-              transformed.y += lift * smoothstep(0.3, 1.0, transformed.y);`
-            );
-        };
-        m.customProgramCacheKey = () => 'kbo-crowd-model-' + mi;
-        return m;
-      }),
-    [models, uniforms]
-  );
-  useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
+interface Placement {
+  detail: { m: THREE.Matrix4; c: THREE.Color; fan: number }[];
+  light: { m: THREE.Matrix4; c: THREE.Color; fan: number }[];
+}
 
-  useEffect(() => {
-    const meshes = refs.current;
-    if (meshes.some((m) => !m)) return;
-    let seed = 13579;
-    const rnd = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    // 후보 위치
-    const cand: [number, number, number][] = [];
-    if (seats && seats.length >= 3) {
-      const n = seats.length / 3;
-      for (let t = 0; t < groups * 10 && cand.length < groups * 10; t++) {
-        const i = Math.floor(rnd() * n) * 3;
-        cand.push([seats[i], seats[i + 1] - 0.05, seats[i + 2]]);
-      }
-    } else {
-      const rows = Math.round(STAND_DEPTH_M / 0.9);
-      for (let t = 0; t < groups * 10; t++) {
-        const phi = -180 + rnd() * 360;
-        if (!isStandPhi(phi)) continue;
-        const row = Math.floor(rnd() * rows);
-        const p = standPoint(dims, phi, (row + 0.5) / rows);
-        cand.push([p[0], p[1] - 0.2, p[2]]);
-      }
-    }
-    // 간격 유지 (격자 해시)
-    const cell = GROUP_MIN_GAP;
-    const grid = new Map<string, [number, number, number][]>();
-    const key = (x: number, y: number, z: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
-    const ok = (p: [number, number, number]) => {
-      const cx = Math.floor(p[0] / cell), cy = Math.floor(p[1] / cell), cz = Math.floor(p[2] / cell);
-      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
-        for (const q of grid.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) {
-          if (Math.hypot(q[0] - p[0], (q[1] - p[1]) * 1.6, q[2] - p[2]) < GROUP_MIN_GAP) return false;
-        }
-      }
-      return true;
-    };
-    const m4 = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const sc = new THREE.Vector3();
-    const pos = new THREE.Vector3();
-    const up = new THREE.Vector3(0, 1, 0);
-    const placed = meshes.map(() => 0);
-    let total = 0;
-    for (const p of cand) {
-      if (total >= groups) break;
-      if (!ok(p)) continue;
-      const k = key(p[0], p[1], p[2]);
-      const list = grid.get(k) ?? [];
-      list.push(p);
-      grid.set(k, list);
-      const mi = total % meshes.length;
-      if (placed[mi] >= perModel) continue;
-      pos.set(p[0], p[1], p[2]);
-      // 내야 중심(홈 앞 22m)을 바라봄
-      q.setFromAxisAngle(up, Math.atan2(-p[0], -(p[2] + 22)) + (rnd() - 0.5) * 0.12);
-      const s = 0.96 + rnd() * 0.08;
-      sc.set(s, s, s);
-      m4.compose(pos, q, sc);
-      meshes[mi]!.setMatrixAt(placed[mi], m4);
-      placed[mi]++;
-      total++;
-    }
-    meshes.forEach((m, i) => {
-      m!.count = placed[i];
-      m!.instanceMatrix.needsUpdate = true;
-      m!.computeBoundingSphere();
-    });
-  }, [dims, groups, perModel, seats, models]);
+/** 좌석 고르기 · 응원 팀 · 옷 색 · 상세/경량 나누기 */
+function placeCrowd(seats: Float32Array, occupancy: number, maxCount: number, detailCount: number, homeColor: string, awayColor: string): Placement {
+  const n = Math.floor(seats.length / 3);
+  const rnd = makeRng(24680 + n);
+  // 1) 좌석 중복 제거 (같은 자리에 두 명 금지) + 가중치: 내야·아래쪽 줄 우선
+  const cell = new Set<string>();
+  const cand: { i: number; w: number; score: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = seats[i * 3];
+    const y = seats[i * 3 + 1];
+    const z = seats[i * 3 + 2];
+    const k = `${Math.round(x / 0.5)},${Math.round(y / 0.45)},${Math.round(z / 0.5)}`;
+    if (cell.has(k)) continue;
+    cell.add(k);
+    const phi = Math.abs((Math.atan2(x, -z) * 180) / Math.PI);
+    const infield = phi > 48 ? 1 : 0.55 + (phi / 48) * 0.25;
+    const low = 1.2 - Math.min(1, Math.max(0, y / 40)) * 0.55;
+    cand.push({ i, w: infield * low, score: Math.hypot(x, z) + Math.max(0, y) * 1.4 });
+  }
+  if (!cand.length) return { detail: [], light: [] };
+  const meanW = cand.reduce((s, c) => s + c.w, 0) / cand.length;
+  const occ = Math.max(0, Math.min(1, occupancy));
+  let chosen = cand.filter((c) => rnd() < Math.min(1, (occ * c.w) / meanW));
+  // 화질별 상한: 넘치면 고르게 솎아냄
+  if (chosen.length > maxCount) {
+    const step = chosen.length / maxCount;
+    const thin: typeof chosen = [];
+    for (let f = 0; f < chosen.length && thin.length < maxCount; f += step) thin.push(chosen[Math.floor(f)]);
+    chosen = thin;
+  }
+  // 2) 상세 인물 = 홈에서 가깝고 낮은 자리
+  const byScore = [...chosen].sort((a, b) => a.score - b.score);
+  const detailSet = new Set(byScore.slice(0, Math.min(detailCount, chosen.length)).map((c) => c.i));
 
-  useFrame((state) => {
-    uniforms.uTime.value = state.clock.elapsedTime;
-    uniforms.uExcite.value = pb?.current.excite ?? 0;
-  });
-  return (
-    <>
-      {models.map((m, i) => (
-        <instancedMesh
-          key={i}
-          ref={(el) => {
-            refs.current[i] = el;
-          }}
-          args={[m.geometry, materials[i], perModel]}
-          frustumCulled={false}
-        />
-      ))}
-    </>
-  );
-};
+  const home = new THREE.Color(homeColor);
+  const away = new THREE.Color(awayColor);
+  const white = new THREE.Color('#f1f2f4');
+  const neutral = ['#f3f4f6', '#1f2937', '#9ca3af', '#2563eb', '#111827', '#e5e7eb', '#7f1d1d', '#365314', '#fde68a', '#0f766e', '#a16207'].map((c) => new THREE.Color(c));
+  const up = new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion();
+  const pos = new THREE.Vector3();
+  const sc = new THREE.Vector3();
+  const out: Placement = { detail: [], light: [] };
+  for (const c of chosen) {
+    const x = seats[c.i * 3];
+    const y = seats[c.i * 3 + 1];
+    const z = seats[c.i * 3 + 2];
+    const phi = (Math.atan2(x, -z) * 180) / Math.PI;
+    // 응원석: 1루 쪽 홈 · 3루 쪽 원정 · 외야 섞임
+    const r = rnd();
+    let fan = 0;
+    if (Math.abs(phi) < 42) fan = r < 0.5 ? 1 : r < 0.75 ? -1 : 0;
+    else if (x >= 0) fan = r < 0.8 ? 1 : r < 0.87 ? -1 : 0;
+    else fan = r < 0.58 ? -1 : r < 0.82 ? 1 : 0;
+    const col = new THREE.Color();
+    const r2 = rnd();
+    if (fan !== 0) {
+      const t = fan > 0 ? home : away;
+      if (r2 < 0.55) col.copy(t).offsetHSL(0, (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.12);
+      else if (r2 < 0.85) col.copy(white);
+      else col.copy(t).multiplyScalar(0.55);
+    } else col.copy(neutral[Math.floor(rnd() * neutral.length)]);
+    pos.set(x, y, z);
+    // 내야 중심(홈 앞 22m)을 바라봄
+    q.setFromAxisAngle(up, Math.atan2(-x, -(z + 22)) + (rnd() - 0.5) * 0.25);
+    const s = 0.92 + rnd() * 0.14;
+    sc.set(s, s, s);
+    const m = new THREE.Matrix4().compose(pos, q, sc);
+    (detailSet.has(c.i) ? out.detail : out.light).push({ m, c: col, fan });
+  }
+  return out;
+}
 
-/** 관중: 3D 모델 관중 (불러오지 못하면 기존 인스턴스 인물 관중) */
-export const Crowd: React.FC<CrowdProps> = (props) => {
-  const [models, setModels] = React.useState<CrowdModel[] | null>(null);
-  const [failed, setFailed] = React.useState(false);
-  useEffect(() => {
-    let alive = true;
-    loadCrowdModels()
-      .then((m) => alive && setModels(m))
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  if (models) return <ModelCrowd {...props} models={models} />;
-  if (failed) return <FigureCrowd {...props} />;
-  return null;
-};
-
-/** 기존 인스턴스 인물 관중 (3D 모델 관중을 쓸 수 없을 때) */
-const FigureCrowd: React.FC<CrowdProps> = ({ dims, count, homeColor, awayColor, seats }) => {
+const CrowdLayer: React.FC<{
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  items: Placement['detail'];
+}> = ({ geometry, material, items }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
+  const capacity = Math.max(1, items.length);
+  // 인스턴스별 응원 팀 (1 홈 · -1 원정 · 0 중립)
+  const geo = useMemo(() => {
+    const g = geometry.clone();
+    g.setAttribute('aFan', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
+    return g;
+  }, [geometry, capacity]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const fan = geo.getAttribute('aFan') as THREE.InstancedBufferAttribute;
+    items.forEach((it, i) => {
+      mesh.setMatrixAt(i, it.m);
+      mesh.setColorAt(i, it.c);
+      fan.setX(i, it.fan);
+    });
+    mesh.count = items.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    fan.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [items, geo]);
+  if (!items.length) return null;
+  return <instancedMesh ref={ref} args={[geo, material, capacity]} frustumCulled={false} />;
+};
+
+/** 관중 (상세 + 경량 2층) */
+export const Crowd: React.FC<CrowdProps> = ({ dims, maxCount, detailCount, occupancy, homeColor, awayColor, homeTeamId, seats, seatLift = 0 }) => {
   const pb = useContext(PlaybackContext);
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uExcite: { value: 0 },
+      uExHome: { value: 0 },
+      uExAway: { value: 0 },
       uHome: { value: new THREE.Color(homeColor) },
       uAway: { value: new THREE.Color(awayColor) },
     }),
@@ -292,144 +334,47 @@ const FigureCrowd: React.FC<CrowdProps> = ({ dims, count, homeColor, awayColor, 
     uniforms.uHome.value.set(homeColor);
     uniforms.uAway.value.set(awayColor);
   }, [homeColor, awayColor, uniforms]);
-  const geometry = useMemo(() => personGeometry(), []);
-  const material = useMemo(() => {
-    const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
-    m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          `#include <common>
-          uniform float uTime;
-          uniform float uExcite;
-          uniform vec3 uHome;
-          uniform vec3 uAway;
-          attribute float aPart;
-          attribute float aArm;
-          varying vec3 vCrowd;
-          float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`
-        )
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          float id = float(gl_InstanceID);
-          float h1 = hash1(id + 0.37);
-          float h2 = hash1(id * 1.7 + 4.1);
-          float h3 = hash1(id * 2.3 + 9.7);
-          float ph = id * 1.731;
-          // 함성 강도는 사람마다 다르게 (일부는 앉아서 박수만)
-          float keen = smoothstep(0.25, 0.9, h2);
-          float ex = uExcite * keen;
-          float wave = max(0.0, sin(uTime * 6.5 + ph));
-          // 일어서기
-          transformed.y += ex * (0.28 + wave * 0.12) + sin(uTime * 1.2 + ph) * 0.012;
-          // 팔 들기: 어깨(0.66) 기준 회전 (응원 중 = 머리 위, 평소 = 가끔 박수)
-          if (abs(aArm) > 0.5) {
-            vec3 sh = vec3(aArm * 0.255, 0.66, 0.05);
-            vec3 d = transformed - sh;
-            d.y -= ex * (0.28 + wave * 0.12);
-            float lift = ex * (2.55 + sin(uTime * 9.0 + ph) * 0.35) + (1.0 - ex) * 0.35 * max(0.0, sin(uTime * 2.1 + ph * 3.0)) * step(0.8, h3);
-            float ang = -aArm * lift;
-            float c = cos(ang); float s = sin(ang);
-            d = vec3(c * d.x - s * d.y, s * d.x + c * d.y, d.z + lift * 0.06);
-            transformed = sh + d;
-            transformed.y += ex * (0.28 + wave * 0.12);
-          }
-          // 부위별 색
-          vec3 shirt = vec3(1.0);
-          #ifdef USE_INSTANCING_COLOR
-          shirt = instanceColor;
-          #endif
-          vec3 skin = mix(vec3(0.97, 0.82, 0.69), vec3(0.78, 0.58, 0.44), h1);
-          vec3 hairC = mix(vec3(0.05, 0.045, 0.04), vec3(0.32, 0.22, 0.15), step(0.88, h3));
-          // 모자 = 응원팀 색 (35%) / 흰 모자 (8%)
-          vec3 team = transformed.x + instanceMatrix[3].x >= 0.0 ? uHome : uAway;
-          vec3 cap = h3 < 0.35 ? team : (h3 < 0.43 ? vec3(0.92) : hairC);
-          vCrowd = aPart < 0.5 ? shirt : (aPart < 1.5 ? skin : (aPart < 2.5 ? cap : shirt * 0.92));`
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vCrowd;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vCrowd;');
-    };
-    m.customProgramCacheKey = () => 'kbo-crowd-v2';
-    return m;
-  }, [uniforms]);
 
-  useEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const s = new THREE.Vector3(1, 1, 1);
-    const pos = new THREE.Vector3();
-    const col = new THREE.Color();
-    const home = new THREE.Color(homeColor);
-    const away = new THREE.Color(awayColor);
-    const shirts = ['#f3f4f6', '#1f2937', '#9ca3af', '#2563eb', '#111827', '#e5e7eb', '#7f1d1d', '#365314', '#fde68a'].map((c) => new THREE.Color(c));
-    // 결정적 난수 (같은 구장에서 같은 배치)
-    let seed = 12345;
-    const rnd = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const up = new THREE.Vector3(0, 1, 0);
-    let placed = 0;
-    const put = (x: number, y: number, z: number) => {
-      pos.set(x, y, z);
-      // 그라운드(내야 중심)를 바라봄
-      q.setFromAxisAngle(up, Math.atan2(-x, -(z + 22)) + (rnd() - 0.5) * 0.35);
-      const sc = 0.9 + rnd() * 0.18;
-      s.set(sc, sc, sc);
-      m.compose(pos, q, s);
-      mesh.setMatrixAt(placed, m);
-      // 1루 쪽(+X) = 홈 응원석, 3루 쪽 = 원정 응원석 — 응원팀 유니폼 60%
-      const r = rnd();
-      const fan = x >= 0 ? home : away;
-      if (r < 0.6) col.copy(fan).offsetHSL(0, (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.14);
-      else col.copy(shirts[Math.floor(rnd() * shirts.length)]);
-      mesh.setColorAt(placed, col);
-      placed++;
-    };
-    if (seats && seats.length >= 3) {
-      const n = seats.length / 3;
-      // 좌석 후보에서 균등 추출 (점유율만큼)
-      const step = Math.max(1, n / Math.max(1, count));
-      for (let f = rnd() * step; f < n && placed < count; f += step * (0.6 + rnd() * 0.8)) {
-        const i = Math.floor(f) * 3;
-        put(seats[i], seats[i + 1], seats[i + 2]);
-      }
-    } else {
-      let guard = 0;
-      const rows = Math.round(STAND_DEPTH_M / 0.85);
-      while (placed < count && guard < count * 4) {
-        guard++;
-        const phi = -180 + rnd() * 360;
-        if (!isStandPhi(phi)) continue;
-        const row = Math.floor(rnd() * rows);
-        const depth = (row + 0.5) / rows;
-        const p = standPoint(dims, phi, depth);
-        put(p[0], p[1] - 0.15, p[2]);
-      }
-    }
-    mesh.count = placed;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [dims, count, homeColor, awayColor, seats]);
-
+  const detailGeo = useMemo(() => detailedPerson(), []);
+  const lightGeo = useMemo(() => lightPerson(), []);
+  const detailMat = useMemo(() => crowdMaterial(uniforms, 0, 'detail'), [uniforms]);
+  const lightMat = useMemo(() => crowdMaterial(uniforms, 5000, 'light'), [uniforms]);
   useEffect(
     () => () => {
-      geometry.dispose();
-      material.dispose();
+      detailGeo.dispose();
+      lightGeo.dispose();
+      detailMat.dispose();
+      lightMat.dispose();
     },
-    [geometry, material]
+    [detailGeo, lightGeo, detailMat, lightMat]
+  );
+
+  const seatList = useMemo(() => {
+    if (!seats || seats.length < 3) return proceduralSeats(dims);
+    if (!seatLift) return seats;
+    const s = new Float32Array(seats);
+    for (let i = 1; i < s.length; i += 3) s[i] += seatLift;
+    return s;
+  }, [seats, seatLift, dims]);
+  const placement = useMemo(
+    () => placeCrowd(seatList, occupancy, maxCount, detailCount, homeColor, awayColor),
+    [seatList, occupancy, maxCount, detailCount, homeColor, awayColor]
   );
 
   useFrame((state) => {
     uniforms.uTime.value = state.clock.elapsedTime;
-    uniforms.uExcite.value = pb?.current.excite ?? 0;
+    const st = pb?.current;
+    const ex = st?.excite ?? 0;
+    // 공격 팀 팬이 크게, 수비 팀 팬은 조금만 반응
+    const homeOffense = st ? st.script.offenseTeamId === homeTeamId : true;
+    uniforms.uExHome.value = ex * (homeOffense ? 1 : 0.3);
+    uniforms.uExAway.value = ex * (homeOffense ? 0.3 : 1);
   });
 
-  return <instancedMesh ref={ref} args={[geometry, material, Math.max(1, count)]} frustumCulled={false} />;
+  return (
+    <>
+      <CrowdLayer geometry={detailGeo} material={detailMat} items={placement.detail} />
+      <CrowdLayer geometry={lightGeo} material={lightMat} items={placement.light} />
+    </>
+  );
 };
