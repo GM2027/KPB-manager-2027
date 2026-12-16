@@ -55,6 +55,22 @@ export const SEASON_BUDGET_MAX_CHANGE_PCT = 8;
 export const SEASON_BUDGET_HARD_MAX_BILLION = 210;
 /** 확정 연봉 외 최소 시즌 운영비 (억 원) */
 export const SEASON_MIN_OPERATING_RESERVE_BILLION = 22;
+/**
+ * 물가 상승(인플레이션) 반영: 2027 시즌을 기준(×1.00)으로 시즌마다 운영 예산 기준액·하한·상한·최소 운영비를 연 3%씩 복리로 올린다.
+ * (예: 2028 ×1.03 · 2030 ×1.093 · 2037 ×1.344) — 전년 대비 변동 폭 제한(±8%)은 그대로 유지
+ */
+export const SEASON_BUDGET_INFLATION_BASE_SEASON = 2027;
+export const SEASON_BUDGET_INFLATION_PCT = 3;
+/** 비정상적으로 먼 시즌 값으로 예산이 폭주하지 않도록 누적 연수 상한 */
+const SEASON_BUDGET_INFLATION_MAX_YEARS = 40;
+
+/** 해당 시즌의 물가 상승 배율 (2027 이전·시즌 정보 없음 = 1) */
+export function getSeasonBudgetInflationFactor(season?: number | null): number {
+  if (typeof season !== 'number' || !Number.isFinite(season)) return 1;
+  const years = clamp(Math.floor(season) - SEASON_BUDGET_INFLATION_BASE_SEASON, 0, SEASON_BUDGET_INFLATION_MAX_YEARS);
+  return Math.pow(1 + SEASON_BUDGET_INFLATION_PCT / 100, years);
+}
+
 /** 적자 발생 시 차기 예산에서 보전 차감하는 비율 / 상한 */
 const DEFICIT_CLAWBACK_RATE = 0.5;
 const DEFICIT_CLAWBACK_MAX_SHARE = 0.2;
@@ -171,6 +187,8 @@ export function computeNextSeasonBudget(args: {
   financialScore: number;
   committedPayrollBillion: number;
   nonPayrollExpenseBillion?: number;
+  /** 예산이 적용될 시즌 (물가 상승 배율 계산용 · 없으면 배율 1) */
+  season?: number;
 }): { budgetBillion: number; rawBudgetBillion: number; factors: SeasonBudgetFactor[]; parentTopUpBillion: number } {
   const {
     career,
@@ -213,20 +231,30 @@ export function computeNextSeasonBudget(args: {
   });
 
   const totalPct = factors.reduce((s, f) => s + f.pct, 0);
+  // 물가 상승 배율: 기준액·하한·상한·최소 운영비를 함께 올림 (기존 비율 구조는 그대로)
+  const infl = getSeasonBudgetInflationFactor(args.season);
+  if (infl > 1) {
+    factors.push({
+      label: `물가 상승 반영 (${SEASON_BUDGET_INFLATION_BASE_SEASON}년 대비 · 연 ${SEASON_BUDGET_INFLATION_PCT}%)`,
+      pct: round1((infl - 1) * 100),
+    });
+  }
   // 기본 예산 기준 산정 후, 전년 예산 대비 변동 폭을 ±8%로 제한 (우승 시에도 급증 불가)
-  const target = base * (1 + totalPct / 100);
+  const target = base * infl * (1 + totalPct / 100);
   const lo = prevBudgetBillion * (1 - SEASON_BUDGET_MAX_CHANGE_PCT / 100);
   const hi = prevBudgetBillion * (1 + SEASON_BUDGET_MAX_CHANGE_PCT / 100);
-  const rawBudget = round1(clamp(clamp(target, lo, hi), SEASON_BUDGET_MIN_BILLION, SEASON_BUDGET_MAX_BILLION));
+  const rawBudget = round1(
+    clamp(clamp(target, lo, hi), SEASON_BUDGET_MIN_BILLION * infl, SEASON_BUDGET_MAX_BILLION * infl)
+  );
 
   // 기존 선수단 계약 및 재정 부담: (확정 연봉 + 연봉 외 운영비) - 기대 수입(직전 수입의 90%)이 예산을 넘으면 모기업이 부족분만 추가 지원
   const expectedRevenue = Math.max(0, revenueBillion) * 0.9;
-  const nonPayrollOps = Math.max(SEASON_MIN_OPERATING_RESERVE_BILLION, args.nonPayrollExpenseBillion ?? 0);
+  const nonPayrollOps = Math.max(SEASON_MIN_OPERATING_RESERVE_BILLION * infl, args.nonPayrollExpenseBillion ?? 0);
   const required = round1(committedPayrollBillion + nonPayrollOps - expectedRevenue + 15);
   // 모기업 추가 지원은 예산의 15%까지만 (초과 계약 부담은 적자 → 신규 지출 제한 + 차기 예산 보전 차감으로 귀결)
   const parentTopUp =
     rawBudget < required
-      ? round1(Math.min(required - rawBudget, rawBudget * 0.15, SEASON_BUDGET_HARD_MAX_BILLION - rawBudget))
+      ? round1(Math.max(0, Math.min(required - rawBudget, rawBudget * 0.15, SEASON_BUDGET_HARD_MAX_BILLION * infl - rawBudget)))
       : 0;
   if (parentTopUp > 0) {
     factors.push({ label: '확정 계약 부담 보전 (모기업 추가 지원)', pct: round1((parentTopUp / rawBudget) * 100) });
@@ -288,6 +316,7 @@ export function settleAndAllocateSeasonBudgetsInPlace(
       financialScore: fin.score,
       committedPayrollBillion: committedPayroll,
       nonPayrollExpenseBillion: Math.max(0, inp.expenseBillion - inp.payrollBillion),
+      season: nextSeason,
     });
 
     const returned = round2(Math.max(0, inp.cashBillion));
