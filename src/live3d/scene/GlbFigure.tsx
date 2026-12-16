@@ -105,6 +105,21 @@ const _dir = new THREE.Vector3();
 const RUN_REF_SPEED = 6;
 const BOTTOM_GRIP_Y = -0.4; // 배트 고정 공간: 윗손 손바닥 -0.31, 아랫손 손바닥 -0.40 (m)
 
+/**
+ * 글러브 착용: 이 모델의 손은 손가락 뼈 없는 통짜 메시(길이 약 19cm)라 손가락을 접어 넣을 수 없다.
+ * 글러브를 끼는 동안 손 뼈를 줄여 손을 글러브 손목 안쪽에 감추고, 글러브는 역배율로 원래 크기·위치를 유지한다.
+ * (손 뼈는 Armature 배율 0.01 을 상속 → 글러브 기본 배율 100, 위치 단위 cm)
+ */
+const GLOVE_HAND_SCALE = 0.2;
+const GLOVE_OFFSET_CM: [number, number, number] = [0, 9, 3];
+function setGloveWorn(hand: THREE.Object3D, holder: THREE.Object3D, worn: boolean): void {
+  const k = worn ? GLOVE_HAND_SCALE : 1;
+  hand.scale.setScalar(k);
+  const sx = holder.userData.mirrored ? -1 : 1;
+  holder.scale.set((sx * 100) / k, 100 / k, 100 / k);
+  holder.position.set(GLOVE_OFFSET_CM[0] / k, GLOVE_OFFSET_CM[1] / k, GLOVE_OFFSET_CM[2] / k);
+}
+
 export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, assets }) => {
   const pb = useContext(PlaybackContext);
 
@@ -149,11 +164,11 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     if (assets.glove && gloveHand) {
       const holder = new THREE.Group();
       holder.add(assets.glove.clone(true));
-      holder.scale.set(mirrored ? -100 : 100, 100, 100);
-      holder.position.set(0, 9, 3);
       holder.rotation.set(0, mirrored ? -Math.PI / 2 : Math.PI / 2, 0);
+      holder.userData.mirrored = mirrored;
       gloveHand.add(holder);
       glove = holder;
+      setGloveWorn(gloveHand, holder, false);
     }
     // 보호 장비 — 기본 자세(모델 공간)의 목표 위치를 뼈 기준 변환으로 고정 (모션을 따라 움직임)
     root.updateMatrixWorld(true);
@@ -197,7 +212,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       ])
         if (g) gear.push(g);
     }
-    return { root, mirror, model, bat, glove, bottomArm, topArm, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
+    return { root, mirror, model, bat, glove, gloveHand, bottomArm, topArm, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
   }, [assets, mirrored, member.side, member.role, member.actorId]);
 
   // 장비 색: 헬멧 = 공격팀 대표색 (광택), 포수 장비 = 수비팀 대표색을 어둡게, 심판 = 검정
@@ -298,7 +313,9 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
   });
 
   useEffect(() => {
-    if (built.glove) built.glove.visible = member.side === 'defense';
+    const worn = member.side === 'defense';
+    if (built.glove) built.glove.visible = worn;
+    if (built.glove && built.gloveHand) setGloveWorn(built.gloveHand, built.glove, worn);
   }, [built, member.side]);
 
   useFrame((_, dtRaw) => {
