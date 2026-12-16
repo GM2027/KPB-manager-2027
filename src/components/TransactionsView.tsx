@@ -838,6 +838,41 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     [career, targetTeam, fogOfWarScouting]
   );
 
+  // 트레이드 협상 테이블 정리: 선택해 둔 뒤 소속이 바뀐 선수(다른 제안 수락·방출·웨이버·이적 등)는
+  //  목록에 보이지 않은 채 선택에 남아 "소속이 아닌 선수" 차단을 일으키므로 자동으로 빼고 알림
+  const isTradeSelectable = (p: Player | undefined, teamId: TeamId): p is Player =>
+    Boolean(
+      p &&
+        p.teamId === teamId &&
+        p.category === '국내' &&
+        p.rosterTier !== 'FA' &&
+        p.rosterTier !== '은퇴' &&
+        p.rosterTier !== '해외이적' &&
+        p.rosterTier !== '제외후보'
+    );
+  useEffect(() => {
+    const dropped: string[] = [];
+    const keepGive = giveIds.filter((id) => {
+      const ok = isTradeSelectable(career.players[id], career.playerTeamId);
+      if (!ok) dropped.push(career.players[id]?.name ?? id);
+      return ok;
+    });
+    const keepReceive = receiveIds.filter((id) => {
+      const ok = isTradeSelectable(career.players[id], targetTeam);
+      if (!ok) dropped.push(career.players[id]?.name ?? id);
+      return ok;
+    });
+    if (!dropped.length) return;
+    if (keepGive.length !== giveIds.length) setGiveIds(keepGive);
+    if (keepReceive.length !== receiveIds.length) setReceiveIds(keepReceive);
+    setTradeEval(null);
+    setNotice({
+      type: 'err',
+      text: `소속이 바뀐 선수(${dropped.join(', ')})를 트레이드 협상 테이블에서 제외했습니다. 조건을 다시 확인해 주세요.`,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [career, targetTeam, giveIds, receiveIds]);
+
   const foreignSlots = useMemo(
     () => getForeignSlotCounts(career, career.playerTeamId),
     [career]

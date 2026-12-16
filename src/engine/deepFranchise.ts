@@ -3207,11 +3207,19 @@ export function validateTradeCompliance(
   }
 
   // #33: Ownership double-check
-  if (allMy.some((p) => p.teamId !== career.playerTeamId)) {
-    return { valid: false, reason: '우리 구단 소속이 아닌 선수가 포함되어 있어 거래가 차단되었습니다.' };
+  const notMine = allMy.filter((p) => p.teamId !== career.playerTeamId);
+  if (notMine.length) {
+    return {
+      valid: false,
+      reason: `우리 구단 소속이 아닌 선수가 포함되어 있어 거래가 차단되었습니다. (${notMine.map((p) => p.name).join(', ')})`,
+    };
   }
-  if (allTheir.some((p) => p.teamId !== params.targetTeamId)) {
-    return { valid: false, reason: '상대 구단 소속이 아닌 선수가 포함되어 있어 거래가 차단되었습니다.' };
+  const notTheirs = allTheir.filter((p) => p.teamId !== params.targetTeamId);
+  if (notTheirs.length) {
+    return {
+      valid: false,
+      reason: `상대 구단 소속이 아닌 선수가 포함되어 있어 거래가 차단되었습니다. (${notTheirs.map((p) => p.name).join(', ')})`,
+    };
   }
   if (
     params.draftPickRound &&
