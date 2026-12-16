@@ -36,7 +36,7 @@ function makeRookie(p: Player) {
 // 다른 선수들은 신인왕 자격이 없도록 이번 시즌 기록 제거
 for (const p of Object.values(career.players)) {
   p.stats = { G: 0, PA: 0, AB: 0, H: 0, B2: 0, B3: 0, HR: 0, TB: 0, RBI: 0, R: 0, BB: 0, HBP: 0, SO: 0, SF: 0, SB: 0 };
-  p.pitchingStats = undefined as unknown as Player['pitchingStats'];
+  p.twoWayAltStats = undefined;
 }
 const batters = Object.values(career.players).filter((p) => p.role === '타자' && p.rosterTier === '1군' && !p.isTwoWay);
 const solid = batters[0];

@@ -109,6 +109,19 @@ export const JAMSIL_ALT_2027_DIMENSIONS: FieldDimensions = {
   fenceHeightM: 4.5,
 };
 
+/**
+ * 인천 SSG 랜더스필드 (곡선 담장) — 3D 구장 모델(blender/ssg_landers_field)과 같은 규격. 표시 전용.
+ * 좌우 95m · 좌우중간 115m · 중앙 120m (요청 사양) · 담장 2.42m (2017 보도 수치, 개장 설계값 2.8m)
+ */
+export const SSG_LANDERS_FIELD_DIMENSIONS: FieldDimensions = {
+  leftM: 95,
+  leftCenterM: 115,
+  centerM: 120,
+  rightCenterM: 115,
+  rightM: 95,
+  fenceHeightM: 2.42,
+};
+
 /** 잠실 돔구장 공사 기간(2027~2031 시즌): LG·두산은 잠실 올림픽주경기장 대체 구장 사용 (보도 기준, 돔 개장 2032 목표) */
 export function isJamsilAltParkSeason(season: number | undefined): boolean {
   return typeof season === 'number' && season >= 2027 && season <= 2031;

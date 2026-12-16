@@ -6,6 +6,7 @@ import { KBO_TEAMS } from '../data/kboTeams';
 import type { LiveBaseballGame } from '../engine/liveGameEngine';
 import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
 import { getPitcherArmSlot } from '../engine/editorEngine';
+import { getPlayerSeasonBatterStats, getPlayerSeasonPitcherStats } from '../engine/stats';
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import {
@@ -15,6 +16,7 @@ import {
   KIA_CHAMPIONS_FIELD_DIMENSIONS,
   KT_WIZ_PARK_DIMENSIONS,
   SAMSUNG_LIONS_PARK_DIMENSIONS,
+  SSG_LANDERS_FIELD_DIMENSIONS,
   isJamsilAltParkSeason,
   resolveFieldDimensions,
 } from './fieldGeometry';
@@ -130,7 +132,11 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   const championsField = !isDome && n.includes('챔피언스필드') && (n.includes('광주') || n.includes('기아'));
   // 서울 잠실야구장: 자체 제작 3D 모델과 같은 규격 (2027~2031 시즌은 올림픽주경기장 대체 구장 규격) — 표시 전용
   const jamsil = !isDome && n.includes('잠실');
-  const dims = jamsil
+  // 인천 SSG 랜더스필드(문학): 자체 제작 3D 모델과 같은 규격 (표시 전용 · 청라 돔은 별도)
+  const landersField = !isDome && (n.includes('랜더스필드') || n.includes('문학'));
+  const dims = landersField
+    ? SSG_LANDERS_FIELD_DIMENSIONS
+    : jamsil
     ? isJamsilAltParkSeason(season)
       ? JAMSIL_ALT_2027_DIMENSIONS
       : JAMSIL_DIMENSIONS
@@ -148,6 +154,23 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   return value;
 }
 
+/** 전광판용 타자 시즌 성적 (읽기 전용) */
+function batterLine(p: Player | null | undefined, post: boolean): string | undefined {
+  if (!p) return undefined;
+  const b = getPlayerSeasonBatterStats(p, post);
+  if (!b || !b.AB) return undefined;
+  const avg = (b.H ?? 0) / b.AB;
+  return `타율 ${avg.toFixed(3).replace(/^0/, '')} · ${b.HR ?? 0}홈런`;
+}
+
+/** 전광판용 투수 시즌 성적 (읽기 전용) */
+function pitcherLine(p: Player | null | undefined, post: boolean): string | undefined {
+  if (!p) return undefined;
+  const s = getPlayerSeasonPitcherStats(p, post);
+  if (!s || !s.outs) return undefined;
+  return `평균자책점 ${(((s.ER ?? 0) * 27) / s.outs).toFixed(2)}`;
+}
+
 export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: string; date?: string }): Live3DSnapshot {
   const def = g.fieldingSide;
   const fielders: Record<string, Live3DPerson> = {};
@@ -160,6 +183,7 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
   if (pitcher) fielders.P = pitcher;
   const runner = (r: { batterId: string } | null) => (r ? toPerson(g.lookupPlayer(r.batterId)) : null);
   const stadium = stadiumInfo(g, ctx.stadiumName);
+  const batterPlayer = g.phase === 'HALF_END' || g.isFinal ? null : g.currentBatterSlot?.player ?? null;
   return {
     version: g.version,
     away: teamLook(g.awayTeam),
@@ -180,6 +204,11 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
     batter: g.phase === 'HALF_END' || g.isFinal ? null : toPerson(g.currentBatterSlot?.player),
     bases: [runner(g.base1), runner(g.base2), runner(g.base3)],
     pitcherPitchCount: g.currentPitcher?.line?.PC ?? 0,
+    boardInfo: {
+      pitcher,
+      batterLine: batterLine(batterPlayer, Boolean(g.input.isPostseason)),
+      pitcherLine: pitcherLine(g.currentPitcher?.player ?? null, Boolean(g.input.isPostseason)),
+    },
     lastPitch: g.lastRevealedPitch ? { ...g.lastRevealedPitch } : null,
     lastPlay: g.lastPlay
       ? { ...g.lastPlay, scoredRunnerIds: [...g.lastPlay.scoredRunnerIds], battedBall: g.lastPlay.battedBall ? { ...g.lastPlay.battedBall } : null }

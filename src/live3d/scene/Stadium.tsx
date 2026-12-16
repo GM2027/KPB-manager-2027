@@ -1010,3 +1010,190 @@ export function drawScoreboard(
   ctx.font = 'bold 26px sans-serif';
   ctx.fillText(data.message ?? `${data.inning}회${data.half === 'top' ? '초' : '말'}`, W - 24, 240);
 }
+
+/** 초대형 가로형 전광판(빅보드 · 인천 SSG 랜더스필드) 화면 데이터 — 3D 표시 전용 (경기 상태를 읽기만 함) */
+export interface BigboardData {
+  awayName: string;
+  homeName: string;
+  awayColor: string;
+  homeColor: string;
+  homeTeamId: string;
+  linescore: { away: (number | null)[]; home: (number | null)[] };
+  awayRuns: number;
+  homeRuns: number;
+  awayHits: number;
+  homeHits: number;
+  balls: number;
+  strikes: number;
+  outs: number;
+  inning: number;
+  half: 'top' | 'bottom';
+  isFinal: boolean;
+  batter: { name: string; number: number | null; line?: string } | null;
+  pitcher: { name: string; number: number | null; line?: string; pitchCount: number } | null;
+  lastPitch: { kmh: number; type: string } | null;
+  bases: [boolean, boolean, boolean];
+  /** 홈런·득점·투수 교체·경기 종료 등 연출 문구 (엔진 배너) */
+  banner: { kind: string; title: string; subtitle?: string } | null;
+}
+
+/**
+ * 빅보드 화면 (가로 1280 × 세로 362 ≈ LED 63.4 × 18m 비율): 이닝별 점수·팀 표시·타자/투수 프로필·타율/평균자책점·
+ * 구속·투구 수·볼카운트·주자 상황 + 홈런·득점·선수 교체·승리 연출
+ */
+export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.fillStyle = '#04060a';
+  ctx.fillRect(0, 0, W, H);
+  // 상단 SSG 레드 띠
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, '#9b0a20');
+  grad.addColorStop(0.5, '#ce0e2d');
+  grad.addColorStop(1, '#9b0a20');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 34);
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.fillText('INCHEON SSG LANDERS FIELD', 18, 25);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffd34d';
+  ctx.fillText(d.isFinal ? 'FINAL' : `${d.inning}회${d.half === 'top' ? '초' : '말'}`, W - 18, 25);
+
+  // ── 왼쪽: 이닝별 점수판 (팀 배지 = 구단 색 원 + 약칭) ──
+  const L = 560;
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(10, 44, L, 168);
+  const cols = Math.max(9, d.linescore.away.length, d.linescore.home.length);
+  const x0 = 150;
+  const cw = Math.min(30, (L - x0 - 90) / cols);
+  ctx.font = 'bold 17px sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'center';
+  for (let i = 0; i < cols; i++) ctx.fillText(String(i + 1), x0 + cw * i + cw / 2, 68);
+  ctx.fillText('R', x0 + cw * cols + 24, 68);
+  ctx.fillText('H', x0 + cw * cols + 62, 68);
+  const rows: [string, string, (number | null)[], number, number][] = [
+    [d.awayName, d.awayColor, d.linescore.away, d.awayRuns, d.awayHits],
+    [d.homeName, d.homeColor, d.linescore.home, d.homeRuns, d.homeHits],
+  ];
+  rows.forEach(([name, color, inn, r, h], ri) => {
+    const y = 112 + ri * 58;
+    ctx.beginPath();
+    ctx.arc(38, y - 10, 19, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(name.slice(0, 2), 38, y - 5);
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText(name, 64, y);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 21px monospace';
+    for (let i = 0; i < cols; i++) {
+      const v = inn[i];
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(v === undefined ? '' : v === null ? 'X' : String(v), x0 + cw * i + cw / 2, y);
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 27px monospace';
+    ctx.fillText(String(r), x0 + cw * cols + 24, y);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText(String(h), x0 + cw * cols + 62, y);
+  });
+
+  // ── 아래 왼쪽: 볼카운트 · 주자 상황 ──
+  const dots = (label: string, n: number, max: number, color: string, x: number) => {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x, 262);
+    for (let i = 0; i < max; i++) {
+      ctx.beginPath();
+      ctx.arc(x + 32 + i * 24, 255, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = i < n ? color : '#1e293b';
+      ctx.fill();
+    }
+  };
+  dots('B', d.balls, 3, '#22c55e', 24);
+  dots('S', d.strikes, 2, '#facc15', 140);
+  dots('O', d.outs, 2, '#ef4444', 232);
+  const bx = 400;
+  const by = 268;
+  const base = (x: number, y: number, on: boolean) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = on ? '#facc15' : '#1e293b';
+    ctx.fillRect(-10, -10, 20, 20);
+    ctx.restore();
+  };
+  base(bx + 30, by - 22, d.bases[0]);
+  base(bx, by - 52, d.bases[1]);
+  base(bx - 30, by - 22, d.bases[2]);
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.textAlign = 'center';
+  ctx.fillText('주자', bx, by + 18);
+  if (d.lastPitch) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText(`${Math.round(d.lastPitch.kmh)}`, 24, 330);
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(`km/h  ${d.lastPitch.type}`, 92, 328);
+  }
+
+  // ── 오른쪽: 타자·투수 프로필 ──
+  const card = (x: number, y: number, label: string, labelColor: string, p: { name: string; number: number | null; line?: string } | null, extra?: string) => {
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(x, y, W - x - 10, 140);
+    ctx.fillStyle = labelColor;
+    ctx.fillRect(x, y, 8, 140);
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillStyle = labelColor;
+    ctx.fillText(label, x + 22, y + 30);
+    if (!p) return;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 44px sans-serif';
+    ctx.fillText(`${p.number !== null ? `${p.number}  ` : ''}${p.name}`, x + 22, y + 82);
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText([p.line, extra].filter(Boolean).join('   '), x + 22, y + 122);
+  };
+  const R = 590;
+  card(R, 44, 'BATTER  타자', '#38bdf8', d.batter);
+  card(R, 196, 'PITCHER  투수', '#f87171', d.pitcher, d.pitcher ? `투구 수 ${d.pitcher.pitchCount}` : undefined);
+
+  // ── 연출: 홈런·득점·선수 교체·경기 종료 (SSG 홈 승리 = SSG LANDERS WIN) ──
+  const b = d.banner;
+  let big: { text: string; sub?: string; color: string } | null = null;
+  if (d.isFinal && d.homeTeamId === 'SSG' && d.homeRuns > d.awayRuns) big = { text: 'SSG LANDERS WIN', sub: `${d.awayName} ${d.awayRuns} : ${d.homeRuns} ${d.homeName}`, color: '#ffd34d' };
+  else if (b?.kind === 'homerun') big = { text: 'HOME RUN!', sub: b.subtitle ?? b.title, color: '#ffd34d' };
+  else if (b?.kind === 'walkoff') big = { text: 'WALK-OFF!', sub: b.subtitle ?? b.title, color: '#ffd34d' };
+  else if (b?.kind === 'score' || b?.kind === 'big_hit') big = { text: '득점!', sub: b.subtitle ?? b.title, color: '#ffffff' };
+  else if (b?.kind === 'pitching_change') big = { text: '선수 교체', sub: b.subtitle ?? b.title, color: '#ffffff' };
+  if (big) {
+    ctx.fillStyle = 'rgba(160,8,28,0.92)';
+    ctx.fillRect(0, 34, W, H - 34);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = big.color;
+    ctx.font = 'italic 900 108px sans-serif';
+    ctx.fillText(big.text, W / 2, 200);
+    if (big.sub) {
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(big.sub, W / 2, 280);
+    }
+  }
+}

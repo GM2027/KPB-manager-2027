@@ -1,0 +1,26 @@
+{
+  "bigboard_frame": {
+    "image_px": [
+      1238,
+      794
+    ],
+    "screen_px": [
+      100,
+      187,
+      1138,
+      643
+    ]
+  },
+  "bigboard_top": {
+    "image_px": [
+      1214,
+      262
+    ]
+  },
+  "bigboard_back": {
+    "image_px": [
+      1208,
+      928
+    ]
+  }
+}

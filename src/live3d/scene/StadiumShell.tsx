@@ -33,6 +33,8 @@ interface ShellConfig {
   native?: { lodFiles: [string, string, string] };
   /** 홈팀 테마 (잠실 LG·두산 공용 모델: Theme_* 재질의 광고·로고·색을 홈팀 것으로 교체) */
   theme?: 'lg' | 'doosan';
+  /** 초대형 가로형 전광판(빅보드) — 넓은 비율 전광판 화면(선수 정보·투구 정보·연출 포함)을 그림 */
+  bigboard?: boolean;
 }
 
 const JAMSIL_FILES: [string, string, string] = ['jamsil_stadium', 'jamsil_stadium_lod1', 'jamsil_stadium_lod2'];
@@ -81,6 +83,15 @@ const SHELLS: Record<string, ShellConfig> = {
   // 2027~2031 대체 구장 (잠실 올림픽주경기장 리모델링) — 별도 모델 파일
   jamsil_alt_lg: { file: 'jamsil_alt_2027', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_ALT_FILES }, theme: 'lg' },
   jamsil_alt_doosan: { file: 'jamsil_alt_2027', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_ALT_FILES }, theme: 'doosan' },
+  // 인천 SSG 랜더스필드: Blender 절차 모델 (blender/ssg_landers_field/generate_ssg_landers_field.py) — 기존 'ssg' 모델 파일은 그대로 둠
+  //  청라 돔구장은 개장 시즌 확정 후 별도 키(ssg_cheongna_dome)·모델 파일로 추가 (현재 미제작)
+  ssg_landers: {
+    file: 'ssg_landers_field',
+    plate: [0, 0],
+    rotDeg: 0,
+    native: { lodFiles: ['ssg_landers_field', 'ssg_landers_field_lod1', 'ssg_landers_field_lod2'] },
+    bigboard: true,
+  },
 };
 
 /**
@@ -94,7 +105,7 @@ export function stadiumShellKey(stadiumName: string, homeTeamId: string, season?
   if (n.includes('한화생명') || n.includes('대전')) return 'hanwha';
   if (n.includes('창원NC') || n.includes('창원엔씨')) return 'nc';
   if (n.includes('사직')) return 'lotte';
-  if (n.includes('랜더스필드') || n.includes('문학')) return 'ssg';
+  if (n.includes('랜더스필드') || n.includes('문학')) return 'ssg_landers';
   if (n.includes('챔피언스필드') && n.includes('광주')) return 'kia';
   if (n.includes('위즈파크') || n.includes('수원')) return 'kt';
   if (n.includes('라이온즈파크') || n.includes('대구')) return 'samsung';
@@ -104,6 +115,11 @@ export function stadiumShellKey(stadiumName: string, homeTeamId: string, season?
 /** 실제 크기 구장 모델 여부 (그래픽 '낮음'에서도 가벼운 LOD 로 표시) */
 /** 자체 제작 구장 모델 버전 (GLB 교체 시 올림) */
 const NATIVE_SHELL_VERSION = 2;
+
+/** 초대형 가로형 전광판(빅보드) 구장 여부 */
+export function isBigboardShell(key: string | null): boolean {
+  return Boolean(key && SHELLS[key]?.bigboard);
+}
 
 export function isNativeShell(key: string | null): boolean {
   return Boolean(key && SHELLS[key]?.native);

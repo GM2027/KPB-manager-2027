@@ -1,0 +1,113 @@
+{
+  "_note": "인천 SSG 랜더스필드(문학야구장) 모델 설정값. 단위 m. estimated=true 는 공개 자료로 확인하지 못한 추정치(항공·관중석 사진 비례로 맞춤). 2027 시즌 기준 기존 랜더스필드 — 청라 돔구장은 별도 ID(ssg_cheongna_dome)로 추후 추가.",
+  "id": "ssg_landers_field",
+  "name": "인천 SSG 랜더스필드 (문학야구장)",
+  "out_name": "ssg_landers_field",
+  "camera_file": "ssg_camera_positions.json",
+  "variant": "classic",
+  "future_stadium": { "id": "ssg_cheongna_dome", "status": "미제작 — 청라 돔구장 개장 시즌 확정 후 별도 모델·키로 등록", "estimated": true },
+  "coordinate_system": {
+    "blender": "Z 위, 홈플레이트 꼭짓점 = 원점, 중견수 = +Y, 1루(우측) = +X",
+    "gltf_threejs": "Y 위, 중견수 = -Z, 1루 = +X (게임 3D 중계 좌표와 동일, 1 단위 = 1m)"
+  },
+  "official": {
+    "_source": "요청 사양 (좌우 95m · 좌우중간 115m · 중앙 120m · 23,000석 · 지하 3층 지상 5층 · 개방형 · 천연잔디) / 담장 높이: 경향신문 2017-08-21 (2.42m), 개장 설계값 2.8m (midasCAD 블로그)",
+    "left_m": 95.0,
+    "left_center_m": 115.0,
+    "center_m": 120.0,
+    "right_center_m": 115.0,
+    "right_m": 95.0,
+    "fence_height_m": { "value": 2.42, "estimated": false, "_why": "2017 경향신문 보도 수치 (개장 설계값 2.8m 와 다름 — 현재값은 구단 자료로 재확인 필요)", "alt_design_value_m": 2.8 },
+    "capacity": 23000,
+    "floors": "지하 3층 · 지상 5층",
+    "outfield_shape": "곡선 담장 (원호형)",
+    "roof": "개방형 (내야 상층 위 흰색 반복 삼각 막구조 지붕 · 흰 철골 마스트)",
+    "grass": "천연잔디",
+    "home_cheering_side": "1B"
+  },
+  "field": {
+    "base_distance_m": 27.43,
+    "mound_distance_m": 18.44,
+    "mound_height_m": 0.25,
+    "foul_width_m": { "value": 17.0, "estimated": true, "_why": "게임 3D 중계 경계(boundaryRadius)와 같은 폭 — 모델 관중석이 게임 그라운드 바깥에 오도록" },
+    "backstop_distance_m": { "value": 19.0, "estimated": true },
+    "warning_track_m": 4.6,
+    "grass_tile_m": 2.4,
+    "dirt_tile_m": 3.0,
+    "stripe_width_m": 5.0
+  },
+  "bowl": {
+    "lower_rows": { "value": 20, "estimated": true },
+    "lower_row_depth_m": { "value": 0.85, "estimated": true },
+    "lower_row_rise_m": { "value": 0.38, "estimated": true },
+    "lower_start_height_m": { "value": 1.3, "estimated": true },
+    "concourse_depth_m": { "value": 4.0, "estimated": true },
+    "club_level_height_m": { "value": 4.2, "estimated": true, "_why": "스카이박스·미니 스카이박스 층 (상층 돌출부 아래)" },
+    "club_level_depth_m": { "value": 6.0, "estimated": true },
+    "upper_rows": { "value": 15, "estimated": true },
+    "upper_row_depth_m": { "value": 0.85, "estimated": true },
+    "upper_row_rise_m": { "value": 0.5, "estimated": true },
+    "upper_phi_abs_from_deg": { "value": 68.0, "estimated": true, "_why": "녹색 상층석이 1·3루 내야 끝 근처까지 (항공 사진)" },
+    "roof_height_m": { "value": 30.0, "estimated": true },
+    "roof_span_m": { "value": 19.0, "estimated": true },
+    "roof_phi_ranges_deg": { "value": [[-180.0, -68.0], [120.0, 180.0]], "estimated": true, "_why": "흰 삼각 지붕은 3루 쪽 상층 ~ 홈 뒤 ~ 1루 내야 일부 (항공 사진: 3루 쪽이 더 길게 덮임)" },
+    "roof_from_phi_abs_deg": { "value": 68.0, "estimated": true },
+    "seat_pitch_m": 0.55,
+    "aisle_every_m": { "value": 12.0, "estimated": true },
+    "aisle_width_m": 1.2,
+    "lower_color_zones": {
+      "value": [[165.0, 180.0, "premium"], [140.0, 165.0, "teal"], [95.0, 140.0, "green"], [0.0, 95.0, "green"]],
+      "estimated": true,
+      "_why": "|방위각| 구간별 하단석 색: 홈 뒤 검은 프리미엄(포수 뒤)·청록 내야석·녹색 일반석 (관중석 사진)"
+    },
+    "bullpen_pocket_m": { "value": 6.0, "estimated": true, "_why": "1·3루 파울 지역 끝 불펜 (위치 추정 — 실제 불펜 위치 재확인 필요)" }
+  },
+  "features": {
+    "home_dugout_side": { "value": "1B", "estimated": false, "_why": "SSG 홈 1루 더그아웃 · 1루 홈 응원단상 (사양)" },
+    "dugout_center_from_home_m": { "value": 20.0, "estimated": true },
+    "dugout_length_m": { "value": 16.0, "estimated": true },
+    "cheer_stage_from_home_m": { "value": 38.0, "estimated": true },
+    "center_table_phi_abs_deg": { "value": 165.0, "estimated": true, "_why": "포수 뒤 프리미엄 테이블석" },
+    "center_table_rows": { "value": 6, "estimated": true },
+    "exciting_zone_phi_abs_deg": { "value": [47.0, 54.0], "estimated": true, "_why": "프렌들리존·으쓱이존 (그라운드 높이 파울 지역 좌석)" },
+    "bullpen_phi_abs_deg": { "value": [58.0, 72.0], "estimated": true },
+    "scoreboard": {
+      "phi_deg": 0.0, "gap_behind_fence_m": 16.0, "led_width_m": 63.398, "led_height_m": 17.962, "led_bottom_m": 9.0,
+      "estimated": true, "_why": "LED 화면 63.398 × 17.962m 는 요청 사양. 바닥 높이·담장 뒤 거리는 사진 비례 추정"
+    },
+    "batters_eye_phi_deg": { "value": [-7.0, 7.0], "estimated": true },
+    "outfield_rows": { "value": 12, "estimated": true },
+    "outfield_zones": {
+      "value": [[-45.0, -31.0, "seats_gray", "외야 패밀리존"], [-31.0, -21.0, "couple_zone", "홈런 커플존"],
+                [-21.0, -7.5, "green_zone", "몰리스 그린존"], [7.5, 18.0, "party_deck", "외야 파티덱"],
+                [18.0, 31.0, "bbq_zone", "바비큐존"], [31.0, 45.0, "seats_gray", "외야 일반석"]],
+      "estimated": true,
+      "_why": "외야 시설 배치는 관중석 사진·좌석 배치도 비례로 추정 (구역 경계 각도는 근사)"
+    },
+    "outfield_tower_phi_deg": { "value": [-34.0, 34.0], "estimated": true, "_why": "외야 좌·우 철골 조명탑" },
+    "corner_tower_phi_deg": { "value": [-56.0, 56.0], "estimated": true },
+    "roof_light_racks_phi_deg": { "value": [-150.0, -100.0, 150.0], "estimated": true, "_why": "지붕 상단 조명 시설" },
+    "distance_markers": [[-45.0, "95m"], [-22.5, "115m"], [0.0, "120m"], [22.5, "115m"], [45.0, "95m"]],
+    "stadium_wordmark": "INCHEON SSG LANDERS FIELD"
+  },
+  "lighting": {
+    "facade_light_mesh_prefix": "Facade_Light",
+    "home_leading": "#ce0e2d",
+    "home_trailing": "#f4b400",
+    "tied_or_pregame": "#d8e6ff"
+  },
+  "runtime_hooks": {
+    "led_main_mesh": "LED_Main",
+    "ad_board_prefix": "AdBoard_",
+    "facade_light_prefix": "Facade_Light",
+    "field_mesh_prefix": "Field_",
+    "ground_logo_decal": "Decal_Logo",
+    "seat_surface_prefix": "Tier_",
+    "crowd_prefix": "Crowd_"
+  },
+  "lod": {
+    "lod0": "좌석 GPU 인스턴싱 · 전체 구조물 (게임 화질 높음·최상)",
+    "lod1": "좌석을 좌석 열 텍스처 면으로 대체 (게임 화질 보통)",
+    "lod2": "난간·그물·계단·도심 건물 단순화 (게임 화질 낮음·모바일)"
+  }
+}

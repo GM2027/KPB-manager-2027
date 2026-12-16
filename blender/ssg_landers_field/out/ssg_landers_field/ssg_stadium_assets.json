@@ -1,0 +1,540 @@
+{
+  "_note": "SSG 랜더스필드 에셋 목록. 사용자 제공 이미지는 user_images.json 에 원본 파일명 기록. 광고는 모두 official_sponsor=false (실제 2027 계약 확인 안 됨, 게임용 배치).",
+  "stadium_id": "ssg_landers_field",
+  "textures_dir": "blender/ssg_landers_field/textures",
+  "user_images": {
+    "ssg/ssg_landers_wordmark.png": {
+      "source": "SSG 랜더스필드/SSG LANDERS 골드 스우시 로고-4.png",
+      "note": "구단 워드마크 (흰 배경 제거)"
+    },
+    "ssg/ssg_dynamic_logo.png": {
+      "source": "SSG 랜더스필드/SSG 랜더스 다이내믹 로고-3.png",
+      "note": "구단 로고 (체크무늬 배경 제거) — 그라운드 로고 데칼"
+    },
+    "ssg/ssg_stadium_logo.png": {
+      "source": "SSG 랜더스필드/SSG 랜더스 필드 엠블럼-5.png",
+      "note": "구장 엠블럼 (체크무늬 배경 제거)"
+    },
+    "ssg/ssg_ground_logo.png": {
+      "source": "SSG 랜더스필드/SSG 랜더스 다이내믹 로고-3.png",
+      "note": "그라운드 로고 데칼 (독립 메시)"
+    },
+    "ssg/ssg_bigboard_frame.png": {
+      "source": "SSG 랜더스필드/대형 빅보드 프레임.png",
+      "note": "빅보드 프레임 — 화면 자리 투명 (LED 독립 메시가 뒤에 보임)"
+    },
+    "ssg/ssg_bigboard_top_decoration.png": {
+      "source": "SSG 랜더스필드/빅보드 상단 장식 프레임.png",
+      "note": "빅보드 상단 장식 프레임"
+    },
+    "ssg/ssg_bigboard_back.png": {
+      "source": "SSG 랜더스필드/빅보드 후면 텍스처.png",
+      "note": "빅보드 후면 금속 외장 (정면 이미지)"
+    },
+    "surfaces/ssg_roof_white.jpg": {
+      "source": "SSG 랜더스필드/흰색 지붕 표면 텍스처.png",
+      "note": "흰색 삼각 지붕 막 표면"
+    },
+    "surfaces/ssg_steel_white.jpg": {
+      "source": "SSG 랜더스필드/흰색 철골 표면 텍스처.png",
+      "note": "흰색 철골 표면"
+    },
+    "surfaces/ssg_wall_padding_green.jpg": {
+      "source": "SSG 랜더스필드/녹색 외야 펜스 보호 패드.png",
+      "note": "녹색 외야 펜스 보호 패드 (흰 여백 제거)"
+    },
+    "surfaces/ssg_bbq_table.jpg": {
+      "source": "SSG 랜더스필드/바비큐존 테이블 표면 텍스처.png",
+      "note": "바비큐존 테이블 상판 (테두리 제외)"
+    },
+    "surfaces/ssg_picnic_grass.jpg": {
+      "source": "SSG 랜더스필드/그린존 잔디 텍스처.png",
+      "note": "몰리스 그린존 경사 잔디"
+    },
+    "surfaces/ssg_warning_track.jpg": {
+      "source": "SSG 랜더스필드/워닝트랙 텍스처.png",
+      "note": "외야 워닝트랙 흙"
+    },
+    "surfaces/ssg_table_seat.jpg": {
+      "source": "SSG 랜더스필드/테이블석 텍스처.png",
+      "note": "테이블석 (위에서 본 2인 테이블 세트)"
+    },
+    "surfaces/ssg_seat_green.jpg": {
+      "source": "SSG 랜더스필드/녹색 관중석 좌석.png",
+      "note": "좌석 열 텍스처 (사용자 의자 사진 4×4 배치)"
+    },
+    "ssg/ssg_chair_green.png": {
+      "source": "SSG 랜더스필드/녹색 관중석 좌석.png",
+      "note": "의자 단독 (투명 배경)"
+    },
+    "surfaces/ssg_seat_teal.jpg": {
+      "source": "SSG 랜더스필드/청록색 관중석 좌석.png",
+      "note": "좌석 열 텍스처 (사용자 의자 사진 4×4 배치)"
+    },
+    "ssg/ssg_chair_teal.png": {
+      "source": "SSG 랜더스필드/청록색 관중석 좌석.png",
+      "note": "의자 단독 (투명 배경)"
+    },
+    "surfaces/ssg_seat_gray.jpg": {
+      "source": "SSG 랜더스필드/회색 관중석 좌석.png",
+      "note": "좌석 열 텍스처 (사용자 의자 사진 4×4 배치)"
+    },
+    "ssg/ssg_chair_gray.png": {
+      "source": "SSG 랜더스필드/회색 관중석 좌석.png",
+      "note": "의자 단독 (투명 배경)"
+    },
+    "surfaces/ssg_seat_yellow.jpg": {
+      "source": "SSG 랜더스필드/노란색 관중석 좌석.png",
+      "note": "좌석 열 텍스처 (사용자 의자 사진 4×4 배치)"
+    },
+    "ssg/ssg_chair_yellow.png": {
+      "source": "SSG 랜더스필드/노란색 관중석 좌석.png",
+      "note": "의자 단독 (투명 배경)"
+    },
+    "surfaces/ssg_seat_premium_black.jpg": {
+      "source": "SSG 랜더스필드/검은색 프리미엄 좌석.png",
+      "note": "좌석 열 텍스처 (사용자 의자 사진 4×4 배치)"
+    },
+    "ssg/ssg_chair_premium_black.png": {
+      "source": "SSG 랜더스필드/검은색 프리미엄 좌석.png",
+      "note": "의자 단독 (투명 배경)"
+    },
+    "ssg/ads/ssg_ad_01_ssg_landers_no_limits.jpg": {
+      "source": "광고판/SSG 랜더스 NO LIMITS 광고판-1.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_02_emart.jpg": {
+      "source": "광고판/SSG 야구장 외야 광고벽-2.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_03_gmarket.jpg": {
+      "source": "광고판/SSG 야구장 외야 광고벽-2.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_04_ssgcom.jpg": {
+      "source": "광고판/SSG 야구장 외야 광고벽-2.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_05_dodram.jpg": {
+      "source": "광고판/SSG 야구장 외야 광고벽-2.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_06_starbucks.jpg": {
+      "source": "광고판/SSG 야구장 외야 광고벽-2.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_07_kyungdong_navien.jpg": {
+      "source": "광고판/SSG 야구장 외야 광고벽-2.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_08_shinhan_bank.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_09_sk_telecom.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_10_emart_blue.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_11_coca_cola.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_12_hyundai.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_13_kb_bank.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_14_lg_electronics.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_15_pocari_sweat.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_16_dominos.jpg": {
+      "source": "광고판/야구장 외야 광고판 3x3 몽타주-3.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_17_emart_green.jpg": {
+      "source": "광고판/에마트 신한은행 SSG.COM 구장 광고판-1.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_18_shinhan_green.jpg": {
+      "source": "광고판/에마트 신한은행 SSG.COM 구장 광고판-1.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_19_ssgcom_green.jpg": {
+      "source": "광고판/에마트 신한은행 SSG.COM 구장 광고판-1.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_20_emart_shinhan_ssgcom_strip.jpg": {
+      "source": "광고판/에마트 신한은행 SSG.COM 구장 광고판-1.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_21_hanseong_chemical.jpg": {
+      "source": "광고판/한성 케미칼 경기장 광고판-2.png",
+      "note": "광고 면만 잘라냄 (사용자 광고판 이미지)"
+    },
+    "ssg/ads/ssg_ad_22_shinsegae_dept.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_23_emart24.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_24_no_brand.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_25_peacock.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_26_mollys.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_27_starfield.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_28_shinsegae_point.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_29_electromart.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_30_tving.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    },
+    "ssg/ads/ssg_ad_31_oliveyoung.png": {
+      "source": "game-generated",
+      "note": "게임용 예시 광고 (공식 계약 아님)"
+    }
+  },
+  "ad_atlas": {
+    "file": "ssg/ssg_ad_atlas.jpg",
+    "cols": 4,
+    "rows": 8,
+    "slots": [
+      "ssg_ad_01_ssg_landers_no_limits.jpg",
+      "ssg_ad_02_emart.jpg",
+      "ssg_ad_03_gmarket.jpg",
+      "ssg_ad_04_ssgcom.jpg",
+      "ssg_ad_05_dodram.jpg",
+      "ssg_ad_06_starbucks.jpg",
+      "ssg_ad_07_kyungdong_navien.jpg",
+      "ssg_ad_08_shinhan_bank.jpg",
+      "ssg_ad_09_sk_telecom.jpg",
+      "ssg_ad_10_emart_blue.jpg",
+      "ssg_ad_11_coca_cola.jpg",
+      "ssg_ad_12_hyundai.jpg",
+      "ssg_ad_13_kb_bank.jpg",
+      "ssg_ad_14_lg_electronics.jpg",
+      "ssg_ad_15_pocari_sweat.jpg",
+      "ssg_ad_16_dominos.jpg",
+      "ssg_ad_17_emart_green.jpg",
+      "ssg_ad_18_shinhan_green.jpg",
+      "ssg_ad_19_ssgcom_green.jpg",
+      "ssg_ad_21_hanseong_chemical.jpg",
+      "ssg_ad_22_shinsegae_dept.png",
+      "ssg_ad_23_emart24.png",
+      "ssg_ad_24_no_brand.png",
+      "ssg_ad_25_peacock.png",
+      "ssg_ad_26_mollys.png",
+      "ssg_ad_27_starfield.png",
+      "ssg_ad_28_shinsegae_point.png",
+      "ssg_ad_29_electromart.png",
+      "ssg_ad_30_tving.png",
+      "ssg_ad_31_oliveyoung.png",
+      "(반복)",
+      "(반복)"
+    ]
+  },
+  "ads": [
+    {
+      "file": "ssg_ad_01_ssg_landers_no_limits.jpg",
+      "aspect": 4.85,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_02_emart.jpg",
+      "aspect": 4.148936170212766,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_03_gmarket.jpg",
+      "aspect": 4.123404255319149,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_04_ssgcom.jpg",
+      "aspect": 4.11063829787234,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_05_dodram.jpg",
+      "aspect": 3.193548387096773,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_06_starbucks.jpg",
+      "aspect": 3.0967741935483875,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_07_kyungdong_navien.jpg",
+      "aspect": 2.9999999999999987,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_08_shinhan_bank.jpg",
+      "aspect": 4.7250000000000005,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_09_sk_telecom.jpg",
+      "aspect": 4.425000000000002,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_10_emart_blue.jpg",
+      "aspect": 4.425,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_11_coca_cola.jpg",
+      "aspect": 4.295454545454546,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_12_hyundai.jpg",
+      "aspect": 4.022727272727274,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_13_kb_bank.jpg",
+      "aspect": 4.0227272727272725,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_14_lg_electronics.jpg",
+      "aspect": 4.500000000000001,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_15_pocari_sweat.jpg",
+      "aspect": 4.214285714285716,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_16_dominos.jpg",
+      "aspect": 4.214285714285714,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_17_emart_green.jpg",
+      "aspect": 1.9411764705882353,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_18_shinhan_green.jpg",
+      "aspect": 1.9705882352941175,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_19_ssgcom_green.jpg",
+      "aspect": 1.9705882352941173,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_20_emart_shinhan_ssgcom_strip.jpg",
+      "aspect": 5.88235294117647,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_21_hanseong_chemical.jpg",
+      "aspect": 3.92,
+      "source": "user",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_22_shinsegae_dept.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_23_emart24.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_24_no_brand.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_25_peacock.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_26_mollys.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_27_starfield.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_28_shinsegae_point.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_29_electromart.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_30_tving.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "ssg_ad_31_oliveyoung.png",
+      "aspect": 4,
+      "source": "game_text",
+      "official_sponsor": false
+    }
+  ],
+  "seat_colors_rgb": {
+    "green": [
+      39,
+      93,
+      72
+    ],
+    "teal": [
+      33,
+      127,
+      122
+    ],
+    "gray": [
+      148,
+      148,
+      152
+    ],
+    "yellow": [
+      237,
+      180,
+      29
+    ],
+    "premium_black": [
+      55,
+      53,
+      55
+    ]
+  },
+  "outfield_zones": [
+    {
+      "kind": "seats_gray",
+      "label": "외야 패밀리존",
+      "phi_deg": [
+        -45.0,
+        -31.0
+      ]
+    },
+    {
+      "kind": "couple_zone",
+      "label": "홈런 커플존",
+      "phi_deg": [
+        -31.0,
+        -21.0
+      ]
+    },
+    {
+      "kind": "green_zone",
+      "label": "몰리스 그린존",
+      "phi_deg": [
+        -21.0,
+        -7.5
+      ]
+    },
+    {
+      "kind": "party_deck",
+      "label": "외야 파티덱",
+      "phi_deg": [
+        7.5,
+        18.0
+      ]
+    },
+    {
+      "kind": "bbq_zone",
+      "label": "바비큐존",
+      "phi_deg": [
+        18.0,
+        31.0
+      ]
+    },
+    {
+      "kind": "seats_gray",
+      "label": "외야 일반석",
+      "phi_deg": [
+        31.0,
+        45.0
+      ]
+    }
+  ],
+  "generated_textures": [
+    "surfaces/ssg_city_background.png (인천 문학동 배경 · 절차 생성)",
+    "surfaces/ssg_forest_background.png (문학산 녹지 · 절차 생성)",
+    "ssg_crowd_01~03.png (게임 관중 3D 모델 렌더)",
+    "ssg_led_main.png (빅보드 기본 화면 — 게임이 실행 중 점수판으로 교체)"
+  ],
+  "not_integrated": {
+    "SSG_Crowd_Realistic_D.glb": "187MB — 웹 게임에 넣기에 너무 큼 (게임은 기존 3D 관중을 홈팀 색으로 표시)"
+  }
+}

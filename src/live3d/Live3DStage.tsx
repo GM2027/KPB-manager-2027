@@ -18,8 +18,8 @@ import { GlbFigure } from './scene/GlbFigure';
 import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbAssets';
 import { PlaybackContext, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
-import { drawScoreboard, Stadium } from './scene/Stadium';
-import { StadiumShell, isNativeShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
+import { drawBigboard, drawScoreboard, Stadium } from './scene/Stadium';
+import { StadiumShell, isBigboardShell, isNativeShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_BASE, LIVE3D_ASSET_CREDITS } from './assetRegistry';
@@ -573,6 +573,49 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const shellKey = shellKey0 && (settings.quality !== 'low' || isNativeShell(shellKey0)) ? shellKey0 : null;
   const shellLod = settings.quality === 'low' ? 2 : settings.quality === 'medium' ? 1 : 0;
   const shell = useStadiumShell(shellKey, snapshot.stadium.dims, shellLod);
+  // 초대형 빅보드 구장(인천 SSG 랜더스필드): 가로로 긴 전광판 화면 — 선수 정보·구속·주자·연출 포함
+  const bigboard = isBigboardShell(shellKey);
+  const bigCanvas = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1280;
+    c.height = 362;
+    return c;
+  }, []);
+  const bigTex = useMemo(() => {
+    const t = new THREE.CanvasTexture(bigCanvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, [bigCanvas]);
+  useEffect(() => () => bigTex.dispose(), [bigTex]);
+  useEffect(() => {
+    if (!bigboard) return;
+    const bi = snapshot.boardInfo;
+    drawBigboard(bigCanvas, {
+      awayName: snapshot.away.shortName,
+      homeName: snapshot.home.shortName,
+      awayColor: snapshot.away.primary,
+      homeColor: snapshot.home.primary,
+      homeTeamId: snapshot.home.teamId,
+      linescore: snapshot.linescore,
+      awayRuns: snapshot.awayRuns,
+      homeRuns: snapshot.homeRuns,
+      awayHits: snapshot.awayHits,
+      homeHits: snapshot.homeHits,
+      balls: snapshot.balls,
+      strikes: snapshot.strikes,
+      outs: snapshot.phase === 'HALF_END' ? 0 : snapshot.outs,
+      inning: snapshot.inning,
+      half: snapshot.half,
+      isFinal: snapshot.isFinal,
+      batter: snapshot.batter ? { name: snapshot.batter.name, number: snapshot.batter.number, line: bi?.batterLine } : null,
+      pitcher: bi?.pitcher ? { name: bi.pitcher.name, number: bi.pitcher.number, line: bi.pitcherLine, pitchCount: snapshot.pitcherPitchCount } : null,
+      lastPitch: snapshot.lastPitch ? { kmh: snapshot.lastPitch.velocityKmh, type: snapshot.lastPitch.pitchType } : null,
+      bases: [Boolean(snapshot.bases[0]), Boolean(snapshot.bases[1]), Boolean(snapshot.bases[2])],
+      banner: snapshot.banner ? { kind: snapshot.banner.kind, title: snapshot.banner.title, subtitle: snapshot.banner.subtitle } : null,
+    });
+    bigTex.needsUpdate = true;
+  }, [bigboard, snapshot, bigCanvas, bigTex]);
+  const ledTex = bigboard ? bigTex : boardTex;
   // 실제 구장 관중 빌보드: 관중 수(점유율)에 따라 구역 표시
   useEffect(() => setCrowdOccupancy(shell, snapshot.stadium.occupancy), [shell, snapshot.stadium.occupancy]);
   useEffect(() => setFacadeLights(shell, snapshot.homeRuns, snapshot.awayRuns), [shell, snapshot.homeRuns, snapshot.awayRuns]);
@@ -580,10 +623,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   // 실제 구장 전광판에 경기 전광판 화면 입히기
   useEffect(() => {
     const led = shell?.led;
-    if (!led || !boardTex) return;
+    if (!led || !ledTex) return;
     const prev = led.material;
     // GLB UV 는 위쪽이 v=0 (flipY=false) 인데 캔버스 텍스처는 flipY=true → 상하 반전 사본 사용 (캔버스는 원본과 공유되어 갱신 반영)
-    const tex = boardTex.clone();
+    const tex = ledTex.clone();
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.y = -1;
     tex.offset.y = 1;
@@ -594,7 +637,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       m.dispose();
       tex.dispose();
     };
-  }, [shell, boardTex]);
+  }, [shell, ledTex]);
   // 렌더 해상도: 화면 배율과 무관하게 화질 설정 배율로 슈퍼샘플링 (고해상도 화면은 화면 배율까지, 최대 2배)
   const deviceDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
   const dpr0 = Math.min(2, settings.quality === 'low' ? Math.min(deviceDpr, q.dpr) : Math.max(q.dpr, Math.min(deviceDpr, settings.quality === 'medium' ? 1.5 : 2)));

@@ -1,0 +1,6 @@
+﻿# 빌드 산출물 (generate_jamsil_stadium.py 로 다시 생성: .blend · 원본 GLB · 렌더) — 게임용 압축 GLB 는 public/live3d/stadiums 에 있음
+out/*/*
+!out/*/
+!out/*/*camera_positions.json
+!out/*/build_summary.json
+!out/*/ssg_stadium_assets.json

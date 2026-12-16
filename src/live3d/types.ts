@@ -52,6 +52,14 @@ export interface Live3DSnapshot {
   /** 1·2·3루 주자 (없으면 null) */
   bases: [Live3DPerson | null, Live3DPerson | null, Live3DPerson | null];
   pitcherPitchCount: number;
+  /** 전광판(빅보드) 표시용 선수 정보 — 시즌 성적 문자열 (읽기 전용 · 없으면 표시 생략) */
+  boardInfo?: {
+    pitcher: Live3DPerson | null;
+    /** 예: '타율 .287 · 12홈런' */
+    batterLine?: string;
+    /** 예: '평균자책점 3.21' */
+    pitcherLine?: string;
+  };
   lastPitch: LivePitch | null;
   lastPlay: LivePlayFlash | null;
   banner: LiveBanner | null;

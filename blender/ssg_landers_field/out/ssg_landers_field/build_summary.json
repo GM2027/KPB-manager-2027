@@ -1,0 +1,60 @@
+{
+  "variant": "classic",
+  "stadium_id": "ssg_landers_field",
+  "theme_baked": "ssg",
+  "lod2": {
+    "seats": 20660,
+    "seats_by_color": {
+      "green": 9205,
+      "teal": 1000,
+      "premium": 369,
+      "upper": 8737,
+      "gray": 1032,
+      "yellow": 317
+    },
+    "triangles_without_instances": 36794,
+    "crowd_sections": 0,
+    "objects": 135,
+    "glb_kb": 16470
+  },
+  "lod1": {
+    "seats": 22206,
+    "seats_by_color": {
+      "green": 9818,
+      "teal": 1002,
+      "premium": 371,
+      "upper": 9684,
+      "gray": 1014,
+      "yellow": 317
+    },
+    "triangles_without_instances": 77422,
+    "crowd_sections": 64,
+    "objects": 216,
+    "glb_kb": 22151
+  },
+  "lod0": {
+    "seats": 22949,
+    "seats_by_color": {
+      "green": 10168,
+      "teal": 1001,
+      "premium": 370,
+      "upper": 10083,
+      "gray": 1010,
+      "yellow": 317
+    },
+    "triangles_without_instances": 948566,
+    "crowd_sections": 64,
+    "objects": 23169,
+    "glb_kb": 25170
+  },
+  "renders": [
+    "01_top_aerial",
+    "02_full_view_pregame",
+    "03_pitcher_broadcast",
+    "04_behind_home",
+    "05_outfield_bigboard",
+    "06_night_game",
+    "07_cloudy_day",
+    "08_green_zone_bbq"
+  ]
+}
