@@ -30,6 +30,7 @@ import {
   retirePlayerUniformNumber,
   runNationalTeamTournament,
   toggleSangmuApplication,
+  getSangmuNextRoundInfo,
 } from '../engine/franchiseSystems';
 import {
   evaluateRetiredNumberReview,
@@ -350,6 +351,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
     myTeam,
   ]);
 
+  const sangmuNextRound = getSangmuNextRoundInfo(career);
   const sangmuEligible = useMemo(
     () =>
       myPlayers
@@ -1140,13 +1142,13 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
             </div>
 
             <p className="text-xs text-slate-500 leading-relaxed">
-              매년 오프시즌 정기 선발을 통해 10~11개 구단에서 약 16~19명이 <strong>상무 피닉스</strong>에 입대하여 <strong>1년 6개월(216경기)</strong> 동안 퓨처스 실전을 소화한 뒤 전역 시 원소속팀으로 자동 복귀(능력치 +2~+4 성장)합니다. 국제대회 병역특례나 상무 입대 없이 <strong>만 28세</strong>에 도달한 미필 선수는 <strong>강제 현역 입대</strong>(실전 공백) 처리됩니다.
+              매년 2회 정기 선발(1차: 시즌 종료 후 → 3월 입대 · 2차: 시즌 초 → 5월 입대)을 통해 10~11개 구단에서 연간 약 16~19명이 <strong>상무 피닉스</strong>에 입대하여 <strong>1년 6개월(216경기)</strong> 동안 퓨처스 실전을 소화한 뒤 전역 시 원소속팀으로 자동 복귀(능력치 +2~+4 성장)합니다. 국제대회 병역특례나 상무 입대 없이 <strong>만 28세</strong>에 도달한 미필 선수는 <strong>강제 현역 입대</strong>(실전 공백) 처리됩니다.
             </p>
 
             {career.lastSangmuSelectionReport && (
               <div className="p-2.5 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/25 text-[11px] space-y-1">
                 <div className="font-bold text-blue-800 dark:text-blue-300">
-                  {career.lastSangmuSelectionReport.season}시즌 상무 정기 선발 결과: 총{' '}
+                  {career.lastSangmuSelectionReport.round ? `${career.lastSangmuSelectionReport.date.slice(0, 4)}년 ${career.lastSangmuSelectionReport.round}차` : `${career.lastSangmuSelectionReport.season}시즌`} 상무 선발 결과: 총{' '}
                   {career.lastSangmuSelectionReport.selected.length}명 합격
                   {career.lastSangmuSelectionReport.forcedActiveDuty.length > 0 &&
                     ` · 만 28세 강제 현역 입대 ${career.lastSangmuSelectionReport.forcedActiveDuty.length}명`}
@@ -1285,7 +1287,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               {KBO_TEAMS[myTeam].shortName} 상무 지원 가능 미필 국내 선수 (만 27세 이하 · {sangmuEligible.length}명)
             </h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              상무는 <strong>정기 지원</strong>한 선수만 대상으로 시즌 종료 후 <strong>원서 마감 → 1차 서류전형(1·2군 성적 심사) → 2차 체력검정 → 최종 합격 발표 → 이듬해 입대</strong> 순서로 선발합니다. 장기 부상 재활 중인 선수는 체력검정을 통과하지 못합니다. 불합격 시 미필로 남아 이듬해 재지원할 수 있고, 만 28세 도달 시 미해결 선수는 자동으로 현역 입대합니다. <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (사전 지원 {(career.sangmuApplicantIds ?? []).length}/4명)
+              상무는 <strong>연 2회</strong>(1차: 시즌 종료 후 심사 → 3월 입대 · 2차: 시즌 초 심사 → 5월 입대) <strong>정기 지원</strong>한 선수만 대상으로 <strong>원서 마감 → 서류전형(1·2군 성적 심사) → 체력검정 → 최종 합격 발표 → 입대</strong> 순서로 선발합니다. 장기 부상 재활 중인 선수는 체력검정을 통과하지 못합니다. 불합격 시 미필로 남아 다음 회차에 재지원할 수 있고, 만 28세 도달 시 미해결 선수는 자동으로 현역 입대합니다. <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (다음 선발: <strong>{sangmuNextRound.label}</strong> · 원서 마감 {sangmuNextRound.applyDeadline}{sangmuNextRound.applicationsClosed ? ' · 접수 마감(심사 중)' : ''} · 지원 {(career.sangmuApplicantIds ?? []).length}/4명)
             </p>
             <div className="divide-y divide-slate-200 dark:divide-slate-800 max-h-[460px] overflow-y-auto">
               {sangmuEligible.map((p) => {

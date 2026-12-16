@@ -3985,7 +3985,11 @@ export interface CareerSave {
       reason?: string;
     }[];
     documentPassCount?: number;
+    /** [패치 2026.12.16-21] 선발 회차 (1차: 시즌 종료 후 심사·3월 입대 · 2차: 시즌 초 심사·5월 입대) */
+    round?: 1 | 2;
   };
+  /** 상무 2차(5월 입대) 선발을 마친 시즌 (중복 실행 방지) */
+  sangmuSecondRoundSeason?: number;
   /** 시즌 종료 후 프랜차이즈 지수 및 보호 등급 재평가 이력 */
   franchiseReevalLog?: { season: number; date: string; summary: string }[];
   /** 마지막 자동 FA 시장 진행 게임 날짜 (중복 실행 방지) */

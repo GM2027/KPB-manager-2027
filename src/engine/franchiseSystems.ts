@@ -1362,6 +1362,71 @@ export function simulateFuturesSeriesAndRehab(
 
   // Check 1.5-year (216G) Sangmu military discharges during the regular season
   processSangmuDischarges(next, rng, dateStr);
+
+  // [패치 2026.12.16-21] 상무 2차 선발: 정규시즌 중 5월 입대일이 지나면 1회 진행
+  processSangmuSecondRoundIfDue(next, rng, dateStr);
+}
+
+/** 상무 2차 선발 입대 기준일 (게임 일정) */
+export function getSangmuSecondRoundEnlistDate(season: number): string {
+  return `${season}-05-04`;
+}
+
+export interface SangmuNextRoundInfo {
+  round: 1 | 2;
+  /** 입대 연도 */
+  enlistYear: number;
+  label: string;
+  applyDeadline: string;
+  enlistDate: string;
+  /** 원서 접수가 마감되어 심사 중인지 (지원 변경 불가) */
+  applicationsClosed: boolean;
+}
+
+/** 사용자 구단 지원 명단이 반영될 다음 상무 선발 회차 */
+export function getSangmuNextRoundInfo(career: CareerSave): SangmuNextRoundInfo {
+  const season = career.season;
+  const today = getCareerCurrentIsoDate(career) ?? `${season}-03-01`;
+  const secondRoundPending =
+    career.sangmuSecondRoundSeason !== season &&
+    ((career.phase === 'REGULAR_SEASON' && today < getSangmuSecondRoundEnlistDate(season)) ||
+      (career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason === season));
+  if (secondRoundPending) {
+    const applyDeadline = `${season}-04-05`;
+    return {
+      round: 2,
+      enlistYear: season,
+      label: `${season}년 2차 (5월 입대)`,
+      applyDeadline,
+      enlistDate: getSangmuSecondRoundEnlistDate(season),
+      applicationsClosed: career.phase === 'REGULAR_SEASON' && today.slice(0, 4) === String(season) && today >= applyDeadline,
+    };
+  }
+  return {
+    round: 1,
+    enlistYear: season + 1,
+    label: `${season + 1}년 1차 (3월 입대)`,
+    applyDeadline: `${season}-11-14`,
+    enlistDate: `${season + 1}-03-05`,
+    applicationsClosed: false,
+  };
+}
+
+/**
+ * 정규시즌 중 상무 2차 선발(5월 입대)을 시즌당 1회 진행합니다.
+ * - 사용자 구단은 지원 명단(sangmuApplicantIds)에 올린 선수만 심사 대상
+ * - 2차 이후 접수한 지원은 다음 1차(시즌 종료 후) 선발로 이어집니다.
+ */
+export function processSangmuSecondRoundIfDue(next: CareerSave, rng: SeededRng, dateStr?: string): boolean {
+  if (next.phase !== 'REGULAR_SEASON') return false;
+  if (next.sangmuSecondRoundSeason === next.season) return false;
+  const today = dateStr ?? getCareerCurrentIsoDate(next);
+  if (!today || today.slice(0, 4) !== String(next.season)) return false;
+  const enlistDate = getSangmuSecondRoundEnlistDate(next.season);
+  if (today < enlistDate) return false;
+  next.sangmuSecondRoundSeason = next.season;
+  processMandatorySangmuEnlistments(next, rng, today, undefined, { round: 2 });
+  return true;
 }
 
 export interface FuturesCallupCandidateEval {
@@ -3252,7 +3317,8 @@ export function enlistPlayerToSangmuInternal(
   next: CareerSave,
   playerId: string,
   isAutoMandatory: boolean,
-  dateStr?: string
+  dateStr?: string,
+  returnOverride?: { returnSeason: number; returnRound: number; dischargeDate: string }
 ): Player | null {
   const p = next.players[playerId];
   if (!p || !canPlayerEnlistMilitary(p, { allowPlanned: true, maxAge: 28 })) {
@@ -3263,18 +3329,20 @@ export function enlistPlayerToSangmuInternal(
   const regGames = Math.max(1, next.totalRegularGames || 144);
   const serviceGames = Math.round(regGames * 1.5); // 1년 6개월 (1.5시즌)
   const totalReturnGames = next.season * regGames + next.gamesPlayed + serviceGames;
-  const returnSeason = Math.floor(totalReturnGames / regGames);
-  const returnRound = totalReturnGames % regGames;
+  const returnSeason = returnOverride?.returnSeason ?? Math.floor(totalReturnGames / regGames);
+  const returnRound = returnOverride?.returnRound ?? totalReturnGames % regGames;
   const nowDate = dateStr ?? getCareerCurrentIsoDate(next);
-  const dischargeDate = returnRound === 0 ? `${returnSeason}-03-15` : `${returnSeason}-06-15`;
-  const dischargeMonthLabel = returnRound === 0 ? '3월' : '6월';
+  const dischargeDate =
+    returnOverride?.dischargeDate ?? (returnRound === 0 ? `${returnSeason}-03-15` : `${returnSeason}-06-15`);
+  const dischargeYear = Number(dischargeDate.slice(0, 4)) || returnSeason;
+  const dischargeMonthLabel = `${Number(dischargeDate.slice(5, 7)) || (returnRound === 0 ? 3 : 6)}월`;
 
   p.militaryStatus = '복무 중';
   p.militaryServiceBranch = '상무';
   p.militaryChangedInGame = true;
   p.militaryEnlistDate = nowDate;
   p.militaryDischargeDate = dischargeDate;
-  p.militaryNote = `상무 피닉스 복무 중 (${nowDate} 입대 · ${returnSeason}년 ${dischargeMonthLabel} 전역 예정)`;
+  p.militaryNote = `상무 피닉스 복무 중 (${nowDate} 입대 · ${dischargeYear}년 ${dischargeMonthLabel} 전역 예정)`;
   p.militaryEnlistedSeason = next.season;
   p.militaryEnlistedRound = next.gamesPlayed;
   p.militaryReturnSeason = returnSeason;
@@ -3617,6 +3685,12 @@ export function toggleSangmuApplication(
   if (!canPlayerEnlistMilitary(p, { allowPlanned: true, maxAge: 27 })) {
     throw new Error(`${p.name} 선수는 상무 지원 요건(만 27세 이하 확인된 미필 국내 선수)을 충족하지 않습니다.`);
   }
+  const roundInfo = getSangmuNextRoundInfo(next);
+  if (roundInfo.applicationsClosed) {
+    throw new Error(
+      `${roundInfo.label} 상무 원서 접수가 ${roundInfo.applyDeadline}에 마감되어 심사 중입니다. ${roundInfo.enlistDate} 입대 이후 다음 1차 선발 지원을 받을 수 있습니다.`
+    );
+  }
   const current = new Set(next.sangmuApplicantIds ?? []);
   let applied = false;
   if (current.has(playerId)) {
@@ -3624,7 +3698,7 @@ export function toggleSangmuApplication(
     applied = false;
   } else {
     if (current.size >= 4) {
-      throw new Error('차기 상무 정기 선발 구단 사전 지원은 최대 4명까지 신청할 수 있습니다.');
+      throw new Error(`상무 ${roundInfo.label} 선발 구단 지원은 회차당 최대 4명까지 신청할 수 있습니다.`);
     }
     current.add(playerId);
     applied = true;
@@ -3644,16 +3718,19 @@ export function processMandatorySangmuEnlistments(
   next: CareerSave,
   rng: SeededRng,
   dateStr?: string,
-  screeningById?: Map<string, SangmuScreening>
+  screeningById?: Map<string, SangmuScreening>,
+  options?: { round?: 1 | 2 }
 ): string[] {
   ensureFranchiseState(next);
+  // [패치 2026.12.16-21] 상무 연 2회 선발: 1차(시즌 종료 후 심사 → 3월 입대) · 2차(시즌 초 심사 → 5월 입대)
+  const round: 1 | 2 = options?.round ?? 1;
   const enlistedUserLabels: string[] = [];
-  const dStr = dateStr ?? `${next.season}-03-05`;
+  const dStr = dateStr ?? (round === 2 ? `${next.season}-05-04` : `${next.season}-03-05`);
   const selectedReport: NonNullable<CareerSave['lastSangmuSelectionReport']>['selected'] = [];
   const forcedReport: NonNullable<CareerSave['lastSangmuSelectionReport']>['forcedActiveDuty'] = [];
 
-  // 1단계: 만 28세 이상 병역 미해결 국내 선수 → 강제 현역 입대
-  for (const p of Object.values(next.players)) {
+  // 1단계: 만 28세 이상 병역 미해결 국내 선수 → 강제 현역 입대 (연 1회 · 1차 선발 시점)
+  for (const p of round === 1 ? Object.values(next.players) : []) {
     if (isMandatoryActiveDutyOverdue(p)) {
       const res = enlistPlayerToActiveDutyInternal(next, p.id, dStr);
       if (res) {
@@ -3673,8 +3750,14 @@ export function processMandatorySangmuEnlistments(
 
   // 2단계: 매년 정례 상무 피닉스 선발 (만 27세 이하 미필/입대 예정 대상, 연간 목표 16명 · 구단당 최대 3명)
   const teamSelectedCount = new Map<TeamId, number>();
+  const enlistYearForReturn = Number(dStr.slice(0, 4)) || next.season;
+  // 2차(5월) 입대자는 1년 6개월 뒤 11월 전역 → 다다음 시즌 개막 때 원소속팀 복귀
+  const roundReturn =
+    round === 2
+      ? { returnSeason: enlistYearForReturn + 2, returnRound: 0, dischargeDate: `${enlistYearForReturn + 1}-11-03` }
+      : undefined;
   const addSelected = (p: Player, isAutoMandatory: boolean) => {
-    const res = enlistPlayerToSangmuInternal(next, p.id, isAutoMandatory, dStr);
+    const res = enlistPlayerToSangmuInternal(next, p.id, isAutoMandatory, dStr, roundReturn);
     if (!res) return false;
     teamSelectedCount.set(res.teamId, (teamSelectedCount.get(res.teamId) ?? 0) + 1);
     selectedReport.push({
@@ -3691,8 +3774,8 @@ export function processMandatorySangmuEnlistments(
     return true;
   };
 
-  // (2-A) '입대 예정' 확정자 우선 상무 합격
-  for (const p of Object.values(next.players)) {
+  // (2-A) '입대 예정' 확정자 우선 상무 합격 (1차 선발)
+  for (const p of round === 1 ? Object.values(next.players) : []) {
     if (p.militaryStatus === '입대 예정' && canPlayerEnlistMilitary(p, { allowPlanned: true, maxAge: 27 })) {
       addSelected(p, true);
     }
@@ -3734,7 +3817,11 @@ export function processMandatorySangmuEnlistments(
   const currentSangmuCount = Object.values(next.players).filter(
     (p) => isMilitaryServing(p.militaryStatus) && p.militaryServiceBranch !== '현역'
   ).length;
-  const targetAnnualIntake = currentSangmuCount < 14 ? 19 : 16;
+  // 연간 선발 규모(16~19명)는 유지하고 1차·2차로 나눠 선발 (1차 약 55% · 2차 나머지)
+  const annualIntake = currentSangmuCount < 14 ? 19 : 16;
+  const firstRoundIntake = Math.ceil(annualIntake * 0.55);
+  const targetAnnualIntake = round === 2 ? Math.max(5, annualIntake - firstRoundIntake) : firstRoundIntake;
+  const perTeamRoundCap = 2;
 
   const ranked = Array.from(applicantIds)
     .map((id) => next.players[id])
@@ -3755,13 +3842,23 @@ export function processMandatorySangmuEnlistments(
 
   // [패치 2026.12.16-20] 실제 국군체육부대 선발처럼 단계별 심사: 1차 서류전형(최종 인원의 약 2배) → 2차 체력검정 → 최종 합격 → 입대
   const enlistYear = Number(dStr.slice(0, 4)) || next.season;
-  const stages: NonNullable<NonNullable<CareerSave['lastSangmuSelectionReport']>['stages']> = [
-    { key: 'apply', label: '원서 접수 마감', date: `${enlistYear - 1}-11-14` },
-    { key: 'document', label: '1차 서류전형 합격 발표', date: `${enlistYear - 1}-11-28` },
-    { key: 'fitness', label: '2차 체력검정', date: `${enlistYear - 1}-12-05` },
-    { key: 'final', label: '최종 합격자 발표', date: `${enlistYear - 1}-12-12` },
-    { key: 'enlist', label: '입대 (훈련소 입소)', date: dStr },
-  ];
+  const stages: NonNullable<NonNullable<CareerSave['lastSangmuSelectionReport']>['stages']> =
+    round === 2
+      ? [
+          { key: 'apply', label: '원서 접수 마감', date: `${enlistYear}-04-05` },
+          { key: 'document', label: '1차 서류전형 합격 발표', date: `${enlistYear}-04-12` },
+          { key: 'fitness', label: '2차 체력검정', date: `${enlistYear}-04-19` },
+          { key: 'final', label: '최종 합격자 발표', date: `${enlistYear}-04-26` },
+          { key: 'enlist', label: '입대 (훈련소 입소)', date: dStr },
+        ]
+      : [
+          { key: 'apply', label: '원서 접수 마감', date: `${enlistYear - 1}-11-14` },
+          { key: 'document', label: '1차 서류전형 합격 발표', date: `${enlistYear - 1}-11-28` },
+          { key: 'fitness', label: '2차 체력검정', date: `${enlistYear - 1}-12-05` },
+          { key: 'final', label: '최종 합격자 발표', date: `${enlistYear - 1}-12-12` },
+          { key: 'enlist', label: '입대 (훈련소 입소)', date: dStr },
+        ];
+  const roundLabel = `${enlistYear}년 ${round}차`;
   const documentPassCount = Math.max(0, Math.ceil(targetAnnualIntake * 1.75) - selectedReport.length);
   const applicantResults: NonNullable<NonNullable<CareerSave['lastSangmuSelectionReport']>['applicants']> = [];
   const pushApplicantResult = (
@@ -3803,7 +3900,7 @@ export function processMandatorySangmuEnlistments(
     if (selectedReport.length < targetAnnualIntake) {
       const tid = item.p.teamId;
       const isPitcher = item.p.role === '투수';
-      const teamFull = (teamSelectedCount.get(tid) ?? 0) >= 3;
+      const teamFull = (teamSelectedCount.get(tid) ?? 0) >= perTeamRoundCap;
       const roleFull =
         (isPitcher && pitchersPicked >= maxPitchers && battersPicked < maxBatters - 2) ||
         (!isPitcher && battersPicked >= maxBatters && pitchersPicked < maxPitchers - 2);
@@ -3813,7 +3910,7 @@ export function processMandatorySangmuEnlistments(
         else battersPicked += 1;
       } else {
         finalFailReason = teamFull
-          ? '구단별 최대 3명 합격 제한'
+          ? `구단별 회차당 최대 ${perTeamRoundCap}명 합격 제한`
           : roleFull
             ? `${isPitcher ? '투수' : '야수'} 포지션 정원 마감`
             : '입대 요건 미충족';
@@ -3837,7 +3934,7 @@ export function processMandatorySangmuEnlistments(
     pushNews(next, {
       date: documentDate,
       category: '국제·병역',
-      headline: `[상무 1차 서류전형] ${KBO_TEAMS[next.playerTeamId].shortName} 지원자 ${userApplicants.length}명 중 ${docPassedUser.length}명 서류 합격`,
+      headline: `[${roundLabel} 상무 서류전형] ${KBO_TEAMS[next.playerTeamId].shortName} 지원자 ${userApplicants.length}명 중 ${docPassedUser.length}명 서류 합격`,
       body: `국군체육부대 야구 선수 1차 서류전형 결과 전 구단 ${Math.min(documentPassCount, ranked.length)}명이 합격했습니다. ${
         docPassedUser.length > 0 ? `우리 구단 합격: ${docPassedUser.map((a) => a.name).join(', ')} — 2차 체력검정(${stages.find((s) => s.key === 'fitness')!.date})을 거쳐 최종 합격이 결정됩니다.` : '우리 구단 지원자는 서류전형을 통과하지 못했습니다.'
       }`,
@@ -3848,7 +3945,7 @@ export function processMandatorySangmuEnlistments(
     pushNews(next, {
       date: finalDate,
       category: '국제·병역',
-      headline: `[상무 최종 합격 발표] ${KBO_TEAMS[next.playerTeamId].shortName} 지원자 ${passedUser.length + rejectedUser.length}명 중 ${passedUser.length}명 최종 합격`,
+      headline: `[${roundLabel} 상무 최종 합격 발표] ${KBO_TEAMS[next.playerTeamId].shortName} 지원자 ${passedUser.length + rejectedUser.length}명 중 ${passedUser.length}명 최종 합격`,
       body: `${passedUser.length > 0 ? `최종 합격: ${passedUser.join(', ')} — ${dStr} 훈련소 입소 후 상무 피닉스에 합류합니다. ` : ''}${
         rejectedUser.length > 0
           ? `불합격: ${rejectedUser.join(', ')} — 미필 상태로 잔류하며 다음 정기 선발에 재지원할 수 있습니다 (만 28세 도달 시 현역 입대).`
@@ -3866,6 +3963,7 @@ export function processMandatorySangmuEnlistments(
     stages,
     applicants: applicantResults,
     documentPassCount: Math.min(documentPassCount, ranked.length),
+    round,
   };
 
   if (selectedReport.length > 0 || forcedReport.length > 0) {
@@ -3883,8 +3981,8 @@ export function processMandatorySangmuEnlistments(
     pushNews(next, {
       date: dStr,
       category: '국제·병역',
-      headline: `[${next.season} 상무 피닉스 정기 선발 확정] 총 ${selectedReport.length}명 합격${forcedReport.length > 0 ? ` · 만 28세 현역 입대 ${forcedReport.length}명` : ''}`,
-      body: `${next.season}시즌 국군체육부대(상무 피닉스) 정기 선발 결과 총 ${selectedReport.length}명이 최종 합격했습니다 (${previewNames}${selectedReport.length > 6 ? ` 외 ${selectedReport.length - 6}명` : ''}).${forcedText}`,
+      headline: `[${roundLabel} 상무 피닉스 선발 확정] 총 ${selectedReport.length}명 합격${forcedReport.length > 0 ? ` · 만 28세 현역 입대 ${forcedReport.length}명` : ''}`,
+      body: `${roundLabel} 국군체육부대(상무 피닉스) 선발 결과 총 ${selectedReport.length}명이 최종 합격했습니다 (${previewNames}${selectedReport.length > 6 ? ` 외 ${selectedReport.length - 6}명` : ''}).${forcedText}`,
       teamId: next.playerTeamId,
       isHighlight: true,
     });
