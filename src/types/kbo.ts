@@ -3970,6 +3970,21 @@ export interface CareerSave {
       position: Position;
       age: number;
     }[];
+    /** [패치 2026.12.16-20] 선발 단계 일정 (원서 마감 → 1차 서류 발표 → 2차 체력검정 → 최종 합격 → 입대) */
+    stages?: { key: 'apply' | 'document' | 'fitness' | 'final' | 'enlist'; label: string; date: string }[];
+    /** 지원자별 단계 결과 (구 세이브에는 없음) */
+    applicants?: {
+      playerId: string;
+      name: string;
+      teamId: TeamId;
+      position: Position;
+      age: number;
+      score: number;
+      summary: string;
+      result: '서류 탈락' | '체력검정 불합격' | '최종 불합격' | '최종 합격';
+      reason?: string;
+    }[];
+    documentPassCount?: number;
   };
   /** 시즌 종료 후 프랜차이즈 지수 및 보호 등급 재평가 이력 */
   franchiseReevalLog?: { season: number; date: string; summary: string }[];

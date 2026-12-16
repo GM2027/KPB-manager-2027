@@ -2512,7 +2512,8 @@ export const REAL_KBO_PITCHER_HANDEDNESS: Record<
   이승원: { throws: 'L', delivery: '좌투' },
   윤예성: { throws: 'R', delivery: '우투' },
   김민훈: { throws: 'R', delivery: '우투' },
-  이윤성: { throws: 'R', delivery: '우투' },
+  // SSG 2027 1R 8순위 이윤성: 좌투좌타
+  이윤성: { throws: 'L', delivery: '좌투', bats: 'L' },
   곽병진: { throws: 'R', delivery: '우투' },
   이성원: { throws: 'R', delivery: '우투' },
   서준오: { throws: 'R', delivery: '우투' },

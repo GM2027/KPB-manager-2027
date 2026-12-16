@@ -286,6 +286,27 @@ function testMilitarySangmuScreeningAndActiveDuty(): void {
   assert.deepEqual(selRun.sangmuApplicantIds, [], 'Applicant list resets after selection');
   const report = selRun.lastSangmuSelectionReport!;
   assert.ok(report.selected.length >= 8 && report.selected.length <= 19, `league-wide Sangmu intake realistic (${report.selected.length})`);
+  // [패치 2026.12.16-20] 단계별 선발: 원서 마감 → 1차 서류 → 2차 체력검정 → 최종 → 입대
+  assert.deepEqual(report.stages?.map((s) => s.key), ['apply', 'document', 'fitness', 'final', 'enlist']);
+  const myResult = report.applicants?.find((a) => a.playerId === applicant.id);
+  assert.ok(myResult, 'User applicant must have a stage result');
+  assert.equal(
+    selRun.players[applicant.id].militaryServiceBranch === '상무',
+    myResult!.result === '최종 합격',
+    'Stage result must match enlistment'
+  );
+  assert.ok((report.documentPassCount ?? 0) >= report.selected.length, 'Document pass list must be larger than final intake');
+  assert.ok(
+    (report.applicants ?? []).filter((a) => a.result === '최종 합격').length <= report.selected.length,
+    'Final passers are enlisted'
+  );
+  // 장기 부상 지원자는 서류 합격해도 체력검정 불합격
+  const injApplied = structuredClone(applied);
+  injApplied.players[applicant.id].injury = { ...(injApplied.players[applicant.id].injury ?? {}), daysRemaining: 60 } as never;
+  processMandatorySangmuEnlistments(injApplied, new SeededRng(77));
+  const injRes = injApplied.lastSangmuSelectionReport!.applicants!.find((a) => a.playerId === applicant.id)!;
+  assert.ok(['서류 탈락', '체력검정 불합격'].includes(injRes.result), `injured applicant cannot pass (${injRes.result})`);
+  assert.notEqual(injApplied.players[applicant.id].militaryServiceBranch, '상무');
 
   // (c) 심사 점수는 1·2군 성적 반영 (2군 맹타자가 부진자보다 높은 점수)
   const batter = Object.values(base.players).find((p) => p.role === '타자' && p.category === '국내')!;

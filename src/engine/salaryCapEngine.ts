@@ -4,6 +4,7 @@ import { getActiveTeamIds, isExpansionCareer, KBO_TEAMS } from '../data/kboTeams
 import { KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT } from './expansionRules';
 import { sanitizePlayerCareerStatsInPlace } from '../data/playerMetadata';
 import { repairPitcherSeasonStatsFromLedgerInPlace } from './stats';
+import { restoreWronglyReleasedDrafteesInPlace } from './developmentalEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { ensureStadiumSystemInPlace } from './stadiumManagementEngine';
 import {
@@ -610,6 +611,15 @@ export function migrateAndValidateCareerSave(
     migrated = true;
     warnings.push(
       `시즌 투수 기록 복구 ${repairedPitchers.length}명: ${repairedPitchers.slice(0, 5).join(', ')}${repairedPitchers.length > 5 ? ' 외' : ''}`
+    );
+  }
+
+  // [패치 2026.12.16-20] 입단 2시즌 이내 드래프트 신인이 코칭스태프 자동 방출로 FA 시장에 나온 경우 원 소속 구단으로 복구
+  const restoredDraftees = restoreWronglyReleasedDrafteesInPlace(target);
+  if (restoredDraftees.length > 0) {
+    migrated = true;
+    warnings.push(
+      `잘못 방출된 드래프트 신인 ${restoredDraftees.length}명을 원 소속 구단 육성선수로 복구했습니다: ${restoredDraftees.slice(0, 5).join(', ')}${restoredDraftees.length > 5 ? ' 외' : ''}`
     );
   }
 

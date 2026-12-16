@@ -1163,6 +1163,49 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                       : ''}
                   </div>
                 )}
+                {career.lastSangmuSelectionReport.stages && (
+                  <div className="flex flex-wrap items-center gap-1 pt-1">
+                    {career.lastSangmuSelectionReport.stages.map((s, i) => (
+                      <span key={s.key} className="flex items-center gap-1">
+                        {i > 0 && <span className="text-slate-400">→</span>}
+                        <span className="px-1.5 py-px rounded bg-white/70 dark:bg-slate-900/60 border border-blue-200 dark:border-blue-900/60 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          {s.label} <span className="font-mono-stats text-slate-500">{s.date.slice(5)}</span>
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {typeof career.lastSangmuSelectionReport.documentPassCount === 'number' && (
+                  <div className="text-slate-600 dark:text-slate-300">
+                    전 구단 지원 {career.lastSangmuSelectionReport.applicants?.length ?? 0}명 → 1차 서류 합격{' '}
+                    {career.lastSangmuSelectionReport.documentPassCount}명 → 최종 합격{' '}
+                    {career.lastSangmuSelectionReport.applicants?.filter((a) => a.result === '최종 합격').length ?? 0}명
+                  </div>
+                )}
+                {(career.lastSangmuSelectionReport.applicants ?? []).filter((a) => a.teamId === myTeam).length > 0 && (
+                  <div className="space-y-0.5 pt-0.5">
+                    <div className="font-semibold text-slate-700 dark:text-slate-200">우리 구단 지원자 심사 결과</div>
+                    {(career.lastSangmuSelectionReport.applicants ?? [])
+                      .filter((a) => a.teamId === myTeam)
+                      .map((a) => (
+                        <div key={a.playerId} className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                          <span
+                            className={`px-1.5 py-px rounded text-[10px] font-bold shrink-0 ${
+                              a.result === '최종 합격'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                            }`}
+                          >
+                            {a.result}
+                          </span>
+                          <span className="font-semibold shrink-0">{a.name}</span>
+                          <span className="truncate">
+                            {a.position} · {a.age}세 · 심사 {a.score.toFixed(1)}점{a.reason ? ` · ${a.reason}` : ''}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1242,7 +1285,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               {KBO_TEAMS[myTeam].shortName} 상무 지원 가능 미필 국내 선수 (만 27세 이하 · {sangmuEligible.length}명)
             </h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              상무는 <strong>정기 지원</strong>한 선수만 대상으로 시즌 종료 후 1·2군 성적 심사를 거쳐 선발합니다. 불합격 시 미필로 남아 이듬해 재지원할 수 있고, 만 28세 도달 시 미해결 선수는 자동으로 현역 입대합니다. <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (사전 지원 {(career.sangmuApplicantIds ?? []).length}/4명)
+              상무는 <strong>정기 지원</strong>한 선수만 대상으로 시즌 종료 후 <strong>원서 마감 → 1차 서류전형(1·2군 성적 심사) → 2차 체력검정 → 최종 합격 발표 → 이듬해 입대</strong> 순서로 선발합니다. 장기 부상 재활 중인 선수는 체력검정을 통과하지 못합니다. 불합격 시 미필로 남아 이듬해 재지원할 수 있고, 만 28세 도달 시 미해결 선수는 자동으로 현역 입대합니다. <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (사전 지원 {(career.sangmuApplicantIds ?? []).length}/4명)
             </p>
             <div className="divide-y divide-slate-200 dark:divide-slate-800 max-h-[460px] overflow-y-auto">
               {sangmuEligible.map((p) => {

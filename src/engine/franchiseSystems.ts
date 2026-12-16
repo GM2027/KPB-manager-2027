@@ -3753,9 +3753,53 @@ export function processMandatorySangmuEnlistments(
   const rejectedUser: string[] = [];
   const passedUser: string[] = [];
 
-  for (const item of ranked) {
+  // [패치 2026.12.16-20] 실제 국군체육부대 선발처럼 단계별 심사: 1차 서류전형(최종 인원의 약 2배) → 2차 체력검정 → 최종 합격 → 입대
+  const enlistYear = Number(dStr.slice(0, 4)) || next.season;
+  const stages: NonNullable<NonNullable<CareerSave['lastSangmuSelectionReport']>['stages']> = [
+    { key: 'apply', label: '원서 접수 마감', date: `${enlistYear - 1}-11-14` },
+    { key: 'document', label: '1차 서류전형 합격 발표', date: `${enlistYear - 1}-11-28` },
+    { key: 'fitness', label: '2차 체력검정', date: `${enlistYear - 1}-12-05` },
+    { key: 'final', label: '최종 합격자 발표', date: `${enlistYear - 1}-12-12` },
+    { key: 'enlist', label: '입대 (훈련소 입소)', date: dStr },
+  ];
+  const documentPassCount = Math.max(0, Math.ceil(targetAnnualIntake * 1.75) - selectedReport.length);
+  const applicantResults: NonNullable<NonNullable<CareerSave['lastSangmuSelectionReport']>['applicants']> = [];
+  const pushApplicantResult = (
+    item: { p: Player; sc: SangmuScreening },
+    result: NonNullable<NonNullable<CareerSave['lastSangmuSelectionReport']>['applicants']>[number]['result'],
+    reason?: string
+  ) => {
+    applicantResults.push({
+      playerId: item.p.id,
+      name: item.p.name,
+      teamId: item.p.teamId,
+      position: item.p.position,
+      age: item.p.age,
+      score: item.sc.score,
+      summary: item.sc.summary,
+      result,
+      reason,
+    });
+  };
+
+  for (const [rankIdx, item] of ranked.entries()) {
     const isUser = item.p.teamId === next.playerTeamId;
+    // 1차 서류전형 탈락
+    if (rankIdx >= documentPassCount) {
+      pushApplicantResult(item, '서류 탈락', `서류 심사 순위 ${rankIdx + 1}위 (합격선 ${documentPassCount}위)`);
+      if (isUser) rejectedUser.push(`${item.p.name}(서류 탈락 · ${item.sc.score.toFixed(1)}점 · ${item.sc.summary})`);
+      continue;
+    }
+    // 2차 체력검정: 장기 부상 재활 중이면 검정 불참·불합격, 그 외 소수 인원은 체력 기준 미달
+    const injuryDays = item.p.injury?.daysRemaining ?? 0;
+    const fitnessFail = injuryDays > 21 ? '부상 재활 중 체력검정 불참' : rng.next() < 0.04 ? '체력검정 기준 미달' : null;
+    if (fitnessFail) {
+      pushApplicantResult(item, '체력검정 불합격', fitnessFail);
+      if (isUser) rejectedUser.push(`${item.p.name}(체력검정 불합격 · ${fitnessFail})`);
+      continue;
+    }
     let picked = false;
+    let finalFailReason = `최종 선발 정원(${targetAnnualIntake}명) 마감 · 심사 점수 순위 밀림`;
     if (selectedReport.length < targetAnnualIntake) {
       const tid = item.p.teamId;
       const isPitcher = item.p.role === '투수';
@@ -3767,19 +3811,45 @@ export function processMandatorySangmuEnlistments(
         picked = true;
         if (isPitcher) pitchersPicked += 1;
         else battersPicked += 1;
+      } else {
+        finalFailReason = teamFull
+          ? '구단별 최대 3명 합격 제한'
+          : roleFull
+            ? `${isPitcher ? '투수' : '야수'} 포지션 정원 마감`
+            : '입대 요건 미충족';
       }
     }
+    pushApplicantResult(item, picked ? '최종 합격' : '최종 불합격', picked ? undefined : finalFailReason);
     if (isUser) {
-      (picked ? passedUser : rejectedUser).push(`${item.p.name}(${item.sc.score.toFixed(1)}점 · ${item.sc.summary})`);
+      (picked ? passedUser : rejectedUser).push(
+        picked
+          ? `${item.p.name}(${item.sc.score.toFixed(1)}점 · ${item.sc.summary})`
+          : `${item.p.name}(최종 불합격 · ${item.sc.score.toFixed(1)}점 · ${item.sc.summary})`
+      );
     }
   }
 
+  const finalDate = stages.find((s) => s.key === 'final')!.date;
+  const documentDate = stages.find((s) => s.key === 'document')!.date;
+  const userApplicants = applicantResults.filter((a) => a.teamId === next.playerTeamId);
+  if (userApplicants.length > 0) {
+    const docPassedUser = userApplicants.filter((a) => a.result !== '서류 탈락');
+    pushNews(next, {
+      date: documentDate,
+      category: '국제·병역',
+      headline: `[상무 1차 서류전형] ${KBO_TEAMS[next.playerTeamId].shortName} 지원자 ${userApplicants.length}명 중 ${docPassedUser.length}명 서류 합격`,
+      body: `국군체육부대 야구 선수 1차 서류전형 결과 전 구단 ${Math.min(documentPassCount, ranked.length)}명이 합격했습니다. ${
+        docPassedUser.length > 0 ? `우리 구단 합격: ${docPassedUser.map((a) => a.name).join(', ')} — 2차 체력검정(${stages.find((s) => s.key === 'fitness')!.date})을 거쳐 최종 합격이 결정됩니다.` : '우리 구단 지원자는 서류전형을 통과하지 못했습니다.'
+      }`,
+      teamId: next.playerTeamId,
+    });
+  }
   if (passedUser.length > 0 || rejectedUser.length > 0) {
     pushNews(next, {
-      date: dStr,
+      date: finalDate,
       category: '국제·병역',
-      headline: `[상무 심사 결과] ${KBO_TEAMS[next.playerTeamId].shortName} 지원자 ${passedUser.length + rejectedUser.length}명 중 ${passedUser.length}명 합격`,
-      body: `${passedUser.length > 0 ? `합격: ${passedUser.join(', ')}. ` : ''}${
+      headline: `[상무 최종 합격 발표] ${KBO_TEAMS[next.playerTeamId].shortName} 지원자 ${passedUser.length + rejectedUser.length}명 중 ${passedUser.length}명 최종 합격`,
+      body: `${passedUser.length > 0 ? `최종 합격: ${passedUser.join(', ')} — ${dStr} 훈련소 입소 후 상무 피닉스에 합류합니다. ` : ''}${
         rejectedUser.length > 0
           ? `불합격: ${rejectedUser.join(', ')} — 미필 상태로 잔류하며 다음 정기 선발에 재지원할 수 있습니다 (만 28세 도달 시 현역 입대).`
           : ''
@@ -3793,6 +3863,9 @@ export function processMandatorySangmuEnlistments(
     date: dStr,
     selected: selectedReport,
     forcedActiveDuty: forcedReport,
+    stages,
+    applicants: applicantResults,
+    documentPassCount: Math.min(documentPassCount, ranked.length),
   };
 
   if (selectedReport.length > 0 || forcedReport.length > 0) {

@@ -4,6 +4,7 @@ import { resetPlayerDissatisfactionOnTransferInPlace } from './dissatisfactionEn
 import { recordPlayerReleaseHistoryInPlace } from './leagueLifeEngine';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { allocateTeamUniformNumber } from '../data/playerMetadata';
+import { getKboMinSalaryBillion } from '../data/v18Importer';
 import { CareerSave, Player, TeamId } from '../types/kbo';
 import { getCurrentCareerDate } from './salaryCapEngine';
 
@@ -316,6 +317,72 @@ export function applyDevelopmentalConversionInPlace(
 }
 
 /**
+ * 신인 드래프트로 지명·계약한 선수가 입단 후 2시즌(지명 연도 시즌과 그다음 시즌) 이내인지.
+ * - 정원 초과로 육성선수 명단에 내려가더라도, 계약금을 주고 뽑은 신인을 첫해에 바로 방출해 FA 로 내보내지 않도록 보호
+ */
+export function isRecentDrafteeProtected(p: Player, season: number): boolean {
+  const drafted = p.acquisitionInfo?.type === '드래프트' || Boolean(p.rookieInfo);
+  if (!drafted) return false;
+  const draftYear = p.acquisitionInfo?.type === '드래프트' ? p.acquisitionInfo.draftYear ?? p.draftYear : p.draftYear;
+  if (typeof draftYear !== 'number') return false;
+  return draftYear >= season - 1;
+}
+
+const COACH_DEV_AUTO_RELEASE_NOTE = '코칭스태프 판단 육성선수 자동 방출';
+
+/**
+ * [패치 2026.12.16-20] 구 세이브 보정: 입단 2시즌 이내 드래프트 신인이 코칭스태프 성장 정체 자동 방출로
+ * FA 시장에 나와 있는 경우, 다른 구단과 계약하지 않았다면 원 소속 구단 육성선수로 되돌립니다.
+ */
+export function restoreWronglyReleasedDrafteesInPlace(career: CareerSave): string[] {
+  const restored: string[] = [];
+  for (const p of Object.values(career.players)) {
+    if (p.rosterTier !== 'FA' || p.category !== '국내') continue;
+    if (!p.releaseNote?.includes(COACH_DEV_AUTO_RELEASE_NOTE)) continue;
+    const tid = p.formerTeamId;
+    if (!tid || p.teamId !== tid || !career.teams[tid]) continue;
+    const releaseSeason = Number((p.releaseDate ?? '').slice(0, 4)) || career.season;
+    if (!isRecentDrafteeProtected(p, releaseSeason)) continue;
+    p.rosterTier = '육성';
+    p.gameDayActive = false;
+    p.releasedAfter2026 = undefined;
+    p.releaseDate = undefined;
+    p.releaseNote = undefined;
+    p.contract = {
+      ...p.contract,
+      status: '확정',
+      annualSalary: getKboMinSalaryBillion(career.season),
+      totalValue: getKboMinSalaryBillion(career.season),
+      years: 1,
+      yearsRemaining: 1,
+      startSeason: career.season,
+      endSeason: career.season,
+      isFAEligible: false,
+      note: `${career.season} 드래프트 신인 육성선수 계약 복구 (잘못된 자동 방출 정정)`,
+    };
+    if (p.uniformNumber === undefined) {
+      p.uniformNumber = allocateTeamUniformNumber(career.players, tid, true);
+    }
+    const last = p.careerTeamHistory?.[p.careerTeamHistory.length - 1];
+    if (last && last.teamId === tid && last.note?.includes(COACH_DEV_AUTO_RELEASE_NOTE)) {
+      last.toSeason = undefined;
+      last.endDate = undefined;
+      last.note = last.note
+        .split(' · ')
+        .filter((s) => !s.includes(COACH_DEV_AUTO_RELEASE_NOTE))
+        .join(' · ') || undefined;
+    }
+    if (career.releasedPlayersTracker) {
+      career.releasedPlayersTracker = career.releasedPlayersTracker.filter(
+        (r) => !(r.playerId === p.id && r.id.startsWith('rel-coach-dev-'))
+      );
+    }
+    restored.push(`${p.name}(${KBO_TEAMS[tid]?.shortName ?? tid})`);
+  }
+  return restored;
+}
+
+/**
  * AI 구단의 육성선수를 코칭스태프가 자동 평가하여
  * 정식선수(2군) 전환 계약 및 위약금 없는 자동 방출을 처리합니다.
  * - 유저 구단(career.playerTeamId)은 단장이 직접 영입·정식전환·방출을 결정하므로
@@ -466,6 +533,8 @@ export function processCoachDevelopmentalDecisionsInPlace(
             p.rosterTier === '육성' &&
             !isMilitaryServing(p.militaryStatus) &&
             !p.overseasTrainingLocation &&
+            // 신인 드래프트 지명·계약 선수는 입단 후 2시즌 동안 성장 정체 자동 방출 대상에서 제외
+            !isRecentDrafteeProtected(p, next.season) &&
             ((p.age >= 26 && p.ability <= 60 && p.potential <= 65) ||
               (p.age >= 28 && p.ability <= 62) ||
               (p.age >= 24 && p.ability <= 55 && p.potential <= 62))
