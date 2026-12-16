@@ -518,7 +518,9 @@ function pushGroundPath(tl: Timeline, from: Vec3, to: Vec3, t0: number, T: numbe
     const u = i / n;
     const s = 1 - Math.pow(1 - u, 1.7);
     const p = lerp3(from, to, s);
-    p[1] = 0.12 + Math.abs(Math.sin(Math.PI * hops * s)) * hopH * (1 - s * 0.85);
+    // 시작 높이(배트에 맞은 높이 등)에서 첫 바운드까지 자연스럽게 내려옴
+    const drop = Math.max(0, from[1] - 0.12) * Math.max(0, 1 - (s * hops) / 0.5);
+    p[1] = 0.12 + drop + Math.abs(Math.sin(Math.PI * hops * s)) * hopH * (1 - s * 0.85);
     tl.ball.push({ t: t0 + T * u, pos: p });
   }
   tl.end = Math.max(tl.end, t0 + T);
@@ -529,10 +531,30 @@ function throwBall(tl: Timeline, fromActor: string, from: Vec3, toActor: string,
   const d = dist2D(from, to);
   const T = clamp(d / speed, 0.25, 3.2);
   tl.key(fromActor, { t: t0 - 0.15, clip: 'throw', look: to });
+  // 직전 위치(글러브 높이 등)에서 던지는 손 높이로 올라간 뒤 송구 (공이 순간이동하지 않게)
+  let before: BallKey | null = null;
+  for (const k of tl.ball) if (k.t <= t0 + 1e-6 && (!before || k.t >= before.t)) before = k;
+  if (before && Math.abs(before.pos[1] - 1.85) > 0.2 && dist2D(before.pos, from) < 1.5) {
+    tl.ballLine(withY(from, before.pos[1]), withY(from, 1.85), t0, t0 + 0.12);
+    t0 += 0.12;
+  }
   tl.ballLine(withY(from, 1.85), withY(to, 1.35), t0, t0 + T, clamp(d * 0.035, 0.2, 3));
   tl.key(toActor, { t: t0 + T - 0.2, clip: 'catch_ground', look: from });
   tl.sound(t0 + T, 'glove', 0.7);
   return t0 + T;
+}
+
+/** 베이스 커버 달리기 속도 (m/s) */
+const COVER_SPEED = 7.8;
+/** 송구 비행 시간 (throwBall 과 같은 식) */
+function throwFlightT(from: Vec3, to: Vec3, speed: number): number {
+  return clamp(dist2D(from, to) / speed, 0.25, 3.2);
+}
+/** 베이스 커버: 사람이 달릴 수 있는 속도로 도착 (원하는 시각보다 늦을 수 있음) → 도착 시각 */
+function coverRun(tl: Timeline, id: string, from: Vec3, to: Vec3, t0: number, tWant: number): number {
+  const arr = Math.max(tWant, t0 + dist2D(from, to) / COVER_SPEED);
+  tl.move(id, from, to, t0, arr, 'run', 'catch_ground');
+  return arr;
 }
 
 export interface PlanInput {
@@ -671,7 +693,9 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
     tl.key(batterId, { t: bb.kind === 'bunt' ? 0.4 : Math.max(0, tC - SWING_LEAD), clip: swingClip });
   }
   tl.sound(tC, 'bat', bb.outcome === 'hr' ? 1.15 : bb.kind === 'bunt' ? 0.35 : 0.9);
-  const contact: Vec3 = [batSide === 'R' ? -0.35 : 0.35, 0.85, -0.45];
+  // 타격 지점 = 투구가 도착한 지점 (공이 순간이동하지 않게 · 투구가 없는 플레이는 기본 지점)
+  const plate = newPitch ? pitchPlateTarget(newPitch) : null;
+  const contact: Vec3 = plate ? [plate[0], clamp(plate[1], 0.3, 1.5), plate[2]] : [batSide === 'R' ? -0.35 : 0.35, 0.85, -0.45];
   const result = planBattedBall(tl, ctx, bb, contact, tC, rand);
   const fates = computeFates(ctx, bb.outcome, play.isOut);
 
@@ -867,8 +891,18 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     const maxD = OUTFIELD.has(primary) ? fence - 2.5 : 55;
     let D = clamp(bb.distanceM, bb.kind === 'popup' ? 8 : 12, maxD);
     if (!OUTFIELD.has(primary) && bb.kind !== 'popup' && bb.kind !== 'line') D = Math.min(D, 45);
-    const catchPt = polarToField(spray, D, 1.75);
-    const T = airFlightTime(bb, D);
+    let catchPt = polarToField(spray, D, 1.75);
+    let T = airFlightTime(bb, D);
+    // 수비수가 사람 속도로 닿을 수 있는 곳에서 잡도록 포구 지점을 수비수 쪽으로 당김 (표시 전용)
+    for (let k = 0; k < 3; k++) {
+      const reach = Math.max(1.5, (T - 0.55) * 7.6);
+      const d = dist2D(pHome, catchPt);
+      if (d <= reach) break;
+      const p = lerp3(pHome, catchPt, reach / d);
+      D = Math.max(bb.kind === 'popup' ? 8 : 12, Math.hypot(p[0], p[2]));
+      catchPt = withY(p, 1.75);
+      T = airFlightTime(bb, D);
+    }
     const apex = airApex(bb, D, T);
     pushAirPath(tl, contact, catchPt, tC, T, apex);
     const catchT = tC + T;
@@ -920,12 +954,14 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
       tl.ballLine(withY(I, 0.4), withY(bobble, 0.15), fieldT, fieldT + 0.6, 0.5);
       tl.move(pid, I, bobble, fieldT + 0.2, fieldT + 1.1, 'run', 'catch_ground');
       const cover1 = coverForBase(1, primary);
-      tl.move(`F:${cover1}`, fielderHome(cover1, ctx.prev.alignment, dims), add(FIRST_BASE, [0.6, 0, -0.4]), tC + 0.2, tC + 1.6, 'run', 'catch_ground');
-      const arr = throwBall(tl, pid, bobble, `F:${cover1}`, FIRST_BASE, fieldT + 1.5, IF_THROW_SPEED);
+      const c1Arr = coverRun(tl, `F:${cover1}`, fielderHome(cover1, ctx.prev.alignment, dims), add(FIRST_BASE, [0.6, 0, -0.4]), tC + 0.2, tC + 1.6);
+      const arr = throwBall(tl, pid, bobble, `F:${cover1}`, FIRST_BASE, Math.max(fieldT + 1.5, c1Arr - throwFlightT(bobble, FIRST_BASE, IF_THROW_SPEED) + 0.1), IF_THROW_SPEED);
       res.settleT = arr + 0.5;
       return res;
     }
-    tl.ballHold(withY(I, 1.2), fieldT, t);
+    // 글러브로 잡아 (지면 높이) 몸 앞으로 끌어올림
+    tl.ballLine(withY(I, 0.12), withY(I, 1.2), fieldT, fieldT + 0.25);
+    tl.ballHold(withY(I, 1.2), fieldT + 0.25, t);
     if (bb.outcome === 'dp' || bb.outcome === 'fc') {
       // 선행 주자 포스아웃
       let leadBase = 2;
@@ -934,20 +970,26 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
       const coverPos = coverForBase(leadBase, primary);
       const basePt = leadBase === 4 ? ([0, 0, 0.5] as Vec3) : basePosition(leadBase);
       const coverId = `F:${coverPos}`;
-      tl.move(coverId, fielderHome(coverPos, ctx.prev.alignment, dims), basePt, tC + 0.15, t - 0.1, 'run', 'catch_ground');
       if (coverId === pid) {
-        // 직접 베이스 터치
-        t = t + 0.2;
+        // 직접 베이스 터치 (공을 잡은 자리에서 베이스까지 달려감)
+        const touchT = t - 0.1 + dist2D(I, basePt) / COVER_SPEED;
+        tl.move(pid, I, basePt, t - 0.1, touchT, 'run', 'tag');
+        tl.ballLine(withY(I, 1.2), withY(basePt, 1.1), t, touchT);
+        t = touchT + 0.1;
         outAtBase[leadBase] = t;
       } else {
-        t = throwBall(tl, pid, I, coverId, basePt, t, IF_THROW_SPEED);
+        const coverArr = coverRun(tl, coverId, fielderHome(coverPos, ctx.prev.alignment, dims), basePt, tC + 0.15, t - 0.1);
+        const relT = Math.max(t, coverArr - throwFlightT(I, basePt, IF_THROW_SPEED) + 0.1);
+        if (relT > t) tl.ballHold(withY(I, 1.2), t, relT);
+        t = throwBall(tl, pid, I, coverId, basePt, relT, IF_THROW_SPEED);
         outAtBase[leadBase] = t;
       }
       if (bb.outcome === 'dp') {
         const c1 = coverForBase(1, coverPos);
-        tl.move(`F:${c1}`, fielderHome(c1, ctx.prev.alignment, dims), add(FIRST_BASE, [0.5, 0, -0.4]), tC + 0.2, tC + 1.4, 'run', 'catch_ground');
-        tl.ballHold(withY(basePt, 1.3), t, t + 0.25);
-        const t2 = throwBall(tl, coverId, basePt, `F:${c1}`, FIRST_BASE, t + 0.25, IF_THROW_SPEED);
+        const c1Arr = coverRun(tl, `F:${c1}`, fielderHome(c1, ctx.prev.alignment, dims), add(FIRST_BASE, [0.5, 0, -0.4]), tC + 0.2, tC + 1.4);
+        const relT = Math.max(t + 0.25, c1Arr - throwFlightT(basePt, FIRST_BASE, IF_THROW_SPEED) + 0.1);
+        tl.ballHold(withY(basePt, 1.3), t, relT);
+        const t2 = throwBall(tl, coverId, basePt, `F:${c1}`, FIRST_BASE, relT, IF_THROW_SPEED);
         outAtBase[1] = t2;
         res.settleT = t2 + 0.6;
       } else {
@@ -956,11 +998,14 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
       return res;
     }
     // 일반 땅볼 아웃 · 희생번트 → 1루 송구
-    const c1 = coverForBase(1, primary);
+    // 1루수가 1루 가까이에서 잡으면 직접 베이스 터치 (투수가 먼 거리를 무리하게 커버하지 않게)
+    const c1 = primary === '1B' && dist2D(I, FIRST_BASE) < 11 ? '1B' : coverForBase(1, primary);
     const c1Id = `F:${c1}`;
     if (c1Id !== pid) {
-      tl.move(c1Id, fielderHome(c1, ctx.prev.alignment, dims), add(FIRST_BASE, [0.5, 0, -0.4]), tC + 0.15, tC + 1.2, 'run', 'catch_ground');
-      const arr = throwBall(tl, pid, I, c1Id, FIRST_BASE, t, IF_THROW_SPEED);
+      const c1Arr = coverRun(tl, c1Id, fielderHome(c1, ctx.prev.alignment, dims), add(FIRST_BASE, [0.5, 0, -0.4]), tC + 0.15, tC + 1.2);
+      const relT = Math.max(t, c1Arr - throwFlightT(I, FIRST_BASE, IF_THROW_SPEED) + 0.1);
+      if (relT > t) tl.ballHold(withY(I, 1.2), t, relT);
+      const arr = throwBall(tl, pid, I, c1Id, FIRST_BASE, relT, IF_THROW_SPEED);
       outAtBase[1] = arr;
       res.settleT = arr + 0.6;
     } else {
@@ -996,6 +1041,10 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   const land = polarToField(hitSpray, landD, 0.12);
   let ballStop: Vec3;
   let rollT: number;
+  // 몸을 날린 내야수 (베이스 커버도 맡으면 그 자리에서 일어나 출발)
+  let diverPos: string | null = null;
+  let diveTo: Vec3 | null = null;
+  let diveT = 0;
   let T: number;
   if (bb.kind === 'ground') {
     const v = Math.max(22, bb.exitVeloKmh / 3.6);
@@ -1004,7 +1053,8 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     // 내야를 빠져나간 공은 멈추지 않고 달려 나오는 외야수 쪽으로 계속 굴러감 (외야수가 공 앞에서 잡음)
     //  — 내야 바로 뒤에 공이 멈춰 내야수 옆에서 외야수를 기다리는 장면 방지
     const ofDepth = Math.hypot(ofHome[0], ofHome[2]);
-    const stopD = Math.min(fenceH - 6, Math.max(landD + 4, landD + (ofDepth - landD) * 0.5));
+    //  (장타는 담장 앞까지 · 어떤 경우에도 뒤로 굴러가지 않게)
+    const stopD = bb.outcome === 'hit2' || bb.outcome === 'hit3' ? Math.max(landD, fenceH - 1.0) : Math.max(landD + 0.5, Math.min(fenceH - 6, Math.max(landD + 4, landD + (ofDepth - landD) * 0.5)));
     ballStop = polarToField(hitSpray, stopD, 0.12);
     rollT = clamp((stopD - landD) / 7, 0.4, 3.2);
     pushGroundPath(tl, land, ballStop, tC + T, rollT, 1, 0.15);
@@ -1023,7 +1073,13 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
       const o = pathOffset(hitSpray, ifHome);
       const near = polarToField(hitSpray, o.along, 0);
       const passT = tC + T * (1 - Math.pow(1 - clamp(o.along / landD, 0, 1), 1 / 1.7));
-      tl.move(`F:${diver}`, ifHome, lerp3(ifHome, near, clamp(1 - 1.6 / Math.max(1.6, best), 0.35, 0.8)), tC + 0.1, Math.max(tC + 0.35, passT), 'run', 'catch_ground', land);
+      const diveEnd = Math.max(tC + 0.35, passT);
+      // 몸을 날리는 거리: 사람 속도(약 8m/s)로 갈 수 있는 만큼만
+      const frac = Math.min(clamp(1 - 1.6 / Math.max(1.6, best), 0.35, 0.8), ((diveEnd - tC - 0.1) * 8) / Math.max(0.1, dist2D(ifHome, near)));
+      diveTo = lerp3(ifHome, near, frac);
+      diveT = diveEnd;
+      diverPos = diver;
+      tl.move(`F:${diver}`, ifHome, diveTo, tC + 0.1, diveEnd, 'run', 'catch_ground', land);
     }
   } else {
     T = airFlightTime(bb, landD);
@@ -1050,8 +1106,12 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   const coverPos = coverForBase(targetBase, of);
   const coverId = `F:${coverPos}`;
   const basePt = basePosition(targetBase);
-  tl.move(coverId, fielderHome(coverPos, ctx.prev.alignment, dims), add(basePt, [0.6, 0, 0.6]), tC + 0.3, tC + 2.0, 'run', 'catch_ground');
-  const arr = throwBall(tl, ofId, ballStop, coverId, basePt, ofArrive + 0.35, OF_THROW_SPEED);
+  const coverFrom = coverPos === diverPos && diveTo ? diveTo : fielderHome(coverPos, ctx.prev.alignment, dims);
+  const coverT0 = coverPos === diverPos && diveTo ? diveT + 0.45 : tC + 0.3;
+  const coverArr = coverRun(tl, coverId, coverFrom, add(basePt, [0.6, 0, 0.6]), coverT0, Math.max(tC + 2.0, coverT0 + 0.3));
+  const relT = Math.max(ofArrive + 0.35, coverArr - throwFlightT(ballStop, basePt, OF_THROW_SPEED) + 0.1);
+  if (relT > ofArrive + 0.35) tl.ballHold(withY(ballStop, 1.2), ofArrive + 0.35, relT);
+  const arr = throwBall(tl, ofId, ballStop, coverId, basePt, relT, OF_THROW_SPEED);
   tl.ballHold(withY(basePt, 1.2), arr, arr + 0.6);
   tl.sound(tC + T, 'cheer', 0.9);
   res.flightT = T;

@@ -50,6 +50,25 @@ for (const seed of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]) {
       assert.equal(script.pitchHold.actorId, 'F:P');
       assert.ok(script.pitchHold.tRelease > 0.5 && script.pitchHold.tRelease < 2, `release ${script.pitchHold.tRelease}`);
     }
+    if (script) {
+      // 공 순간이동 금지 (같은 시각 두 키가 0.4m 넘게 떨어짐 = 타격·포구·송구 때 공이 튐)
+      for (let i = 1; i < script.ball.length; i++) {
+        const a = script.ball[i - 1];
+        const k = script.ball[i];
+        const d = Math.hypot(k.pos[0] - a.pos[0], k.pos[1] - a.pos[1], k.pos[2] - a.pos[2]);
+        assert.ok(!(k.t - a.t <= 1e-4 && d > 0.4), `seed ${seed}: 공 순간이동 ${d.toFixed(2)}m (t ${k.t.toFixed(2)})`);
+      }
+      // 수비수는 사람 속도로만 이동 (베이스 커버·직선타 포구 등 11.5m/s 이하)
+      for (const tr of script.actors) {
+        if (!tr.actorId.startsWith('F:')) continue;
+        const ks = tr.keys.filter((k) => k.pos);
+        for (let i = 1; i < ks.length; i++) {
+          const dt = ks[i].t - ks[i - 1].t;
+          const d = Math.hypot(ks[i].pos![0] - ks[i - 1].pos![0], ks[i].pos![2] - ks[i - 1].pos![2]);
+          assert.ok(dt <= 1e-3 || d / dt <= 11.5, `seed ${seed}: ${tr.actorId} ${(d / dt).toFixed(1)}m/s (${script.battedBall?.kind}/${script.battedBall?.outcome})`);
+        }
+      }
+    }
     const bb = script?.battedBall;
     if (script && bb && bb.kind === 'ground' && (bb.outcome === 'hit1' || bb.outcome === 'hit2' || bb.outcome === 'hit3')) {
       groundHits++;
@@ -94,4 +113,5 @@ assert.ok(groundHits >= 5, `땅볼 안타 표본 ${groundHits}`);
 assert.ok(pitchScripts > 500, `투구 장면 ${pitchScripts}`);
 console.log(`  ✓ 땅볼 안타 ${groundHits}개: 내야수 3m 이내 통과 없음 · 외야까지 굴러감 · 다이빙 ${dives}회`);
 console.log(`  ✓ 투구 장면 ${pitchScripts}개: 릴리스 전 공은 투수가 쥠`);
-console.log('live3dFielding: 2 passed');
+console.log('  ✓ 공 순간이동 없음 · 수비수 이동 속도 사람 수준');
+console.log('live3dFielding: 3 passed');
