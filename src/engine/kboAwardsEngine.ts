@@ -894,6 +894,57 @@ function getRookiePlayingTimeTier(
 }
 
 /**
+ * 신인왕 수상 기준 (게임 밸런스용 — KBO 공식 자격과 별개, 수상자 성적 하한)
+ * 시즌 진행률(prog)에 비례해 적용하며, 시즌 종료 시(144경기 기준) 아래 수치:
+ * - 타자: 300타석 또는 100경기 이상 + OPS .720 이상 + WAR 1.5 이상
+ * - 선발: 90이닝 이상 + ERA 4.30 이하 + WAR 1.5 이상
+ * - 불펜: 45경기 또는 45이닝 이상 + ERA 3.60 이하 + (세이브+홀드 12 이상 또는 WAR 1.2 이상)
+ */
+export const ROOKIE_AWARD_STANDARD = {
+  batterMinPa: 300,
+  batterMinG: 100,
+  batterMinOps: 0.72,
+  batterMinWar: 1.5,
+  starterMinIp: 90,
+  starterMaxEra: 4.3,
+  starterMinWar: 1.5,
+  relieverMinG: 45,
+  relieverMinIp: 45,
+  relieverMaxEra: 3.6,
+  relieverMinSvHld: 12,
+  relieverMinWar: 1.2,
+} as const;
+
+export function meetsRookieAwardStandard(player: Player, war: number, seasonProgress = 1): boolean {
+  const S = ROOKIE_AWARD_STANDARD;
+  const prog = Math.max(0.18, Math.min(1, seasonProgress));
+  const bat = (): boolean => {
+    const b = getRegularBatterStats(player);
+    const pa = b.PA ?? 0;
+    const g = b.G ?? 0;
+    const ops = calcOPS(b) ?? 0;
+    return (pa >= S.batterMinPa * prog || g >= S.batterMinG * prog) && ops >= S.batterMinOps && war >= S.batterMinWar * prog;
+  };
+  const pit = (): boolean => {
+    const ps = getRegularPitcherStats(player);
+    const ip = (ps.outs ?? 0) / 3;
+    const g = ps.G ?? 0;
+    const gs = ps.GS ?? 0;
+    const era = calcERA(ps.ER, ps.outs) ?? 99;
+    const svHld = (ps.SV ?? 0) + (ps.HLD ?? 0);
+    const starter = gs >= 10 * prog && ip >= S.starterMinIp * prog * 0.8;
+    if (starter) return ip >= S.starterMinIp * prog && era <= S.starterMaxEra && war >= S.starterMinWar * prog;
+    return (
+      (g >= S.relieverMinG * prog || ip >= S.relieverMinIp * prog) &&
+      era <= S.relieverMaxEra &&
+      (svHld >= S.relieverMinSvHld * prog || war >= S.relieverMinWar * prog)
+    );
+  };
+  if (player.isTwoWay) return bat() || pit();
+  return player.role === '타자' ? bat() : pit();
+}
+
+/**
  * 한국야구기자회 기자단 AI 투표 (100명 · 1위 5점 / 2위 3점 / 3위 1점)
  * - WAR, 타격 성적, 투구 성적, 팀 기여도 및 1군 출장 비중을 기자단 성향별로 종합 평가하여 최종 수상자 선정
  */
@@ -954,6 +1005,7 @@ export function runRookieOfYearPressVote(
         warScore,
         tier: ptInfo.tier,
         volumeMultiplier: ptInfo.volumeMultiplier,
+        meetsStandard: meetsRookieAwardStandard(p, war, seasonProgress),
       };
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
@@ -964,8 +1016,13 @@ export function runRookieOfYearPressVote(
 
   // 현실적인 KBO 신인왕 후보군 필터링:
   // 1군 실질 출장 기준(144G 기준 타자 60G/180PA · 투수 40IP/30G/5승/6세이브/8홀드) 충족 후보를 최우선
-  const primaryPool = rawPool.filter((c) => c.tier === 'primary');
-  const secondaryPool = rawPool.filter((c) => c.tier === 'secondary');
+  // 수상 기준(ROOKIE_AWARD_STANDARD) 충족자가 있으면 그들만 1위 후보 (기준 미달자는 투표지 2~3위 칸 보강용으로만 감점 반영)
+  const standardPool = rawPool.filter((c) => c.meetsStandard);
+  const primaryPool = standardPool.length > 0 ? standardPool : rawPool.filter((c) => c.tier === 'primary');
+  const secondaryPool = standardPool.length > 0
+    ? rawPool.filter((c) => !c.meetsStandard && c.tier === 'primary')
+    : rawPool.filter((c) => c.tier === 'secondary');
+  const primaryIds = new Set(primaryPool.map((c) => c.player.id));
   let pool = primaryPool;
   if (pool.length === 0) {
     pool = secondaryPool.length > 0 ? secondaryPool : rawPool;
@@ -1015,7 +1072,7 @@ export function runRookieOfYearPressVote(
       .map((c) => {
         const jitter = (rng.next() - 0.5) * 5.2;
         const baseVal = c.warScore * wWar + c.statScore * wStat + c.teamContribution * wTeam;
-        const tierPenalty = primaryPool.length > 0 && c.tier !== 'primary' ? 0.68 : 1;
+        const tierPenalty = primaryPool.length > 0 && !primaryIds.has(c.player.id) ? 0.68 : 1;
         const val = baseVal * c.volumeMultiplier * tierPenalty + jitter;
         return { id: c.player.id, val };
       })
@@ -1042,7 +1099,7 @@ export function runRookieOfYearPressVote(
   const ranked: RookiePressVoteEntry[] = pool
     .map((c) => {
       const t = voteTallies.get(c.player.id)!;
-      const tierPenalty = primaryPool.length > 0 && c.tier !== 'primary' ? 0.68 : 1;
+      const tierPenalty = primaryPool.length > 0 && !primaryIds.has(c.player.id) ? 0.68 : 1;
       const combinedScore = Number(
         (
           (c.warScore * 0.44 + c.statScore * 0.38 + c.teamContribution * 0.18) *
@@ -1082,6 +1139,8 @@ export function runRookieOfYearPressVote(
     })
     .sort(
       (a, b) =>
+        // 수상 기준 충족자가 있으면 수상자는 반드시 그중에서 (미달자는 득표가 많아도 뒤로)
+        (standardPool.length > 0 ? Number(primaryIds.has(b.playerId)) - Number(primaryIds.has(a.playerId)) : 0) ||
         b.totalVotePoints - a.totalVotePoints ||
         b.firstPlaceVotes - a.firstPlaceVotes ||
         b.war - a.war ||
