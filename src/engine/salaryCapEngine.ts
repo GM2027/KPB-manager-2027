@@ -3,6 +3,7 @@ import { isMilitaryServing } from './militaryEngine';
 import { getActiveTeamIds, isExpansionCareer, KBO_TEAMS } from '../data/kboTeams';
 import { KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT } from './expansionRules';
 import { sanitizePlayerCareerStatsInPlace } from '../data/playerMetadata';
+import { repairPitcherSeasonStatsFromLedgerInPlace } from './stats';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { ensureStadiumSystemInPlace } from './stadiumManagementEngine';
 import {
@@ -601,6 +602,15 @@ export function migrateAndValidateCareerSave(
         target.expansionRosterAdjustmentRequired = false;
       }
     }
+  }
+
+  // [패치 2026.12.16-8] 투수가 타석에 선 뒤 초기화됐던 시즌 투수 기록(세이브 등)을 이번 시즌 박스스코어 합계로 복구
+  const repairedPitchers = repairPitcherSeasonStatsFromLedgerInPlace(target);
+  if (repairedPitchers.length > 0) {
+    migrated = true;
+    warnings.push(
+      `시즌 투수 기록 복구 ${repairedPitchers.length}명: ${repairedPitchers.slice(0, 5).join(', ')}${repairedPitchers.length > 5 ? ' 외' : ''}`
+    );
   }
 
   // Ensure all players have valid clubTenureSeasons, numeric contracts, and NaN-free career/season stats

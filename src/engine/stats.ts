@@ -533,6 +533,62 @@ export interface SeasonStatReconciliationReport {
   issues: string[];
 }
 
+const PITCHER_COUNT_KEYS = ['GS', 'outs', 'W', 'L', 'HLD', 'SV', 'H', 'BB', 'SO', 'ER', 'R', 'HR', 'PC'] as const;
+const PITCHER_OPTIONAL_COUNT_KEYS = ['BS', 'QS', 'QSP', 'CG', 'SHO', 'NH', 'PG'] as const;
+
+/**
+ * [패치 2026.12.16-8] 시즌 투수 기록 복구 (저장 불러오기 시 1회성 보정)
+ * 예전 버그: 투타겸업이 아닌 투수가 타석에 서면(지명타자 해제 등) 시즌 투수 기록이 타자 기록으로 바뀌었다가
+ * 다시 빈 투수 기록으로 초기화되어 세이브·이닝 등이 0부터 다시 쌓였다.
+ * 이번 시즌 경기 기록(gamesLedger 박스스코어)에 남은 등판 합계가 현재 시즌 기록보다 많은 투수만 박스스코어 합계로 되돌린다.
+ * - 기록이 박스스코어 합계 이상인 선수, 투타겸업 선수, 부분 집계(isPartial) 기록은 건드리지 않는다.
+ * - 반환값: 복구된 선수 설명 목록
+ */
+export function repairPitcherSeasonStatsFromLedgerInPlace(career: CareerSave): string[] {
+  const ledger = career.gamesLedger ?? [];
+  if (ledger.length === 0) return [];
+  type Sum = Record<string, number> & { G: number };
+  const sums: [Map<string, Sum>, Map<string, Sum>] = [new Map(), new Map()];
+  for (const g of ledger) {
+    if (!g || !g.boxscore) continue;
+    // 지난 시즌 경기 기록이 남아 있는 경우(시즌 전환 직후 등)로 새 시즌 기록을 덮어쓰지 않도록 경기 연도 확인
+    if (Number(String(g.date ?? '').slice(0, 4)) !== career.season) continue;
+    const bucket = sums[g.isPostseason ? 1 : 0];
+    for (const line of [...(g.boxscore.awayPitchers ?? []), ...(g.boxscore.homePitchers ?? [])]) {
+      if (!line?.playerId) continue;
+      const s = bucket.get(line.playerId) ?? ({ G: 0 } as Sum);
+      s.G += 1;
+      for (const k of [...PITCHER_COUNT_KEYS, ...PITCHER_OPTIONAL_COUNT_KEYS]) {
+        const v = Number((line as unknown as Record<string, unknown>)[k] ?? 0);
+        s[k] = (s[k] ?? 0) + (Number.isFinite(v) ? v : 0);
+      }
+      bucket.set(line.playerId, s);
+    }
+  }
+  const repaired: string[] = [];
+  sums.forEach((bucket, idx) => {
+    const isPost = idx === 1;
+    bucket.forEach((s, pid) => {
+      const p = career.players[pid];
+      if (!p || p.isTwoWay || p.role !== '투수') return;
+      const cur = isPost ? p.postseasonStats : p.stats;
+      const curIsPitcher = Boolean(cur && 'outs' in cur);
+      if (curIsPitcher && ((cur as PitcherStats).isPartial || ((cur as PitcherStats).G ?? 0) >= s.G)) return;
+      const target: PitcherStats = curIsPitcher ? (cur as PitcherStats) : emptyPitcherStats(false);
+      const beforeSv = curIsPitcher ? (target.SV ?? 0) : 0;
+      target.G = s.G;
+      for (const k of PITCHER_COUNT_KEYS) (target as unknown as Record<string, number>)[k] = s[k] ?? 0;
+      for (const k of PITCHER_OPTIONAL_COUNT_KEYS) {
+        if ((s[k] ?? 0) > 0) (target as unknown as Record<string, number>)[k] = s[k];
+      }
+      if (isPost) p.postseasonStats = target;
+      else p.stats = target;
+      repaired.push(`${p.name}${isPost ? ' (포스트시즌)' : ''}: ${s.G}경기 · ${beforeSv}→${target.SV}세이브`);
+    });
+  });
+  return repaired;
+}
+
 /**
  * 정규시즌 구단 기록 합계(gamesLedger)와 리그 전체 선수 개인 기록 합계(player.stats)의 일치성을 검사한다.
  * (1군·2군·포스트시즌 기록이 분리 관리되는지 및 이적 포함 리그 전체 합계 일치를 검증)

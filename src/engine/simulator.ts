@@ -2288,6 +2288,10 @@ function simulateSingleGame(
         target = p.twoWayAltStats as BatterStats;
       }
     } else {
+      // 투타겸업이 아닌 투수가 타석에 선 경우(지명타자 해제 등): 시즌 투수 기록을 타자 기록으로 갈아끼우지 않음
+      // (예전에는 여기서 투수 기록이 지워져 세이브·이닝 등이 0부터 다시 쌓였음). 타격 줄은 박스스코어에만 남김.
+      const curBatTarget = isPostseason ? p.postseasonStats : p.stats;
+      if (curBatTarget && 'outs' in curBatTarget) return;
       if (isPostseason && (!p.postseasonStats || !('AB' in p.postseasonStats))) {
         p.postseasonStats = emptyBatterStats(false);
       }
@@ -2363,6 +2367,9 @@ function simulateSingleGame(
         target = p.twoWayAltStats as PitcherStats;
       }
     } else {
+      // 투타겸업이 아닌 타자가 등판한 경우: 시즌 타자 기록을 투수 기록으로 갈아끼우지 않음 (투구 줄은 박스스코어에만 남김)
+      const curPitTarget = isPostseason ? p.postseasonStats : p.stats;
+      if (curPitTarget && 'AB' in curPitTarget) return;
       if (isPostseason && (!p.postseasonStats || !('outs' in p.postseasonStats))) {
         p.postseasonStats = emptyPitcherStats(false);
       }
