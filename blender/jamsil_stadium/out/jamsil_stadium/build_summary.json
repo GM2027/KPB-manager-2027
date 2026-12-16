@@ -1,0 +1,59 @@
+{
+  "variant": "classic",
+  "stadium_id": "jamsil_classic",
+  "theme_baked": "lg",
+  "lod2": {
+    "seats": 33271,
+    "seats_by_color": {
+      "red": 8739,
+      "orange": 2911,
+      "blue": 1624,
+      "premium": 551,
+      "navy": 15302,
+      "green": 4144
+    },
+    "triangles_without_instances": 37854,
+    "crowd_sections": 0,
+    "objects": 120,
+    "glb_kb": 15470
+  },
+  "lod1": {
+    "seats": 36531,
+    "seats_by_color": {
+      "red": 8857,
+      "orange": 3831,
+      "blue": 1625,
+      "premium": 550,
+      "navy": 17418,
+      "green": 4250
+    },
+    "triangles_without_instances": 94652,
+    "crowd_sections": 67,
+    "objects": 205,
+    "glb_kb": 26818
+  },
+  "lod0": {
+    "seats": 39881,
+    "seats_by_color": {
+      "red": 9820,
+      "orange": 4168,
+      "blue": 1642,
+      "premium": 547,
+      "navy": 19400,
+      "green": 4304
+    },
+    "triangles_without_instances": 1590956,
+    "crowd_sections": 68,
+    "objects": 40089,
+    "glb_kb": 31432
+  },
+  "renders": [
+    "01_top_aerial",
+    "02_full_view_pregame",
+    "03_pitcher_broadcast",
+    "04_behind_home",
+    "05_outfield_scoreboard",
+    "06_night_game",
+    "07_cloudy_day"
+  ]
+}

@@ -8,7 +8,16 @@ import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
 import { getPitcherArmSlot } from '../engine/editorEngine';
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
-import { HANWHA_BALLPARK_DIMENSIONS, KIA_CHAMPIONS_FIELD_DIMENSIONS, KT_WIZ_PARK_DIMENSIONS, SAMSUNG_LIONS_PARK_DIMENSIONS, resolveFieldDimensions } from './fieldGeometry';
+import {
+  HANWHA_BALLPARK_DIMENSIONS,
+  JAMSIL_ALT_2027_DIMENSIONS,
+  JAMSIL_DIMENSIONS,
+  KIA_CHAMPIONS_FIELD_DIMENSIONS,
+  KT_WIZ_PARK_DIMENSIONS,
+  SAMSUNG_LIONS_PARK_DIMENSIONS,
+  isJamsilAltParkSeason,
+  resolveFieldDimensions,
+} from './fieldGeometry';
 import type { Hand, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
 
 function throwsHand(p: Player): Hand {
@@ -95,7 +104,8 @@ interface StadiumInfoCache {
 let stadiumCache: StadiumInfoCache | null = null;
 
 function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['stadium'] {
-  const key = `${g.homeTeam}|${stadiumName}`;
+  const season = typeof g.input.career?.season === 'number' ? g.input.career.season : undefined;
+  const key = `${g.homeTeam}|${stadiumName}|${season ?? ''}`;
   if (stadiumCache?.key === key) return stadiumCache.value;
   let isDome = Boolean(g.input.isDome);
   let capacity = 20000;
@@ -118,7 +128,13 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   const wizPark = !isDome && (n.includes('위즈파크') || n.includes('케이티위즈'));
   // 광주-기아 챔피언스 필드: 자체 제작 3D 모델과 같은 곡선 담장 규격 (표시 전용)
   const championsField = !isDome && n.includes('챔피언스필드') && (n.includes('광주') || n.includes('기아'));
-  const dims = realBallpark
+  // 서울 잠실야구장: 자체 제작 3D 모델과 같은 규격 (2027~2031 시즌은 올림픽주경기장 대체 구장 규격) — 표시 전용
+  const jamsil = !isDome && n.includes('잠실');
+  const dims = jamsil
+    ? isJamsilAltParkSeason(season)
+      ? JAMSIL_ALT_2027_DIMENSIONS
+      : JAMSIL_DIMENSIONS
+    : realBallpark
     ? HANWHA_BALLPARK_DIMENSIONS
     : lionsPark
       ? SAMSUNG_LIONS_PARK_DIMENSIONS
@@ -127,7 +143,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
         : championsField
           ? KIA_CHAMPIONS_FIELD_DIMENSIONS
           : resolveFieldDimensions(fenceProfile);
-  const value = { name: stadiumName, isDome, capacity, occupancy, dims };
+  const value = { name: stadiumName, isDome, capacity, occupancy, dims, season };
   stadiumCache = { key, value };
   return value;
 }

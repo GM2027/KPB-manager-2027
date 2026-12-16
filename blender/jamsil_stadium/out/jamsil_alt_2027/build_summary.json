@@ -1,0 +1,53 @@
+{
+  "variant": "alt2027",
+  "stadium_id": "jamsil_alt_2027",
+  "theme_baked": "lg",
+  "lod2": {
+    "seats": 10037,
+    "seats_by_color": {
+      "red": 5722,
+      "orange": 2329,
+      "blue": 1526,
+      "premium": 460
+    },
+    "triangles_without_instances": 42222,
+    "crowd_sections": 0,
+    "objects": 101,
+    "glb_kb": 13818
+  },
+  "lod1": {
+    "seats": 10626,
+    "seats_by_color": {
+      "red": 5687,
+      "orange": 2891,
+      "blue": 1583,
+      "premium": 465
+    },
+    "triangles_without_instances": 86966,
+    "crowd_sections": 32,
+    "objects": 148,
+    "glb_kb": 24287
+  },
+  "lod0": {
+    "seats": 10892,
+    "seats_by_color": {
+      "red": 5724,
+      "orange": 3020,
+      "blue": 1684,
+      "premium": 464
+    },
+    "triangles_without_instances": 526880,
+    "crowd_sections": 32,
+    "objects": 11042,
+    "glb_kb": 27093
+  },
+  "renders": [
+    "01_top_aerial",
+    "02_full_view_pregame",
+    "03_pitcher_broadcast",
+    "04_behind_home",
+    "05_outfield_scoreboard",
+    "06_night_game",
+    "07_cloudy_day"
+  ]
+}

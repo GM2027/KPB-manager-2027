@@ -14,7 +14,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import { LIVE3D_ASSET_BASE } from '../assetRegistry';
-import { boundaryRadius, type FieldDimensions } from '../fieldGeometry';
+import { boundaryRadius, isJamsilAltParkSeason, type FieldDimensions } from '../fieldGeometry';
 
 interface ShellConfig {
   file: string;
@@ -31,7 +31,12 @@ interface ShellConfig {
    * lodFiles = [높음·최상, 보통, 낮음] 화질별 파일
    */
   native?: { lodFiles: [string, string, string] };
+  /** 홈팀 테마 (잠실 LG·두산 공용 모델: Theme_* 재질의 광고·로고·색을 홈팀 것으로 교체) */
+  theme?: 'lg' | 'doosan';
 }
+
+const JAMSIL_FILES: [string, string, string] = ['jamsil_stadium', 'jamsil_stadium_lod1', 'jamsil_stadium_lod2'];
+const JAMSIL_ALT_FILES: [string, string, string] = ['jamsil_alt_2027', 'jamsil_alt_2027_lod1', 'jamsil_alt_2027_lod2'];
 
 /** 구장 모델 (홈플레이트 위치·방향은 위에서 내려다본 렌더로 측정) */
 const SHELLS: Record<string, ShellConfig> = {
@@ -70,12 +75,21 @@ const SHELLS: Record<string, ShellConfig> = {
     rotDeg: 0,
     native: { lodFiles: ['samsung_lions_park', 'samsung_lions_park_lod1', 'samsung_lions_park_lod2'] },
   },
+  // 서울 잠실야구장: Blender 절차 모델 (blender/jamsil_stadium/generate_jamsil_stadium.py) — LG·두산 공용, 홈팀 테마 교체
+  jamsil_lg: { file: 'jamsil_stadium', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_FILES }, theme: 'lg' },
+  jamsil_doosan: { file: 'jamsil_stadium', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_FILES }, theme: 'doosan' },
+  // 2027~2031 대체 구장 (잠실 올림픽주경기장 리모델링) — 별도 모델 파일
+  jamsil_alt_lg: { file: 'jamsil_alt_2027', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_ALT_FILES }, theme: 'lg' },
+  jamsil_alt_doosan: { file: 'jamsil_alt_2027', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_ALT_FILES }, theme: 'doosan' },
 };
 
-/** 구장 이름(+홈 구단) → 모델 키. 제2구장·중립·신생 구단 구장은 null (절차 관중석) */
-export function stadiumShellKey(stadiumName: string, homeTeamId: string): string | null {
+/**
+ * 구장 이름(+홈 구단·시즌) → 모델 키. 제2구장·중립·신생 구단 구장은 null (절차 관중석)
+ * 잠실: 홈팀(LG/두산)별 테마 · 2027~2031 시즌은 대체 구장 모델. (기존 'lg'·'doosan' 모델 파일은 그대로 둠)
+ */
+export function stadiumShellKey(stadiumName: string, homeTeamId: string, season?: number): string | null {
   const n = stadiumName.replace(/\s/g, '');
-  if (n.includes('잠실')) return homeTeamId === '두산' ? 'doosan' : homeTeamId === 'LG' ? 'lg' : 'lg';
+  if (n.includes('잠실')) return `${isJamsilAltParkSeason(season) ? 'jamsil_alt' : 'jamsil'}_${homeTeamId === '두산' ? 'doosan' : 'lg'}`;
   if (n.includes('고척')) return 'kiwoom';
   if (n.includes('한화생명') || n.includes('대전')) return 'hanwha';
   if (n.includes('창원NC') || n.includes('창원엔씨')) return 'nc';
@@ -95,6 +109,60 @@ export function isNativeShell(key: string | null): boolean {
   return Boolean(key && SHELLS[key]?.native);
 }
 
+interface StadiumThemeJson {
+  theme_id: string;
+  baked_into_glb?: boolean;
+  colors?: Record<string, string>;
+  textures?: Record<string, string>;
+}
+
+/**
+ * 잠실 홈팀 테마: stadiums/jamsil_theme/<theme>_stadium_theme.json 의 재질 이름(Theme_*)별 이미지·색으로 교체.
+ * GLB 에 이미 구워진 테마(baked_into_glb)는 그대로 둔다.
+ */
+async function applyStadiumTheme(root: THREE.Object3D, theme: string): Promise<void> {
+  const base = `${LIVE3D_ASSET_BASE}/stadiums/jamsil_theme/`;
+  const res = await fetch(resolvePublicAssetUrl(`${base}${theme}_stadium_theme.json?v=${NATIVE_SHELL_VERSION}`));
+  if (!res.ok) throw new Error(`theme ${theme}: ${res.status}`);
+  const th = (await res.json()) as StadiumThemeJson;
+  const mats = new Map<string, THREE.MeshStandardMaterial[]>();
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (!m?.name?.startsWith('Theme_')) continue;
+      const list = mats.get(m.name) ?? [];
+      if (!list.includes(m as THREE.MeshStandardMaterial)) list.push(m as THREE.MeshStandardMaterial);
+      mats.set(m.name, list);
+    }
+  });
+  const loader = new THREE.TextureLoader();
+  // GLB 에 이미 구워진 테마(baked_into_glb)는 이미지 교체 생략 (색은 sRGB 기준으로 항상 맞춤)
+  await Promise.all(
+    Object.entries(th.baked_into_glb ? {} : th.textures ?? {}).map(async ([name, rel]) => {
+      const list = mats.get(name);
+      if (!list) return;
+      const tex = await loader.loadAsync(resolvePublicAssetUrl(`${base}${rel}?v=${NATIVE_SHELL_VERSION}`));
+      // GLB 텍스처 규칙과 같게 (UV 위쪽 = v0 · sRGB · UV 반복)
+      tex.flipY = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      for (const m of list) {
+        if (m.map) m.map = tex;
+        if (m.emissiveMap) m.emissiveMap = tex;
+        m.needsUpdate = true;
+      }
+    })
+  );
+  for (const [name, hex] of Object.entries(th.colors ?? {})) {
+    for (const m of mats.get(name) ?? []) {
+      m.color?.set(hex);
+      if (m.emissive && m.emissive.getHex() !== 0) m.emissive.set(hex);
+    }
+  }
+}
+
 const cache = new Map<string, Promise<THREE.Group>>();
 function loadShell(key: string, lod = 0): Promise<THREE.Group> {
   const cfg = SHELLS[key];
@@ -107,7 +175,11 @@ function loadShell(key: string, lod = 0): Promise<THREE.Group> {
   const p = new Promise<THREE.Group>((res, rej) =>
     // 자체 제작 구장은 모델이 갱신될 때 브라우저 캐시를 무효화하도록 버전 쿼리 부착
     loader.load(resolvePublicAssetUrl(`${LIVE3D_ASSET_BASE}/stadiums/${file}.glb${cfg.native ? `?v=${NATIVE_SHELL_VERSION}` : ''}`), (g) => res(g.scene), undefined, rej)
-  );
+  ).then(async (scene) => {
+    // 홈팀 테마: 모델마다 별도 인스턴스(캐시 키 = 구장 키)라 한 번만 적용. 실패해도 기본(LG) 테마로 표시
+    if (cfg.theme) await applyStadiumTheme(scene, cfg.theme).catch((e) => console.warn('[live3d] 구장 테마 적용 실패 — 기본 테마 사용', e));
+    return scene;
+  });
   p.catch(() => cache.delete(ck));
   cache.set(ck, p);
   return p;

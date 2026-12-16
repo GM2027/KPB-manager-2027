@@ -83,6 +83,37 @@ export const KIA_CHAMPIONS_FIELD_DIMENSIONS: FieldDimensions = {
   fenceHeightM: 3.4,
 };
 
+/**
+ * 서울 잠실야구장 (곡선 담장) — 3D 구장 모델(blender/jamsil_stadium, jamsil_classic)과 같은 규격. 표시 전용.
+ * 좌우 100m · 중앙 125m 는 공식 수치, 좌우중간 120m · 담장 2.65m 는 추정치 (jamsil_stadium_config.json 에 기록)
+ */
+export const JAMSIL_DIMENSIONS: FieldDimensions = {
+  leftM: 100,
+  leftCenterM: 120,
+  centerM: 125,
+  rightCenterM: 120,
+  rightM: 100,
+  fenceHeightM: 2.65,
+};
+
+/**
+ * 잠실 대체 구장 (잠실 올림픽주경기장 리모델링, 2027~2031 LG·두산 홈) — blender/jamsil_stadium (jamsil_alt_2027) 과 같은 규격. 표시 전용.
+ * 좌우 95m · 중앙 124m 는 보도 수치, 좌우중간 114m · 담장 4.5m 는 추정치 (jamsil_alt_2027_config.json 에 기록)
+ */
+export const JAMSIL_ALT_2027_DIMENSIONS: FieldDimensions = {
+  leftM: 95,
+  leftCenterM: 114,
+  centerM: 124,
+  rightCenterM: 114,
+  rightM: 95,
+  fenceHeightM: 4.5,
+};
+
+/** 잠실 돔구장 공사 기간(2027~2031 시즌): LG·두산은 잠실 올림픽주경기장 대체 구장 사용 (보도 기준, 돔 개장 2032 목표) */
+export function isJamsilAltParkSeason(season: number | undefined): boolean {
+  return typeof season === 'number' && season >= 2027 && season <= 2031;
+}
+
 /** 구장 외야 담장 프로필 (stadiumCustomEngine 의 담장 리모델링 규격과 동일한 수치) */
 export const FENCE_PROFILE_DIMENSIONS: Record<string, FieldDimensions> = {
   극단투수친화: { leftM: 105, leftCenterM: 118, centerM: 126, rightCenterM: 118, rightM: 105, fenceHeightM: 5.0 },

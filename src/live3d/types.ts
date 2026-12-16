@@ -62,6 +62,8 @@ export interface Live3DSnapshot {
     capacity: number;
     occupancy: number;
     dims: FieldDimensions;
+    /** 경기 시즌 (시즌별 구장 모델 선택 — 예: 2027~2031 잠실 대체 구장) */
+    season?: number;
   };
   isNightDefault: boolean;
   /** 경기 날씨 (맑음·흐림·강풍·안개·소나기·돔구장) — 3D 하늘·조명 표시 전용 */

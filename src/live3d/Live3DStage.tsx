@@ -569,7 +569,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const crowdCount = Math.round(q.crowd * snapshot.stadium.occupancy);
   // 구장 3D 모델 (3D 선수 모델 모드 · 그래픽 '낮음' 제외) — 실패·미지원 구장은 절차 관중석
   //  실제 크기 모델(대전 한화생명 볼파크)은 화질별 LOD: 높음·최상 = LOD0, 보통 = LOD1, 낮음 = LOD2
-  const shellKey0 = settings.model === 'glb' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId) : null;
+  const shellKey0 = settings.model === 'glb' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId, snapshot.stadium.season) : null;
   const shellKey = shellKey0 && (settings.quality !== 'low' || isNativeShell(shellKey0)) ? shellKey0 : null;
   const shellLod = settings.quality === 'low' ? 2 : settings.quality === 'medium' ? 1 : 0;
   const shell = useStadiumShell(shellKey, snapshot.stadium.dims, shellLod);

@@ -1,0 +1,23 @@
+{
+  "scoreboard_frame": {
+    "image_px": [
+      1422,
+      804
+    ],
+    "screen_px": [
+      140,
+      129,
+      1282,
+      571
+    ]
+  },
+  "scoreboard_back": {
+    "image_px": [
+      1400,
+      1069
+    ]
+  },
+  "city_background": {
+    "aspect": 3.927
+  }
+}

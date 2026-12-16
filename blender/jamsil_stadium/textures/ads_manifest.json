@@ -1,0 +1,402 @@
+{
+  "_note": "사용자 제공 광고 이미지(user_provided)와 게임용 텍스트 광고(game_text)를 구분. 실제 2027 시즌 공식 스폰서 계약 여부는 확인하지 않음 → official_sponsor=false",
+  "lg": [
+    {
+      "file": "lg/ads/lg_ad_01_lg_twins_seoul.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_02_lg_lifes_good.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_03_lg_uplus.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_04_lg_chem.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_05_lg_display.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_06_lg_twins_emblem.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_07_lg_electronics.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_08_lg_energy_solution.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_09_lg_cns.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_10_lg_hnh.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_11_lg_twins_stadium.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_12_lg_electronics_thinq.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_13_lg_uplus_special.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_14_lg_energy_battery.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_15_lg_twins_until_end.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_partner_shinhan_bank.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_partner_kb_bank.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_partner_hyundai_motor.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_partner_samsung.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_partner_coca_cola.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_16_lg_lifes_good_board.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_partner_city_skyline.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_17_lg_gram.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_18_lg_oled.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_19_lg_whisen.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_20_lg_tromm.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "lg/ads/lg_ad_21_lg_dios.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    }
+  ],
+  "doosan": [
+    {
+      "file": "doosan/ads/doosan_ad_u01_doosan_enerbility.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u02_shinhan_bank.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u03_samsung_galaxy.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u04_s_oil.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u05_kb_bank.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u06_coca_cola.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u07_lg_electronics_gram.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u08_cu.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u09_doosan_bears_value_a.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u10_doosan_bears_value_b.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u11_doosan_better_tomorrow_a.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u12_doosan_better_tomorrow_b.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u13_doosan_enerbility_energy_a.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u14_doosan_enerbility_energy_b.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u15_doosan_robotics_a.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u16_doosan_robotics_b.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u17_doosan_electronics_a.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u18_doosan_electronics_b.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u19_doosan_construction_a.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u20_doosan_construction_b.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u21_doosan_official_partner.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_u22_doosan_group_power.png",
+      "kind": "user_provided",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_01_doosan.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_02_doosan_enerbility.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_03_doosan_bobcat.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_04_doosan_robotics.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_05_doosan_fuelcell.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_06_doosan_tesna.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_07_doosan_digital.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_08_oricom.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_09_bears.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_10_doosan_bears.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_11_doosan_qubex.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "doosan/ads/doosan_ad_12_hustle_doo.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    }
+  ],
+  "generic": [
+    {
+      "file": "common/ads/ad_g01_kbo_gm.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "common/ads/ad_g02_seoul_baseball.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "common/ads/ad_g03_jamsil.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    },
+    {
+      "file": "common/ads/ad_g04_play_ball.png",
+      "kind": "game_text",
+      "official_sponsor": false
+    }
+  ],
+  "atlas": {
+    "cols": 4,
+    "rows": 7,
+    "cell_px": [
+      512,
+      128
+    ],
+    "lg": [
+      "lg/ads/lg_ad_01_lg_twins_seoul.png",
+      "lg/ads/lg_ad_02_lg_lifes_good.png",
+      "lg/ads/lg_ad_03_lg_uplus.png",
+      "lg/ads/lg_ad_04_lg_chem.png",
+      "lg/ads/lg_ad_05_lg_display.png",
+      "lg/ads/lg_ad_06_lg_twins_emblem.png",
+      "lg/ads/lg_ad_07_lg_electronics.png",
+      "lg/ads/lg_ad_08_lg_energy_solution.png",
+      "lg/ads/lg_ad_09_lg_cns.png",
+      "lg/ads/lg_ad_10_lg_hnh.png",
+      "lg/ads/lg_ad_11_lg_twins_stadium.png",
+      "lg/ads/lg_ad_12_lg_electronics_thinq.png",
+      "lg/ads/lg_ad_13_lg_uplus_special.png",
+      "lg/ads/lg_ad_14_lg_energy_battery.png",
+      "lg/ads/lg_ad_15_lg_twins_until_end.png",
+      "lg/ads/lg_partner_shinhan_bank.png",
+      "lg/ads/lg_partner_kb_bank.png",
+      "lg/ads/lg_partner_hyundai_motor.png",
+      "lg/ads/lg_partner_samsung.png",
+      "lg/ads/lg_partner_coca_cola.png",
+      "lg/ads/lg_ad_16_lg_lifes_good_board.png",
+      "lg/ads/lg_partner_city_skyline.png",
+      "lg/ads/lg_ad_17_lg_gram.png",
+      "lg/ads/lg_ad_18_lg_oled.png",
+      "lg/ads/lg_ad_19_lg_whisen.png",
+      "lg/ads/lg_ad_20_lg_tromm.png",
+      "lg/ads/lg_ad_21_lg_dios.png",
+      "common/ads/ad_g04_play_ball.png"
+    ],
+    "doosan": [
+      "doosan/ads/doosan_ad_u01_doosan_enerbility.png",
+      "doosan/ads/doosan_ad_u02_shinhan_bank.png",
+      "doosan/ads/doosan_ad_u03_samsung_galaxy.png",
+      "doosan/ads/doosan_ad_u04_s_oil.png",
+      "doosan/ads/doosan_ad_u05_kb_bank.png",
+      "doosan/ads/doosan_ad_u06_coca_cola.png",
+      "doosan/ads/doosan_ad_u07_lg_electronics_gram.png",
+      "doosan/ads/doosan_ad_u08_cu.png",
+      "doosan/ads/doosan_ad_u09_doosan_bears_value_a.png",
+      "doosan/ads/doosan_ad_u10_doosan_bears_value_b.png",
+      "doosan/ads/doosan_ad_u11_doosan_better_tomorrow_a.png",
+      "doosan/ads/doosan_ad_u12_doosan_better_tomorrow_b.png",
+      "doosan/ads/doosan_ad_u13_doosan_enerbility_energy_a.png",
+      "doosan/ads/doosan_ad_u14_doosan_enerbility_energy_b.png",
+      "doosan/ads/doosan_ad_u15_doosan_robotics_a.png",
+      "doosan/ads/doosan_ad_u16_doosan_robotics_b.png",
+      "doosan/ads/doosan_ad_u17_doosan_electronics_a.png",
+      "doosan/ads/doosan_ad_u18_doosan_electronics_b.png",
+      "doosan/ads/doosan_ad_u19_doosan_construction_a.png",
+      "doosan/ads/doosan_ad_u20_doosan_construction_b.png",
+      "doosan/ads/doosan_ad_u21_doosan_official_partner.png",
+      "doosan/ads/doosan_ad_u22_doosan_group_power.png",
+      "doosan/ads/doosan_ad_01_doosan.png",
+      "doosan/ads/doosan_ad_02_doosan_enerbility.png",
+      "doosan/ads/doosan_ad_03_doosan_bobcat.png",
+      "doosan/ads/doosan_ad_04_doosan_robotics.png",
+      "doosan/ads/doosan_ad_05_doosan_fuelcell.png",
+      "doosan/ads/doosan_ad_06_doosan_tesna.png"
+    ]
+  }
+}
