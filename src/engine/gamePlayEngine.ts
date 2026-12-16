@@ -444,6 +444,19 @@ function selectNextReliever(
   if (inning <= 5) {
     return pickByRole(['롱릴리프']) ?? pickByRole(['추격조', '중간계투', '중간']) ?? nonCloserFallback();
   }
+  // 4점 차 이상 리드(6회 이후): 오래 등판하지 않은 필승조·셋업맨에게 실전 감각 점검 등판 기회 (연투·피로 없는 투수만)
+  if (inning >= 6 && diff >= 4) {
+    const rusty = available.filter(
+      (r) =>
+        (r.pitchRole === '필승조' || r.pitchRole === '셋업맨') &&
+        idleGames(r) >= 5 &&
+        (r.consecutivePitchDays ?? 0) === 0 &&
+        (r.fatigue ?? 0) < 40
+    );
+    if (rusty.length > 0) {
+      return [...rusty].sort((a, b) => idleGames(b) - idleGames(a) || freshnessScore(a) - freshnessScore(b))[0];
+    }
+  }
   // 점수 차 큰 경기(4점 이상) 또는 6회: 추격조/중간계투/롱릴리프 투입 (마무리·셋업맨 철저 보호)
   return pickByRole(['추격조', '중간계투', '중간', '롱릴리프']) ?? nonCloserFallback();
 }

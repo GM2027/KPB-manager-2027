@@ -142,7 +142,7 @@ export default function App() {
     root.style.setProperty('--team-primary-rgb-dark', theme.rgbDark);
     root.style.setProperty('--team-banner-from', theme.bannerFrom);
     root.style.setProperty('--team-banner-to', theme.bannerTo);
-    root.style.setProperty('--team-on-primary', theme.onPrimary);
+    root.style.setProperty('--team-on-primary', isDark ? theme.onPrimaryDark ?? theme.onPrimary : theme.onPrimary);
     root.dataset.clubTheme = teamId;
   }, [screen, activeCareer?.playerTeamId, activeCareer?.expansion?.profile, previewTeamId, settings.theme]);
 

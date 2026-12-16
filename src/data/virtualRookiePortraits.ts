@@ -228,6 +228,10 @@ export function assignUniqueVirtualRookiePortraitInPlace(
     }
   }
 
+  // 사용자가 직접 등록한 외부/커스텀 사진은 보존
+  if (player.licensedPhotoUrl && !normalizeVirtualRookiePortraitPath(player.licensedPhotoUrl)) {
+    return false;
+  }
   const currentNorm = normalizeVirtualRookiePortraitPath(player.licensedPhotoUrl);
   if (
     currentNorm &&

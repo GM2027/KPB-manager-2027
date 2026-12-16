@@ -53,10 +53,22 @@ export function hexToRgbTriplet(hex: string, fallback = '14 165 233'): string {
 /**
  * HEX 색상 밝기 판별 (텍스트 대비색 자동 선택)
  */
-export function getContrastTextHex(hex: string): string {
+/** WCAG 상대 휘도 (0~1) */
+export function relativeLuminanceHex(hex: string): number {
   const parts = hexToRgbTriplet(hex, '15 23 42').split(' ').map(Number);
-  const lum = (0.299 * parts[0] + 0.587 * parts[1] + 0.114 * parts[2]) / 255;
-  return lum > 0.65 ? '#0F172A' : '#FFFFFF';
+  const lin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(parts[0]) + 0.7152 * lin(parts[1]) + 0.0722 * lin(parts[2]);
+}
+
+/** 배경색 위 글자색: 흰색·짙은 남색 중 대비율(WCAG)이 더 높은 쪽 (노랑·골드 계열은 어두운 글자) */
+export function getContrastTextHex(hex: string): string {
+  const L = relativeLuminanceHex(hex);
+  const vsWhite = 1.05 / (L + 0.05);
+  const vsDark = (L + 0.05) / (relativeLuminanceHex('#0F172A') + 0.05);
+  return vsDark > vsWhite ? '#0F172A' : '#FFFFFF';
 }
 
 /**

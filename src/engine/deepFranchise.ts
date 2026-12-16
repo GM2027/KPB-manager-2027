@@ -3378,12 +3378,17 @@ export function negotiateDomesticSalary(
     const demand = p.demandedSalaryBillion ?? computePlayerSalaryDemand(p);
     const diff = DIFFICULTY_CONFIG[next.difficulty ?? '어려움'] ?? DIFFICULTY_CONFIG['어려움'];
     const resist = getReSignResistanceAssessment(next, p);
-    const minAcceptable = Number(
-      (
-        demand *
-        (0.9 + (diff.agentSelectivity - 1) * 0.45) *
-        resist.requiredPremiumMultiplier
-      ).toFixed(2)
+    // 선수 측이 직접 제시한 희망 연봉(demand) 이상이면 반드시 수용 — 자기 제시안을 받아줬는데 거부하며 더 요구하던 버그 방지
+    // (희망 연봉보다 낮춰 제시할 때만 난이도·불만도 기준 적용)
+    const minAcceptable = Math.min(
+      Number(demand.toFixed(2)),
+      Number(
+        (
+          demand *
+          (0.9 + (diff.agentSelectivity - 1) * 0.45) *
+          resist.requiredPremiumMultiplier
+        ).toFixed(2)
+      )
     );
 
     if (offeredAnnualBillion < minAcceptable) {

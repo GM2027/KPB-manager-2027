@@ -91,6 +91,8 @@ import {
 } from '../types/kbo';
 import { PlayerPortrait } from './PlayerPortrait';
 import { CoachEditorPanel } from './CoachEditorPanel';
+import { RetiredCareerEditorPanel } from './RetiredCareerEditorPanel';
+import { ExpansionColorEditor } from './ExpansionColorEditor';
 import { TeamLogo } from './TeamLogo';
 import {
   formatEditorImageSummary,
@@ -114,7 +116,7 @@ interface GameEditorViewProps {
   onPreGameStoreChanged?: (store: PreGameEditorStore) => void;
 }
 
-type EditorSubTab = 'players' | 'create' | 'logos' | 'finances' | 'coaches' | 'rules' | 'history';
+type EditorSubTab = 'players' | 'create' | 'logos' | 'finances' | 'coaches' | 'retired' | 'rules' | 'history';
 type ScopeFilter = 'ALL' | '1군' | '2군' | '육성' | '상무' | 'FA' | '해외';
 
 interface PendingConfirmState {
@@ -1165,6 +1167,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           },
           { id: 'finances' as const, label: '구단 재정 · 예산', icon: Coins },
           { id: 'coaches' as const, label: '코치 능력치', icon: Users },
+          ...(mode === 'INGAME' ? [{ id: 'retired' as const, label: '은퇴 선수 진로', icon: History }] : []),
           { id: 'rules' as const, label: gmDismissalDisabled ? '게임 설정 (해고 금지 ON)' : '게임 설정', icon: Sliders },
           { id: 'history' as const, label: `수정 내역 · 복구 (${historyList.length})`, icon: History },
         ].map((t) => {
@@ -3690,6 +3693,9 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       )}
 
       {/* ================= TAB 2.5: 구단 로고 · 이미지 ================= */}
+      {subTab === 'logos' && mode === 'INGAME' && activeCareer.expansion?.profile && (
+        <ExpansionColorEditor career={activeCareer} onUpdateCareer={onUpdateCareer} notify={notify} />
+      )}
       {subTab === 'logos' && (
         <div className="gm-card p-5 space-y-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
@@ -3922,6 +3928,10 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       {/* ================= TAB 3: 구단 재정 · 예산 ================= */}
       {subTab === 'coaches' && (
         <CoachEditorPanel career={activeCareer} teamIds={editorTeamIds} mode={mode} onSave={handleReviewCoachSave} />
+      )}
+
+      {subTab === 'retired' && mode === 'INGAME' && (
+        <RetiredCareerEditorPanel career={activeCareer} onUpdateCareer={onUpdateCareer} notify={notify} />
       )}
 
       {subTab === 'finances' && (

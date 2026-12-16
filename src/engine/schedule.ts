@@ -156,6 +156,53 @@ export function validateScheduleIntegrity(
 }
 
 /**
+ * 라운드로빈 기본 라운드의 홈·원정 방향을 팀별로 번갈아 오도록 재배정 (연속 원정·연속 홈 몰림 방지)
+ * - 각 라운드에서 직전 경기가 원정이었던 팀을 홈으로 (둘 다 같으면 지금까지 홈이 적은 팀을 홈으로)
+ * - 순환(cycle)마다 방향을 뒤집는 기존 구조는 그대로라 상대별 홈·원정 균형(8H/8A, 7H/7A)은 유지
+ * - 잠실 공동 홈구장(LG·두산) 동시 홈경기 금지 규칙 유지
+ */
+function rebalanceRoundRobinHomeAway(rounds: { away: TeamId; home: TeamId }[][]): void {
+  const last = new Map<TeamId, 'H' | 'A'>();
+  const homes = new Map<TeamId, number>();
+  const wantsHome = (t: TeamId): number => {
+    const l = last.get(t);
+    // 직전 원정 → 홈 선호(+2), 직전 홈 → 원정 선호(-2), 누적 홈이 적을수록 소폭 홈 선호
+    return (l === 'A' ? 2 : l === 'H' ? -2 : 0) - (homes.get(t) ?? 0) * 0.01;
+  };
+  for (const pairings of rounds) {
+    for (let i = 0; i < pairings.length; i++) {
+      const { away, home } = pairings[i];
+      const a = away;
+      const b = home;
+      // a를 홈으로 할지 결정
+      const aHome = wantsHome(a) > wantsHome(b);
+      pairings[i] = aHome ? { away: b, home: a } : { away: a, home: b };
+    }
+    // 잠실 공동 홈구장(LG·두산) 동시 홈 / 동시 원정 보정 (맞대결 라운드 제외)
+    const lgIdx = pairings.findIndex((p) => p.home === 'LG' || p.away === 'LG');
+    const dsIdx = pairings.findIndex((p) => p.home === '두산' || p.away === '두산');
+    if (lgIdx >= 0 && dsIdx >= 0 && lgIdx !== dsIdx) {
+      const lgHome = pairings[lgIdx].home === 'LG';
+      const dsHome = pairings[dsIdx].home === '두산';
+      if (lgHome === dsHome) {
+        // 방향을 바꿔도 덜 손해 보는 쪽(상대팀 선호 포함)을 뒤집는다
+        const cost = (idx: number) => {
+          const p = pairings[idx];
+          return wantsHome(p.home) - wantsHome(p.away);
+        };
+        const swapIdx = cost(lgIdx) <= cost(dsIdx) ? lgIdx : dsIdx;
+        pairings[swapIdx] = { away: pairings[swapIdx].home, home: pairings[swapIdx].away };
+      }
+    }
+    for (const p of pairings) {
+      last.set(p.home, 'H');
+      last.set(p.away, 'A');
+      homes.set(p.home, (homes.get(p.home) ?? 0) + 1);
+    }
+  }
+}
+
+/**
  * 실제 KBO 정규시즌 일정 엔진 (예상 일정 생성):
  * - 팀당 정확히 144경기, 리그 전체 720경기
  * - 9개 상대 구단별 정확히 16경기 (홈 8경기 · 원정 8경기 -> 총 홈 72경기 / 원정 72경기 완벽 균형)
@@ -171,6 +218,48 @@ export function generateRegularSeasonSchedule(
   startDate = '2027-03-27',
   lockedFirstThreeSeries?: ScheduledSeries[],
   activeTeams: TeamId[] = TEAM_IDS
+): ScheduledSeries[] {
+  if (lockedFirstThreeSeries && lockedFirstThreeSeries.length > 0 && activeTeams.length === 10) {
+    return generateRegularSeasonScheduleOnce(seed, startDate, lockedFirstThreeSeries, activeTeams);
+  }
+  // 홈·원정 연속 편성이 가장 짧은 일정 선택 (여러 대진 순서 후보 중 최장 연속 홈/원정 경기 수 최소)
+  let best: ScheduledSeries[] | null = null;
+  let bestScore = Infinity;
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const sch = generateRegularSeasonScheduleOnce(seed + attempt * 7919, startDate, undefined, activeTeams);
+    const score = maxHomeAwayStreakGames(sch, activeTeams);
+    if (score < bestScore) {
+      best = sch;
+      bestScore = score;
+    }
+    if (bestScore <= 9) break;
+  }
+  return best!;
+}
+
+/** 팀별 최장 연속 홈(또는 원정) 경기 수 중 최댓값 */
+export function maxHomeAwayStreakGames(schedule: ScheduledSeries[], teams: TeamId[]): number {
+  let worst = 0;
+  for (const t of teams) {
+    let prev = '';
+    let run = 0;
+    for (const s of schedule) {
+      const m = s.matchups.find((x) => x.home === t || x.away === t);
+      if (!m) continue;
+      const side = m.home === t ? 'H' : 'A';
+      run = side === prev ? run + s.dates.length : s.dates.length;
+      prev = side;
+      if (run > worst) worst = run;
+    }
+  }
+  return worst;
+}
+
+function generateRegularSeasonScheduleOnce(
+  seed: number,
+  startDate: string,
+  lockedFirstThreeSeries: ScheduledSeries[] | undefined,
+  activeTeams: TeamId[]
 ): ScheduledSeries[] {
   const rng = new SeededRng(seed + 303);
 
@@ -226,6 +315,7 @@ export function generateRegularSeasonSchedule(
       const last = rotating.pop()!;
       rotating.unshift(last);
     }
+    rebalanceRoundRobinHomeAway(cycleRounds11);
 
     const threeGameSeries: SeriesBlueprint[] = [];
     for (let cycle = 0; cycle < 2; cycle++) {
@@ -289,6 +379,7 @@ export function generateRegularSeasonSchedule(
       const last = rotating.pop()!;
       rotating.unshift(last);
     }
+    rebalanceRoundRobinHomeAway(cycleRounds);
 
     const twoGameSeries: SeriesBlueprint[] = [];
     for (let cycle = 0; cycle < 2; cycle++) {

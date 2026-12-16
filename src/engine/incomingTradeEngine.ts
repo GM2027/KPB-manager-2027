@@ -411,11 +411,36 @@ function getIncomingTradeSeason(career: CareerSave): number {
     : career.season;
 }
 
+/** 트레이드 제안 받기: 받고 싶은 포지션 (선택) */
+export type WantedTradePosition = '선발투수' | '불펜투수' | 'C' | '1B' | '2B' | '3B' | 'SS' | '외야수' | 'DH';
+export const WANTED_TRADE_POSITION_LABEL: Record<WantedTradePosition, string> = {
+  선발투수: '선발투수',
+  불펜투수: '불펜투수',
+  C: '포수',
+  '1B': '1루수',
+  '2B': '2루수',
+  '3B': '3루수',
+  SS: '유격수',
+  외야수: '외야수',
+  DH: '지명타자',
+};
+export function matchesWantedTradePosition(p: Player, want: WantedTradePosition | null | undefined): boolean {
+  if (!want) return true;
+  const isPitcher = p.role === '투수';
+  const isSp = isPitcher && (p.position === 'SP' || p.pitchRole === '선발');
+  if (want === '선발투수') return isSp;
+  if (want === '불펜투수') return isPitcher && !isSp;
+  if (isPitcher) return false;
+  if (want === '외야수') return p.position === 'LF' || p.position === 'CF' || p.position === 'RF';
+  return p.position === want;
+}
+
 function craftSingleIncomingOffer(
   career: CareerSave,
   rng: SeededRng,
   dateStr: string,
-  excludeTeamIds: Set<TeamId>
+  excludeTeamIds: Set<TeamId>,
+  wantedPosition?: WantedTradePosition | null
 ): IncomingTradeOffer | null {
   if (!isIncomingTradeWindowOpen(career)) return null;
 
@@ -535,6 +560,7 @@ function craftSingleIncomingOffer(
 
       // 우승 도전 구단: 사용자 구단 30대 베테랑 즉시전력감을 상위 지명권(+현금)으로 영입 제안 (선수 미포함)
       if (
+        !wantedPosition &&
         stance === '우승도전' &&
         requestedPlayer.age >= 31 &&
         requestedPlayer.ability >= 72 &&
@@ -564,7 +590,10 @@ function craftSingleIncomingOffer(
         }
       }
       const rivalSorted = rivalValCache.filter(
-        ({ p }) => p.id !== requestedPlayer.id && isRealisticAiOfferForTarget(requestedPlayer, [p], stance)
+        ({ p }) =>
+          p.id !== requestedPlayer.id &&
+          matchesWantedTradePosition(p, wantedPosition) &&
+          isRealisticAiOfferForTarget(requestedPlayer, [p], stance)
       );
       if (rivalSorted.length === 0) continue;
 
@@ -766,7 +795,10 @@ export function refreshIncomingTradeOffers(
 /**
  * 사용자가 직접 타 구단 단장실에 트레이드 문의를 띄워 즉시 1~2건의 트레이드 제안을 수신합니다.
  */
-export function solicitIncomingTradeOffers(career: CareerSave): {
+export function solicitIncomingTradeOffers(
+  career: CareerSave,
+  wantedPosition?: WantedTradePosition | null
+): {
   nextCareer: CareerSave;
   backupSnapshot: CareerSave;
   newOffers: IncomingTradeOffer[];
@@ -801,8 +833,9 @@ export function solicitIncomingTradeOffers(career: CareerSave): {
   const newOffers: IncomingTradeOffer[] = [];
   const targetCount = Math.max(1, 2 - existingTeams.size);
   // 여러 구단·선수 조합을 탐색해 실제로 화면에 표시되고 성사 가능한 현실적 제안만 생성
-  for (let attempt = 0; attempt < 24 && newOffers.length < targetCount; attempt++) {
-    const offer = craftSingleIncomingOffer(next, rng, dateStr, existingTeams);
+  const maxAttempts = wantedPosition ? 48 : 24;
+  for (let attempt = 0; attempt < maxAttempts && newOffers.length < targetCount; attempt++) {
+    const offer = craftSingleIncomingOffer(next, rng, dateStr, existingTeams, wantedPosition);
     if (offer && isPendingOfferStillValidAndRealistic(next, offer)) {
       existingTeams.add(offer.fromTeamId);
       next.incomingTradeOffers.unshift(offer);
@@ -813,6 +846,9 @@ export function solicitIncomingTradeOffers(career: CareerSave): {
   trimIncomingTradeOffersHistoryInPlace(next, 24);
 
   if (newOffers.length === 0) {
+    if (wantedPosition) {
+      throw new Error(`${WANTED_TRADE_POSITION_LABEL[wantedPosition]} 선수를 내줄 수 있는 구단을 찾지 못했습니다. 다른 포지션을 고르거나 '상관없음'으로 다시 시도해 주세요.`);
+    }
     throw new Error('현재 남은 트레이드 가능 선수들과 조건이 맞는 타 구단 제안을 찾지 못했습니다. 트레이드 불가 설정이나 기존 대기 제안을 확인해 주세요.');
   }
 

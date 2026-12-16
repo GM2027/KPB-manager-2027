@@ -354,6 +354,10 @@ export function ensureVirtualForeignPortraitsInPlace(career: CareerSave): boolea
 
   const playersNeedingAlloc: Player[] = [];
   for (const p of activePlayers) {
+    // 사용자가 에디터로 직접 등록한 사진(업로드·URL 등 가상 사진 풀 경로가 아닌 경우)은 보존 — 덮어쓰지 않음
+    if (p.licensedPhotoUrl && p.licensedPhotoUrl.trim() && !normalizeVirtualPortraitPath(p.licensedPhotoUrl)) {
+      continue;
+    }
     const norm = normalizeVirtualPortraitPath(p.licensedPhotoUrl);
     const catPool = getCategoryVirtualPortraitPool(p.category);
     if (norm && catPool.includes(norm) && !used.has(norm)) {

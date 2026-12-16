@@ -11,7 +11,7 @@ import {
   formatFoggedRatingRange,
   getScoutedRatingDisplay,
 } from '../engine/scoutingFogEngine';
-import { CareerSave, PlayerRole, Position, TeamId } from '../types/kbo';
+import { CareerSave, Player, PlayerRole, Position, TeamId } from '../types/kbo';
 import { CountryFlag } from './CountryFlag';
 import { PlayerPortrait } from './PlayerPortrait';
 import { resolveLicensedPortraitByPermanentId } from '../data/playerPortraitRegistry';
@@ -44,6 +44,38 @@ const POSITIONS: ('전체' | Position | '투타겸업')[] = [
   '투타겸업',
 ];
 
+/** 세부 능력치 정렬 (KBO 소속 선수 대상) */
+type DetailSortKey =
+  | 'contact' | 'avoidK' | 'gapPower' | 'hrPower' | 'eye'
+  | 'stuff' | 'movement' | 'control' | 'stamina' | 'maxVelo'
+  | 'speed' | 'stealAbility' | 'infield' | 'outfield' | 'catcher';
+const DETAIL_SORTS: { key: DetailSortKey; label: string; group: '타격' | '투구' | '주루·수비'; get: (p: Player) => number | null }[] = [
+  { key: 'contact', label: '컨택(BABIP)', group: '타격', get: (p) => p.ootpRatings?.batting?.babip.cur ?? null },
+  { key: 'avoidK', label: '삼진 회피', group: '타격', get: (p) => p.ootpRatings?.batting?.avoidK.cur ?? null },
+  { key: 'gapPower', label: '갭 파워', group: '타격', get: (p) => p.ootpRatings?.batting?.gapPower.cur ?? null },
+  { key: 'hrPower', label: '홈런 파워', group: '타격', get: (p) => p.ootpRatings?.batting?.hrPower.cur ?? null },
+  { key: 'eye', label: '선구안', group: '타격', get: (p) => p.ootpRatings?.batting?.eye.cur ?? null },
+  { key: 'stuff', label: '구위', group: '투구', get: (p) => p.ootpRatings?.pitching?.stuff.cur ?? null },
+  { key: 'movement', label: '무브먼트', group: '투구', get: (p) => p.ootpRatings?.pitching?.movement.cur ?? null },
+  { key: 'control', label: '제구력', group: '투구', get: (p) => p.ootpRatings?.pitching?.control.cur ?? null },
+  { key: 'stamina', label: '체력', group: '투구', get: (p) => p.ootpRatings?.pitching?.stamina ?? null },
+  { key: 'maxVelo', label: '최고 구속', group: '투구', get: (p) => p.ootpRatings?.pitching?.maxVelocityKmh ?? null },
+  { key: 'speed', label: '주력', group: '주루·수비', get: (p) => p.ootpRatings?.baserunning?.speed ?? null },
+  { key: 'stealAbility', label: '도루 능력', group: '주루·수비', get: (p) => p.ootpRatings?.baserunning?.stealAbility ?? null },
+  {
+    key: 'infield', label: '내야 수비', group: '주루·수비',
+    get: (p) => (p.ootpRatings?.batting ? Math.round((p.ootpRatings.defense.infieldRange + p.ootpRatings.defense.infieldError + p.ootpRatings.defense.infieldArm + p.ootpRatings.defense.turnDP) / 4) : null),
+  },
+  {
+    key: 'outfield', label: '외야 수비', group: '주루·수비',
+    get: (p) => (p.ootpRatings?.batting ? Math.round((p.ootpRatings.defense.outfieldRange + p.ootpRatings.defense.outfieldError + p.ootpRatings.defense.outfieldArm) / 3) : null),
+  },
+  {
+    key: 'catcher', label: '포수 수비', group: '주루·수비',
+    get: (p) => (p.ootpRatings?.batting ? Math.round((p.ootpRatings.defense.catcherBlocking + p.ootpRatings.defense.catcherFraming + p.ootpRatings.defense.catcherArm) / 3) : null),
+  },
+];
+
 export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = ({
   career,
   open,
@@ -59,6 +91,13 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
   const [positionFilter, setPositionFilter] = useState<'전체' | Position | '투타겸업'>('전체');
   const [tierFilter, setTierFilter] = useState<GlobalPlayerSearchFilter['tierFilter']>('전체');
   const [sortBy, setSortBy] = useState<GlobalPlayerSearchFilter['sortBy']>('ability');
+  const [detailSort, setDetailSort] = useState<DetailSortKey | ''>('');
+  const detailDef = detailSort ? DETAIL_SORTS.find((d) => d.key === detailSort) ?? null : null;
+  const detailValue = (entry: GlobalPlayerSearchEntry): number | null => {
+    if (!detailDef || !entry.kboPlayerId) return null;
+    const p = career.players[entry.kboPlayerId];
+    return p ? detailDef.get(p) : null;
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +114,7 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
 
   const results = useMemo<GlobalPlayerSearchEntry[]>(() => {
     if (!open) return [];
-    return searchAllLeaguePlayers(career, {
+    const base = searchAllLeaguePlayers(career, {
       query,
       teamFilter,
       roleFilter,
@@ -84,7 +123,18 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
       sortBy,
       fogOfWarScouting,
     });
-  }, [open, career, query, teamFilter, roleFilter, positionFilter, tierFilter, sortBy, fogOfWarScouting]);
+    if (!detailDef) return base;
+    // 세부 능력치 순: 해당 능력치가 있는 KBO 선수만 높은 순 (투수 능력치는 투수, 타격 능력치는 타자만 대상)
+    const val = (e: GlobalPlayerSearchEntry): number | null => {
+      if (!e.kboPlayerId) return null;
+      const p = career.players[e.kboPlayerId];
+      return p ? detailDef.get(p) : null;
+    };
+    return base
+      .filter((e) => val(e) !== null)
+      .sort((a, b) => (val(b) ?? 0) - (val(a) ?? 0) || b.ability - a.ability);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, career, query, teamFilter, roleFilter, positionFilter, tierFilter, sortBy, fogOfWarScouting, detailSort]);
 
   const counts = useMemo(() => {
     let kbo = 0;
@@ -167,7 +217,7 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
               <select
                 value={teamFilter}
                 onChange={(e) => setTeamFilter(e.target.value as GlobalPlayerSearchFilter['teamFilter'])}
@@ -231,6 +281,26 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
                 <option value="age">어린 나이 순</option>
                 <option value="name">이름 가나다 순</option>
               </select>
+
+              <select
+                data-testid="search-detail-sort"
+                value={detailSort}
+                disabled={fogOfWarScouting}
+                title={fogOfWarScouting ? '리얼 스카우팅 모드에서는 세부 능력치 정렬을 쓸 수 없습니다' : '세부 능력치가 높은 순으로 정렬'}
+                onChange={(e) => setDetailSort(e.target.value as DetailSortKey | '')}
+                className={`px-2.5 py-2 rounded-md border text-xs font-semibold disabled:opacity-50 ${detailSort ? 'border-orange-500 bg-orange-50 dark:bg-orange-500/10 text-orange-700 dark:text-orange-300' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200'}`}
+              >
+                <option value="">세부 능력치 순 (선택)</option>
+                {(['타격', '투구', '주루·수비'] as const).map((g) => (
+                  <optgroup key={g} label={g}>
+                    {DETAIL_SORTS.filter((d) => d.group === g).map((d) => (
+                      <option key={d.key} value={d.key}>
+                        {d.label} 순
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -266,6 +336,7 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
                   <th className="py-2.5 px-2 font-bold">포지션</th>
                   <th className="py-2.5 px-2 font-bold text-right">나이(출생)</th>
                   <th className="py-2.5 px-2 font-bold text-right">능력 / 잠재</th>
+                  {detailDef && <th className="py-2.5 px-2 font-bold text-right text-orange-600 dark:text-orange-400">{detailDef.label}</th>}
                   <th className="py-2.5 px-2 font-bold text-right">연봉</th>
                   <th className="py-2.5 px-3 font-bold">시즌 기록 / 스카우트 요약</th>
                 </tr>
@@ -421,6 +492,12 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
                         })()}
                       </td>
 
+                      {detailDef && (
+                        <td className="py-2 px-2 text-right font-mono-stats font-black text-orange-600 dark:text-orange-400">
+                          {detailValue(entry) ?? '-'}
+                          {detailSort === 'maxVelo' && detailValue(entry) !== null ? <span className="text-[10px] text-slate-400 ml-0.5">km/h</span> : null}
+                        </td>
+                      )}
                       <td className="py-2 px-2 text-right font-mono-stats text-slate-700 dark:text-slate-300">
                         {entry.salaryLabel}
                       </td>

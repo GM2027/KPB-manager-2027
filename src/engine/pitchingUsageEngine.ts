@@ -793,7 +793,10 @@ export function buildRealisticPitchingPlan(
       )
     : rawBullpenPool;
 
-  const bullpenPool = restedBullpen.length >= 3 ? [...restedBullpen] : [...rawBullpenPool];
+  // 사용자 구단은 2연투 투수도 불펜 명단에 남김 → 실시간 중계에서 직접 3연투 이상 기용 가능
+  // (자동 기용은 연투·피로 감점으로 여전히 휴식 우선)
+  const bullpenPool =
+    teamId === career.playerTeamId || restedBullpen.length < 3 ? [...rawBullpenPool] : [...restedBullpen];
 
   // Postseason flexible bullpen: rested 4th/5th starters ONLY (protect #1~#3 scheduled rotation arms!)
   if (isPostseason) {
@@ -1022,6 +1025,11 @@ function pickSituationalReliever(params: {
       score += rustBonus;
     } else if (restDays >= 4) {
       score += 8;
+    }
+    // 4점 차 이상 리드: 오래 쉰(5일+) 필승조·셋업맨은 실전 감각 점검 등판 우선 (보직 감점 상쇄)
+    if (isBigLead && inning >= 6 && restDays >= 5 && consec === 0) {
+      const r = normalizeBullpenRole(p.pitchRole);
+      if (r === '필승조' || r === '셋업맨') score += 48;
     }
 
     // Slight organic randomness so usage varies naturally without hard-coding

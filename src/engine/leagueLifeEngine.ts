@@ -1680,6 +1680,132 @@ export function assignRetiredPlayerCareerInPlace(
   return record;
 }
 
+/** 에디터에서 고를 수 있는 은퇴 후 진로 목록 */
+export const RETIRED_CAREER_PATH_OPTIONS: RetiredCareerPath[] = [
+  '프로야구 코치',
+  '코치 연수',
+  '해설위원',
+  '고교·대학 지도자',
+  '스카우트',
+  '프런트 직원',
+  '야구 아카데미',
+  '개인 사업',
+  '일반 은퇴',
+];
+/** 은퇴 선수가 전향할 수 있는 코치 보직 (감독 제외) */
+export const RETIRED_COACH_ROLE_OPTIONS: CoachRole[] = [
+  '수석코치',
+  '투수코치',
+  '타격코치',
+  '배터리코치',
+  '수비코치',
+  'QC코치',
+  '3루코치',
+  '주루코치',
+  '트레이닝코치',
+];
+
+/**
+ * 에디터: 은퇴 선수의 진로 변경 (예: 강민호 은퇴 → 배터리코치)
+ * - '프로야구 코치': 지정 보직의 FA 코치로 코치 시장에 등록 (사용자·AI 구단 모두 영입 가능, 자동 영입 없음)
+ * - 이미 구단 코치로 재직 중인 선수는 데이터 꼬임 방지를 위해 변경 불가 (코치 관리에서 해임 후 변경)
+ * - 코치가 아닌 진로로 바꾸면 아직 FA 상태인 코치 등록만 정리
+ */
+export function editRetiredPlayerCareerPath(
+  career: CareerSave,
+  recordId: string,
+  path: RetiredCareerPath,
+  coachRoleInput?: CoachRole
+): CareerSave {
+  const next = cloneCareerState(career);
+  const rec = (next.retiredCareerTracker ?? []).find((r) => r.id === recordId);
+  if (!rec) throw new Error('은퇴 선수 기록을 찾을 수 없습니다.');
+  const player = next.players[rec.playerId];
+
+  const findEmployedCoach = () => {
+    for (const [teamId, list] of Object.entries(next.coaches ?? {})) {
+      const c = (list ?? []).find(
+        (x) =>
+          (rec.coachId && x.id === rec.coachId) ||
+          (rec.permanentId && x.formerPlayerPermanentId === rec.permanentId) ||
+          x.formerPlayerPermanentId === rec.playerId
+      );
+      if (c) return { teamId, coach: c };
+    }
+    return null;
+  };
+  const employed = findEmployedCoach();
+  if (employed) {
+    throw new Error(
+      `${rec.playerName}은(는) 현재 ${KBO_TEAMS[employed.teamId as TeamId]?.shortName ?? employed.teamId} ${employed.coach.role}로 재직 중입니다. 코치 관리에서 계약을 정리한 뒤 진로를 바꿔 주세요.`
+    );
+  }
+
+  const defaultRole: CoachRole =
+    rec.position === 'C' ? '배터리코치' : player?.role === '투수' || ['SP', 'RP', 'CL'].includes(rec.position) ? '투수코치' : '타격코치';
+  const coachRole: CoachRole = coachRoleInput && coachRoleInput !== '감독' ? coachRoleInput : rec.coachRole ?? defaultRole;
+
+  // 기존 FA 코치 등록 정리 (코치 진로가 아니게 되었거나 보직이 바뀐 경우)
+  const faIdx = (next.faCoaches ?? []).findIndex(
+    (c) =>
+      (rec.coachId && c.id === rec.coachId) ||
+      (rec.permanentId && c.formerPlayerPermanentId === rec.permanentId) ||
+      c.formerPlayerPermanentId === rec.playerId
+  );
+  const existingFa = faIdx >= 0 ? next.faCoaches![faIdx] : null;
+
+  const before = rec.careerPath === '프로야구 코치' || rec.careerPath === '코치 연수'
+    ? `${rec.careerPath}(${rec.coachRole ?? '-'})`
+    : rec.careerPath;
+  rec.careerPath = path;
+  rec.coachTrainingUntilSeason = undefined;
+  rec.coachRole = undefined;
+  rec.coachId = undefined;
+
+  if (path === '프로야구 코치') {
+    if (existingFa) {
+      existingFa.role = coachRole;
+      existingFa.roleSummary = `현역 경험을 바탕으로 선수단 성장과 실전 대응력을 높이는 ${coachRole}`;
+      existingFa.subRatings = buildCoachSubRatings(coachRole, existingFa.ability, `${rec.playerName}-${next.season}-edit`);
+      rec.coachId = existingFa.id;
+    } else {
+      if (!player) throw new Error('선수 원본 정보가 없어 코치로 등록할 수 없습니다.');
+      const rng = new SeededRng((next.seed || 2026) * 17 + rec.playerName.length * 131 + next.season);
+      const created = createFaCoachFromRetiredPlayerInPlace(next, player, coachRole, rng);
+      created.role = coachRole;
+      rec.coachId = created.id;
+    }
+    rec.coachRole = coachRole;
+    rec.currentAffiliation = 'FA 코치 시장 (영입 가능)';
+    rec.currentRoleLabel = `프로야구 ${coachRole} (FA)`;
+  } else {
+    if (existingFa) next.faCoaches!.splice(faIdx, 1);
+    const teamName = KBO_TEAMS[rec.lastTeamId]?.name ?? 'KBO';
+    const labels: Record<Exclude<RetiredCareerPath, '프로야구 코치'>, [string, string]> = {
+      '코치 연수': ['미국 MLB 애리조나 코치 연수', `코치 연수중 (${next.season + 1}년 수료 예정)`],
+      '해설위원': [rec.currentAffiliation && rec.careerPath === '해설위원' ? rec.currentAffiliation : 'SPOTV', 'KBO 프로야구 해설위원'],
+      '고교·대학 지도자': ['서울고 야구부', rec.position === 'SP' || rec.position === 'RP' || rec.position === 'CL' ? '투수 인스트럭터/코치' : '타격·수비 코치'],
+      '스카우트': [`${teamName} 스카우트팀`, '아마추어 담당 스카우트'],
+      '프런트 직원': [`${teamName} 운영팀`, '전력분석·운영 프런트'],
+      '야구 아카데미': [`${rec.playerName} 베이스볼 아카데미`, '유소년·엘리트 야구 아카데미 원장'],
+      '개인 사업': ['개인 사업 · 외식/스포츠 브랜드', '사업가'],
+      '일반 은퇴': ['개인 휴식', '일반 은퇴'],
+    };
+    const [aff, label] = labels[path];
+    rec.currentAffiliation = aff;
+    rec.currentRoleLabel = label;
+    if (path === '코치 연수') {
+      rec.coachTrainingUntilSeason = next.season + 1;
+      rec.coachRole = coachRole;
+    }
+  }
+  const after = path === '프로야구 코치' || path === '코치 연수' ? `${path}(${rec.coachRole ?? '-'})` : path;
+  rec.lastUpdatedSeason = next.season;
+  rec.historyNotes = [...(rec.historyNotes ?? []), `${next.season}년 진로 변경: ${before} → ${after}`];
+  next.updatedAt = new Date().toISOString();
+  return next;
+}
+
 function createFaCoachFromRetiredPlayerInPlace(
   career: CareerSave,
   player: Player,

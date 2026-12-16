@@ -110,6 +110,8 @@ import {
   setTradeBlockMode,
   setTradeBlockPreference,
   solicitIncomingTradeOffers,
+  WANTED_TRADE_POSITION_LABEL,
+  type WantedTradePosition,
   solicitTradeBlockCompetingOffers,
   togglePlayerOnTradeBlock,
   togglePlayerTradeBlocked,
@@ -629,6 +631,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   }, [career.season, career.playerTeamId]);
 
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  // 트레이드 제안 받기: 받고 싶은 포지션 ('' = 상관없음)
+  const [wantedTradePos, setWantedTradePos] = useState<WantedTradePosition | ''>('');
   const [domesticFilter, setDomesticFilter] = useState<'pending' | 'all'>('pending');
   const [nonFaScope, setNonFaScope] = useState<'all' | 'franchise' | 'regular'>('all');
   const [franchiseSearch, setFranchiseSearch] = useState<string>('');
@@ -3912,17 +3916,34 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   다른 9개 KBO 구단 단장실이 트레이드 가능 기간(한국시리즈 종료 다음 날 ~ 7월 31일)에 공식 트레이드 요청서를 보냅니다.
                 </p>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+              <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                받고 싶은 포지션
+                <select
+                  data-testid="trade-wanted-position"
+                  value={wantedTradePos}
+                  onChange={(e) => setWantedTradePos(e.target.value as WantedTradePosition | '')}
+                  className="px-1.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
+                >
+                  <option value="">상관없음</option>
+                  {(Object.keys(WANTED_TRADE_POSITION_LABEL) as WantedTradePosition[]).map((k) => (
+                    <option key={k} value={k}>
+                      {WANTED_TRADE_POSITION_LABEL[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button
                 type="button"
                 disabled={isTradeClosed}
                 onClick={() => {
                   try {
                     setNotice(null);
-                    const res = solicitIncomingTradeOffers(career);
+                    const res = solicitIncomingTradeOffers(career, wantedTradePos || null);
                     onUpdateCareer(res.nextCareer, res.backupSnapshot);
                     setNotice({
                       type: 'ok',
-                      text: `타 구단 단장실로부터 신규 트레이드 제안 ${res.newOffers.length}건이 도착했습니다.`,
+                      text: `타 구단 단장실로부터 ${wantedTradePos ? `${WANTED_TRADE_POSITION_LABEL[wantedTradePos]} 포함 ` : ''}신규 트레이드 제안 ${res.newOffers.length}건이 도착했습니다.`,
                     });
                   } catch (err) {
                     setNotice({ type: 'err', text: err instanceof Error ? err.message : '제안 요청 오류' });
@@ -3932,6 +3953,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               >
                 타 구단 트레이드 제안 받기
               </button>
+              </div>
             </div>
 
             {pendingIncomingTrades.length === 0 ? (

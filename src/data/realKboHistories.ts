@@ -1513,6 +1513,8 @@ export interface TeamUiThemeTokens {
   secondary: string;
   /** 버튼/배지 위 텍스트 컬러 */
   onPrimary: string;
+  /** 다크 모드 버튼/배지 위 텍스트 컬러 (없으면 onPrimary) */
+  onPrimaryDark?: string;
   /** 연한 강조 배경 (RGB triplet) */
   rgbLight: string;
   rgbDark: string;

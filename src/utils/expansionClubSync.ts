@@ -9,6 +9,7 @@ import {
   buildDefaultExpansionLogoDataUrl,
   getContrastTextHex,
   hexToRgbTriplet,
+  relativeLuminanceHex,
   setActiveExpansionProfileInternal,
 } from './expansionClubRegistry';
 
@@ -30,6 +31,7 @@ export function syncExpansionClubIdentity(profile: ExpansionClubProfile | null |
   if (!profile) {
     Object.assign(KBO_TEAMS['신생'], structuredClone(DEFAULT_EXPANSION_TEAM_INFO));
     Object.assign(TEAM_UI_THEMES['신생'], structuredClone(DEFAULT_EXPANSION_UI_THEME));
+    delete TEAM_UI_THEMES['신생'].onPrimaryDark;
     Object.assign(CLUB_UNIFORM_PALETTES['신생'], structuredClone(DEFAULT_EXPANSION_UNIFORM_PALETTE));
     Object.assign(REAL_KBO_UNIFORM_SPECS['신생'], structuredClone(DEFAULT_EXPANSION_UNIFORM_SPEC));
     Object.assign(FUTURES_TEAMS_META['신생'], structuredClone(DEFAULT_EXPANSION_FUTURES_META));
@@ -86,14 +88,20 @@ export function syncExpansionClubIdentity(profile: ExpansionClubProfile | null |
   });
 
   // 2. TEAM_UI_THEMES['신생'] 실시간 동기화
+  // 어두운 테마 버튼 색: 메인 컬러가 어두운 배경에서도 잘 보이면 메인 컬러 그대로, 너무 어두우면 포인트 컬러(더 밝은 쪽)
+  const primaryLum = relativeLuminanceHex(primary);
+  const accentLum = relativeLuminanceHex(accent);
+  const useAccentInDark = primaryLum < 0.12 && accentLum > primaryLum;
+  const darkButton = useAccentInDark ? accent : primary;
   Object.assign(TEAM_UI_THEMES['신생'], {
     teamId: '신생',
     primaryLight: primary,
-    primaryDark: accent || primary,
+    primaryDark: darkButton,
     secondary,
     onPrimary: getContrastTextHex(primary),
+    onPrimaryDark: getContrastTextHex(darkButton),
     rgbLight: rgbComma,
-    rgbDark: accentRgbComma,
+    rgbDark: useAccentInDark ? accentRgbComma : rgbComma,
     bannerFrom: primary,
     bannerTo: secondary,
   });
