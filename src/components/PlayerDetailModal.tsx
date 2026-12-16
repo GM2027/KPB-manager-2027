@@ -312,8 +312,9 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3.5 min-w-0">
+        {/* 모바일: 버튼 줄을 맨 위로 분리해 프로필이 전체 폭을 쓰고, 헤더 높이를 제한해 아래 능력치·성적이 바로 보이게 함 */}
+        <div className="px-3 py-3 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 sm:gap-3 max-h-[42vh] overflow-y-auto sm:max-h-none sm:overflow-visible shrink-0">
+          <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 w-full sm:w-auto order-2 sm:order-none">
             <PlayerPortrait player={player} season={career.season} size="md" />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -747,7 +748,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-end order-1 sm:order-none">
             {onManagePlayer &&
               player.teamId === career.playerTeamId &&
               !['FA', '은퇴', '해외이적', '제외후보'].includes(player.rosterTier) && (
@@ -784,7 +785,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-4 text-xs">
+        <div className="p-3 sm:p-5 overflow-y-auto space-y-4 text-xs">
           {editingNumber && canEditUniformNumber && (
             <div className="p-3 rounded-lg border border-orange-500/40 bg-orange-50/60 dark:bg-orange-950/20 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
