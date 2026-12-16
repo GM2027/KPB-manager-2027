@@ -1094,7 +1094,7 @@ export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
     ctx.fillText(name.slice(0, 2), 38, y - 5);
     ctx.textAlign = 'left';
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillText(name, 64, y);
+    ctx.fillText(name, 64, y, x0 - 70);
     ctx.textAlign = 'center';
     ctx.font = 'bold 21px monospace';
     for (let i = 0; i < cols; i++) {
@@ -1150,7 +1150,7 @@ export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
     ctx.fillText(`${Math.round(d.lastPitch.kmh)}`, 24, 330);
     ctx.font = 'bold 18px sans-serif';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(`km/h  ${d.lastPitch.type}`, 92, 328);
+    ctx.fillText(`km/h  ${d.lastPitch.type}`, 92, 328, 470);
   }
 
   // ── 오른쪽: 타자·투수 프로필 ──
@@ -1166,10 +1166,10 @@ export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
     if (!p) return;
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 44px sans-serif';
-    ctx.fillText(`${p.number !== null ? `${p.number}  ` : ''}${p.name}`, x + 22, y + 82);
+    ctx.fillText(`${p.number !== null ? `${p.number}  ` : ''}${p.name}`, x + 22, y + 82, W - x - 50);
     ctx.font = 'bold 24px sans-serif';
     ctx.fillStyle = '#fde68a';
-    ctx.fillText([p.line, extra].filter(Boolean).join('   '), x + 22, y + 122);
+    ctx.fillText([p.line, extra].filter(Boolean).join('   '), x + 22, y + 122, W - x - 50);
   };
   const R = 590;
   card(R, 44, 'BATTER  타자', '#38bdf8', d.batter);
@@ -1189,11 +1189,11 @@ export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
     ctx.textAlign = 'center';
     ctx.fillStyle = big.color;
     ctx.font = 'italic 900 108px sans-serif';
-    ctx.fillText(big.text, W / 2, 200);
+    ctx.fillText(big.text, W / 2, 200, W - 60);
     if (big.sub) {
       ctx.font = 'bold 34px sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(big.sub, W / 2, 280);
+      ctx.fillText(big.sub, W / 2, 280, W - 60);
     }
   }
 }

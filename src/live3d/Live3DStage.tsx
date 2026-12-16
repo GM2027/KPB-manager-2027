@@ -337,6 +337,13 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     actorPos: new Map(),
   });
   const [castKey, setCastKey] = useState(pbRef.current.script.key);
+  // 빅보드 표시 상태: 재생 장면이 타구 순간(또는 장면 끝)에 도달한 뒤에만 새 상태를 보여 줌
+  //  (홈런·득점·승리 연출이 3D 장면보다 먼저 전광판에 뜨지 않도록 — 표시 전용)
+  const [boardSnap, setBoardSnap] = useState(snapshot);
+  const revealBoard = useCallback(() => {
+    const s = snapRef.current;
+    setBoardSnap((cur) => (cur === s ? cur : s));
+  }, []);
 
   pbRef.current.rate = settings.rate;
   pbRef.current.cameraOverride = settings.camera === 'auto' ? null : settings.camera;
@@ -473,8 +480,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       }
       if (sc.battedBall && !st.replay && typeof sc.contactT === 'number' && st.t > sc.contactT + 0.3) {
         setShowBatted((cur) => (cur === sc.battedBall ? cur : sc.battedBall));
+        revealBoard();
       }
       if (busyRef.current && st.t >= sc.duration) {
+        revealBoard();
         // 하이라이트 리플레이 (홈런 · 끝내기 · 결정적 장타)
         const big = sc.caption.some((cp) => cp.tone === 'gold') || (sc.battedBall?.outcome === 'hr');
         if (!st.replay && big && settingsRef.current.replay && st.rate <= 2 && cbRef.current.mode !== 'pa') {
@@ -490,7 +499,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
         start(planIdle(snap), { idle: true });
       }
     },
-    [start, finalScript]
+    [start, finalScript, revealBoard]
   );
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -524,6 +533,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }, [boardCanvas]);
+  // 실제 구장 LED 에 입힌 상하 반전 사본 텍스처 — 사본은 원본의 needsUpdate 를 따라가지 않으므로 다시 그릴 때마다 직접 갱신
+  const ledCloneRef = useRef<THREE.Texture | null>(null);
   useEffect(() => {
     drawScoreboard(boardCanvas, {
       awayName: snapshot.away.shortName,
@@ -544,6 +555,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       message: snapshot.isFinal ? 'FINAL' : undefined,
     });
     boardTex.needsUpdate = true;
+    if (ledCloneRef.current) ledCloneRef.current.needsUpdate = true;
   }, [snapshot, boardCanvas, boardTex]);
 
   // GPU 리소스 해제
@@ -587,34 +599,55 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     return t;
   }, [bigCanvas]);
   useEffect(() => () => bigTex.dispose(), [bigTex]);
+  // 재생 장면이 없거나 끝났으면 바로 최신 상태 표시 (재생 중이면 타구 순간·장면 끝에서 onTick 이 갱신)
+  useEffect(() => {
+    if (!busyRef.current) revealBoard();
+  }, [snapshot, busy, revealBoard]);
+  // 연출 문구는 새 배너(seq 변경)가 나왔을 때 한 번, 약 4.5초만 표시 (엔진 배너는 여러 투구 동안 남아 있음)
+  const [boardBanner, setBoardBanner] = useState<Live3DSnapshot['banner']>(null);
+  const boardBannerSeq = useRef<number | null>(boardSnap.banner?.seq ?? null);
+  const boardBannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const b = boardSnap.banner;
+    if (!b || b.seq === boardBannerSeq.current) return;
+    boardBannerSeq.current = b.seq;
+    setBoardBanner(b);
+    if (boardBannerTimer.current) clearTimeout(boardBannerTimer.current);
+    boardBannerTimer.current = setTimeout(() => setBoardBanner((cur) => (cur === b ? null : cur)), 4500);
+  }, [boardSnap]);
+  useEffect(() => () => {
+    if (boardBannerTimer.current) clearTimeout(boardBannerTimer.current);
+  }, []);
   useEffect(() => {
     if (!bigboard) return;
-    const bi = snapshot.boardInfo;
+    const sn = boardSnap;
+    const bi = sn.boardInfo;
     drawBigboard(bigCanvas, {
-      awayName: snapshot.away.shortName,
-      homeName: snapshot.home.shortName,
-      awayColor: snapshot.away.primary,
-      homeColor: snapshot.home.primary,
-      homeTeamId: snapshot.home.teamId,
-      linescore: snapshot.linescore,
-      awayRuns: snapshot.awayRuns,
-      homeRuns: snapshot.homeRuns,
-      awayHits: snapshot.awayHits,
-      homeHits: snapshot.homeHits,
-      balls: snapshot.balls,
-      strikes: snapshot.strikes,
-      outs: snapshot.phase === 'HALF_END' ? 0 : snapshot.outs,
-      inning: snapshot.inning,
-      half: snapshot.half,
-      isFinal: snapshot.isFinal,
-      batter: snapshot.batter ? { name: snapshot.batter.name, number: snapshot.batter.number, line: bi?.batterLine } : null,
-      pitcher: bi?.pitcher ? { name: bi.pitcher.name, number: bi.pitcher.number, line: bi.pitcherLine, pitchCount: snapshot.pitcherPitchCount } : null,
-      lastPitch: snapshot.lastPitch ? { kmh: snapshot.lastPitch.velocityKmh, type: snapshot.lastPitch.pitchType } : null,
-      bases: [Boolean(snapshot.bases[0]), Boolean(snapshot.bases[1]), Boolean(snapshot.bases[2])],
-      banner: snapshot.banner ? { kind: snapshot.banner.kind, title: snapshot.banner.title, subtitle: snapshot.banner.subtitle } : null,
+      awayName: sn.away.shortName,
+      homeName: sn.home.shortName,
+      awayColor: sn.away.primary,
+      homeColor: sn.home.primary,
+      homeTeamId: sn.home.teamId,
+      linescore: sn.linescore,
+      awayRuns: sn.awayRuns,
+      homeRuns: sn.homeRuns,
+      awayHits: sn.awayHits,
+      homeHits: sn.homeHits,
+      balls: sn.balls,
+      strikes: sn.strikes,
+      outs: sn.phase === 'HALF_END' ? 0 : sn.outs,
+      inning: sn.inning,
+      half: sn.half,
+      isFinal: sn.isFinal,
+      batter: sn.batter ? { name: sn.batter.name, number: sn.batter.number, line: bi?.batterLine } : null,
+      pitcher: bi?.pitcher ? { name: bi.pitcher.name, number: bi.pitcher.number, line: bi.pitcherLine, pitchCount: sn.pitcherPitchCount } : null,
+      lastPitch: sn.lastPitch ? { kmh: sn.lastPitch.velocityKmh, type: sn.lastPitch.pitchType } : null,
+      bases: [Boolean(sn.bases[0]), Boolean(sn.bases[1]), Boolean(sn.bases[2])],
+      banner: boardBanner ? { kind: boardBanner.kind, title: boardBanner.title, subtitle: boardBanner.subtitle } : null,
     });
     bigTex.needsUpdate = true;
-  }, [bigboard, snapshot, bigCanvas, bigTex]);
+    if (ledCloneRef.current) ledCloneRef.current.needsUpdate = true;
+  }, [bigboard, boardSnap, boardBanner, bigCanvas, bigTex]);
   const ledTex = bigboard ? bigTex : boardTex;
   // 실제 구장 관중 빌보드: 관중 수(점유율)에 따라 구역 표시
   useEffect(() => setCrowdOccupancy(shell, snapshot.stadium.occupancy), [shell, snapshot.stadium.occupancy]);
@@ -625,14 +658,18 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     const led = shell?.led;
     if (!led || !ledTex) return;
     const prev = led.material;
-    // GLB UV 는 위쪽이 v=0 (flipY=false) 인데 캔버스 텍스처는 flipY=true → 상하 반전 사본 사용 (캔버스는 원본과 공유되어 갱신 반영)
+    // GLB UV 는 위쪽이 v=0 (flipY=false) 인데 캔버스 텍스처는 flipY=true → 상하 반전 사본 사용
+    //  (캔버스는 원본과 공유 · 사본의 갱신 표시는 ledCloneRef 로 전광판을 다시 그릴 때마다 올림)
     const tex = ledTex.clone();
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.y = -1;
     tex.offset.y = 1;
+    tex.needsUpdate = true;
+    ledCloneRef.current = tex;
     const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
     led.material = m;
     return () => {
+      if (ledCloneRef.current === tex) ledCloneRef.current = null;
       led.material = prev;
       m.dispose();
       tex.dispose();
