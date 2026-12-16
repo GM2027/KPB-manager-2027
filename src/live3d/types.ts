@@ -182,4 +182,6 @@ export interface PlaybackScript {
   pitch: LivePitch | null;
   /** 타격(컨택) 시각 — 타구 정보 표시 시점 */
   contactT?: number | null;
+  /** 투구 전 공을 투수가 쥐고 있는 구간 (글러브 → 던지는 손 → 릴리스) — 없으면 공 궤적 키 그대로 */
+  pitchHold?: { actorId: string; t0: number; tRelease: number } | null;
 }

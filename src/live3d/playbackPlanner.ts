@@ -20,6 +20,7 @@ import {
   polarToField,
   SECOND_BASE,
   THIRD_BASE,
+  type Alignment,
   type FieldDimensions,
   type Vec3,
 } from './fieldGeometry';
@@ -98,6 +99,8 @@ class Timeline {
   sounds: { t: number; cue: SoundCue; volume?: number }[] = [];
   caption: PlaybackScript['caption'] = [];
   end = 0;
+  /** 투수가 공을 쥐고 있는 구간 (투구 동작 중 손·글러브를 따라감) */
+  pitchHold: PlaybackScript['pitchHold'] = null;
 
   key(id: string, k: ActorKey): void {
     const arr = this.actors.get(id) ?? [];
@@ -337,6 +340,7 @@ function finalize(
     camera,
     sounds: [...tl.sounds].sort((a, b) => a.t - b.t),
     caption: tl.caption,
+    pitchHold: tl.pitchHold,
     ...extras,
   };
 }
@@ -437,6 +441,35 @@ function pickFielder(bb: LiveBattedBall): string {
   if (d < -15) return 'LF';
   if (d > 15) return 'RF';
   return 'CF';
+}
+
+const INFIELDERS = ['1B', '2B', 'SS', '3B'] as const;
+/** 땅볼 경로(홈 → spray 방향)에서 수비수까지의 수직 거리 · 경로상 거리 (수비수가 경로 뒤쪽이면 along < 0) */
+function pathOffset(spray: number, p: Vec3): { perp: number; along: number } {
+  const r = (spray * Math.PI) / 180;
+  const dx = Math.sin(r);
+  const dz = -Math.cos(r);
+  const along = p[0] * dx + p[2] * dz;
+  const perp = Math.abs(p[0] * dz - p[2] * dx);
+  return { perp, along };
+}
+/**
+ * 내야를 빠져나가는 땅볼 안타: 경로가 내야수 바로 옆(3.5m 이내)을 지나면 가장 가까운 빈 틈으로 방향을 조금 옮긴다
+ * (내야수가 코앞에서 공을 그냥 보내는 장면 방지 · 표시 전용, 결과는 엔진 그대로)
+ */
+function groundHitThroughGap(spray: number, alignment: Alignment | undefined, dims: FieldDimensions): number {
+  const homes = INFIELDERS.map((p) => fielderHome(p, alignment, dims));
+  const clear = (s: number) => homes.every((h) => {
+    const o = pathOffset(s, h);
+    return o.along < 0 || o.perp >= 3.5;
+  });
+  if (clear(spray)) return spray;
+  for (let k = 0.5; k <= 16; k += 0.5) {
+    for (const s of [spray + k, spray - k]) {
+      if (s >= -44 && s <= 44 && clear(s)) return s;
+    }
+  }
+  return spray;
 }
 
 function nearestOutfielder(spray: number): string {
@@ -548,7 +581,9 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
     tl.key('F:P', { t: 0, clip: runnersOnBefore ? 'pitch_stretch' : 'pitch_windup' });
     tl.key('F:P', { t: tR + 0.05, clip: 'pitch_follow' });
     tA = tR + pitchFlightTime(newPitch.velocityKmh);
+    // 릴리스 전: 공이 투수 글러브 → 던지는 손을 따라감 (pitchHold · 손 위치를 모르면 릴리스까지 숨김)
     tl.ballHold(pitchReleasePoint(pitcherThrows), 0, tR - 0.02);
+    tl.pitchHold = { actorId: 'F:P', t0: 0, tRelease: tR };
     pushPitchPath(tl, newPitch, pitcherThrows, tR, tA);
   } else {
     tR = 0.2;
@@ -948,7 +983,9 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   else landD = clamp(bb.distanceM, 30, fence - 10);
   // 안타는 외야수 정면이 아닌 곳에 떨어지도록 방향 보정 (공중 포구로 보이지 않게)
   let hitSpray = spray;
-  if (bb.outcome !== 'error') {
+  // 땅볼 안타: 내야수 사이 빈 틈으로 빠져나가게
+  if (bb.kind === 'ground' && bb.outcome !== 'error') hitSpray = groundHitThroughGap(hitSpray, ctx.prev.alignment, dims);
+  if (bb.outcome !== 'error' && bb.kind !== 'ground') {
     const ofSpray = (Math.atan2(ofHome[0], -ofHome[2]) * 180) / Math.PI;
     if (Math.abs(hitSpray - ofSpray) < 9 && Math.abs(landD - Math.hypot(ofHome[0], ofHome[2])) < 14) {
       hitSpray = clamp(ofSpray + (hitSpray >= ofSpray ? 11 : -11), -43, 43);
@@ -964,14 +1001,29 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     const v = Math.max(22, bb.exitVeloKmh / 3.6);
     T = clamp(landD / (v * 0.62), 1.0, 3.6);
     pushGroundPath(tl, contact, land, tC, T, 4, 0.8);
-    ballStop = land;
-    rollT = 0;
-    // 내야수가 몸을 날리지만 닿지 않음
-    const ifPos = primary === of ? (hitSpray < 0 ? 'SS' : '2B') : primary;
-    if (!OUTFIELD.has(ifPos)) {
-      const ifHome = fielderHome(ifPos, ctx.prev.alignment, dims);
-      const near = polarToField(hitSpray, Math.hypot(ifHome[0], ifHome[2]), 0);
-      tl.move(`F:${ifPos}`, ifHome, lerp3(ifHome, near, 0.55), tC + 0.1, tC + 0.7, 'run', 'catch_ground', land);
+    // 내야를 빠져나간 공은 멈추지 않고 달려 나오는 외야수 쪽으로 계속 굴러감 (외야수가 공 앞에서 잡음)
+    //  — 내야 바로 뒤에 공이 멈춰 내야수 옆에서 외야수를 기다리는 장면 방지
+    const ofDepth = Math.hypot(ofHome[0], ofHome[2]);
+    const stopD = Math.min(fenceH - 6, Math.max(landD + 4, landD + (ofDepth - landD) * 0.5));
+    ballStop = polarToField(hitSpray, stopD, 0.12);
+    rollT = clamp((stopD - landD) / 7, 0.4, 3.2);
+    pushGroundPath(tl, land, ballStop, tC + T, rollT, 1, 0.15);
+    // 경로에 가장 가까운 내야수가 몸을 날리지만 닿지 않음 (공이 그 지점을 지나는 순간에 맞춰)
+    let diver: (typeof INFIELDERS)[number] | null = null;
+    let best = Infinity;
+    for (const pos of INFIELDERS) {
+      const o = pathOffset(hitSpray, fielderHome(pos, ctx.prev.alignment, dims));
+      if (o.along > 0 && o.along < landD && o.perp < best) {
+        best = o.perp;
+        diver = pos;
+      }
+    }
+    if (diver && best < 9) {
+      const ifHome = fielderHome(diver, ctx.prev.alignment, dims);
+      const o = pathOffset(hitSpray, ifHome);
+      const near = polarToField(hitSpray, o.along, 0);
+      const passT = tC + T * (1 - Math.pow(1 - clamp(o.along / landD, 0, 1), 1 / 1.7));
+      tl.move(`F:${diver}`, ifHome, lerp3(ifHome, near, clamp(1 - 1.6 / Math.max(1.6, best), 0.35, 0.8)), tC + 0.1, Math.max(tC + 0.35, passT), 'run', 'catch_ground', land);
     }
   } else {
     T = airFlightTime(bb, landD);

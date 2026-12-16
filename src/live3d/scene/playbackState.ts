@@ -17,6 +17,8 @@ export interface PlaybackState {
   /** 실시간으로 계산된 공 위치 (카메라 추적용) */
   ballPos: Vec3 | null;
   actorPos: Map<string, Vec3>;
+  /** 투수 손 위치 (공 쥐기용): 글러브 주머니 · 던지는 손 손가락 쪽 — 3D 모델 선수만 갱신 */
+  handPos?: Map<string, { glove: Vec3; throw: Vec3; t: number }>;
 }
 
 export const PlaybackContext = createContext<MutableRefObject<PlaybackState> | null>(null);

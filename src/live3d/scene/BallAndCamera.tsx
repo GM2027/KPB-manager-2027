@@ -31,10 +31,44 @@ export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Ob
     [trailGeo, trailMat]
   );
 
+  // 투구 전 공 쥐기 상태 (스크립트마다 새로): 글러브 → (두 손이 모였다 떨어지면) 던지는 손 → 릴리스 후 궤적으로 자연스럽게 이어짐
+  const hold = useRef<{ key: string; together: boolean; inHand: boolean; last: Vec3 | null }>({ key: '', together: false, inHand: false, last: null });
+
   useFrame(() => {
     if (!pb) return;
     const st = pb.current;
-    const p = sampleBall(st.script.ball, st.t);
+    let p = sampleBall(st.script.ball, st.t);
+    const ph = st.script.pitchHold;
+    const hs = hold.current;
+    if (hs.key !== st.script.key) {
+      hs.key = st.script.key;
+      hs.together = false;
+      hs.inHand = false;
+      hs.last = null;
+    }
+    if (ph && p) {
+      const hands = st.handPos?.get(ph.actorId);
+      // 손 위치가 이번 재생 시각 근처에 갱신된 경우만 사용
+      const fresh = hands && Math.abs(hands.t - st.t) < 0.25;
+      if (st.t < ph.tRelease && hands && fresh) {
+        const d = Math.hypot(hands.glove[0] - hands.throw[0], hands.glove[1] - hands.throw[1], hands.glove[2] - hands.throw[2]);
+        if (d < 0.22) hs.together = true;
+        // 세트 자세에서 손이 글러브 안에 모였다가 떨어지는 순간(테이크백) 던지는 손으로 · 늦어도 릴리스 0.3초 전
+        if (!hs.inHand && ((hs.together && d > 0.3) || st.t > ph.tRelease - 0.3)) hs.inHand = true;
+        p = hs.inHand ? hands.throw : hands.glove;
+        hs.last = p;
+        hist.current = []; // 쥐고 있는 동안은 잔상 없음
+      } else if (st.t < ph.tRelease) {
+        // 손 위치를 아직 모름(첫 프레임·3D 모델 없는 선수): 공중에 띄우지 않고 릴리스까지 숨김
+        p = null;
+        hist.current = [];
+      } else if (st.t >= ph.tRelease && st.t < ph.tRelease + 0.1 && hs.last) {
+        // 릴리스 직후 0.1초: 마지막 손 위치에서 투구 궤적으로 이어 붙임 (순간 이동 방지)
+        const u = (st.t - ph.tRelease) / 0.1;
+        const l = hs.last;
+        p = [l[0] + (p[0] - l[0]) * u, l[1] + (p[1] - l[1]) * u, l[2] + (p[2] - l[2]) * u];
+      }
+    }
     st.ballPos = p;
     const m = ball.current;
     const b = blob.current;

@@ -219,7 +219,10 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       ])
         if (g) gear.push(g);
     }
-    return { root, mirror, model, bat, glove, bottomArm, topArm, wristRest, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
+    // 공 쥐는 위치: 던지는 손(우투 = 오른손) 손목 뼈에서 손가락 쪽으로 약 8cm (손 뼈 좌표는 cm 단위 · 글러브와 같은 방식)
+    const ballInHand = new THREE.Vector3(0, 8, 0);
+    if (body) ballInHand.applyQuaternion(body.handCorr[mirrored ? 'Left' : 'Right']);
+    return { root, mirror, model, bat, glove, gloveHand, bottomArm, topArm, ballInHand, wristRest, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
   }, [assets, body, mirrored, member.side, member.role, member.actorId]);
 
   // 장비 색: 헬멧 = 공격팀 대표색 (광택), 포수 장비 = 수비팀 대표색을 어둡게, 심판 = 검정
@@ -412,6 +415,20 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
         s.action = rest.action;
       }
       s.settled = true;
+    }
+
+    // 투구 전 공 쥐기: 이 선수가 공을 쥔 투수면 글러브 주머니·던지는 손 위치를 매 프레임 기록 (Ball 이 따라감)
+    const hold = st.script.pitchHold;
+    if (hold && hold.actorId === member.actorId && root.visible && t <= hold.tRelease + 0.2 && built.topArm.hand) {
+      root.updateMatrixWorld(true);
+      // 손바닥·손가락 사이에 공
+      _a.copy(built.ballInHand);
+      built.topArm.hand.localToWorld(_a);
+      const gl = built.glove ?? built.gloveHand;
+      if (gl) gl.getWorldPosition(_b);
+      else _b.copy(_a);
+      if (!st.handPos) st.handPos = new Map();
+      st.handPos.set(member.actorId, { glove: [_b.x, _b.y, _b.z], throw: [_a.x, _a.y, _a.z], t });
     }
 
     // 배트 방향: 윗손 고정 그립(준비 자세에서 세운 배트). 손목이 돌아 배트 끝이 땅을 향하면
