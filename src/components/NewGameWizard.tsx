@@ -194,8 +194,9 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
             className="fixed inset-0 z-[35] overflow-hidden bg-[#050a1c] animate-[ngFade_400ms_ease-out_both]"
             aria-label="CHOOSE YOUR CLUB · 당신의 팀을 선택하세요"
           >
+            {/* 가로가 넓은 화면에서 이미지가 세로로 넘칠 때 위쪽 KPB 로고가 잘리지 않도록 위에 맞춤 (넘치는 부분은 아래 바닥 반사) */}
             <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+              className="absolute left-1/2 top-0 -translate-x-1/2"
               style={{ width: `max(100vw, calc(100vh * ${BANNER_ASPECT}))`, aspectRatio: String(BANNER_ASPECT) }}
             >
               <img
