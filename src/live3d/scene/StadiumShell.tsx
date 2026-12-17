@@ -1003,9 +1003,9 @@ function buildSeatRows(model: THREE.Object3D, surf: { slope: string[]; flat: str
  */
 let skinIndex: Promise<Record<string, Record<string, string>>> | null = null;
 async function applyVirtualSkin(root: THREE.Object3D, key: string): Promise<void> {
-  skinIndex ??= fetch(resolvePublicAssetUrl(`/stadiums/virtual_skin/skins.json?v=${VIRTUAL_SKIN_VERSION}`)).then((r) =>
-    r.ok ? r.json() : {}
-  );
+  skinIndex ??= fetch(
+    resolvePublicAssetUrl(`${LIVE3D_ASSET_BASE}/stadiums/virtual_skin/skins.json?v=${VIRTUAL_SKIN_VERSION}`)
+  ).then((r) => (r.ok ? r.json() : {}));
   const skin = (await skinIndex)[key];
   if (!skin) return;
   const loader = new THREE.TextureLoader();
@@ -1013,7 +1013,9 @@ async function applyVirtualSkin(root: THREE.Object3D, key: string): Promise<void
   const tex = (rel: string) => {
     let p = texCache.get(rel);
     if (!p) {
-      p = loader.loadAsync(resolvePublicAssetUrl(`/stadiums/${rel}?v=${VIRTUAL_SKIN_VERSION}`)).then((tx) => {
+      p = loader
+        .loadAsync(resolvePublicAssetUrl(`${LIVE3D_ASSET_BASE}/stadiums/${rel}?v=${VIRTUAL_SKIN_VERSION}`))
+        .then((tx) => {
         // GLB 텍스처 규칙과 같게 (UV 위쪽 = v0 · sRGB · UV 반복)
         tx.flipY = false;
         tx.colorSpace = THREE.SRGBColorSpace;

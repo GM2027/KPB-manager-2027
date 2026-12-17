@@ -254,7 +254,7 @@ export const LeagueLifeHubSection: React.FC<LeagueLifeHubSectionProps> = ({
               onChange={(e) => setMilitaryTeamFilter(e.target.value as TeamId | 'ALL')}
               className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-slate-800 dark:text-slate-200"
             >
-              <option value="ALL">KBO 전체 구단</option>
+              <option value="ALL">KPB 전체 구단</option>
               {getActiveTeamIds(career).map((tid) => (
                 <option key={tid} value={tid}>
                   {KBO_TEAMS[tid].name}

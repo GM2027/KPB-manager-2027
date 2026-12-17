@@ -102,7 +102,7 @@ const Logo: React.FC<{ team: Live3DTeamLook; px: number }> = ({ team, px }) => (
 /** ① 매치업 */
 const Matchup: React.FC<{ s: Live3DSnapshot; d: BroadcastData }> = ({ s, d }) => (
   <div className="absolute inset-0 z-30 flex flex-col justify-center pointer-events-none animate-[tvIn_.4s_ease-out]" data-testid="live3d-matchup">
-    <div className="self-center px-4 py-1 bg-slate-900/95 text-white text-[11px] font-black tracking-wide">{d.season} KBO 리그</div>
+    <div className="self-center px-4 py-1 bg-slate-900/95 text-white text-[11px] font-black tracking-wide">{d.season} KPB 리그</div>
     <div className="relative flex h-[34%] min-h-[120px] gap-[3px] bg-black/85">
       {[
         [s.away, 'L'],
@@ -234,7 +234,7 @@ const ScoreBar: React.FC<{ s: Live3DSnapshot; d: BroadcastData; offense: Live3DT
     <div className="absolute inset-x-0 bottom-0 pointer-events-none animate-[tvUp_.3s_ease-out]" data-testid="live3d-scorebug">
       <div className="h-[2px]" style={{ background: `linear-gradient(90deg, ${s.away.primary}, #e11d74 50%, ${s.home.primary})` }} />
       <div className="tv-panel flex flex-wrap items-stretch text-white text-[12px] sm:text-[13px] font-black shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
-        <div className="tv-gloss tv-sheen hidden sm:flex items-center px-3 bg-gradient-to-r from-blue-800 to-blue-600 text-[10.5px] tracking-wide whitespace-nowrap">{d.season} KBO 리그</div>
+        <div className="tv-gloss tv-sheen hidden sm:flex items-center px-3 bg-gradient-to-r from-blue-800 to-blue-600 text-[10.5px] tracking-wide whitespace-nowrap">{d.season} KPB 리그</div>
         <div className="flex items-center gap-1.5 px-2 py-1">
           <span className="px-1.5 rounded-sm border border-white/50 text-[11px] leading-[16px] tabular-nums">
             {s.isFinal ? '종료' : `${s.inning} ${s.half === 'top' ? '▲' : '▼'}`}

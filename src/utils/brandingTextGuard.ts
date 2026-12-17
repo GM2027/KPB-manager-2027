@@ -33,10 +33,13 @@ const LEGACY_CLUB_TEXT: Partial<Record<TeamId, { full: string[]; nick: string[];
 const LEAGUE_RULES: BrandingTextRule[] = [
   { from: 'KBO 리그', to: 'KPB 리그' },
   { from: 'KBO리그', to: 'KPB 리그' },
+  { from: 'KBL 리그', to: 'KPB 리그' },
+  { from: 'KBL리그', to: 'KPB 리그' },
   { from: '한국야구위원회', to: '리그 사무국' },
   // 영문 결승 시리즈 명칭 (실제 리그 고유 명칭 대신 일반 명칭)
   { from: 'KOREAN SERIES', to: 'CHAMPIONSHIP SERIES', boundary: 'word' },
   { from: 'KBO', to: 'KPB', boundary: 'word' },
+  { from: 'KBL', to: 'KPB', boundary: 'word' },
 ];
 
 export function buildDefaultBrandingRules(): BrandingTextRule[] {

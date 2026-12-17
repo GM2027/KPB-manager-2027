@@ -9,13 +9,13 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "./logos/KBO.png",
+      "src": "./logos/KPB.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./logos/KBO.png",
+      "src": "./logos/KPB.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

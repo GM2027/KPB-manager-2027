@@ -2502,7 +2502,7 @@ export function importCareerJson(rawJson: string): CareerSave {
     typeof parsed.postseason !== 'object' ||
     Array.isArray(parsed.postseason)
   ) {
-    throw new Error('올바른 KBO GM 세이브 JSON 형식이 아닙니다.');
+    throw new Error('올바른 KPB GM 세이브 JSON 형식이 아닙니다.');
   }
 
   // Assign an isolated manual careerId on import so existing preserved saves are never overwritten

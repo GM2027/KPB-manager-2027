@@ -292,7 +292,7 @@ export const SoundSettingsModal: React.FC<SoundSettingsModalProps> = ({ open, on
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2 font-extrabold text-sm text-slate-900 dark:text-white">
             <Volume2 className="w-4 h-4 text-orange-500" />
-            <span>KBO GM 사운드 설정</span>
+            <span>KPB GM 사운드 설정</span>
           </div>
           <button
             type="button"

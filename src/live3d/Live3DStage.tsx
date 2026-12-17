@@ -1,5 +1,5 @@
 /**
- * KBO GM 2027 — 실시간 3D 중계 화면 (WebGL · three.js · React Three Fiber)
+ * KPB GM 2027 — 실시간 3D 중계 화면 (WebGL · three.js · React Three Fiber)
  *
  * - 경기 엔진(LiveBaseballGame)은 그대로 두고, 엔진 상태 스냅샷의 변화만 읽어 재생한다.
  * - 3D 쪽에서는 경기 진행·기록·세이브를 절대 호출하지 않는다 (렌더링 오류가 경기 데이터에 영향 없음).
@@ -24,6 +24,7 @@ import { StadiumShell, isBigboardShell, isNativeShell, isSajikBoardShell, setCro
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_BASE, LIVE3D_ASSET_CREDITS } from './assetRegistry';
+import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
 export type Live3DMode = 'pitch' | 'pa' | 'highlight';
 export type Live3DCamera = 'auto' | CameraShot | 'free';
@@ -44,7 +45,7 @@ const skyCache = new Map<SkyKind, Promise<THREE.Texture>>();
 function loadSky(k: SkyKind): Promise<THREE.Texture> {
   let p = skyCache.get(k);
   if (!p) {
-    p = new THREE.TextureLoader().loadAsync(SKY_URL(k)).then((t) => {
+    p = new THREE.TextureLoader().loadAsync(resolvePublicAssetUrl(SKY_URL(k))).then((t) => {
       t.mapping = THREE.EquirectangularReflectionMapping;
       t.colorSpace = THREE.SRGBColorSpace;
       return t;

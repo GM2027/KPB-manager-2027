@@ -218,7 +218,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         {!heroImgError ? (
           <img
             src={stadiumHeroImg}
-            alt="KBO 야간 프로야구 구장 전경"
+            alt="KPB 야간 프로야구 구장 전경"
             referrerPolicy="no-referrer"
             onError={() => setHeroImgError(true)}
             className="w-full h-full object-cover object-center title-stadium-drift"
@@ -285,7 +285,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <KboOfficialLogo variant="emblem" className="w-6 h-6" />
             <div className="flex items-baseline gap-1.5 pr-1">
               <span className="font-black text-xs sm:text-[13px] tracking-tight text-slate-950 dark:text-white">
-                KBO GM
+                KPB GM
               </span>
               <span className="font-mono-stats text-[11px] font-extrabold text-orange-600 dark:text-amber-400">
                 2027
@@ -498,7 +498,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         일반 단장 모드
                       </span>
                       <span className="block text-[11px] text-white/85 font-medium mt-0.5 truncate">
-                        기존 KBO 10개 구단 선택 · 2027시즌 새 커리어
+                        기존 KPB 10개 구단 선택 · 2027시즌 새 커리어
                       </span>
                     </span>
                   </span>
@@ -615,7 +615,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span className="uppercase text-slate-500 dark:text-slate-400">
                   {hoveredTeamId
                     ? `${KBO_TEAMS[hoveredTeamId].name} · ${KBO_TEAMS[hoveredTeamId].stadium}`
-                    : '2027 KBO LEAGUE · 10 CLUBS'}
+                    : '2027 KPB LEAGUE · 10 CLUBS'}
                 </span>
                 <span className="font-mono-stats text-slate-400 dark:text-slate-500">
                   10 CLUBS · VIRTUAL DB
@@ -1273,7 +1273,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       )}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      새 게임 시작 시 반영되는 KBO 선수·해외파·신규 선수·구단 재정 초기 DB를 편집합니다.
+                      새 게임 시작 시 반영되는 KPB 선수·해외파·신규 선수·구단 재정 초기 DB를 편집합니다.
                     </div>
                   </div>
                   {onOpenPreGameEditor && (

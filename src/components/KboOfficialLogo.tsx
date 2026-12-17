@@ -1,19 +1,19 @@
 import React from 'react';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
-export const KBO_OFFICIAL_LOGO_PNG_URL = '/logos/KBO.png';
+export const KBO_OFFICIAL_LOGO_PNG_URL = '/logos/KPB.png';
 
 interface KboOfficialLogoProps {
-  /** 'full' renders the official KBO logo at horizontal header proportions; 'emblem' fills a square badge container */
+  /** 'full' renders the official KPB logo at horizontal header proportions; 'emblem' fills a square badge container */
   variant?: 'full' | 'emblem';
   className?: string;
-  /** Render inside a crisp official white pill so KBO Navy (#002561) stays vivid on dark backgrounds */
+  /** Render inside a crisp official white pill so KPB Navy (#002561) stays vivid on dark backgrounds */
   pill?: boolean;
 }
 
 /**
- * KBO 공식 로고(public/logos/KBO.png) 렌더링 컴포넌트.
- * 다크/라이트 테마 모두에서 공식 KBO 네이비(#002561) 시인성을 보장합니다.
+ * KPB 공식 로고(public/logos/KPB.png) 렌더링 컴포넌트.
+ * 다크/라이트 테마 모두에서 공식 KPB 네이비(#002561) 시인성을 보장합니다.
  */
 export const KboOfficialLogo: React.FC<KboOfficialLogoProps> = ({
   variant = 'emblem',
@@ -30,11 +30,11 @@ export const KboOfficialLogo: React.FC<KboOfficialLogoProps> = ({
             ? 'rounded-lg bg-white/95 dark:bg-white px-2 py-1 shadow-sm ring-1 ring-slate-900/10'
             : ''
         } ${className}`}
-        title="KBO (한국야구위원회) 공식 로고"
+        title="KPB 공식 로고"
       >
         <img
           src={logoSrc}
-          alt="KBO 공식 로고"
+          alt="KPB 공식 로고"
           className="h-7 sm:h-8 w-auto object-contain select-none"
           draggable={false}
         />
@@ -49,11 +49,11 @@ export const KboOfficialLogo: React.FC<KboOfficialLogoProps> = ({
           ? 'rounded-lg bg-white/95 dark:bg-white p-0.5 shadow-sm ring-1 ring-slate-900/15'
           : ''
       } ${className}`}
-      title="KBO (한국야구위원회) 공식 로고"
+      title="KPB 공식 로고"
     >
       <img
         src={logoSrc}
-        alt="KBO 공식 로고"
+        alt="KPB 공식 로고"
         className="w-full h-full object-contain select-none"
         draggable={false}
       />

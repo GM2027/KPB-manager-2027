@@ -64,6 +64,8 @@ const ACTIVE = ['1군', '2군', '육성', '부상자명단'];
   setBrandingTextRules(buildDefaultBrandingRules());
   assert.equal(applyBrandingText('한화 이글스 우승'), `${KBO_TEAMS['한화'].name} 우승`);
   assert.equal(applyBrandingText('2027 KBO 리그 개막'), '2027 KPB 리그 개막');
+  assert.equal(applyBrandingText('2027 KBL 리그 개막'), '2027 KPB 리그 개막');
+  assert.equal(applyBrandingText('KBL 올스타전'), 'KPB 올스타전');
   assert.equal(applyBrandingText('LG 1R 지명'), `${KBO_TEAMS.LG.shortName} 1R 지명`);
   assert.equal(applyBrandingText('한화는 3연승'), `${KBO_TEAMS['한화'].shortName}는 3연승`);
   assert.equal(applyBrandingText('사직야구장 매진'), `${KBO_TEAMS['롯데'].stadium} 매진`);

@@ -51,7 +51,7 @@ export class AppErrorBoundary extends React.Component<
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `KBO_GM_EMERGENCY_BACKUP_${loaded.playerTeamId}_${loaded.season}.json`;
+      a.download = `KPB_GM_EMERGENCY_BACKUP_${loaded.playerTeamId}_${loaded.season}.json`;
       a.click();
       URL.revokeObjectURL(url);
       this.setState({

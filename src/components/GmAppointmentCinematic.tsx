@@ -500,7 +500,7 @@ export const GmAppointmentCinematic: React.FC<Props> = ({ career, onComplete }) 
               <span className="px-2.5 py-1 rounded-sm text-[11px] sm:text-xs font-black tracking-[0.18em] text-white" style={{ background: c.primary }}>
                 OFFICIAL ANNOUNCEMENT
               </span>
-              <span className="px-2 py-1 rounded-sm bg-black/55 text-[11px] sm:text-xs font-bold text-white/85 tracking-wide">KBO GM NEWS</span>
+              <span className="px-2 py-1 rounded-sm bg-black/55 text-[11px] sm:text-xs font-bold text-white/85 tracking-wide">KPB GM NEWS</span>
             </div>
             {/* 뉴스 하단 자막 */}
             <div className="absolute left-0 right-0 bottom-[9vh] sm:bottom-[11vh] px-[4vw]">

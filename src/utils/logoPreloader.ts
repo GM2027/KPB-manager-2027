@@ -14,7 +14,7 @@ export function preloadAllKboTeamLogos(): void {
   preloadedOnce = true;
 
   const urls: string[] = [
-    '/logos/KBO.png',
+    '/logos/KPB.png',
     '/logos/SM.png',
     '/logos/UL.png',
     '/logos/kbo_korean_series_trophy.png',

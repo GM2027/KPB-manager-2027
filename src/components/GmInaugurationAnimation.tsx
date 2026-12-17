@@ -154,7 +154,7 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
       : '신임 단장';
 
   const totalTitles = useMemo(() => getClubTitleCount(career, teamId), [career, teamId]);
-  const kboEmblemUrl = useMemo(() => resolvePublicAssetUrl('/logos/KBO.png'), []);
+  const kboEmblemUrl = useMemo(() => resolvePublicAssetUrl('/logos/KPB.png'), []);
 
   const { managerName, captainLabel, stadiumName, clubGoalLabel, logoUrls } = useMemo(() => {
     const teamCoaches = career.coaches?.[teamId] ?? [];

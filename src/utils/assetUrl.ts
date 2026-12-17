@@ -1,5 +1,5 @@
 /**
- * Resolves root-relative public asset paths (e.g. '/logos/hd/LG.png', '/logos/KBO.svg')
+ * Resolves root-relative public asset paths (e.g. '/logos/hd/LG.png', '/logos/KPB.svg')
  * against Vite's configured `BASE_URL` so static assets work identically on
  * localhost ('/') and GitHub Pages ('/KPB-manager-2027/').
  */

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <circle cx="256" cy="210" r="150" fill="#0E2A47"/>
+  <circle cx="256" cy="210" r="118" fill="#ffffff"/>
+  <path d="M190 120 Q236 210 190 300 M322 120 Q276 210 322 300" stroke="#E11D48" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M168 210 H344" stroke="#0E2A47" stroke-width="10" stroke-linecap="round" opacity="0.25"/>
+  <text x="256" y="452" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="104" fill="#0E2A47" letter-spacing="2">KPB</text>
+</svg>

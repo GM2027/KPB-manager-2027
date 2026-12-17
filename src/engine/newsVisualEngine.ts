@@ -632,8 +632,8 @@ export function resolveNewsArticleVisual(
     specialEmblemUrl = resolvePublicAssetUrl('/logos/UL.png');
     specialEmblemAlt = '울산 웨일즈';
   } else if (!primaryTeamId && !mlbTeam) {
-    specialEmblemUrl = resolvePublicAssetUrl('/logos/KBO.png');
-    specialEmblemAlt = 'KBO 리그';
+    specialEmblemUrl = resolvePublicAssetUrl('/logos/KPB.png');
+    specialEmblemAlt = 'KPB 리그';
   }
 
   const contractSummary = article.contractSummary ?? extractContractSummary(combined);
