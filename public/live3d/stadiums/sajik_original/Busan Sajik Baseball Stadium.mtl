@@ -1,0 +1,426 @@
+# Alias Wavefront MTL File Exported from SketchUp
+# with OBJexporter (c) 2010/2011 TIG
+# Made for 'Busan Sajik Baseball Stadium.obj'
+
+newmtl Default_Material
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl Baseball_grass
+Ka 0.000000 0.000000 0.000000
+Kd 0.254902 0.529412 0.274510
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Baseball_grass.JPG
+
+newmtl Groundcover_Sand_Smooth1
+Ka 0.000000 0.000000 0.000000
+Kd 0.713725 0.580392 0.396078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Groundcover_Sand_Smooth1.jpg
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295.png
+
+newmtl pitchingrubber
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/pitchingrubber.png
+
+newmtl image_qv
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/image_qv.png
+
+newmtl home_plate1
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/home_plate1.png
+
+newmtl wall_padding2
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.325490 0.298039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/wall_padding2.png
+
+newmtl wall_padding
+Ka 0.000000 0.000000 0.000000
+Kd 0.301961 0.341176 0.305882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/wall_padding.png
+
+newmtl foul_pole_color
+Ka 0.000000 0.000000 0.000000
+Kd 0.937255 0.905882 0.094118
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/foul_pole_color.jpg
+
+newmtl batterseye
+Ka 0.000000 0.000000 0.000000
+Kd 0.372549 0.474510 0.462745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/batterseye.png
+
+newmtl Side_Iron
+Ka 0.000000 0.000000 0.000000
+Kd 0.227451 0.231373 0.235294
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Side_Iron.jpg
+
+newmtl Crowd_new_3
+Ka 0.000000 0.000000 0.000000
+Kd 0.364706 0.376471 0.352941
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity3.jpg
+
+newmtl crowd_new_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.321569 0.360784 0.309804
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity2.jpg
+
+newmtl first_base_entrance
+Ka 0.000000 0.000000 0.000000
+Kd 0.501961 0.415686 0.388235
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/first_base_entrance.jpg
+
+newmtl Brick4_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.803922 0.768627 0.741176
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Brick4_day.png
+
+newmtl Material18
+Ka 0.000000 0.000000 0.000000
+Kd 0.274510 0.360784 0.498039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Material18.png
+
+newmtl WallPadding6
+Ka 0.000000 0.000000 0.000000
+Kd 0.400000 0.415686 0.419608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/WallPadding6.jpg
+
+newmtl woodflooring9_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.701961 0.552941 0.419608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/woodflooring9_day.png
+
+newmtl Concrete9_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.690196 0.623529
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Concrete9_day.png
+
+newmtl Concrete5_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.658824 0.658824 0.658824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Concrete5_day.png
+
+newmtl color3
+Ka 0.000000 0.000000 0.000000
+Kd 0.000000 0.129412 0.278431
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/color3.png
+
+newmtl Blacktop_New
+Ka 0.000000 0.000000 0.000000
+Kd 0.117647 0.117647 0.117647
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Blacktop_New.jpg
+
+newmtl parkinglot_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.470588 0.494118 0.501961
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/parkinglot_day.png
+
+newmtl grass_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.443137 0.584314 0.196078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/grass_day.png
+
+newmtl FloorMasonry1_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.698039 0.678431 0.627451
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/FloorMasonry1_day.png
+
+newmtl Home_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.823529 0.301961 0.160784
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Home_Dugout.png
+
+newmtl Away_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.321569 0.266667 0.250980
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Away_Dugout.png
+
+newmtl videoboard
+Ka 0.000000 0.000000 0.000000
+Kd 0.803922 0.686275 0.631373
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/videoboard.png
+
+newmtl lotte_giants
+Ka 0.000000 0.000000 0.000000
+Kd 0.266667 0.215686 0.196078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/lotte_giants.png
+
+newmtl OutfieldAd1
+Ka 0.000000 0.000000 0.000000
+Kd 0.886275 0.886275 0.886275
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/OutfieldAd1.png
+
+newmtl OutfieldAd2
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.952941 0.952941
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/OutfieldAd2.png
+
+newmtl HTB
+Ka 0.000000 0.000000 0.000000
+Kd 0.905882 0.905882 0.905882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/HTB.png
+
+newmtl LG
+Ka 0.000000 0.000000 0.000000
+Kd 0.878431 0.741176 0.803922
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/LG.png
+
+newmtl Hyundai
+Ka 0.000000 0.000000 0.000000
+Kd 0.909804 0.925490 0.941176
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Hyundai.png
+
+newmtl Oriental_Brewing_company
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.874510 0.917647
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Oriental_Brewing_company.png
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1.png
+
+newmtl pitchingrubber1
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/pitchingrubber1.png
+
+newmtl home_plate2
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/home_plate2.png
+
+newmtl KEPCO
+Ka 0.000000 0.000000 0.000000
+Kd 0.909804 0.858824 0.929412
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/KEPCO.png
+
+newmtl CoWon
+Ka 0.000000 0.000000 0.000000
+Kd 0.807843 0.807843 0.807843
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/CoWon.png
+
+newmtl Samyang
+Ka 0.000000 0.000000 0.000000
+Kd 0.992157 0.937255 0.913725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Samyang.png
+
+newmtl SK
+Ka 0.000000 0.000000 0.000000
+Kd 0.960784 0.854902 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/SK.png
+
+newmtl color2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.870588 0.870588 0.870588
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/color2_day.png
+
+newmtl color1_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.541176 0.090196 0.090196
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/color1_day.png
+
+newmtl OutfieldAd3
+Ka 0.000000 0.000000 0.000000
+Kd 0.952941 0.839216 0.843137
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/OutfieldAd3.png
+
+newmtl OutfieldAd4
+Ka 0.000000 0.000000 0.000000
+Kd 0.956863 0.941176 0.941176
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/OutfieldAd4.png
+
+newmtl color4
+Ka 0.000000 0.000000 0.000000
+Kd 0.674510 0.674510 0.674510
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/color4.png
+
+newmtl 53879245_340120503298158_2493539893914344849_n
+Ka 0.000000 0.000000 0.000000
+Kd 0.427451 0.368627 0.321569
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/53879245_340120503298158_2493539893914344849_n.jpg
+
+newmtl MetalAluminumAnodized_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/MetalAluminumAnodized_day.png
+
+newmtl skyline_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.160784 0.180392 0.168627
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/skyline_day.png
+
+newmtl Wood_Bamboo
+Ka 0.000000 0.000000 0.000000
+Kd 0.694118 0.411765 0.168627
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Wood_Bamboo.jpg
+
+newmtl Formica_Blue1
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.380392 0.596078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Formica_Blue1.jpg
+
+newmtl Quartz_Light_Grey
+Ka 0.000000 0.000000 0.000000
+Kd 0.984314 0.984314 0.988235
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Quartz_Light_Grey.jpg
+
+newmtl Color_A17
+Ka 0.000000 0.000000 0.000000
+Kd 0.400000 0.078431 0.078431
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl Formica_Laminate_Dark
+Ka 0.000000 0.000000 0.000000
+Kd 0.196078 0.207843 0.235294
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Formica_Laminate_Dark.jpg
+
+newmtl Formica_Blue2
+Ka 0.000000 0.000000 0.000000
+Kd 0.858824 0.454902 0.019608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Formica_Blue2.jpg
+
+newmtl Color_002
+Ka 0.000000 0.000000 0.000000
+Kd 0.776471 0.776471 0.776471
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl Metal_Aluminum_Anodized1
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/Metal_Aluminum_Anodized1.jpg
+
+newmtl lights_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.682353 0.682353 0.698039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Busan Sajik Baseball Stadium_Textures/lights_day.png
+
+#EOF

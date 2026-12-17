@@ -164,7 +164,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
   const DARK = '#4a8935';
   const DIRT = '#b6713f';
   const TRACK = '#a5643a';
-  const STRIPE = 5;
+  const STRIPE = dims.grassStripeM ?? 5;
   const BIG = 400;
 
   // 사진 잔디가 있으면 줄무늬를 사진 패턴으로 칠함 (1 단위 = 1m 좌표계 기준 크기)
@@ -185,6 +185,18 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
       ctx.fillStyle = k % 2 === 0 ? lightFill : darkFill;
       if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
       else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
+      if (k % 2 !== 0 && dims.grassContrast) {
+        // 구장별 줄무늬 대비: 진한 줄을 더 어둡게
+        ctx.fillStyle = `rgba(10,40,5,${dims.grassContrast})`;
+        if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
+        else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
+      }
+      if (dims.grassLift) {
+        // 구장별 잔디 밝기: 밝은 연두빛을 얇게 덧칠
+        ctx.fillStyle = `rgba(170,225,120,${dims.grassLift})`;
+        if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
+        else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
+      }
     }
     ctx.restore();
   };
@@ -202,7 +214,7 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
     ctx.beginPath();
     ctx.rect(side < 0 ? -BIG : 0, -BIG, BIG, BIG * 2);
     ctx.clip();
-    stripes(side < 0 ? Math.PI / 4 : -Math.PI / 4);
+    stripes(dims.grassPattern === 'straight' ? 0 : side < 0 ? Math.PI / 4 : -Math.PI / 4);
     ctx.restore();
   }
   // 2) 페어 지역 (중견수 방향 줄무늬)
@@ -1196,4 +1208,229 @@ export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
       ctx.fillText(big.sub, W / 2, 280, W - 60);
     }
   }
+}
+
+/** 사직야구장 전광판 화면 데이터 — 3D 표시 전용 (경기 상태를 읽기만 함) */
+export interface SajikBoardData {
+  awayName: string;
+  homeName: string;
+  awayColor: string;
+  homeColor: string;
+  linescore: { away: (number | null)[]; home: (number | null)[] };
+  awayRuns: number;
+  homeRuns: number;
+  awayHits: number;
+  homeHits: number;
+  awayErrors: number;
+  homeErrors: number;
+  balls: number;
+  strikes: number;
+  outs: number;
+  inning: number;
+  half: 'top' | 'bottom';
+  isFinal: boolean;
+  /** 수비 팀 이름 · 수비 위치 → 이름 */
+  defenseName: string;
+  fielders: Record<string, string>;
+  /** 공격 팀 이름 · 타순 (현재 타자 = batterIndex) */
+  offenseName: string;
+  lineup: { name: string; pos: string; avg?: string }[];
+  batterIndex: number;
+  batter: { name: string; number: number | null; pos?: string; today?: string; season?: string } | null;
+  pitcher: { name: string; number: number | null; line?: string; pitchCount: number } | null;
+  lastPitchKmh: number | null;
+  bases: [boolean, boolean, boolean];
+}
+
+const SAJIK_POS_LABEL: Record<string, string> = { P: '투', C: '포', '1B': '1', '2B': '2', '3B': '3', SS: '유', LF: '좌', CF: '중', RF: '우', DH: '지' };
+
+/**
+ * 사직야구장 전광판 (가로 1332 × 세로 600 ≈ 원본 모델 전광판 40.6 × 18.1m 비율)
+ * 좌우 빨간 세로 광고판 · 아래 광고 띠 · 화면: 수비 라인업(다이아몬드)·투수 정보 | 타자 등번호·이름·오늘/시즌 기록 | 공격 팀 타순·타율 ·
+ * 아래 볼카운트·이닝별 점수(R H E)·구속
+ */
+export function drawSajikBoard(canvas: HTMLCanvasElement, d: SajikBoardData): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+  const RED = '#e0523f';
+  ctx.fillStyle = '#0b0b0d';
+  ctx.fillRect(0, 0, W, H);
+  const txt = (s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left') => {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.fillText(s, x, y);
+  };
+  // ── 좌우 빨간 세로 광고판 · 아래 광고 띠 ──
+  const SIDE = 118;
+  const BOT = 64;
+  const vertical = (s: string, x: number) => {
+    ctx.fillStyle = RED;
+    ctx.fillRect(x, 10, SIDE - 16, H - BOT - 20);
+    const chars = [...s];
+    const step = (H - BOT - 60) / chars.length;
+    chars.forEach((c, i) => txt(c, x + (SIDE - 16) / 2, 52 + step * i + step / 2, 'bold 70px sans-serif', '#ffffff', 'center'));
+  };
+  vertical('롯데리아', 8);
+  vertical('롯데캐슬', W - SIDE + 8);
+  const by = H - BOT + 2;
+  ctx.fillStyle = RED;
+  ctx.fillRect(8, by, W * 0.36, BOT - 10);
+  ctx.fillRect(W - 8 - W * 0.36, by, W * 0.36, BOT - 10);
+  ctx.fillStyle = '#1d3f9a';
+  ctx.fillRect(16 + W * 0.36, by, W - 32 - W * 0.72, BOT - 10);
+  txt('롯데홈쇼핑', 8 + W * 0.18, by + 42, 'bold 40px sans-serif', '#ffffff', 'center');
+  txt('롯데슈퍼', W - 8 - W * 0.18, by + 42, 'bold 40px sans-serif', '#ffffff', 'center');
+  txt('LOTTE GIANTS', W / 2, by + 40, 'bold 32px sans-serif', '#ffffff', 'center');
+
+  // ── 화면 영역 ──
+  const X0 = SIDE + 4;
+  const X1 = W - SIDE - 4;
+  const Y1 = H - BOT - 8;
+  ctx.fillStyle = '#05070c';
+  ctx.fillRect(X0, 10, X1 - X0, Y1 - 10);
+  const panel = (x: number, y: number, w: number, h: number, fill = '#121a2c') => {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, w, h);
+  };
+
+  // 왼쪽: 수비 라인업 다이아몬드 + 투수 정보
+  const LW = 250;
+  const lx = X0 + 8;
+  panel(lx, 18, LW, 30, '#1d3f9a');
+  txt(`${d.defenseName} 수비 라인업`, lx + LW / 2, 41, 'bold 21px sans-serif', '#ffffff', 'center');
+  panel(lx, 52, LW, 186, '#2f7a3a');
+  ctx.fillStyle = '#b9875a';
+  ctx.beginPath();
+  const cx = lx + LW / 2;
+  ctx.moveTo(cx, 230);
+  ctx.lineTo(cx + 58, 172);
+  ctx.lineTo(cx, 114);
+  ctx.lineTo(cx - 58, 172);
+  ctx.closePath();
+  ctx.fill();
+  const spots: Record<string, [number, number]> = {
+    LF: [-82, 84], CF: [0, 68], RF: [82, 84], SS: [-44, 130], '2B': [44, 130], '3B': [-86, 178], '1B': [86, 178], P: [0, 178], C: [0, 230],
+  };
+  for (const [pos, [dx, dy]] of Object.entries(spots)) {
+    const nm = d.fielders[pos];
+    if (!nm) continue;
+    txt(nm, cx + dx, dy, 'bold 19px sans-serif', '#ffffff', 'center');
+  }
+  panel(lx, 242, LW, 30, '#1d3f9a');
+  txt('투수 정보', lx + LW / 2, 265, 'bold 21px sans-serif', '#ffffff', 'center');
+  panel(lx, 276, LW, 96);
+  if (d.pitcher) {
+    txt(`${d.pitcher.number ?? ''}  ${d.pitcher.name}`, lx + LW / 2, 306, 'bold 28px sans-serif', '#fde047', 'center');
+    txt(`투구수 ${d.pitcher.pitchCount}`, lx + LW / 2, 336, 'bold 22px sans-serif', '#e2e8f0', 'center');
+    if (d.pitcher.line) txt(d.pitcher.line, lx + LW / 2, 362, 'bold 20px sans-serif', '#93c5fd', 'center');
+  }
+
+  // 오른쪽: 공격 팀 타순
+  const RW = 262;
+  const rx = X1 - 8 - RW;
+  panel(rx, 18, RW, 30, RED);
+  txt(`${d.offenseName} 라인업`, rx + RW / 2, 41, 'bold 21px sans-serif', '#ffffff', 'center');
+  panel(rx, 52, RW, 320);
+  const rowH = 320 / 9;
+  d.lineup.slice(0, 9).forEach((r, i) => {
+    const y = 52 + rowH * i;
+    if (i === d.batterIndex) panel(rx, y, RW, rowH, '#7a1d14');
+    const yy = y + rowH * 0.72;
+    txt(String(i + 1), rx + 10, yy, 'bold 21px sans-serif', '#fde047');
+    txt(r.name, rx + 36, yy, 'bold 21px sans-serif', '#ffffff');
+    txt(SAJIK_POS_LABEL[r.pos] ?? r.pos, rx + 168, yy, 'bold 19px sans-serif', '#93c5fd', 'center');
+    if (r.avg) txt(r.avg, rx + RW - 10, yy, 'bold 20px monospace', '#fde047', 'right');
+  });
+
+  // 가운데: 타자
+  const mx = lx + LW + 12;
+  const MW = rx - 12 - mx;
+  panel(mx, 18, MW, 354, '#160c0c');
+  ctx.strokeStyle = RED;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(mx + 2, 20, MW - 4, 350);
+  if (d.batter) {
+    txt(d.batter.number != null ? String(d.batter.number) : '', mx + MW * 0.26, 146, 'bold 120px sans-serif', RED, 'center');
+    txt(d.batter.name, mx + MW * 0.62, 132, 'bold 68px sans-serif', '#ffffff', 'center');
+    if (d.batter.pos) txt(d.batter.pos, mx + MW * 0.62, 66, 'bold 24px sans-serif', '#cbd5e1', 'center');
+    panel(mx + 24, 178, MW - 48, 30, '#3a3a3a');
+    txt('오늘의 기록', mx + MW / 2, 201, 'bold 22px sans-serif', '#ffffff', 'center');
+    txt(d.batter.today ?? '첫 타석', mx + MW / 2, 246, 'bold 34px sans-serif', '#fde047', 'center');
+    panel(mx + 24, 270, MW - 48, 30, '#3a3a3a');
+    txt('시즌 기록', mx + MW / 2, 293, 'bold 22px sans-serif', '#ffffff', 'center');
+    txt(d.batter.season ?? '-', mx + MW / 2, 340, 'bold 32px sans-serif', '#fde047', 'center');
+  } else {
+    txt(d.isFinal ? 'GAME SET' : `${d.inning}회${d.half === 'top' ? '초' : '말'}`, mx + MW / 2, 220, 'bold 72px sans-serif', '#ffffff', 'center');
+  }
+
+  // 아래: 볼카운트 · 이닝별 점수 · 구속
+  const ly = 380;
+  const lh = Y1 - ly;
+  panel(X0 + 8, ly, X1 - X0 - 16, lh, '#0a0f0a');
+  const dot = (label: string, n: number, max: number, color: string, x: number) => {
+    txt(label, x, ly + 40, 'bold 30px sans-serif', '#ffffff');
+    for (let i = 0; i < max; i++) {
+      ctx.beginPath();
+      ctx.arc(x + 42 + i * 30, ly + 30, 11, 0, Math.PI * 2);
+      ctx.fillStyle = i < n ? color : '#24301f';
+      ctx.fill();
+    }
+  };
+  dot('B', d.balls, 3, '#22c55e', X0 + 20);
+  // S·O 는 아래 줄
+  const dot2 = (label: string, n: number, max: number, color: string, y: number) => {
+    txt(label, X0 + 20, y, 'bold 30px sans-serif', '#ffffff');
+    for (let i = 0; i < max; i++) {
+      ctx.beginPath();
+      ctx.arc(X0 + 62 + i * 30, y - 10, 11, 0, Math.PI * 2);
+      ctx.fillStyle = i < n ? color : '#24301f';
+      ctx.fill();
+    }
+  };
+  dot2('S', d.strikes, 2, '#facc15', ly + 86);
+  dot2('O', d.outs, 2, '#ef4444', ly + 132);
+  // 이닝별 점수
+  const cols = Math.max(12, d.linescore.away.length, d.linescore.home.length);
+  const sx = X0 + 270;
+  const ex = X1 - 230;
+  const cw = (ex - sx) / (cols + 3);
+  for (let i = 0; i < cols; i++) txt(String(i + 1), sx + cw * (i + 0.5), ly + 32, 'bold 24px sans-serif', '#94a3b8', 'center');
+  ['R', 'H', 'E'].forEach((k, j) => txt(k, sx + cw * (cols + j + 0.5), ly + 32, 'bold 24px sans-serif', '#fde047', 'center'));
+  const rows: [string, string, (number | null)[], number, number, number][] = [
+    [d.awayName, d.awayColor, d.linescore.away, d.awayRuns, d.awayHits, d.awayErrors],
+    [d.homeName, d.homeColor, d.linescore.home, d.homeRuns, d.homeHits, d.homeErrors],
+  ];
+  rows.forEach(([name, color, inn, r, h, e], ri) => {
+    const y = ly + 80 + ri * 46;
+    ctx.fillStyle = color;
+    ctx.fillRect(sx - 104, y - 30, 8, 38);
+    txt(name, sx - 88, y, 'bold 30px sans-serif', '#ffffff');
+    for (let i = 0; i < cols; i++) {
+      const v = inn[i];
+      txt(v === undefined ? '' : v === null ? 'X' : String(v), sx + cw * (i + 0.5), y, 'bold 30px monospace', '#7dff7d', 'center');
+    }
+    [r, h, e].forEach((v, j) => txt(String(v), sx + cw * (cols + j + 0.5), y, 'bold 30px monospace', j === 0 ? '#fde047' : '#ffffff', 'center'));
+  });
+  // 구속 · 주자
+  const kx = X1 - 214;
+  panel(kx, ly + 8, 198, lh - 16, '#123a1b');
+  txt('BALL SPEED', kx + 99, ly + 36, 'bold 20px sans-serif', '#ffffff', 'center');
+  txt(d.lastPitchKmh ? String(Math.round(d.lastPitchKmh)) : '-', kx + 80, ly + 96, 'bold 56px monospace', '#fde047', 'center');
+  txt('km/h', kx + 166, ly + 96, 'bold 20px sans-serif', '#ffffff', 'center');
+  const base = (on: boolean, x: number, y: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = on ? '#fde047' : '#2a3a2a';
+    ctx.fillRect(-9, -9, 18, 18);
+    ctx.restore();
+  };
+  base(d.bases[1], kx + 99, ly + 114);
+  base(d.bases[2], kx + 79, ly + 134);
+  base(d.bases[0], kx + 119, ly + 134);
+  // 이닝 표시
+  txt(d.isFinal ? 'FINAL' : `${d.inning}회${d.half === 'top' ? '초' : '말'}`, sx - 52, ly + 32, 'bold 24px sans-serif', '#fde047', 'center');
 }

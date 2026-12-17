@@ -82,6 +82,9 @@ const SOUND_FOR_CUE: Record<SoundCue, SoundEventId> = {
   homerun: 'live_homerun',
   strikeout: 'live_strikeout',
   umpire: 'live_umpire_call',
+  ooh: 'live_crowd_ooh',
+  fireworks: 'live_fireworks',
+  chant: 'live_cheer_drum',
 };
 
 /** 3D 렌더링 오류가 경기 진행·기록에 영향을 주지 않도록 격리 */
@@ -677,6 +680,12 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   const view3D = broadcastView !== 'text2d' && webglOk && !fatal3d;
   const view3DRef = useRef(view3D);
   view3DRef.current = view3D;
+  // 3D 중계 중에는 경기장 관중 웅성임을 낮게 깔아 둠 (효과음 끄기·화면 나가기 때 정지 · 표시 전용)
+  useEffect(() => {
+    if (!(view3D && soundOn)) return;
+    audioManager.startStadiumAmbience(g.input.isPostseason ? 1.3 : 1);
+    return () => audioManager.stopStadiumAmbience();
+  }, [view3D, soundOn, g]);
   const setBroadcastView = useCallback((v: BroadcastView) => {
     setBroadcastViewState(v);
     setStageBusy(false);

@@ -136,10 +136,12 @@ export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: V
       // 중견수 뒤 망원 중계 카메라 — 투수·타자·포수가 화면을 채우도록 클로즈업.
       // 화면 비율에 맞춰 화각 조정 (세로 화면은 가로 폭 기준으로 타석 양쪽이 잘리지 않게)
       const aspect = ctx.aspect && ctx.aspect > 0 ? ctx.aspect : 16 / 9;
-      const viewH = Math.max(5.8, 4.6 / aspect); // 홈 플레이트 위치에서 보이는 세로 높이(m)
-      const dist = 51.6;
+      // 실제 KBO 중계 구도: 카메라를 3루 쪽으로 살짝 비켜 투수가 화면 왼쪽 앞, 타자·포수·심판이 오른쪽,
+      // 그 뒤 백스톱 광고판까지 한 화면에 들어오게 조금 넓게
+      const viewH = Math.max(9.6, 7.4 / aspect); // 홈 플레이트 위치에서 보이는 세로 높이(m)
+      const dist = 49.5;
       const fov = (2 * Math.atan(viewH / 2 / dist) * 180) / Math.PI;
-      return { pos: [1.6, 5.6, -52], target: [0.1, 0.4, -5.5], fov };
+      return { pos: [-7.5, 4.8, -52], target: [0.6, 2.3, -2.5], fov };
     }
     case 'catcher':
       return { pos: [0, 1.85, 5.2], target: [0, 1.3, -18.4], fov: 27 };

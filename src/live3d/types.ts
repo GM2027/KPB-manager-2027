@@ -20,6 +20,14 @@ export interface Live3DPerson {
   body?: Live3DBody;
 }
 
+/** 전광판 타순 한 줄 (표시 전용) */
+export interface Live3DBoardLineupRow {
+  name: string;
+  pos: string;
+  /** 시즌 타율 '.287' (기록 없으면 생략) */
+  avg?: string;
+}
+
 export type Live3DBody = 'foreign_w' | 'foreign_b' | 'ryu_hyunjin';
 
 export interface Live3DTeamLook {
@@ -59,6 +67,12 @@ export interface Live3DSnapshot {
     batterLine?: string;
     /** 예: '평균자책점 3.21' */
     pitcherLine?: string;
+    /** 오늘 경기 타자 기록 (예: '2타수 1안타 1타점') — 사직 전광판 */
+    batterToday?: string;
+    /** 양 팀 현재 타순 (이름·수비 위치·시즌 타율) — 사직 전광판 */
+    lineups?: { away: Live3DBoardLineupRow[]; home: Live3DBoardLineupRow[] };
+    awayErrors?: number;
+    homeErrors?: number;
   };
   lastPitch: LivePitch | null;
   lastPlay: LivePlayFlash | null;
@@ -147,7 +161,7 @@ export interface CameraCue {
   follow?: 'ball' | string;
 }
 
-export type SoundCue = 'bat' | 'mitt' | 'glove' | 'cheer' | 'homerun' | 'strikeout' | 'umpire';
+export type SoundCue = 'bat' | 'mitt' | 'glove' | 'cheer' | 'homerun' | 'strikeout' | 'umpire' | 'ooh' | 'fireworks' | 'chant';
 
 export interface CastMember {
   actorId: string;

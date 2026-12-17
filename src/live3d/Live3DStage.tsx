@@ -18,8 +18,9 @@ import { GlbFigure } from './scene/GlbFigure';
 import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbAssets';
 import { PlaybackContext, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
-import { drawBigboard, drawScoreboard, Stadium } from './scene/Stadium';
-import { StadiumShell, isBigboardShell, isNativeShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
+import { drawBigboard, drawSajikBoard, drawScoreboard, Stadium } from './scene/Stadium';
+import { Fireworks } from './scene/Fireworks';
+import { StadiumShell, isBigboardShell, isNativeShell, isSajikBoardShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_BASE, LIVE3D_ASSET_CREDITS } from './assetRegistry';
@@ -119,10 +120,10 @@ const SHOW_CROWD = true;
 const MAX_RENDER_PIXELS: Record<Live3DQuality, number> = { low: 0.9e6, medium: 1.6e6, high: 2.2e6, ultra: 2.8e6 };
 
 const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; crowdDetail: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
-  low: { dpr: 0.85, crowd: 2200, crowdDetail: 250, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
-  medium: { dpr: 1.25, crowd: 3500, crowdDetail: 600, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
-  high: { dpr: 1.75, crowd: 6500, crowdDetail: 1200, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
-  ultra: { dpr: 2, crowd: 11000, crowdDetail: 2000, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
+  low: { dpr: 0.85, crowd: 5000, crowdDetail: 250, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
+  medium: { dpr: 1.25, crowd: 10000, crowdDetail: 600, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
+  high: { dpr: 1.75, crowd: 20000, crowdDetail: 1200, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
+  ultra: { dpr: 2, crowd: 32000, crowdDetail: 2000, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
 };
 
 const CAMERA_LABEL: Record<Live3DCamera, string> = {
@@ -196,9 +197,10 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     const look = sky ? SKY_LOOK[sky] : null;
     const bg = dome ? '#2a2f38' : look ? look.fog : night ? '#060b16' : '#8fb9e8';
     scene.background = new THREE.Color(bg);
-    // 안개 낀 날은 외야 너머가 뿌옇게
-    const fogNear = dome ? 220 : weather === '안개' ? 120 : weather === '소나기' ? 190 : 260;
-    const fogFar = weather === '안개' ? 420 : 700;
+    // [패치 2026.12.17-2] 경기장 안 뿌연 안개 제거: '안개' 날씨도 화면 안개를 넣지 않고, 먼 원경(구장 바깥 배경)만 하늘색으로 자연스럽게 섞음
+    //  (항공·원거리 중계 카메라에서도 그라운드가 뿌옇지 않도록 시작 거리를 넓힘 · 날씨 값 자체와 경기 결과는 그대로)
+    const fogNear = dome ? 220 : weather === '소나기' ? 380 : 480;
+    const fogFar = weather === '소나기' ? 1200 : 1500;
     scene.fog = new THREE.Fog(bg, fogNear, fogFar);
     if (!sky || dome) return;
     let alive = true;
@@ -302,6 +304,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   }, [settings.model]);
   const glb = settings.model === 'glb' ? glbAssets : null;
   const [caption, setCaption] = useState<CaptionState | null>(null);
+  /** 홈런 축포 신호 (늘어날 때마다 한 번 발사 · 표시 전용) */
+  const [fireworks, setFireworks] = useState(0);
   const [fps, setFps] = useState<number | null>(null);
   const [replayOn, setReplayOn] = useState(false);
   const [showBatted, setShowBatted] = useState<PlaybackScript['battedBall']>(null);
@@ -467,6 +471,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       while (c.sound < sc.sounds.length && sc.sounds[c.sound].t <= st.t) {
         const s = sc.sounds[c.sound];
         if (s.cue === 'cheer' || s.cue === 'homerun') st.excite = Math.min(1, st.excite + (s.cue === 'homerun' ? 1 : 0.7));
+        // 홈런 축포 (리플레이 제외)
+        if (s.cue === 'homerun' && !st.replay) setFireworks((v) => v + 1);
         if (!st.replay && st.rate <= 4) cbRef.current.onSound(s.cue, s.volume);
         c.sound += 1;
       }
@@ -647,7 +653,66 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     bigTex.needsUpdate = true;
     if (ledCloneRef.current) ledCloneRef.current.needsUpdate = true;
   }, [bigboard, boardSnap, boardBanner, bigCanvas, bigTex]);
-  const ledTex = bigboard ? bigTex : boardTex;
+  // 사직야구장 전광판 (원본 모델 전광판 비율 40.6 × 18.1m)
+  const sajikBoard = isSajikBoardShell(shellKey);
+  const sajikCanvas = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1332;
+    c.height = 600;
+    return c;
+  }, []);
+  const sajikTex = useMemo(() => {
+    const t = new THREE.CanvasTexture(sajikCanvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }, [sajikCanvas]);
+  useEffect(() => () => sajikTex.dispose(), [sajikTex]);
+  useEffect(() => {
+    if (!sajikBoard) return;
+    const sn = boardSnap;
+    const bi = sn.boardInfo;
+    const offenseHome = sn.half === 'bottom';
+    const offense = offenseHome ? sn.home : sn.away;
+    const defense = offenseHome ? sn.away : sn.home;
+    const lineup = (offenseHome ? bi?.lineups?.home : bi?.lineups?.away) ?? [];
+    const fielders: Record<string, string> = {};
+    for (const [pos, p] of Object.entries(sn.fielders)) fielders[pos] = p.name;
+    const batterIndex = sn.batter ? lineup.findIndex((r) => r.name === sn.batter!.name) : -1;
+    drawSajikBoard(sajikCanvas, {
+      awayName: sn.away.shortName,
+      homeName: sn.home.shortName,
+      awayColor: sn.away.primary,
+      homeColor: sn.home.primary,
+      linescore: sn.linescore,
+      awayRuns: sn.awayRuns,
+      homeRuns: sn.homeRuns,
+      awayHits: sn.awayHits,
+      homeHits: sn.homeHits,
+      awayErrors: bi?.awayErrors ?? 0,
+      homeErrors: bi?.homeErrors ?? 0,
+      balls: sn.balls,
+      strikes: sn.strikes,
+      outs: sn.phase === 'HALF_END' ? 0 : sn.outs,
+      inning: sn.inning,
+      half: sn.half,
+      isFinal: sn.isFinal,
+      defenseName: defense.shortName,
+      fielders,
+      offenseName: offense.shortName,
+      lineup,
+      batterIndex,
+      batter: sn.batter
+        ? { name: sn.batter.name, number: sn.batter.number, pos: batterIndex >= 0 ? lineup[batterIndex].pos : undefined, today: bi?.batterToday, season: bi?.batterLine }
+        : null,
+      pitcher: bi?.pitcher ? { name: bi.pitcher.name, number: bi.pitcher.number, line: bi.pitcherLine, pitchCount: sn.pitcherPitchCount } : null,
+      lastPitchKmh: sn.lastPitch ? sn.lastPitch.velocityKmh : null,
+      bases: [Boolean(sn.bases[0]), Boolean(sn.bases[1]), Boolean(sn.bases[2])],
+    });
+    sajikTex.needsUpdate = true;
+    if (ledCloneRef.current) ledCloneRef.current.needsUpdate = true;
+  }, [sajikBoard, boardSnap, sajikCanvas, sajikTex]);
+  const ledTex = sajikBoard ? sajikTex : bigboard ? bigTex : boardTex;
   // 실제 구장 모델의 관중 그림판은 쓰지 않음 (새 관중으로 교체 · 항상 숨김)
   useEffect(() => setCrowdOccupancy(shell, snapshot.stadium.occupancy), [shell, snapshot.stadium.occupancy]);
   useEffect(() => setFacadeLights(shell, snapshot.homeRuns, snapshot.awayRuns), [shell, snapshot.homeRuns, snapshot.awayRuns]);
@@ -659,9 +724,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     // GLB UV 는 위쪽이 v=0 (flipY=false) 인데 캔버스 텍스처는 flipY=true → 상하 반전 사본 사용
     //  (캔버스는 원본과 공유 · 사본의 갱신 표시는 ledCloneRef 로 전광판을 다시 그릴 때마다 올림)
     const tex = ledTex.clone();
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.y = -1;
-    tex.offset.y = 1;
+    if (!shell.ledUvBottomUp) {
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.y = -1;
+      tex.offset.y = 1;
+    }
     tex.needsUpdate = true;
     ledCloneRef.current = tex;
     const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
@@ -679,7 +746,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   // 렌더 픽셀 수 상한: 큰 화면(전체 화면·고해상도 모니터)에서 슈퍼샘플링이 GPU 를 과부하시키지 않도록
   const pixelBudget = MAX_RENDER_PIXELS[settings.quality];
   const dprCap = stageArea > 0 ? Math.max(0.75, Math.sqrt(pixelBudget / stageArea)) : dpr0;
-  const dpr = Math.max(0.5, Math.min(dpr0, dprCap) * dprScale);
+  // 성능 자동 조절로 낮추더라도 보통 이상 화질은 화면 실제 해상도(1배) 밑으로 내려가지 않게 (흐릿한 화면 방지)
+  const dprFloor = settings.quality === 'low' ? 0.5 : Math.min(1, dpr0);
+  const dpr = Math.max(dprFloor, Math.min(dpr0, dprCap) * dprScale);
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
@@ -711,7 +780,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
         >
           <PlaybackContext.Provider value={pbRef}>
             <PerformanceMonitor
-              onDecline={() => setDprScale((s) => Math.max(0.55, s - 0.15))}
+              onDecline={() => setDprScale((s) => Math.max(0.7, s - 0.1))}
               onIncline={() => setDprScale((s) => Math.min(1, s + 0.1))}
             />
             <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} sky={sky} weather={snapshot.weather} />
@@ -729,7 +798,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               shellNative={Boolean(shell?.native)}
             />
             {shell && <StadiumShell shell={shell} />}
-            {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} detailCount={q.crowdDetail} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
+            {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} detailCount={q.crowdDetail} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} awayTeamId={snapshot.away.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
               const isHome = (m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId;
@@ -740,6 +809,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
               );
             })}
             <Ball trail={q.trail} shadows={q.shadows} model={glb?.ball ?? null} />
+            <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} />
             <CameraDirector enabled={settings.camera !== 'free'} />
             {settings.camera === 'free' && <OrbitControls makeDefault target={[0, 0, -25]} maxPolarAngle={Math.PI * 0.49} minDistance={5} maxDistance={260} />}
             <Driver onTick={onTick} onFps={onFps} />

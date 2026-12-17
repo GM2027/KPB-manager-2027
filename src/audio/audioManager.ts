@@ -32,6 +32,9 @@ export type SoundEventId =
   | 'live_strikeout'
   | 'live_homerun'
   | 'live_umpire_call'
+  | 'live_crowd_ooh'
+  | 'live_fireworks'
+  | 'live_cheer_drum'
   // 스프링캠프 시네마틱 전용 장면 효과음 — 설정 화면 미리 듣기 목록에는 포함하지 않음
   | 'cine_whoosh'
   | 'cine_jet_takeoff'
@@ -609,7 +612,8 @@ export class AudioManager {
 
     // 3. Cooldown guard against duplicate rapid triggers
     const nowMs = Date.now();
-    const cooldownMs = eventId === 'button_click' ? 55 : 180;
+    // 응원 북·축포는 여러 주자 득점 등으로 겹쳐 울리지 않게 길게
+    const cooldownMs = eventId === 'button_click' ? 55 : eventId === 'live_cheer_drum' || eventId === 'live_fireworks' ? 2200 : 180;
     const prevMs = this.lastPlayedAt.get(eventId) ?? 0;
     if (!force && nowMs - prevMs < cooldownMs) {
       return { played: false, eventId, source: 'skipped', reason: 'cooldown' };
@@ -738,8 +742,63 @@ export class AudioManager {
     }
   }
 
-  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
-    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+  /** 3D 중계 중 깔리는 경기장 관중 웅성임 (지속음 · 관중 소리 설정을 따름) */
+  private ambience: { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[] } | null = null;
+
+  public startStadiumAmbience(level = 1): void {
+    if (!this.settings.masterEnabled || !this.unlocked) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.crowdGain) return;
+    const target = 0.05 * Math.max(0, Math.min(1.5, level));
+    if (this.ambience) {
+      this.ambience.gain.gain.setTargetAtTime(target, ctx.currentTime, 0.6);
+      return;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = this.getNoiseBuffer(ctx);
+    src.loop = true;
+    src.playbackRate.value = 0.93;
+    const low = ctx.createBiquadFilter();
+    low.type = 'bandpass';
+    low.frequency.value = 650;
+    low.Q.value = 0.6;
+    // 사람 목소리 같은 출렁임: 느린 LFO 로 필터·음량을 흔듦
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.23;
+    const lfoAmt = ctx.createGain();
+    lfoAmt.gain.value = 180;
+    lfo.connect(lfoAmt);
+    lfoAmt.connect(low.frequency);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.setTargetAtTime(target, ctx.currentTime, 0.8);
+    src.connect(low);
+    low.connect(gain);
+    gain.connect(this.crowdGain);
+    src.start();
+    lfo.start();
+    this.ambience = { src, gain, nodes: [low, lfo, lfoAmt, gain] };
+  }
+
+  public stopStadiumAmbience(): void {
+    const a = this.ambience;
+    if (!a || !this.ctx) return;
+    this.ambience = null;
+    const t = this.ctx.currentTime;
+    a.gain.gain.setTargetAtTime(0.0001, t, 0.3);
+    setTimeout(() => {
+      try {
+        a.src.stop();
+        (a.nodes[1] as OscillatorNode).stop();
+      } catch {
+        /* 이미 정지 */
+      }
+      a.src.disconnect();
+      a.nodes.forEach((n) => n.disconnect());
+    }, 1500);
+  }
+
+  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
       return this.noiseBuffer;
     }
     const durationSec = 3.2;
@@ -1301,8 +1360,75 @@ export class AudioManager {
         break;
       }
 
-      case 'cine_whoosh': {
-        totalDurationMs = 750;
+      case 'live_crowd_ooh': {
+        totalDurationMs = 1300;
+        // 파울·아까운 타구에 관중 '오~' (모음 포먼트가 올라갔다 내려가는 함성)
+        if (this.settings.crowdEnabled) {
+          [520, 880].forEach((hz, idx) => {
+            const src = ctx.createBufferSource();
+            src.buffer = this.getNoiseBuffer(ctx);
+            src.loop = true;
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'bandpass';
+            flt.Q.setValueAtTime(idx ? 3 : 4, now);
+            flt.frequency.setValueAtTime(hz * 0.8, now);
+            flt.frequency.linearRampToValueAtTime(hz * 1.15, now + 0.45);
+            flt.frequency.linearRampToValueAtTime(hz * 0.75, now + 1.2);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(idx ? 0.12 : 0.22, now + 0.3);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(crowdEnv);
+            src.start(now);
+            src.stop(now + 1.3);
+            sources.push(src);
+            nodes.push(flt, g);
+          });
+        }
+        break;
+      }
+
+      case 'live_fireworks': {
+        totalDurationMs = 5200;
+        // 홈런 축포: 쉬익 올라가는 소리 → 펑 터짐(저음 쿵 + 넓은 잡음) → 타닥타닥 불꽃 (화면 축포와 같은 박자)
+        for (let i = 0; i < 5; i++) {
+          const s = i * 0.35;
+          scheduleTone({ freq: 700, endFreq: 2100, start: s, dur: 1.3, type: 'sine', gain: 0.025, attack: 0.2 });
+          scheduleNoise({ start: s, dur: 1.3, gain: 0.03, bandHz: 3200, q: 1.5, attack: 0.3 });
+          const b = s + 1.45;
+          scheduleTone({ freq: 110, endFreq: 38, start: b, dur: 0.55, type: 'sine', gain: 0.34, attack: 0.004 });
+          scheduleNoise({ start: b, dur: 0.6, gain: 0.26, bandHz: 500, q: 0.5, filterType: 'lowpass', attack: 0.004 });
+          for (let k = 0; k < 7; k++) {
+            scheduleNoise({ start: b + 0.35 + k * 0.11 + ((i * 7 + k) % 3) * 0.03, dur: 0.04, gain: 0.07, bandHz: 4200, q: 3, attack: 0.001 });
+          }
+        }
+        break;
+      }
+
+      case 'live_cheer_drum': {
+        totalDurationMs = 2400;
+        // 응원단 북·박수: "쿵 쿵 짝짝짝" 두 번 + 관중 함성 (KBO 응원 박자)
+        const beat = 0.21;
+        const pattern = [0, 1, 2, 2.5, 3];
+        for (let rep = 0; rep < 2; rep++) {
+          pattern.forEach((b, idx) => {
+            const s = rep * beat * 5 + b * beat;
+            if (idx < 2) {
+              scheduleTone({ freq: 95, endFreq: 55, start: s, dur: 0.22, type: 'sine', gain: 0.3, attack: 0.003 });
+              scheduleNoise({ start: s, dur: 0.08, gain: 0.08, bandHz: 300, q: 0.8, attack: 0.002 });
+            } else {
+              scheduleNoise({ start: s, dur: 0.09, gain: 0.18, bandHz: 1500, q: 0.9, bus: 'crowd', attack: 0.003 });
+              scheduleNoise({ start: s + 0.012, dur: 0.07, gain: 0.1, bandHz: 2800, q: 1.2, bus: 'crowd', attack: 0.003 });
+            }
+          });
+        }
+        scheduleNoise({ start: 0.1, dur: 2.2, gain: 0.08, bandHz: 900, q: 0.6, bus: 'crowd', attack: 0.4 });
+        break;
+      }
+
+      case 'cine_whoosh': {        totalDurationMs = 750;
         // 장면 전환 스윕 (밴드패스 노이즈 + 하강 톤)
         scheduleNoise({ start: 0, dur: 0.6, gain: 0.13, bandHz: 1500, q: 0.8, attack: 0.22 });
         scheduleNoise({ start: 0.05, dur: 0.5, gain: 0.07, bandHz: 3600, q: 1.4, attack: 0.2 });

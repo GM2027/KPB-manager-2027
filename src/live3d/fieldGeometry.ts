@@ -23,6 +23,16 @@ export interface FieldDimensions {
   polygon?: boolean;
   /** 경고 트랙 색 덧칠 (예: KT 위즈 파크 붉은 트랙) — 표시 전용 */
   trackTint?: string;
+  /**
+   * 잔디 깎기 무늬 — 표시 전용. 기본 = 페어 지역 중견수 방향 줄 · 파울 지역 파울라인과 나란한 줄
+   * 'straight' = 파울 지역까지 경기장 전체가 중견수 방향 한 줄무늬 (사직야구장) · 줄 폭·명암은 grassStripeM·grassContrast
+   */
+  grassPattern?: 'straight';
+  grassStripeM?: number;
+  /** 진한 줄을 더 어둡게 (0~1) */
+  grassContrast?: number;
+  /** 잔디 전체를 밝은 연두빛으로 살짝 밝게 (0~1) */
+  grassLift?: number;
   /** 홈플레이트 주변 흙 원 반경 (기본 3.96m) — 표시 전용 */
   homeDirtRadiusM?: number;
 }
@@ -120,6 +130,24 @@ export const SSG_LANDERS_FIELD_DIMENSIONS: FieldDimensions = {
   rightCenterM: 115,
   rightM: 95,
   fenceHeightM: 2.42,
+};
+
+/**
+ * 부산 사직야구장 — 사용자 제공 OOTP 사직 모델(blender/sajik_ootp)의 담장 위치를 측정한 규격. 표시 전용.
+ * 좌 100.6 · 좌중간 114.7 · 중앙 121.0 · 우중간 113.5 · 우 98.9m · 담장 4.3m (모델 측정값 — 2022 리모델링 전 형태)
+ */
+export const SAJIK_STADIUM_DIMENSIONS: FieldDimensions = {
+  leftM: 100.6,
+  leftCenterM: 114.7,
+  centerM: 121,
+  rightCenterM: 113.5,
+  rightM: 98.9,
+  fenceHeightM: 4.3,
+  // 사직 잔디: 파울 지역까지 중견수 방향 한 줄무늬 · 진한/밝은 줄 대비 뚜렷 (실제 사진 기준)
+  grassPattern: 'straight',
+  grassStripeM: 4.5,
+  grassContrast: 0.16,
+  grassLift: 0.1, // 사용자 요청: 잔디 조금 밝게
 };
 
 /** 잠실 돔구장 공사 기간(2027~2031 시즌): LG·두산은 잠실 올림픽주경기장 대체 구장 사용 (보도 기준, 돔 개장 2032 목표) */

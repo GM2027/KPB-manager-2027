@@ -750,6 +750,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
       if (f.end === 4) {
         tl.key(id, { t: arr + 1.0, visible: false });
         tl.sound(arr, 'cheer', bb.outcome === 'hr' ? 0.6 : 0.95);
+        if (bb.outcome !== 'hr') tl.sound(arr + 0.9, 'chant', 0.9); // 득점 → 응원단 북·박수
       }
       endT = Math.max(endT, arr);
     }
@@ -798,6 +799,7 @@ function finishPitchOnly(
   }
   if (res === 'foul' || res === 'bunt_foul') {
     tl.sound(tA, 'bat', res === 'foul' ? 0.55 : 0.3);
+    if (res === 'foul') tl.sound(tA + 0.35, 'ooh', 0.7); // 관중 '오~'
     const left = rand() < 0.5;
     const back = res === 'foul' && rand() < 0.45;
     const P = pitchPlateTarget(p);
@@ -870,6 +872,8 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     pushAirPath(tl, contact, land, tC, T, apex);
     tl.ballHold(land, tC + T, tC + T + 0.5);
     tl.sound(tC + 0.05, 'homerun');
+    tl.sound(tC + 0.05, 'fireworks'); // 화면 축포와 같은 순간 발사
+    tl.sound(tC + T + 1.2, 'chant');
     tl.sound(tC + T, 'cheer', 1.2);
     tl.cam(tC + 0.1, 'homerun', 'ball');
     tl.cam(tC + T + 0.7, 'runner', `O:${ctx.batter?.id ?? ''}`);

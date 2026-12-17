@@ -15,12 +15,13 @@ import {
   JAMSIL_DIMENSIONS,
   KIA_CHAMPIONS_FIELD_DIMENSIONS,
   KT_WIZ_PARK_DIMENSIONS,
+  SAJIK_STADIUM_DIMENSIONS,
   SAMSUNG_LIONS_PARK_DIMENSIONS,
   SSG_LANDERS_FIELD_DIMENSIONS,
   isJamsilAltParkSeason,
   resolveFieldDimensions,
 } from './fieldGeometry';
-import type { Hand, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
+import type { Hand, Live3DBoardLineupRow, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
 
 function throwsHand(p: Player): Hand {
   const rep = p.pitchRepertoire?.throws;
@@ -120,7 +121,8 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   } catch {
     // 구장 정보를 읽지 못해도 3D 중계는 표준 규격으로 진행
   }
-  const occupancy = g.input.isPostseason ? 1 : Math.min(1, Math.max(0.35, 0.62 + (capacity < 15000 ? 0.18 : 0)));
+  // 3D 관중 표시 밀도 (표시 전용 · 관중 수입·기록과 무관): 사용자 요청으로 정규시즌도 거의 만원 관중, 포스트시즌 만원
+  const occupancy = g.input.isPostseason ? 1 : 0.95;
   // 대전 한화생명 볼파크: 실제 구장 3D 모델과 같은 공식 규격(비대칭 오각형)으로 표시 (표시 전용)
   const n = stadiumName.replace(/\s/g, '');
   const realBallpark = !isDome && (n.includes('한화생명볼파크') || (n.includes('대전') && n.includes('볼파크')));
@@ -134,8 +136,12 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   const jamsil = !isDome && n.includes('잠실');
   // 인천 SSG 랜더스필드(문학): 자체 제작 3D 모델과 같은 규격 (표시 전용 · 청라 돔은 별도)
   const landersField = !isDome && (n.includes('랜더스필드') || n.includes('문학'));
+  // 부산 사직야구장: 3D 구장 모델(OOTP 사직 모델)과 같은 규격 (표시 전용 · 신축 구장 이름 '사직 ○○ 파크' 등은 기존대로 구장 자체 규격)
+  const sajik = !isDome && n.includes('사직야구장');
   const dims = landersField
     ? SSG_LANDERS_FIELD_DIMENSIONS
+    : sajik
+    ? SAJIK_STADIUM_DIMENSIONS
     : jamsil
     ? isJamsilAltParkSeason(season)
       ? JAMSIL_ALT_2027_DIMENSIONS
@@ -161,6 +167,19 @@ function batterLine(p: Player | null | undefined, post: boolean): string | undef
   if (!b || !b.AB) return undefined;
   const avg = (b.H ?? 0) / b.AB;
   return `타율 ${avg.toFixed(3).replace(/^0/, '')} · ${b.HR ?? 0}홈런`;
+}
+
+/** 전광판용 시즌 타율 문자열 (읽기 전용 · 기록 없으면 undefined) */
+function seasonAvg(p: Player | null | undefined, post: boolean): string | undefined {
+  if (!p) return undefined;
+  const b = getPlayerSeasonBatterStats(p, post);
+  if (!b || !b.AB) return undefined;
+  return ((b.H ?? 0) / b.AB).toFixed(3).replace(/^0/, '');
+}
+
+/** 전광판 타순 (사직 전광판 · 읽기 전용) */
+function boardLineup(side: LiveBaseballGame['away'], post: boolean): Live3DBoardLineupRow[] {
+  return side.activeLineup.map((s) => ({ name: s.player.name, pos: String(s.pos), avg: seasonAvg(s.player, post) }));
 }
 
 /** 전광판용 투수 시즌 성적 (읽기 전용) */
@@ -208,6 +227,14 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
       pitcher,
       batterLine: batterLine(batterPlayer, Boolean(g.input.isPostseason)),
       pitcherLine: pitcherLine(g.currentPitcher?.player ?? null, Boolean(g.input.isPostseason)),
+      batterToday: (() => {
+        const l = batterPlayer ? g.battingSide.batterMap.get(batterPlayer.id) : undefined;
+        if (!l) return undefined;
+        return `${l.AB}타수 ${l.H}안타` + (l.RBI ? ` ${l.RBI}타점` : '') + (l.HR ? ` ${l.HR}홈런` : '');
+      })(),
+      lineups: { away: boardLineup(g.away, Boolean(g.input.isPostseason)), home: boardLineup(g.home, Boolean(g.input.isPostseason)) },
+      awayErrors: g.away.errors,
+      homeErrors: g.home.errors,
     },
     lastPitch: g.lastRevealedPitch ? { ...g.lastRevealedPitch } : null,
     lastPlay: g.lastPlay
