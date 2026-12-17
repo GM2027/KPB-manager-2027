@@ -33,3 +33,6 @@ Thumbs.db
 npm-debug.log*
 .vscode/
 .idea/
+
+# 가상 리그 통합 회귀 실행기 임시 파일
+src/engine/__tests__/__integrity_sectioned_*.generated.ts

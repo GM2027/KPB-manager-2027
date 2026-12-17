@@ -2250,7 +2250,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               </div>
               {selectedRookieSeason === 2027 && (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  ※ 2026년 10월 각 구단 공식 발표 기준 (키움 하현승 16.0억 원은 KBO 역대 신인 최고액 신기록 · LG 1R 10순위 윤예성(인창고)은 구단 계약금 비공개로 집계 제외).
+                  ※ 2026년 10월 각 구단 공식 발표 기준 (키움 (실명 삭제) 16.0억 원은 KBO 역대 신인 최고액 신기록 · LG 1R 10순위 (실명 삭제)(인창고)은 구단 계약금 비공개로 집계 제외).
                 </p>
               )}
             </div>

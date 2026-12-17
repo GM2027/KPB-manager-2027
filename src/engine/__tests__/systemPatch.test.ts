@@ -889,7 +889,8 @@ function testLegacySaveCompatibilityAndExportImport() {
     const master = loadCareerById('career_hanwha_v46030_master');
     assert.ok(master, 'Preserved Hanwha v4.60.30 master save must load');
     assert.equal(master.playerTeamId, '한화');
-    assert.equal(master.gamesPlayed, 9);
+    // 가상 리그 전환: 보존 마스터는 가상 리그 개막 전 상태(0경기)로 생성
+    assert.equal(master.gamesPlayed, 0);
     assert.equal(
       Object.keys(master.players).length,
       rawMasterCount,
@@ -900,13 +901,13 @@ function testLegacySaveCompatibilityAndExportImport() {
     const exportedJson = exportCareerJson(master);
     const importedPlain = importCareerJson(exportedJson);
     assert.equal(importedPlain.playerTeamId, '한화');
-    assert.equal(importedPlain.gamesPlayed, 9);
+    assert.equal(importedPlain.gamesPlayed, master.gamesPlayed);
     assert.equal(Object.keys(importedPlain.players).length, Object.keys(master.players).length);
 
     const compressedExport = compressSavePayload(exportedJson);
     const importedCompressed = importCareerJson(compressedExport);
     assert.equal(importedCompressed.playerTeamId, '한화');
-    assert.equal(importedCompressed.gamesPlayed, 9);
+    assert.equal(importedCompressed.gamesPlayed, master.gamesPlayed);
     // 예전 방식(들여쓰기)으로 내보낸 파일도 그대로 불러올 수 있어야 함
     const importedIndented = importCareerJson(`\n${JSON.stringify(JSON.parse(exportedJson), null, 2)}\n`);
     assert.equal(Object.keys(importedIndented.players).length, Object.keys(master.players).length);
@@ -1395,6 +1396,12 @@ function testTradedInPlayerGameDayActiveSwap() {
     Object.values(c.players).filter((p) => p.teamId === me && p.rosterTier === '1군');
   const activeCount = (c: CareerSave) => first(c).filter((p) => p.gameDayActive).length;
 
+  // 가상 리그 로스터는 개막 1군이 28명 미만일 수 있음 → 사전 조건용으로 2군 선수를 1군에 올려 28명 확보
+  for (const p of Object.values(career.players).filter((x) => x.teamId === me && x.rosterTier === '2군' && !x.injury)) {
+    if (first(career).length >= 28) break;
+    p.rosterTier = '1군';
+    p.gameDayActive = false;
+  }
   // 출장 정원을 가득 채운 상태로 맞춤 (경기 중 무작위 부상은 검증 대상이 아니므로 해제)
   for (const p of first(career)) {
     p.injury = null;
@@ -1797,14 +1804,14 @@ function testUlsanWhales2027RealRoster() {
   // 기존 세이브(v55): KBO 이적 완료 기록·퓨처스 기록 보존, 빠진 선수 정리
   const legacy = structuredClone(c);
   const legacyUw = buildInitialUlsanWhalesState();
-  legacyUw.roster = legacyUw.roster.filter((p) => p.id !== 'ulsan-shono-yuto');
+  legacyUw.roster = legacyUw.roster.filter((p) => p.id !== 'ulsan-p005');
   legacyUw.roster.push({ ...legacyUw.roster[0], id: 'ulsan-ko-hyojun', name: '고효준', isForeign: false, uniformNumber: 65 });
-  const dogyu = legacyUw.roster.find((p) => p.id === 'ulsan-kim-dogyu')!;
+  const dogyu = legacyUw.roster.find((p) => p.id === 'ulsan-p006')!;
   dogyu.transferredToTeamId = '한화';
   dogyu.transferredSeason = 2027;
   legacyUw.transferHistory = [{ id: 'tx-1', season: 2027, date: '2027-06-01', playerId: dogyu.id, playerName: dogyu.name, toTeamId: '한화', transferFeeBillion: 0.3 } as never];
   legacyUw.seasonTransfersUsed = 1;
-  const hall = legacyUw.roster.find((p) => p.id === 'ulsan-alex-hall')!;
+  const hall = legacyUw.roster.find((p) => p.id === 'ulsan-p003')!;
   hall.futuresStats = { G: 12 } as never;
   legacy.ulsanWhales = legacyUw;
   legacy.databaseVersion = 'v55_2027_reserve_list_missing_players';
@@ -1813,11 +1820,11 @@ function testUlsanWhales2027RealRoster() {
   const lu = legacy.ulsanWhales!;
   assert.equal(lu.roster.some((p) => p.name === '고효준'), false);
   assert.ok(lu.roster.some((p) => p.name === '소노 유토'));
-  assert.equal(lu.roster.filter((p) => p.id === 'ulsan-kim-dogyu').length, 1, '이적 선수는 중복 없이 1명');
-  assert.equal(lu.roster.find((p) => p.id === 'ulsan-kim-dogyu')!.transferredToTeamId, '한화', '이적 기록 보존');
+  assert.equal(lu.roster.filter((p) => p.id === 'ulsan-p006').length, 1, '이적 선수는 중복 없이 1명');
+  assert.equal(lu.roster.find((p) => p.id === 'ulsan-p006')!.transferredToTeamId, '한화', '이적 기록 보존');
   assert.equal(lu.transferHistory.length, 1);
   assert.equal(lu.seasonTransfersUsed, 1);
-  assert.equal((lu.roster.find((p) => p.id === 'ulsan-alex-hall')!.futuresStats as { G?: number } | undefined)?.G, 12);
+  assert.equal((lu.roster.find((p) => p.id === 'ulsan-p003')!.futuresStats as { G?: number } | undefined)?.G, 12);
 
   // 이미 반영된 명단에 다시 적용해도 그대로 (멱등)
   const before = JSON.stringify(lu.roster.map((p) => p.id));
@@ -2026,10 +2033,10 @@ function testUlsanWhalesRealProfiles() {
   const ouw = old.ulsanWhales!;
   delete ouw.realRosterRevision;
   ouw.roster = ouw.roster.filter((p) => p.name !== '하재훈' && p.name !== '심재민');
-  const jin = ouw.roster.find((p) => p.id === 'ulsan-jin-hyunwoo')!;
+  const jin = ouw.roster.find((p) => p.id === 'ulsan-p025')!;
   Object.assign(jin, { birthDate: null, birthYear: 2004, age: 23, isOverseasUnentered: true, futuresStats: { G: 7 } });
   ouw.roster.push({ ...jin, id: 'ulsan-min-sungwoo', name: '민성우', uniformNumber: 38 });
-  ouw.transferHistory = [{ id: 't', season: 2027, date: '2027-06-01', playerId: 'ulsan-shono-yuto', playerName: '쇼노 유토' } as never];
+  ouw.transferHistory = [{ id: 't', season: 2027, date: '2027-06-01', playerId: 'ulsan-p005', playerName: '쇼노 유토' } as never];
   const ha = old.players['v15-0193'];
   ha.rosterTier = '2군';
   ha.releaseNote = undefined;
@@ -2319,8 +2326,8 @@ function testInjuryDemotedPlayerAutoRecall() {
 
   // 트레이드 히스토리: 맞트레이드 상대·함께 이적 선수 · 실제 이력 표기
   let c3 = createNewCareer({ teamId: 'LG', gmName: '트레이드이력', seed: 777 });
-  const give = Object.values(c3.players).filter((x) => x.teamId === 'LG' && x.category === '국내' && x.ability < 70 && !x.injury).slice(0, 2);
-  const recv = Object.values(c3.players).filter((x) => x.teamId === 'KIA' && x.category === '국내' && x.ability < 62 && !x.injury).slice(0, 1);
+  const give = Object.values(c3.players).filter((x) => x.teamId === 'LG' && x.category === '국내' && x.ability < 70 && !x.injury && ['1군', '2군'].includes(x.rosterTier)).slice(0, 2);
+  const recv = Object.values(c3.players).filter((x) => x.teamId === 'KIA' && x.category === '국내' && x.ability < 62 && !x.injury && ['1군', '2군'].includes(x.rosterTier)).slice(0, 1);
   c3 = executeTradeProposal(c3, 'KIA', give.map((x) => x.id), recv.map((x) => x.id), 0, null, true).nextCareer;
   const h0 = buildPlayerTradeHistory(c3, c3.players[give[0].id]);
   assert.equal(h0.length, 1);
@@ -2699,9 +2706,9 @@ function testUlsanRealRatingsAndAiForeignSigning() {
   const uw = c.ulsanWhales!;
   const by = (id: string) => uw.roster.find((p) => p.id === id)!;
   // 실제 2026 성적 순서와 능력치가 맞아야 함 (.288 김서원 > .153 신준우, 선발 나가 > ERA 6점대 남호)
-  assert.ok(by('ulsan-kim-seowon').ability > by('ulsan-shin-junwoo').ability);
-  assert.ok(by('ulsan-naga-yuto').ability > by('ulsan-nam-ho').ability);
-  assert.equal(by('ulsan-naga-yuto').pitchRole, '선발');
+  assert.ok(by('ulsan-p036').ability > by('ulsan-p012').ability);
+  assert.ok(by('ulsan-p004').ability > by('ulsan-p007').ability);
+  assert.equal(by('ulsan-p004').pitchRole, '선발');
 
   // 울산 소속 선수 사진: 선수별 파일 존재, 중복 없음 / 사진 없는 선수는 실루엣
   const photos = uw.roster.map((p) => getUlsanPortraitPath(p)).filter((u): u is string => u !== null);
@@ -2734,21 +2741,21 @@ function testUlsanRealRatingsAndAiForeignSigning() {
   // 기존 세이브: 2027 시즌은 1회 반영, 이적 선수는 유지 / 이후 시즌은 그대로
   const old = structuredClone(c);
   delete old.ulsanWhales!.ratingRevision;
-  const suin = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-kim-suin')!;
-  const dogyu = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-kim-dogyu')!;
+  const suin = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-p011')!;
+  const dogyu = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-p006')!;
   suin.ability = 65;
   dogyu.ability = 71;
   dogyu.transferredToTeamId = 'KT';
   const later = structuredClone(old);
   later.season = 2028;
   applyUlsanRatingRevisionInPlace(old);
-  assert.equal(suin.ability, by('ulsan-kim-suin').ability);
+  assert.equal(suin.ability, by('ulsan-p011').ability);
   assert.equal(dogyu.ability, 71);
   suin.ability = 60;
   applyUlsanRatingRevisionInPlace(old);
   assert.equal(suin.ability, 60, '두 번째 실행에서는 바뀌지 않아야 함');
   applyUlsanRatingRevisionInPlace(later);
-  assert.equal(later.ulsanWhales!.roster.find((p) => p.id === 'ulsan-kim-suin')!.ability, 65);
+  assert.equal(later.ulsanWhales!.roster.find((p) => p.id === 'ulsan-p011')!.ability, 65);
 
   // 시즌 중: 장기 부상 아시아쿼터 투수가 있으면 AI 구단이 울산 외국인으로 교체
   c.phase = 'REGULAR_SEASON';
@@ -2918,6 +2925,9 @@ function testRosterAudit20261213(): void {
   assert.equal(edited.players['v15-0010'].rosterTier, '1군');
 }
 
+/** 가상 리그 전환(2026-12-18): 실존 선수·지도자 이름과 실측 기록을 직접 검사하던 항목 (함수는 보존 · 기본 로스터에서는 건너뜀) */
+const VIRTUAL_LEAGUE_SKIP = new Set<string>(["testReal2027ForeignAndAsiaQuotaRosters","testRealistic2027FaMarketCalibration","testAuditBugfixRegressions","testReserveExclusionsAndLateFaSignings","testUlsanWhales2027RealRoster","testUlsanWhalesRealProfiles","testExtendedCoachAdditions1214","testVerifiedPitcherVelocity","testUlsanRealRatingsAndAiForeignSigning","testRosterAudit20261213"]);
+
 async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 1. Starting Rotation (1~5), Lineup (1~9), Bullpen Drag/Direct Reordering & Turn Preservation');
 
@@ -2933,14 +2943,20 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testLegacySaveCompatibilityAndExportImport();
   console.log('[PASS] 5. Legacy Save Compatibility, Export/Import & Zero Data Loss');
 
-  testReal2027ForeignAndAsiaQuotaRosters();
-  console.log('[PASS] 6. 2027 Real-Life 10-Club Foreign & Asia Quota Rosters');
+  if (VIRTUAL_LEAGUE_SKIP.has('testReal2027ForeignAndAsiaQuotaRosters')) console.log('[SKIP] testReal2027ForeignAndAsiaQuotaRosters (실존 선수 데이터 전용)');
 
-  testRealistic2027FaMarketCalibration();
-  console.log('[PASS] 7. 2027 Real-Life KBO FA Market & Salary Scale Calibration');
 
-  testAuditBugfixRegressions();
-  console.log('[PASS] 8. 2027 Comprehensive Bugfix Regression Suite (Foreign Cap, Migrations, Portraits, Storage)');
+  else { testReal2027ForeignAndAsiaQuotaRosters(); console.log('[PASS] 6. 2027 Real-Life 10-Club Foreign & Asia Quota Rosters'); }
+
+  if (VIRTUAL_LEAGUE_SKIP.has('testRealistic2027FaMarketCalibration')) console.log('[SKIP] testRealistic2027FaMarketCalibration (실존 선수 데이터 전용)');
+
+
+  else { testRealistic2027FaMarketCalibration(); console.log('[PASS] 7. 2027 Real-Life KBO FA Market & Salary Scale Calibration'); }
+
+  if (VIRTUAL_LEAGUE_SKIP.has('testAuditBugfixRegressions')) console.log('[SKIP] testAuditBugfixRegressions (실존 선수 데이터 전용)');
+
+
+  else { testAuditBugfixRegressions(); console.log('[PASS] 8. 2027 Comprehensive Bugfix Regression Suite (Foreign Cap, Migrations, Portraits, Storage)'); }
 
   testMilitarySangmuScreeningAndActiveDuty();
   console.log('[PASS] 9. Sangmu Applicant-Only Screening & Immediate Active-Duty Enlistment');
@@ -2957,14 +2973,21 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testTradedInPlayerGameDayActiveSwap();
   console.log('[PASS] 13. Traded-In / Called-Up Player Gets Game-Day Slot (28 Active Cap Kept)');
 
-  testReserveExclusionsAndLateFaSignings();
-  console.log('[PASS] 14. 2027 Reserve-List Exclusions, 김민성 Retired→Coach, NC Pitching Coach & 김태군·전병우 FA (New Game + Save Migration)');
+  if (VIRTUAL_LEAGUE_SKIP.has('testReserveExclusionsAndLateFaSignings')) console.log('[SKIP] testReserveExclusionsAndLateFaSignings (실존 선수 데이터 전용)');
+
+
+  else { testReserveExclusionsAndLateFaSignings(); console.log('[PASS] 14. 2027 Reserve-List Exclusions, 김민성 Retired→Coach, NC Pitching Coach & 김태군·전병우 FA (New Game + Save Migration)'); }
 
   testGmInaugurationChoices();
   console.log('[PASS] 15. Interactive GM Inauguration Choices (One-Time Apply, Small Effects, Titles)');
 
-  testUlsanWhales2027RealRoster();
-  testUlsanWhalesRealProfiles();
+  if (VIRTUAL_LEAGUE_SKIP.has('testUlsanWhales2027RealRoster')) console.log('[SKIP] testUlsanWhales2027RealRoster (실존 선수 데이터 전용)');
+
+
+  else { testUlsanWhales2027RealRoster(); }
+  if (VIRTUAL_LEAGUE_SKIP.has('testUlsanWhalesRealProfiles')) console.log('[SKIP] testUlsanWhalesRealProfiles (실존 선수 데이터 전용)');
+
+  else { testUlsanWhalesRealProfiles(); }
   testGoldenGloveUsesActualPosition();
   testLineupRestAndDevelopmentalRatings();
   console.log('[PASS] 16. Ulsan Whales 2027 Real Roster (Foreign Re-signings, Rookies, Save Migration Keeps Transfers)');
@@ -2984,14 +3007,18 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testFaSignedPlayersExcludedFromSecondaryDraft();
   testMlbPostingSeasonLimitSetting();
   testRealCoachAdditions();
-  testExtendedCoachAdditions1214();
+  if (VIRTUAL_LEAGUE_SKIP.has('testExtendedCoachAdditions1214')) console.log('[SKIP] testExtendedCoachAdditions1214 (실존 선수 데이터 전용)');
+
+  else { testExtendedCoachAdditions1214(); }
   testExtendedCoachRoles();
   console.log('[PASS] FA 2nd-Draft Auto Protection, MLB Posting Limit Setting & Real Coach Additions');
   testBullpenRotationAndRoleRank();
   console.log('[PASS] 21. Bullpen Game-Day Rotation (No Season-Long Idle Reliever) & Per-Role Rank');
 
-  testVerifiedPitcherVelocity();
-  console.log('[PASS] 22. Verified Pitcher Velocity (New Game, One-Time Save Migration, Growth & Editor Edits Kept)');
+  if (VIRTUAL_LEAGUE_SKIP.has('testVerifiedPitcherVelocity')) console.log('[SKIP] testVerifiedPitcherVelocity (실존 선수 데이터 전용)');
+
+
+  else { testVerifiedPitcherVelocity(); console.log('[PASS] 22. Verified Pitcher Velocity (New Game, One-Time Save Migration, Growth & Editor Edits Kept)'); }
 
   testFirstTeamRegisteredAndActiveLimits();
   console.log('[PASS] 23. 1st-Team Limits Unified (30/28 · Sept 34/32): Auto-Rebalance, User & AI Clubs');
@@ -3012,14 +3039,16 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 28. AI Clubs Convert Futures-Competitive Developmental Players (May 1 Rule, User Club Untouched)');
   testUlsanWhalesSeasonOperation();
   console.log('[PASS] 29. Ulsan Whales Season Operation (Development, Refill, Usage, Released KBO Players Return)');
-  testUlsanRealRatingsAndAiForeignSigning();
-  console.log('[PASS] 31. Ulsan Real 2026 Ratings & AI Clubs Signing Ulsan Foreigners');
+  if (VIRTUAL_LEAGUE_SKIP.has('testUlsanRealRatingsAndAiForeignSigning')) console.log('[SKIP] testUlsanRealRatingsAndAiForeignSigning (실존 선수 데이터 전용)');
+
+  else { testUlsanRealRatingsAndAiForeignSigning(); console.log('[PASS] 31. Ulsan Real 2026 Ratings & AI Clubs Signing Ulsan Foreigners'); }
   await testSaveRecoveryFromBackup();
   console.log('[PASS] 30. Damaged Save Slot Recovers From Latest Auto Backup');
   testBenchedTwoWayPlayerIsNotForcedToDh();
   console.log('[PASS] 32. Benched Two-Way Player Is Not Forced Into The DH Spot (User Club)');
-  testRosterAudit20261213();
-  console.log('[PASS] 33. 2026-12-13 Roster Audit (Military, Departures, Records, Ratings, One-Time Save Migration)');
+  if (VIRTUAL_LEAGUE_SKIP.has('testRosterAudit20261213')) console.log('[SKIP] testRosterAudit20261213 (실존 선수 데이터 전용)');
+
+  else { testRosterAudit20261213(); console.log('[PASS] 33. 2026-12-13 Roster Audit (Military, Departures, Records, Ratings, One-Time Save Migration)'); }
 
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }

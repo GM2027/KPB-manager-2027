@@ -162,18 +162,18 @@ function generateVirtualAmateurProspect(
   const age = calculateKoreanFullAge(birthDate, getCareerCurrentIsoDate(career)) ?? fallbackAge;
 
   // Avoid exact same (name, birthYear, school) duplicate AND prevent virtual amateur prospects
-  // from colliding with active/verified MLB·overseas star names (e.g. 배지환, 이정후, 김하성 등)
+  // from colliding with active/verified MLB·overseas star names (e.g. (실명 삭제), (실명 삭제), (실명 삭제) 등)
   const reservedOverseasNames = new Set<string>([
-    '이정후',
-    '김하성',
-    '김혜성',
-    '배지환',
+    '__removed_real_name__',
+    '__removed_real_name__',
+    '__removed_real_name__',
+    '__removed_real_name__',
     '장현석',
     '심준석',
     '엄형찬',
-    '송성문',
-    '박효준',
-    '고우석',
+    '__removed_real_name__',
+    '__removed_real_name__',
+    '__removed_real_name__',
     ...(career.amateurAndOverseas?.overseasPlayers ?? []).map((o) => o.name),
   ]);
   let guard = 0;
@@ -543,7 +543,7 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
   const verifiedByName = new Map(verifiedBaselineList.map((b) => [b.name, b]));
   const domesticPlayersList = Object.values(career.players).filter((p) => p.category === '국내');
 
-  // 기존 세이브에 누락된 공식 해외 직행 선수(예: 박효준 KBO-OVR-0010)를 중복 없이 자동 합류
+  // 기존 세이브에 누락된 공식 해외 직행 선수(예: (실명 삭제) KBO-OVR-0010)를 중복 없이 자동 합류
   const activeKboNameSet = new Set(
     Object.values(career.players)
       .filter((p) => p.rosterTier !== '은퇴' && p.rosterTier !== '해외이적')
@@ -566,7 +566,7 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
     ensureOverseasProgressionFieldsInPlace(ov, career.season);
     sanitizeOverseasTransferHistoryNotesInPlace(ov);
 
-    // 1) 실존 해외파 검증 베이스라인(이정후·김하성·김혜성·장현석 면제, 송성문 군필, 배지환·박효준 병역 연기·제107조 안내 등) 보정
+    // 1) 실존 해외파 검증 베이스라인((실명 삭제)·(실명 삭제)·(실명 삭제)·장현석 면제, (실명 삭제) 군필, (실명 삭제)·(실명 삭제) 병역 연기·제107조 안내 등) 보정
     const baseVerified = verifiedByPerm.get(ov.permanentId) ?? verifiedByName.get(ov.name);
     if (baseVerified?.contractType === '메이저보장' && ov.league === 'MLB' && !ov.contractType) {
       ov.contractType = '메이저보장';
@@ -697,7 +697,7 @@ export function evaluateOverseasReturnEligibility(
     };
   }
 
-  // 아마추어 해외 직행 선수 (배지환·박효준·심준석 등)
+  // 아마추어 해외 직행 선수 ((실명 삭제)·(실명 삭제)·심준석 등)
   // 1) KBO 규약 제107조 2년 유예기간 규정 + 신인 드래프트 참가 의무
   // 2) 병역 의무 해결 필요 (영주권 추진 등으로 병역 연기 상태라도 유예기간 중 현역·사회복무요원 등 군 문제 해결 필수)
   if (ov.status === '은퇴' || ov.status === 'KBO복귀완료') {

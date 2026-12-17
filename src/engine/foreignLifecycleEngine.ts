@@ -247,7 +247,7 @@ export function evaluateForeignPlayerSeasonOutcome(
       ? `${wins}승 ${losses}패${saves > 0 ? ` ${saves}세이브` : ''}${holds > 0 && saves === 0 ? ` ${holds}홀드` : ''} · ${ip.toFixed(1)}이닝 · ERA ${era?.toFixed(2) ?? '-'} · ${so}K`
       : '시즌 실전 기록 대기';
 
-    // 1) MLB 메이저리그 / NPB 1군 대형 계약 역수출 기준 (페디·린드블럼·하트·폰세·알칸타라급 KBO 최상위 에이스 시즌)
+    // 1) MLB 메이저리그 / NPB 1군 대형 계약 역수출 기준 (페디·린드블럼·하트·폰세·(실명 삭제)급 KBO 최상위 에이스 시즌)
     const isDominantAge34Pitcher =
       player.age === 34 &&
       ip >= 150 &&
@@ -681,9 +681,9 @@ function spawnAiReplacementForeignPlayerInPlace(
     대만: ['즈웨이', '위하오', '전하오', '보성', '관위', '청안', '카이원'],
     호주: ['콜린스', '터너', '워커', '미첼', '캠벨', '파커', '헌터'],
     미국: ['페디', '켈리', '모건', '해밀턴', '밀러', '베넷', '스콧', '폰세'],
-    도미니카: ['산체스', '카스트로', '알칸타라', '발데스', '크루즈', '산타나', '메디나'],
+    도미니카: ['산체스', '__removed_real_name__', '__removed_real_name__', '발데스', '크루즈', '산타나', '메디나'],
     베네수엘라: ['바르가스', '카브레라', '몬테로', '토레스', '페레스', '수아레스'],
-    쿠바: ['가르시아', '로페스', '디아스', '에르난데스', '고메스', '솔레르'],
+    쿠바: ['가르시아', '로페스', '디아스', '__removed_real_name__', '고메스', '솔레르'],
   };
   const firstPool = firstPoolByNat[repNat] ?? firstPoolByNat['미국'];
   const lastPool = lastPoolByNat[repNat] ?? lastPoolByNat['미국'];

@@ -480,7 +480,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
           <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-[tvPulse_1.2s_infinite]" />
           {s.isFinal ? 'END' : 'LIVE'}
         </span>
-        <span className="text-[12px] font-black italic text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.8)] tracking-tight">KBO GM 2027</span>
+        <span className="text-[12px] font-black italic text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.8)] tracking-tight">KPB GM 2027</span>
       </div>
       <Fade show={!matchup && !order && !orderQueued}>
         <div className="absolute left-2 top-[26px] pointer-events-none">

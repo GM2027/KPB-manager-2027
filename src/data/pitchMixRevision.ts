@@ -5,22 +5,7 @@ import { buildEstimatedPitchNames } from '../engine/deepFranchise';
 import { ESTIMATED_PITCH_POOLS, pickEstimatedOotpPitchNames, syncPitchSummaryFromOotpInPlace } from '../engine/ootpRatingsEngine';
 
 /** 언론 보도에서 주요 구종이 확인된 투수 (사용 빈도가 높은 순). usage는 비율까지 확인된 경우만 */
-export const VERIFIED_PITCH_TYPES: Readonly<Record<string, { name: string; pitches: PitchTypeName[]; usage?: number[] }>> = {
-  'KBO-PL-580377': { name: '이용찬', pitches: ['포심', '포크볼', '커브'] },
-  'KBO-PL-819888': { name: '양창섭', pitches: ['포심', '슬라이더', '체인지업'] },
-  'KBO-PL-962239': { name: '임지민', pitches: ['포심', '슬라이더', '포크볼'], usage: [66, 20, 14] },
-  'KBO-PL-315335': { name: '이진하', pitches: ['포심', '포크볼'] },
-  'KBO-PL-251312': { name: '황동하', pitches: ['포심', '슬라이더', '포크볼'] },
-  'KBO-PL-885949': { name: '주권', pitches: ['포심', '체인지업'] },
-  'KBO-PL-944959': { name: '주현상', pitches: ['포심', '슬라이더', '체인지업'] },
-  'KBO-PL-768718': { name: '김재열', pitches: ['포심', '포크볼', '커브'] },
-  'KBO-PL-103626': { name: '박진형', pitches: ['포심', '포크볼'] },
-  'KBO-PL-851974': { name: '강재민', pitches: ['슬라이더', '포심', '투심'] },
-  'KBO-PL-829058': { name: '윤태호', pitches: ['포심', '슬라이더', '커브'], usage: [55, 38, 7] },
-  'KBO-PL-420090': { name: '이준혁', pitches: ['투심', '스위퍼'] },
-  'KBO-PL-408371': { name: '김태훈(투)', pitches: ['투심', '포심'] },
-  'KBO-PL-564247': { name: '최원준', pitches: ['포심', '슬라이더', '포크볼'] },
-};
+export const VERIFIED_PITCH_TYPES: Readonly<Record<string, { name: string; pitches: PitchTypeName[]; usage?: number[] }>> = {} as Readonly<Record<string, { name: string; pitches: PitchTypeName[]; usage?: number[] }>>;
 
 function hash(s: string): number {
   let h = 2166136261;

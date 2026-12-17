@@ -2,9 +2,9 @@ import { CareerPitcherStats, CareerSave, Player } from '../types/kbo';
 import { ensurePlayerOotpRatingsInPlace, reconcilePlayerOotpRatingsWithOvrPotInPlace } from './ootpRatingsEngine';
 
 /** 구단 스카우트가 지명 직후 인터뷰에서 선발 육성 계획을 밝힌 2027 신인 (2026.9 보도) */
-const STARTER_PLANS_2027 = new Set(['하현승', '박근서', '이승원', '이윤성']);
+const STARTER_PLANS_2027 = new Set<string>([]);
 /** 구단 스카우트가 불펜 활용을 밝혔거나 투수 전향 초기 단계인 2027 신인 (2026.9 보도) */
-const RELIEVER_PLANS_2027 = new Set(['곽병진', '이현민', '김영준', '김진호', '김규민', '박서진', '조영우', '김단']);
+const RELIEVER_PLANS_2027 = new Set<string>([]);
 
 const REVISION = 1;
 
@@ -52,7 +52,7 @@ export function applyYoungPitcherRolesInPlace(career: CareerSave): number {
     ) {
       continue;
     }
-    if (p.name === '이현민' && p.draftYear === 2027 && p.throws === 'R') p.throws = 'L';
+    if (p.name === '__removed_real_name__' && p.draftYear === 2027 && p.throws === 'R') p.throws = 'L';
     const target = resolveYoungPitcherRole(p);
     if (!target || p.position === target) continue;
     const ovr = p.ability;

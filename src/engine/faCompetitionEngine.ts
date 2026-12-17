@@ -63,10 +63,10 @@ import { calcAVG, calcERA, calcOPS, computeStandings } from './stats';
 
 /**
  * 현실적 FA 최대 계약 기간 산출 (2027 KBO 실전 FA 시장 기준)
- * - 만 38~39세 레전드: 최대 2년 (양의지 39세 2년 55억 등)
- * - 만 35~37세 베테랑 주전: 최대 3년 (김태군 37세 3년 25억 · 문승원 37세 2+1년 15억 · 오태곤 35세 3년 11억)
- * - 만 34세 준베테랑: 일반 최대 4년 (전병우 34세 4년 14억 · 초특급 최대 6년)
- * - 만 33세 이하 초특급 프랜차이즈 스타: 8~10년 초대형 장기계약 허용 (구자욱 33세 8년 308억 등)
+ * - 만 38~39세 레전드: 최대 2년 ((실명 삭제) 39세 2년 55억 등)
+ * - 만 35~37세 베테랑 주전: 최대 3년 ((실명 삭제) 37세 3년 25억 · (실명 삭제) 37세 2+1년 15억 · (실명 삭제) 35세 3년 11억)
+ * - 만 34세 준베테랑: 일반 최대 4년 ((실명 삭제) 34세 4년 14억 · 초특급 최대 6년)
+ * - 만 33세 이하 초특급 프랜차이즈 스타: 8~10년 초대형 장기계약 허용 ((실명 삭제) 33세 8년 308억 등)
  */
 /** 일반(초특급 프랜차이즈 외) FA 시세 배율 — 2027 시세 상향 이전과 이후의 중간 수준 */
 export const FA_GENERAL_MARKET_SCALE = 0.72;
@@ -520,7 +520,7 @@ export function evaluateFaGradeAndComp(
     tierLabel = '백업·유틸';
   }
 
-  // 4) 현실적 계약 기간 (2027 KBO FA 시세: 원태인급 4년 초고액 AAV · 구자욱급 8년 300억+ · 공식 FA 주전 3~4년 · 베테랑 2~3년)
+  // 4) 현실적 계약 기간 (2027 KBO FA 시세: (실명 삭제)급 4년 초고액 AAV · (실명 삭제)급 8년 300억+ · 공식 FA 주전 3~4년 · 베테랑 2~3년)
   const maxRealisticYears = getMaxRealisticFaYears(p.age, p.ability, {
     isMegaFranchise,
     franchiseScore,
@@ -564,7 +564,7 @@ export function evaluateFaGradeAndComp(
   const fairYears = clamp(rawFairYears, 1, maxRealisticYears);
 
   // 5) 연속형 연평균 적정가(AAV, 억원) — 2027 실제 KBO FA 시장 시세 반영
-  //    (원태인급 4년 ~195억[AAV ~48.8억], 구자욱급 8년 ~308억[AAV ~38.5억], 홍창기·박동원·최지훈급 65~95억, 양의지 2년 55억, 김태군 3년 25억, 전병우 4년 14억, 오태곤 3년 11억)
+  //    ((실명 삭제)급 4년 ~195억[AAV ~48.8억], (실명 삭제)급 8년 ~308억[AAV ~38.5억], (실명 삭제)·(실명 삭제)·(실명 삭제)급 65~95억, (실명 삭제) 2년 55억, (실명 삭제) 3년 25억, (실명 삭제) 4년 14억, (실명 삭제) 3년 11억)
   let adjustedAnnual: number;
   if (isMegaFranchise) {
     const skillSignal = p.ability * 0.52 + p.potential * 0.28 + compositeScore * 0.2;
@@ -661,7 +661,7 @@ export function evaluateFaGradeAndComp(
   const marketScale = isMegaFranchise ? 1 : FA_GENERAL_MARKET_SCALE;
   adjustedAnnual = adjustedAnnual * marketScale;
 
-  // 고령 일반 선수·백업만 비현실적 폭등 방지 (양의지 2년 55억 · 박동원 3년 65~75억 · 김태군 3년 25억 · 오태곤 3년 11억 현실 시세 허용)
+  // 고령 일반 선수·백업만 비현실적 폭등 방지 ((실명 삭제) 2년 55억 · (실명 삭제) 3년 65~75억 · (실명 삭제) 3년 25억 · (실명 삭제) 3년 11억 현실 시세 허용)
   const elderlyOrBackupCapRaw: number | null =
     !isMegaFranchise && p.age >= 38
       ? p.ability >= 80

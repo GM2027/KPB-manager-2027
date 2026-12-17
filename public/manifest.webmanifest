@@ -1,7 +1,7 @@
 {
-  "name": "KBO GM 2027 — 한국 프로야구 단장 시뮬레이션",
-  "short_name": "KBO GM 2027",
-  "description": "실제 KBO 구단과 실존 선수 기반의 한국 프로야구 단장 시뮬레이션",
+  "name": "KPB GM 2027 — 가상 프로야구 단장 시뮬레이션",
+  "short_name": "KPB GM 2027",
+  "description": "가상 프로야구 리그(KPB) 단장 시뮬레이션 · 등장 인물과 구단은 모두 가상",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

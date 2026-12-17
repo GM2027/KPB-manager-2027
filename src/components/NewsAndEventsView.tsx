@@ -235,7 +235,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
     for (const p of Object.values(career.players)) {
       byId.set(p.id, p);
       if (p.permanentId) byId.set(p.permanentId, p);
-      // 동명이인 신인 드래프트·가상 국내 선수가 해외파(예: MLB 배지환) 카드에 오매칭되지 않도록 해외이적·해외경력 실존 선수만 이름 매핑
+      // 동명이인 신인 드래프트·가상 국내 선수가 해외파(예: MLB (실명 삭제)) 카드에 오매칭되지 않도록 해외이적·해외경력 실존 선수만 이름 매핑
       const isOverseasRosterMatch =
         p.rosterTier === '해외이적' ||
         (!isVirtualOrGeneratedPlayer(p) &&

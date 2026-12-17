@@ -28,7 +28,7 @@ export function isAssumedMilitaryStatus(player: Pick<Player, 'militaryStatus' | 
 }
 
 /** 공개 보도로 전역이 알려졌으나 출전 기록 공백만으로는 판정되지 않는 선수 */
-const KNOWN_DISCHARGED_PLAYER_NAMES: ReadonlySet<string> = new Set(['안현민', '문정빈']);
+const KNOWN_DISCHARGED_PLAYER_NAMES: ReadonlySet<string> = new Set<string>([]);
 
 /** 1군 기록 사이에 2시즌 이상 공백이 있으면 그 기간에 병역을 마친 것으로 본다 */
 function hasServiceLengthRecordGap(player: Pick<Player, 'historicalSeasons'>): boolean {

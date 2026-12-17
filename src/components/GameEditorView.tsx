@@ -1097,8 +1097,8 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-black tracking-tight">
                 {mode === 'PREGAME'
-                  ? 'KBO GM 2027 프리게임 에디터'
-                  : 'KBO GM 2027 인게임 에디터'}
+                  ? 'KPB GM 2027 프리게임 에디터'
+                  : 'KPB GM 2027 인게임 에디터'}
               </h2>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${

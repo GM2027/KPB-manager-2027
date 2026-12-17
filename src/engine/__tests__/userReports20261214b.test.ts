@@ -234,7 +234,15 @@ const tests: [string, () => void][] = [
   ['훈련 세분화·특훈 추가', testDetailedTraining],
   ['투수 성장 판정·사유', testPitcherGrowthReason],
 ];
+/** 가상 리그 전환(2026-12-18): 실존 선수 이름·실측 기록을 직접 검사하던 항목은 기본 로스터에 실존 선수가 없어 건너뜀 (함수는 보존 · 실데이터 개인 패치 적용 시 재사용) */
+const VIRTUAL_LEAGUE_SKIP = new Set<string>([
+  '젊은 투수 선발·불펜 구분',
+]);
 for (const [name, fn] of tests) {
+  if (VIRTUAL_LEAGUE_SKIP.has(name)) {
+    console.log(`[SKIP] ${name} (실존 선수 데이터 전용)`);
+    continue;
+  }
   fn();
   console.log(`[PASS] ${name}`);
 }

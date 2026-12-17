@@ -1,0 +1,33 @@
+{
+  "hanwha": {
+    "AdBoards": "virtual_skin/hanwha/ad_atlas.jpg",
+    "Monster_LED": "virtual_skin/hanwha/club_banner.png",
+    "Wordmark_Logo": "virtual_skin/hanwha/club_logo.png"
+  },
+  "kia": {
+    "AdBoards": "virtual_skin/kia/ad_atlas.jpg",
+    "Champions_Logo": "virtual_skin/kia/stadium_logo.png",
+    "Entrance_Banner": "virtual_skin/kia/entrance_banner.png",
+    "Ground_Logo": "virtual_skin/kia/ground_logo.png",
+    "Roof_Logo": "virtual_skin/kia/roof_logo.png"
+  },
+  "kt": {
+    "AdBoards": "virtual_skin/kt/ad_atlas.jpg",
+    "Ribbon_LED": "virtual_skin/kt/ad_atlas.jpg"
+  },
+  "samsung": {
+    "AdBoards": "virtual_skin/samsung/ad_atlas.jpg",
+    "Ribbon_LED": "virtual_skin/samsung/club_banner.png",
+    "Lions_Logo": "virtual_skin/samsung/club_logo.png"
+  },
+  "ssg_landers": {
+    "Theme_Ads": "virtual_skin/ssg_landers/ad_atlas.jpg",
+    "Theme_TowerAd_L": "virtual_skin/ssg_landers/club_banner.png",
+    "Theme_Cheer_Banner": "virtual_skin/ssg_landers/club_banner.png",
+    "Theme_TowerAd_R": "virtual_skin/ssg_landers/tower_ad_right.jpg",
+    "Theme_Dugout_Banner": "virtual_skin/ssg_landers/dugout_strip.jpg",
+    "Theme_GroundLogo": "virtual_skin/ssg_landers/ground_logo.png",
+    "Theme_Logo": "virtual_skin/ssg_landers/wordmark.png",
+    "Stadium_Logo": "virtual_skin/ssg_landers/stadium_logo.png"
+  }
+}

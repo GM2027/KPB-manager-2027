@@ -10,7 +10,12 @@ import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { Player } from '../types/kbo';
 import { isMilitaryServing } from './militaryEngine';
 
-const PORTRAIT_SCHEMA_VERSION = 'v2_silhouette_transparent';
+const PORTRAIT_SCHEMA_VERSION = 'v3_virtual_league';
+
+/** 기본 게임에 번들된 선수 사진(실존 선수·실제 구단 유니폼) 제거 여부 — 2026-12-18 가상 리그 전환 */
+const BUNDLED_PORTRAITS_REMOVED = true;
+/** 번들 사진 경로 (세이브에 남은 옛 경로는 표시하지 않음) */
+const BUNDLED_PORTRAIT_PATH_RE = /\/portraits\//i;
 
 /**
  * 울산 웨일즈 소속·출신 선수 여부 (울산 전용 사진만 사용 · 동명이인 사진 매칭 제외 대상)
@@ -20,7 +25,7 @@ const PORTRAIT_SCHEMA_VERSION = 'v2_silhouette_transparent';
 export function isUlsanWhalesOriginPlayer(player: Player): boolean {
   if ((player.teamId as string) === '울산') return true;
   if (player.id.startsWith('kbo-from-ulsan-')) return true;
-  // 본인 사진이 등록된 실제 지명 선수(최지만: '동산고-메이저리그-울산 웨일즈')는 제외
+  // 본인 사진이 등록된 실제 지명 선수((실명 삭제): '동산고-메이저리그-울산 웨일즈')는 제외
   return (player.rookieInfo?.school ?? '').startsWith('울산 웨일즈');
 }
 
@@ -152,6 +157,35 @@ export function resolvePlayerPortraitSync(player: Player): ResolvedPlayerPortrai
   const identityKey = getPlayerPortraitIdentityKey(player);
   const uniformKey = getPlayerUniformKey(player);
   const fallbackSilhouetteSrc = renderPlayerSilhouetteDataUrl(uniformKey, player.uniformNumber);
+
+  // 가상 리그 전환: 기본 게임에는 사진 파일을 포함하지 않음 (실존 선수 사진·실제 구단 유니폼 이미지 제거)
+  // 사용자 에디터 사진·커스텀 패치 사진(사용자가 직접 가져온 것)만 표시하고 나머지는 가상 실루엣 프로필
+  const custom = resolveLicensedRealPlayerPhoto(player);
+  if (custom && (custom.license === 'verified-custom' || custom.license === 'custom-patch') && !BUNDLED_PORTRAIT_PATH_RE.test(custom.url)) {
+    return {
+      src: custom.url,
+      fallbackSilhouetteSrc,
+      sourceType: 'licensed_real',
+      uniformKey,
+      cacheKey: `${identityKey}::custom::${custom.url.length}`,
+      fromCache: true,
+      badgeLabel: custom.license === 'custom-patch' ? '커스텀 패치 프로필' : '사용자 프로필',
+      credit: custom.credit,
+      license: custom.license,
+      isTransparent: custom.isTransparent,
+    };
+  }
+  if (BUNDLED_PORTRAITS_REMOVED) {
+    return {
+      src: fallbackSilhouetteSrc,
+      fallbackSilhouetteSrc,
+      sourceType: 'silhouette',
+      uniformKey,
+      cacheKey: `sil::${uniformKey}::${player.uniformNumber ?? 'x'}::${PORTRAIT_SCHEMA_VERSION}`,
+      fromCache: true,
+      badgeLabel: '가상 프로필',
+    };
+  }
 
   // 울산 웨일즈 출신 선수: 이적·지명 뒤에도 울산에서 쓰던 본인 사진을 그대로 표시
   const ulsanPath = getUlsanOriginPortraitPath(player);

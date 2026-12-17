@@ -1,16 +1,16 @@
 {
-  "_schema": "KBO GM 2027 잠실 구장 홈팀 테마 — 같은 잠실 모델에서 재질 이름(Theme_*)별 이미지·색을 홈팀 것으로 교체",
+  "_schema": "프로야구 GM 2027 한강 볼파크(잠실 모델) 홈팀 테마 — 같은 모델에서 재질 이름(Theme_*)별 이미지·색을 홈팀 것으로 교체",
   "theme_id": "lg",
   "team_id": "LG",
-  "team_name": "LG 트윈스",
+  "team_name": "서울 듀오스",
   "stadium_ids": [
     "jamsil_classic",
     "jamsil_alt_2027"
   ],
-  "baked_into_glb": true,
+  "baked_into_glb": false,
   "colors": {
-    "Theme_Primary": "#C30452",
-    "Theme_Dark": "#1A1A1A"
+    "Theme_Primary": "#8E1B2E",
+    "Theme_Dark": "#151515"
   },
   "textures": {
     "Theme_Ads": "lg/lg_ad_atlas.jpg",
@@ -30,34 +30,34 @@
       128
     ],
     "slots": [
-      "lg/ads/lg_ad_01_lg_twins_seoul.png",
-      "lg/ads/lg_ad_02_lg_lifes_good.png",
-      "lg/ads/lg_ad_03_lg_uplus.png",
-      "lg/ads/lg_ad_04_lg_chem.png",
-      "lg/ads/lg_ad_05_lg_display.png",
-      "lg/ads/lg_ad_06_lg_twins_emblem.png",
-      "lg/ads/lg_ad_07_lg_electronics.png",
-      "lg/ads/lg_ad_08_lg_energy_solution.png",
-      "lg/ads/lg_ad_09_lg_cns.png",
-      "lg/ads/lg_ad_10_lg_hnh.png",
-      "lg/ads/lg_ad_11_lg_twins_stadium.png",
-      "lg/ads/lg_ad_12_lg_electronics_thinq.png",
-      "lg/ads/lg_ad_13_lg_uplus_special.png",
-      "lg/ads/lg_ad_14_lg_energy_battery.png",
-      "lg/ads/lg_ad_15_lg_twins_until_end.png",
-      "lg/ads/lg_partner_shinhan_bank.png",
-      "lg/ads/lg_partner_kb_bank.png",
-      "lg/ads/lg_partner_hyundai_motor.png",
-      "lg/ads/lg_partner_samsung.png",
-      "lg/ads/lg_partner_coca_cola.png",
-      "lg/ads/lg_ad_16_lg_lifes_good_board.png",
-      "lg/ads/lg_partner_city_skyline.png",
-      "lg/ads/lg_ad_17_lg_gram.png",
-      "lg/ads/lg_ad_18_lg_oled.png",
-      "lg/ads/lg_ad_19_lg_whisen.png",
-      "lg/ads/lg_ad_20_lg_tromm.png",
-      "lg/ads/lg_ad_21_lg_dios.png",
-      "common/ads/ad_g04_play_ball.png"
+      "common/ads/vad_01_haeseong_bank.jpg",
+      "common/ads/vad_02_bluewave_mobile.jpg",
+      "common/ads/vad_03_cheongun_soda.jpg",
+      "common/ads/vad_04_hanmaru_food.jpg",
+      "common/ads/vad_05_oceanlink_logistics.jpg",
+      "common/ads/vad_06_speed_motors.jpg",
+      "common/ads/vad_07_nexonic_sports.jpg",
+      "common/ads/vad_08_bexon_sports.jpg",
+      "common/ads/vad_09_nexora_energy.jpg",
+      "common/ads/vad_10_nexora_tech.jpg",
+      "common/ads/vad_11_velos_mobility.jpg",
+      "common/ads/vad_12_rexon_sports.jpg",
+      "common/ads/vad_13_vantis_sports.jpg",
+      "common/ads/vad_14_vextron_tech.jpg",
+      "common/ads/vad_01_haeseong_bank.jpg",
+      "common/ads/vad_02_bluewave_mobile.jpg",
+      "common/ads/vad_03_cheongun_soda.jpg",
+      "common/ads/vad_04_hanmaru_food.jpg",
+      "common/ads/vad_05_oceanlink_logistics.jpg",
+      "common/ads/vad_06_speed_motors.jpg",
+      "common/ads/vad_07_nexonic_sports.jpg",
+      "common/ads/vad_08_bexon_sports.jpg",
+      "common/ads/vad_09_nexora_energy.jpg",
+      "common/ads/vad_10_nexora_tech.jpg",
+      "common/ads/vad_11_velos_mobility.jpg",
+      "common/ads/vad_12_rexon_sports.jpg",
+      "common/ads/vad_13_vantis_sports.jpg",
+      "common/ads/vad_14_vextron_tech.jpg"
     ]
   },
   "home_dugout": "1B",
@@ -65,164 +65,79 @@
   "crowd_uniform_color": "#C30452",
   "ads": [
     {
-      "file": "lg/ads/lg_ad_01_lg_twins_seoul.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_01_haeseong_bank.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_02_lg_lifes_good.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_02_bluewave_mobile.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_03_lg_uplus.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_03_cheongun_soda.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_04_lg_chem.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_04_hanmaru_food.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_05_lg_display.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_05_oceanlink_logistics.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_06_lg_twins_emblem.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_06_speed_motors.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_07_lg_electronics.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_07_nexonic_sports.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_08_lg_energy_solution.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_08_bexon_sports.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_09_lg_cns.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_09_nexora_energy.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_10_lg_hnh.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_10_nexora_tech.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_11_lg_twins_stadium.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_11_velos_mobility.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_12_lg_electronics_thinq.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_12_rexon_sports.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_13_lg_uplus_special.png",
-      "kind": "user_provided",
+      "file": "common/ads/vad_13_vantis_sports.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     },
     {
-      "file": "lg/ads/lg_ad_14_lg_energy_battery.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_ad_15_lg_twins_until_end.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_partner_shinhan_bank.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_partner_kb_bank.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_partner_hyundai_motor.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_partner_samsung.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_partner_coca_cola.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_ad_16_lg_lifes_good_board.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_partner_city_skyline.png",
-      "kind": "user_provided",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_ad_17_lg_gram.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_ad_18_lg_oled.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_ad_19_lg_whisen.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_ad_20_lg_tromm.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "lg/ads/lg_ad_21_lg_dios.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "common/ads/ad_g01_kbo_gm.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "common/ads/ad_g02_seoul_baseball.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "common/ads/ad_g03_jamsil.png",
-      "kind": "game_text",
-      "official_sponsor": false
-    },
-    {
-      "file": "common/ads/ad_g04_play_ball.png",
-      "kind": "game_text",
+      "file": "common/ads/vad_14_vextron_tech.jpg",
+      "kind": "virtual_sponsor",
       "official_sponsor": false
     }
   ],
   "notes": [
-    "잠실은 LG·두산 공동 사용 — 홈 더그아웃·응원석은 두 구단 모두 1루 쪽.",
-    "광고: kind=user_provided 는 사용자 제공 이미지, game_text 는 게임용 텍스트 광고. 실제 공식 스폰서 계약 여부는 확인하지 않았으므로 official_sponsor=false.",
+    "한강 볼파크는 듀오스·그리즐리스 공동 사용 — 홈 더그아웃·응원석은 두 구단 모두 1루 쪽.",
+    "광고: 모두 가상 광고주(사용자 제공 가상 광고 이미지). 실제 기업·스폰서와 관계없음.",
     "관중 유니폼 색은 게임이 홈팀 대표색(경기 스냅샷 home.primary)으로 칠함."
   ]
 }

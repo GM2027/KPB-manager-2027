@@ -61,6 +61,12 @@ const REACTION_MS = 2600;
 const CLUB_TUNING: Partial<Record<string, { aspect?: number; focus?: Partial<Record<SceneId, [number, number]>>; stamp?: [number, number] }>> = {
   lg: { aspect: 1920 / 712, focus: { welcome: [0.64, 0.5], contract: [0.28, 0.6] }, stamp: [0.3, 0.76] },
 };
+/**
+ * 전용 취임식 이미지(public/cinematics/inauguration/{구단 코드}/0N_*.webp)가 있는 구단 코드.
+ * 가상 리그 전환: 예전 이미지는 실제 구단 로고가 그려져 있어 저장소 밖 백업으로 옮김 → 현재 전 구단 대체 배경 사용.
+ * 가상 구단 이미지를 같은 파일 이름으로 넣은 뒤 여기에 코드('lotte' 등)를 추가하면 다시 사용됨.
+ */
+const INAUGURATION_IMAGE_CLUBS = new Set<string>([]);
 const DEFAULT_ASPECT = 1672 / 941;
 const DEFAULT_STAMP: [number, number] = [0.62, 0.68];
 const CROSSFADE_MS = 700;
@@ -178,8 +184,8 @@ export const GmAppointmentCinematic: React.FC<Props> = ({ career, onComplete }) 
   const tuning = CLUB_TUNING[code] ?? {};
   const aspect = tuning.aspect ?? DEFAULT_ASPECT;
   const stamp = tuning.stamp ?? DEFAULT_STAMP;
-  /** 신생 구단은 전용 이미지가 없으므로 바로 대체 배경 사용 */
-  const hasClubImages = teamId !== '신생';
+  /** 전용 장면 이미지가 있는 구단만 사용 (없으면 바로 대체 배경 + 가상 구단 로고) */
+  const hasClubImages = teamId !== '신생' && INAUGURATION_IMAGE_CLUBS.has(code);
   const lite = useMemo(() => loadSpringCampCinematicSettings().lite || prefersReducedMotion(), []);
 
   const stadiumName = useMemo(() => {

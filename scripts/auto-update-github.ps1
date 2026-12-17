@@ -1,4 +1,4 @@
-﻿param(
+param(
   [string]$Message = "",
   [switch]$RunTests
 )
@@ -22,7 +22,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
 Write-Host "========================================" -ForegroundColor Cyan
-Write-Host " KBO GM 2027 - GitHub Auto-Update Check " -ForegroundColor Cyan
+Write-Host " KPB GM 2027 - GitHub Auto-Update Check " -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 
 # 1. TypeScript Lint Check (abort on failure)
@@ -72,7 +72,7 @@ if (-not $status) {
   git add -A
   if (-not $Message -or $Message.Trim().Length -eq 0) {
     $ts = Get-Date -Format "yyyy-MM-dd HH:mm"
-    $Message = "chore: auto-update KBO GM 2027 ($ts)"
+    $Message = "chore: auto-update KPB GM 2027 ($ts)"
   }
   # Ensure local git author identity exists without modifying global config if already set
   $userName = git config user.name 2>$null

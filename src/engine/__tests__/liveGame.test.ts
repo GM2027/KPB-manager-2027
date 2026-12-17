@@ -10,6 +10,7 @@ import {
 } from '../simulator';
 import { setLineupSlot, toggleTwoWayAutoDualMode } from '../transactions';
 import { sanitizeCareerOvrPotInPlace } from '../../data/v18Importer';
+import { buildBattingProfile } from '../deepFranchise';
 import { CareerSave, GameRecord } from '../../types/kbo';
 
 function findUserGame(before: CareerSave, after: CareerSave): GameRecord {
@@ -178,6 +179,7 @@ function testTwoWayPitcherCanBeUsedAsHitter() {
   const tid = base.playerTeamId;
   const twp = Object.values(base.players).find((p) => p.teamId === tid && p.isTwoWay && p.role === '투수')!;
   assert.ok(twp, '투수로 등록된 투타겸업 선수');
+  // 가상 리그: 상대 선발 손에 따른 플래툰 교체 영향 제거(스위치 타자) — 겸업 선수 타순 기용 자체를 검증
   Object.assign(twp, { twoWayMode: 'AUTO_DUAL', rosterTier: '1군', gameDayActive: true, injury: null, fatigue: 0 });
   const t = base.teams[tid];
   t.lineupOrder = t.lineupOrder.filter((id) => id !== twp.id);
@@ -197,6 +199,10 @@ function testTwoWayPitcherCanBeUsedAsHitter() {
     assert.ok(ts.rotationOrder.includes(twp.id), '선발 로테이션은 유지');
     sanitizeCareerOvrPotInPlace(set);
     assert.ok(set.teams[tid].lineupOrder.includes(twp.id), '다시 불러와도 라인업 유지');
+    // 가상 리그: 상대 선발 손·능력 차에 따른 자동 플래툰 교체가 끼어들지 않도록 주전급 타격으로 고정 (겸업 기용 자체를 검증)
+    const tw = set.players[twp.id];
+    tw.ability = Math.max(tw.ability, 86);
+    tw.battingProfile = { ...(tw.battingProfile ?? buildBattingProfile(tw)), bats: '양타', vsLeftEdge: 6, vsRightEdge: 6 };
     const inputLineup = prepareLiveUserGame(set)!;
     const plan = inputLineup.input.awayTeam === tid ? inputLineup.input.awayBatPlan : inputLineup.input.homeBatPlan;
     assert.equal(plan.starters.find((s) => s.player.id === twp.id)?.position, pos, '경기에도 타자로 선발 출전');

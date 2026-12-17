@@ -921,7 +921,7 @@ function runAllTests() {
   // 12. Realistic MLB Posting: Low-ability rejected + Star accepted & fee claimed into KRW cash
   const postTestCareer = createNewCareer({ teamId: 'LG', seed: 54321 });
   const domPlayers = Object.values(postTestCareer.players).filter(
-    (p) => p.teamId === 'LG' && p.category === '국내'
+    (p) => p.teamId === 'LG' && p.category === '국내' && (p.rosterTier === '1군' || p.rosterTier === '2군')
   );
   const lowStar = domPlayers[0];
   lowStar.serviceYears = 8;
@@ -2582,19 +2582,19 @@ function runAllTests() {
   openUlsanCareer.finances.cashBalanceBillion = 50;
   assert.equal(getUlsanTransferWindowStatus(openUlsanCareer).isOpen, true, `${ulsanSeason}-06-10 must be inside Ulsan transfer window`);
 
-  const undraftedCheck = evaluateUlsanTransferEligibility(openUlsanCareer, 'ulsan-no-kangmin', '한화');
+  const undraftedCheck = evaluateUlsanTransferEligibility(openUlsanCareer, 'ulsan-p023', '한화');
   assert.equal(undraftedCheck.eligible, false);
   assert.equal(undraftedCheck.requiresDraft, true, 'Undrafted Ulsan player must require KBO Rookie Draft');
 
-  const draftedCheck = evaluateUlsanTransferEligibility(openUlsanCareer, 'ulsan-kim-dogyu', '한화');
+  const draftedCheck = evaluateUlsanTransferEligibility(openUlsanCareer, 'ulsan-p006', '한화');
   assert.equal(draftedCheck.eligible, true);
   // Excess transfer fee (> salary) must be rejected
   assert.throws(
-    () => transferPlayerFromUlsanWhales(openUlsanCareer, 'ulsan-kim-dogyu', draftedCheck.maxTransferFeeBillion + 0.5),
+    () => transferPlayerFromUlsanWhales(openUlsanCareer, 'ulsan-p006', draftedCheck.maxTransferFeeBillion + 0.5),
     /초과할 수 없습니다/
   );
   // Valid transfer succeeds
-  const uwTx1 = transferPlayerFromUlsanWhales(openUlsanCareer, 'ulsan-kim-dogyu');
+  const uwTx1 = transferPlayerFromUlsanWhales(openUlsanCareer, 'ulsan-p006');
   assert.equal(uwTx1.nextCareer.ulsanWhales!.seasonTransfersUsed, 1);
   assert.equal(uwTx1.player.teamId, '한화');
 
@@ -6884,7 +6884,7 @@ function runAllTests() {
   {
     // 1) Two-way player role switch cleanly swaps postseasonStats without shape mismatch
     let twPsCareer = createNewCareer({ teamId: '키움', gmName: '투타PS테스터', seed: 75001 });
-    const ha = Object.values(twPsCareer.players).find((p) => p.isTwoWay || p.name === '하현승')!;
+    const ha = Object.values(twPsCareer.players).find((p) => (p.isTwoWay && p.teamId === '키움') || p.name === '하현승')!;
     assert.ok(ha, '하현승 must exist');
     ha.isTwoWay = true;
     ha.role = '투수';
@@ -7081,7 +7081,7 @@ function runAllTests() {
   {
     let twRotCareer = createNewCareer({ teamId: '키움', gmName: '투타선발테스트', seed: 84001 });
     twRotCareer.phase = 'REGULAR_SEASON';
-    const ha0 = Object.values(twRotCareer.players).find((p) => p.isTwoWay || p.name === '하현승')!;
+    const ha0 = Object.values(twRotCareer.players).find((p) => (p.isTwoWay && p.teamId === '키움') || p.name === '하현승')!;
     assert.ok(ha0, '하현승 must exist on Kiwoom');
     // 1군 타자(MANUAL 단일 역할)로 먼저 운용 중이던 상태 구성 (기존 5선발 풀 로테이션 + 야수 피로 누적 상태)
     ha0.isTwoWay = true;
@@ -7148,7 +7148,7 @@ function runAllTests() {
     // (4) MANUAL 6인 로테이션 6번 슬롯에 배치된 투타겸업 선발도 6~7경기 내 실제 선발 등판 (slice(0,5) 절단 방지)
     let sixMan = createNewCareer({ teamId: '키움', gmName: '6선발테스트', seed: 84002 });
     sixMan.phase = 'REGULAR_SEASON';
-    const ha6 = Object.values(sixMan.players).find((p) => p.isTwoWay || p.name === '하현승')!;
+    const ha6 = Object.values(sixMan.players).find((p) => (p.isTwoWay && p.teamId === '키움') || p.name === '하현승')!;
     ha6.isTwoWay = true;
     ha6.twoWayMode = 'MANUAL';
     ha6.rosterTier = '1군';
@@ -7348,7 +7348,7 @@ function runAllTests() {
     const roySnapOld = evaluateOpeningDayRookieEligibility(oldDraftee, 2027, royCareer);
     assert.equal(roySnapOld.eligible, false, 'Drafted player in year 8 must NOT be rookie-eligible despite rookieInfo');
 
-    const twRoy = Object.values(royCareer.players).find((p) => p.isTwoWay || p.name === '하현승')!;
+    const twRoy = Object.values(royCareer.players).find((p) => (p.isTwoWay && p.teamId === '키움') || p.name === '하현승')!;
     twRoy.isTwoWay = true;
     twRoy.role = '투수';
     twRoy.draftYear = 2026;
@@ -10025,7 +10025,7 @@ function runAllTests() {
     vetCareer.offseasonRolledOverSeason = vetCareer.season;
     vetCareer.finances.cashBalanceBillion = 100;
     const vetStar = Object.values(vetCareer.players).find(
-      (p) => p.teamId === 'LG' && p.category === '국내' && p.rosterTier === '1군'
+      (p) => p.teamId === 'LG' && p.category === '국내' && p.rosterTier === '1군' && (p.contract.yearsRemaining ?? 0) <= 1
     )!;
     vetStar.age = 36;
     vetStar.ability = 82;
@@ -16079,7 +16079,13 @@ function testMyTeamNationalCallupNotice() {
   );
 }
 
-runAllTests();
-
-
-
+/**
+ * 가상 리그 전환(2026-12-18): 이 묶음은 보존 마스터 세이브·실존 선수 실데이터를 전제로 작성됨.
+ * - 기본(가상 리그)에서는 integrityVirtualLeague.test.ts 가 같은 구간을 구간별로 실행해 일반 기능 회귀를 검증
+ * - 개인 원본 데이터 패치를 적용한 환경에서만 KBO_REAL_DATA_TESTS=1 로 전체 실행
+ */
+if (process.env.KBO_REAL_DATA_TESTS === '1' || process.env.KBO_INTEGRITY_SECTIONED === '1') {
+  runAllTests();
+} else {
+  console.log('[SKIP] integrity.test 전체 실행은 실데이터 전용 (KBO_REAL_DATA_TESTS=1) · 가상 리그 회귀는 integrityVirtualLeague.test.ts');
+}

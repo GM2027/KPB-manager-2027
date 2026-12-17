@@ -2,6 +2,7 @@
  * 3D 중계 — 경기 엔진 상태의 읽기 전용 스냅샷
  * LiveBaseballGame 의 공개 상태만 읽어 순수 데이터로 복사한다 (엔진 메서드 호출로 상태를 바꾸지 않음).
  */
+import { stadiumNameForShellMatch } from './stadiumAlias';
 import { KBO_TEAMS } from '../data/kboTeams';
 import type { LiveBaseballGame } from '../engine/liveGameEngine';
 import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
@@ -50,7 +51,7 @@ export function foreignBody(p: Player): Live3DBody | undefined {
   const o = FOREIGN_BODY_OVERRIDES[p.id];
   if (o) return o === 'default' ? undefined : o;
   // 선수 전용 모델 (사용자 제공 · 해당 구단 유니폼일 때만 표시)
-  if ((p.name === '류현진') && p.role === '투수') return 'ryu_hyunjin';
+  if ((p.name === '__removed_real_name__') && p.role === '투수') return 'ryu_hyunjin';
   if (p.category !== '외국인' && p.category !== '아시아쿼터') return undefined;
   const nat = (p.nationality || '').trim();
   if (nat === '한국' || nat === '일본' || nat === '대만') return undefined;
@@ -124,7 +125,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   // 3D 관중 표시 밀도 (표시 전용 · 관중 수입·기록과 무관): 사용자 요청으로 정규시즌도 거의 만원 관중, 포스트시즌 만원
   const occupancy = g.input.isPostseason ? 1 : 0.95;
   // 대전 한화생명 볼파크: 실제 구장 3D 모델과 같은 공식 규격(비대칭 오각형)으로 표시 (표시 전용)
-  const n = stadiumName.replace(/\s/g, '');
+  const n = stadiumNameForShellMatch(stadiumName);
   const realBallpark = !isDome && (n.includes('한화생명볼파크') || (n.includes('대전') && n.includes('볼파크')));
   // 대구 삼성 라이온즈 파크: 자체 제작 3D 모델과 같은 팔각형 규격 (표시 전용)
   const lionsPark = !isDome && n.includes('라이온즈파크');

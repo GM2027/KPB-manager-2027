@@ -33,7 +33,7 @@ function formatExportTimestamp(date: Date = new Date()): string {
 
 /**
  * 저장 슬롯/구단/시즌 정보를 담은 읽기 쉬운 세이브 파일명을 생성합니다.
- * 예: KBO_GM_2027_KIA_62G_20261209_0130.json
+ * 예: KPB_GM_2027_KIA_62G_20261209_0130.json (가져오기는 파일 이름과 무관 · 예전 KBO_GM_ 파일도 그대로 불러옴)
  */
 export function buildCareerExportFilename(career: CareerSave, suffix?: string): string {
   const team = KBO_TEAMS[career.playerTeamId];
@@ -47,7 +47,7 @@ export function buildCareerExportFilename(career: CareerSave, suffix?: string): 
   const gamesSegment = `${career.gamesPlayed}G`;
   const stamp = formatExportTimestamp();
   const extra = suffix ? `_${sanitizeFilenameSegment(suffix)}` : '';
-  return `KBO_GM_${seasonSegment}_${clubSegment}_${gamesSegment}${extra}_${stamp}.json`;
+  return `KPB_GM_${seasonSegment}_${clubSegment}_${gamesSegment}${extra}_${stamp}.json`;
 }
 
 /**

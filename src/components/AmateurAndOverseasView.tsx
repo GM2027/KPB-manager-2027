@@ -1309,7 +1309,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
               <span>KBO 복귀 규정 · KBO 규약 제107조 적용 기준 · 현재 기준일 {currentIsoDate}</span>
             </div>
             <p>
-              • <strong>2년 유예기간 규정 (배지환·박효준 등 고교 졸업 후 해외 직행 선수)</strong>: 고교 졸업 후 국내 프로구단을 거치지 않고 해외 구단과 계약한 선수는 해외 계약 종료 후 <strong>2년의 유예기간</strong>을 거쳐 <strong>KBO 신인 드래프트</strong>에 참가해야 합니다. 지금 당장 미국 생활을 접더라도 <strong>최소 {career.season + 2}시즌</strong>부터 뛸 수 있으며, 정식·육성·자유계약 우회 영입은 전면 금지됩니다.
+              • <strong>2년 유예기간 규정 ((실명 삭제)·(실명 삭제) 등 고교 졸업 후 해외 직행 선수)</strong>: 고교 졸업 후 국내 프로구단을 거치지 않고 해외 구단과 계약한 선수는 해외 계약 종료 후 <strong>2년의 유예기간</strong>을 거쳐 <strong>KBO 신인 드래프트</strong>에 참가해야 합니다. 지금 당장 미국 생활을 접더라도 <strong>최소 {career.season + 2}시즌</strong>부터 뛸 수 있으며, 정식·육성·자유계약 우회 영입은 전면 금지됩니다.
             </p>
             <p>
               • <strong>병역 의무 해결 필요</strong>: 현재 미국 영주권 추진 등으로 병역을 연기한 상태라 하더라도, KBO리그에서 활동하려면 <strong>유예기간 동안 현역이나 사회복무요원 등으로 군 문제를 해결</strong>해야 신인 드래프트 참가 및 출전이 가능합니다.

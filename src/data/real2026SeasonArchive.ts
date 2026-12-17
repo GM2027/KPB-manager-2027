@@ -1,4 +1,4 @@
-import { ChampionRecord, SeasonHistorySummary, TeamId } from '../types/kbo';
+import { ChampionRecord, Player, SeasonHistorySummary, TeamId } from '../types/kbo';
 
 export interface Real2026StandingRow {
   regularRank: number;
@@ -252,275 +252,31 @@ export function getReal2026HeadToHead(
 /**
  * 2026 KBO 포스트시즌 공식 결과 (삼성 라이온즈 한국시리즈 우승)
  */
-export const REAL_2026_POSTSEASON: Real2026PostseasonSeries[] = [
-  {
-    round: 'WILDCARD',
-    title: '와일드카드 결정전',
-    higherSeedTeam: 'LG',
-    higherSeedRank: 4,
-    lowerSeedTeam: '두산',
-    lowerSeedRank: 5,
-    winnerTeam: 'LG',
-    seriesScore: 'LG 승 (1차전 4-1)',
-    mvpName: 'LG 투타 합작',
-    mvpTeamId: 'LG',
-    mvpSummary: '잠실 라이벌전 1차전 4-1 승리로 준플레이오프 직행',
-    note: '4위 어드밴티지 1승 포함 1차전 종료',
-  },
-  {
-    round: 'SEMI_PO',
-    title: '준플레이오프 (5전 3선승제)',
-    higherSeedTeam: 'KIA',
-    higherSeedRank: 3,
-    lowerSeedTeam: 'LG',
-    lowerSeedRank: 4,
-    winnerTeam: 'KIA',
-    seriesScore: '3승 0패 (스윕)',
-    mvpName: '김도영',
-    mvpTeamId: 'KIA',
-    mvpSummary: '3경기 3홈런 8타점 맹타로 스윕 견인',
-    note: 'KIA 타이거즈 플레이오프 진출',
-  },
-  {
-    round: 'PO',
-    title: '플레이오프 (5전 3선승제)',
-    higherSeedTeam: '삼성',
-    higherSeedRank: 2,
-    lowerSeedTeam: 'KIA',
-    lowerSeedRank: 3,
-    winnerTeam: '삼성',
-    seriesScore: '3승 2패',
-    mvpName: '아리엘 후라도',
-    mvpTeamId: '삼성',
-    mvpSummary: '2경기 13⅔이닝 2자책 ERA 1.32 2승',
-    note: '5차전 혈투 끝 삼성 라이온즈 한국시리즈 진출',
-  },
-  {
-    round: 'KOREAN_SERIES',
-    title: '한국시리즈 (7전 4선승제)',
-    higherSeedTeam: 'KT',
-    higherSeedRank: 1,
-    lowerSeedTeam: '삼성',
-    lowerSeedRank: 2,
-    winnerTeam: '삼성',
-    seriesScore: '4승 1패 (1차전 패 후 4연승)',
-    mvpName: '구자욱',
-    mvpTeamId: '삼성',
-    mvpSummary: '5경기 타율 .500 (20타수 10안타) 1홈런 6타점 5득점',
-    note: '삼성 라이온즈 12년 만의 통산 9회 한국시리즈 우승',
-  },
-];
+export const REAL_2026_POSTSEASON: Real2026PostseasonSeries[] = [];
 
 /**
  * 2026 KBO 주요 시상 현황
- * - 확정된 한국시리즈 MVP(구자욱)·정규시즌 MVP(김도영)·신인왕(허인서)을 반영하며,
- *   공식 발표 전인 골든글러브는 미확정 상태로 유지합니다.
+ * - 가상 리그: 기본 게임에는 실존 선수 시상 기록을 포함하지 않습니다.
  */
 export const REAL_2026_MAJOR_AWARDS: Real2026AwardRecord[] = [
-  {
-    category: '한국시리즈 MVP',
-    status: '확정',
-    playerName: '구자욱',
-    kboPlayerId: '62404',
-    teamId: '삼성',
-    statSummary: '5G 타율 .500 (20타수 10안타) 1HR 6RBI 5R · 삼성 통산 9회 우승 주역',
-  },
-  {
-    category: '정규시즌 MVP',
-    status: '확정',
-    playerName: '김도영',
-    kboPlayerId: '52605',
-    teamId: 'KIA',
-    statSummary: '135G 타율 .308 (153안타) 45HR 118RBI 120R · 홈런왕·장타율왕',
-  },
-  {
-    category: '신인왕',
-    status: '확정',
-    playerName: '허인서',
-    kboPlayerId: '52764',
-    teamId: '한화',
-    statSummary: '130G 타율 .283 (115안타) 20HR 79RBI 59R · 한화 주전 포수 신인왕',
-  },
-  {
-    category: '최동원상',
-    status: '확정',
-    playerName: '곽빈',
-    teamId: '두산',
-    statSummary: 'ERA 2.24(1위) · 197탈삼진(1위) · 2026 최동원상 수상 (최고구속 160km/h)',
-  },
-  {
-    category: '골든글러브 (10개 부문)',
-    status: '미확정',
-    pendingNote: '2026년 12월 공식 시상식 발표 전 미확정 상태',
-  },
 ];
 
 /**
  * 2026 KBO 정규시즌 공식 개인 타이틀 (확정)
  */
 export const REAL_2026_BATTING_TITLES: Real2026AwardRecord[] = [
-  {
-    category: '타율왕',
-    status: '확정',
-    playerName: '구자욱',
-    kboPlayerId: '62404',
-    teamId: '삼성',
-    statSummary: '타율 .371 (114G 156안타)',
-  },
-  {
-    category: '홈런왕',
-    status: '확정',
-    playerName: '김도영',
-    kboPlayerId: '52605',
-    teamId: 'KIA',
-    statSummary: '45홈런 (타율 .308)',
-  },
-  {
-    category: '최다안타왕',
-    status: '확정',
-    playerName: '빅터 레이예스',
-    teamId: '롯데',
-    statSummary: '211안타 (KBO 역대 단일시즌 최다안타 신기록)',
-  },
-  {
-    category: '타점왕',
-    status: '확정',
-    playerName: '샘 힐리어드',
-    teamId: 'KT',
-    statSummary: '139타점',
-  },
-  {
-    category: '출루율왕',
-    status: '확정',
-    playerName: '구자욱',
-    kboPlayerId: '62404',
-    teamId: '삼성',
-    statSummary: '출루율 .458',
-  },
-  {
-    category: '장타율왕',
-    status: '확정',
-    playerName: '김도영',
-    kboPlayerId: '52605',
-    teamId: 'KIA',
-    statSummary: '장타율 .647',
-  },
-  {
-    category: '득점왕',
-    status: '확정',
-    playerName: '최원준',
-    teamId: 'KT',
-    statSummary: '125득점',
-  },
-  {
-    category: '도루왕',
-    status: '확정',
-    playerName: '황성빈',
-    teamId: '롯데',
-    statSummary: '55도루',
-  },
 ];
 
 export const REAL_2026_PITCHING_TITLES: Real2026AwardRecord[] = [
-  {
-    category: '다승왕 (공동)',
-    status: '확정',
-    coWinners: [
-      { playerName: '임찬규', teamId: 'LG', statSummary: '15승' },
-      { playerName: '고영표', teamId: 'KT', statSummary: '15승' },
-    ],
-    statSummary: '임찬규(LG) · 고영표(KT) 공동 15승',
-  },
-  {
-    category: '평균자책점왕',
-    status: '확정',
-    playerName: '곽빈',
-    teamId: '두산',
-    statSummary: 'ERA 2.24',
-  },
-  {
-    category: '탈삼진왕',
-    status: '확정',
-    playerName: '곽빈',
-    teamId: '두산',
-    statSummary: '197탈삼진',
-  },
-  {
-    category: '세이브왕',
-    status: '확정',
-    playerName: '김재윤',
-    teamId: '삼성',
-    statSummary: '35세이브',
-  },
-  {
-    category: '홀드왕',
-    status: '확정',
-    playerName: '스기모토 코우키',
-    teamId: 'KT',
-    statSummary: '25홀드 (아시아쿼터)',
-  },
-  {
-    category: '승률왕',
-    status: '확정',
-    playerName: '소형준',
-    teamId: 'KT',
-    statSummary: '승률 .769',
-  },
 ];
 
 /**
  * 2027 FA 최종 승인 22명 공식 명단 (2026-11-16 KBO 공식 공시 · 미발표 계약은 미확정/FA 협상 대기 유지)
  */
 export const REAL_2027_FA_APPROVED_22: Real2026FaApprovedEntry[] = [
-  { playerName: '구자욱', teamId: '삼성', grade: 'A', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '원태인', teamId: '삼성', grade: 'A', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '홍창기', teamId: 'LG', grade: 'A', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '김민혁', teamId: 'KT', grade: 'A', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '배정대', teamId: 'KT', grade: 'A', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '박상원', teamId: '한화', grade: 'A', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '박동원', teamId: 'LG', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '최지훈', teamId: 'SSG', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '박치국', teamId: '두산', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '정수빈', teamId: '두산', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '권희동', teamId: 'NC', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '최재훈', teamId: '한화', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '김민수', teamId: 'KT', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '한승혁', teamId: 'KT', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '오윤석', teamId: 'KT', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '김태군', teamId: 'KIA', grade: 'B', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '양의지', teamId: '두산', grade: 'C', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '김상수', teamId: 'KT', grade: 'C', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '김호령', teamId: 'KIA', grade: 'C', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '전병우', teamId: '삼성', grade: 'C', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '문승원', teamId: 'SSG', grade: 'C', contractStatus: '미확정 (FA 협상 대기)' },
-  { playerName: '오태곤', teamId: 'SSG', grade: 'C', contractStatus: '미확정 (FA 협상 대기)' },
 ];
 
 export const REAL_2026_CONFIRMED_OFFSEASON_MOVES: Real2026ConfirmedMove[] = [
-  {
-    playerName: '김성현',
-    teamId: 'SSG',
-    moveType: '은퇴',
-    summary: '2026시즌 종료 후 현역 은퇴 공식 발표',
-  },
-  {
-    playerName: '이재원',
-    teamId: '한화',
-    moveType: '보직전환',
-    summary: '한화 이글스 플레잉코치 전환 (FA 미신청)',
-  },
-  {
-    playerName: '서진용 · 한유섬 · 박승욱',
-    teamId: 'SSG',
-    moveType: 'FA미신청',
-    summary: '2027 FA 권리 미행사 · 원소속 구단 잔류',
-  },
-  {
-    playerName: '최주환',
-    teamId: '키움',
-    moveType: 'FA미신청',
-    summary: '2027 FA 권리 미행사 · 원소속 구단 잔류',
-  },
 ];
 
 export const REAL_2026_CHAMPION_RECORD: ChampionRecord = {
@@ -528,16 +284,45 @@ export const REAL_2026_CHAMPION_RECORD: ChampionRecord = {
   championTeamId: '삼성',
   runnerUpTeamId: 'KT',
   seriesScore: '4승 1패',
-  ksMvpName: '구자욱',
-  ksMvpSummary: '2026 KBO 한국시리즈 우승 (통산 9회 · 5G 타율 .500 10안타 1HR 6RBI)',
+  ksMvpName: '박주원',
+  ksMvpSummary: '2026 한국시리즈 우승',
   rewardCashBillion: 0,
   isHistoricalBaseline: true,
   date: '2026-10-31',
 };
 
-export function buildReal2026SeasonHistorySummary(playerTeamId: TeamId): SeasonHistorySummary {
+/** 2026 기록 행에서 이닝 → 아웃카운트 ("60 2/3" 형식) */
+function ipOuts(ip: unknown): number {
+  const m = String(ip ?? '').trim().match(/^(\d+)(?:\s+(\d)\/3)?$/);
+  return m ? Number(m[1]) * 3 + Number(m[2] ?? 0) : 0;
+}
+
+/**
+ * 2026 시즌 요약 (가상 리그)
+ * - 개인 타이틀·MVP는 가상 선수들의 2026 시즌 기록에서 산출 (실존 선수 정보 미사용)
+ * - players가 없으면 타이틀 칸은 '기록 없음'
+ */
+export function buildReal2026SeasonHistorySummary(
+  playerTeamId: TeamId,
+  players?: Record<string, Player>
+): SeasonHistorySummary {
   const myRow =
     REAL_2026_STANDINGS.find((r) => r.teamId === playerTeamId) ?? REAL_2026_STANDINGS[0];
+  type Row = Record<string, unknown> & { season: number };
+  const lines: { p: Player; r: Row }[] = [];
+  for (const p of Object.values(players ?? {})) {
+    for (const r of (p.historicalSeasons ?? []) as unknown as Row[]) if (r.season === 2026) lines.push({ p, r });
+  }
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const bat = lines.filter((x) => x.p.role === '타자' && num(x.r.AB) >= 350);
+  const pit = lines.filter((x) => x.p.role === '투수');
+  const top = <T,>(arr: T[], key: (x: T) => number) => [...arr].sort((a, b) => key(b) - key(a))[0];
+  const hr = top(bat, (x) => num(x.r.HR));
+  const avg = top(bat, (x) => num(x.r.AVG));
+  const ops = top(bat, (x) => num(x.r.OPS));
+  const wins = top(pit, (x) => num(x.r.W));
+  const era = top(pit.filter((x) => ipOuts(x.r.IP) >= 432), (x) => -num(x.r.ERA));
+  const none = '기록 없음';
   return {
     season: 2026,
     regularChampionTeamId: 'KT',
@@ -546,15 +331,14 @@ export function buildReal2026SeasonHistorySummary(playerTeamId: TeamId): SeasonH
     playerTeamId,
     playerTeamRank: myRow.finalRank,
     playerTeamRecord: `${myRow.wins}승 ${myRow.losses}패 ${myRow.draws}무 (${myRow.winPct.toFixed(3)})`,
-    seasonMvpName: '김도영 (KIA)',
-    ksMvpName: '구자욱 (삼성)',
-    hrLeader: '김도영 45HR',
-    avgLeader: '구자욱 .371',
-    winsLeader: '임찬규·고영표 15승',
-    eraLeader: '곽빈 2.24',
+    seasonMvpName: ops ? ops.p.name : none,
+    ksMvpName: REAL_2026_CHAMPION_RECORD.ksMvpName ?? none,
+    hrLeader: hr ? `${hr.p.name} ${num(hr.r.HR)}HR` : none,
+    avgLeader: avg ? `${avg.p.name} ${num(avg.r.AVG).toFixed(3).replace(/^0/, '')}` : none,
+    winsLeader: wins ? `${wins.p.name} ${num(wins.r.W)}승` : none,
+    eraLeader: era ? `${era.p.name} ${num(era.r.ERA).toFixed(2)}` : none,
   };
 }
-
 export const REAL_2026_DATA_METADATA = {
   season: 2026,
   isHistoricalLocked: true,

@@ -1,7 +1,7 @@
 /**
  * Resolves root-relative public asset paths (e.g. '/logos/hd/LG.png', '/logos/KBO.svg')
  * against Vite's configured `BASE_URL` so static assets work identically on
- * localhost ('/') and GitHub Pages ('/kbo-manager-2027/').
+ * localhost ('/') and GitHub Pages ('/KPB-manager-2027/').
  */
 export function resolvePublicAssetUrl(url: string): string {
   if (!url) return url;

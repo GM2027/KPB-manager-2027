@@ -18,138 +18,14 @@ export interface VerifiedPitcherVelocity {
  * 확인되지 않은 투수의 수치는 추정으로 채우지 않습니다. (조사일 2026-12-12)
  */
 export const VERIFIED_PITCHER_VELOCITY: Record<string, VerifiedPitcherVelocity> = {
-  // KIA
-  'KBO-PL-662711': { name: '전상현', avg: 142.4, season: 2026, prevAvg: 147.8 },
-  'KBO-PL-292879': { name: '조상우', avg: 145.5, season: 2025, prevAvg: 149.2 },
-  'KBO-PL-523422': { name: '김범수', avg: 147.2, season: 2025, prevAvg: 148.0 },
-  'KBO-PL-878706': { name: '정해영', avg: 146.5, season: 2025, prevAvg: 147.8 },
-  'KBO-PL-120263': { name: '성영탁', avg: 144.9, season: 2026, prevAvg: 147.4 },
-  'KBO-PL-375346': { name: '곽도규', avg: 144.9, season: 2025, prevAvg: 148.6 },
-  'KBO-PL-251312': { name: '황동하', avg: 142.9, season: 2026, prevAvg: 141.7 },
-  // LG
-  'KBO-PL-422006': { name: '임찬규', avg: 140.6, season: 2026, prevAvg: 142.5 },
-  // 한화
-  'KBO-PL-137717': { name: '정우주', avg: 151.1, season: 2025, prevAvg: 152.5 },
-  // SSG
-  'KBO-PL-518109': { name: '전영준', avg: 147.3, season: 2026, prevAvg: 147.7 },
-  // 삼성
-  'KBO-PL-491252': { name: '원태인', avg: 146.7, season: 2026, prevAvg: 146.2 },
-  'KBO-PL-903938': { name: '김재윤', avg: 144.6, season: 2026, prevAvg: 146.8 },
-  'KBO-PL-102584': { name: '최원태', avg: 146.9, season: 2026, prevAvg: 146.6 },
-  // NC
-  'KBO-PL-434763': { name: '구창모', avg: 141.0, season: 2026, prevAvg: 145.8 },
-  // KT
-  'KBO-PL-496534': { name: '고영표', avg: 135.5, season: 2026, prevAvg: 136.2 },
-  'KBO-PL-116199': { name: '박영현', avg: 148.5, season: 2026, prevAvg: 149.2 },
-  'KBO-PL-820976': { name: '스기모토', avg: 148.9, season: 2026, prevAvg: 148.0 },
-  'KBO-PL-160064': { name: '한승혁', avg: 148.9, season: 2026, prevAvg: 147.7 },
-  // 롯데
-  'KBO-PL-451113': { name: '로드리게스', avg: 152.0, season: 2026, prevAvg: 151.0 },
-  'KBO-PL-475626': { name: '최준용', avg: 150.3, season: 2025, prevAvg: 149.6 },
-  'KBO-PL-149209': { name: '김원중', avg: 146.5, season: 2025, prevAvg: 147.2 },
-  // 키움
-  'KBO-PL-151390': { name: '유토', avg: 148.8, season: 2026, prevAvg: 148.2 },
-  'KBO-PL-298932': { name: '전준표', avg: 151.2, season: 2026, prevAvg: 141.6 },
-  'KBO-PL-723123': { name: '정현우', avg: 143.7, season: 2026, prevAvg: 147.2 },
-  // 두산
-  'KBO-PL-628136': { name: '곽빈', avg: 153.6, season: 2026, prevAvg: 152.2 },
-  'KBO-PL-901495': { name: '최민석', avg: 143.7, season: 2026, prevAvg: 149.6 },
 };
 
 /** 2차 보정: 사용자가 제공한 실제 평균 구속 표 (2026-12-12, 73명). prevAvg는 1차 보정 이후 게임 값 */
 export const USER_PROVIDED_PITCHER_VELOCITY: Record<string, VerifiedPitcherVelocity> = {
-  // KIA
-  'KBO-PL-683908': { name: '김시훈', avg: 139.0, prevAvg: 147.6 },
-  'KBO-PL-507223': { name: '김기훈', avg: 140.2, prevAvg: 148.1 },
-  'KBO-PL-120263': { name: '성영탁', avg: 139.7, prevAvg: 144.9 },
-  'KBO-PL-215077': { name: '홍건희', avg: 142.5, prevAvg: 147.6 },
-  'KBO-PL-325486': { name: '네일', avg: 144.7, prevAvg: 148.9 },
-  'KBO-PL-864739': { name: '김태형', avg: 148.0, prevAvg: 143.7 },
-  'KBO-PL-928998': { name: '양현종', avg: 138.5, prevAvg: 140.9 },
-  'KBO-PL-557788': { name: '올러', avg: 149.1, prevAvg: 151.8 },
-  'KBO-PL-411799': { name: '이의리', avg: 150.3, prevAvg: 147.5 },
-  'KBO-PL-292879': { name: '조상우', avg: 144.0, prevAvg: 145.5 },
-  // 삼성
-  'KBO-PL-412046': { name: '김무신', avg: 151.0, prevAvg: 141.1 },
-  'KBO-PL-381851': { name: '육선엽', avg: 142.0, prevAvg: 148.8 },
-  'KBO-PL-194395': { name: '백정현', avg: 137.9, prevAvg: 144.0 },
-  'KBO-PL-858697': { name: '장찬희', avg: 143.1, prevAvg: 147.8 },
-  'KBO-PL-222017': { name: '최지광', avg: 143.7, prevAvg: 148.2 },
-  'KBO-PL-491252': { name: '원태인', avg: 145.3, prevAvg: 146.7 },
-  'KBO-PL-430922': { name: '배찬승', avg: 151.6, prevAvg: 151.6 },
-  'KBO-PL-102584': { name: '최원태', avg: 144.5, prevAvg: 146.9 },
-  'KBO-PL-582896': { name: '후라도', avg: 144.8, prevAvg: 147.0 },
-  // LG
-  'KBO-PL-735734': { name: '존 케네디', avg: 142.2, prevAvg: 148.3 },
-  'KBO-PL-973470': { name: '이종준', avg: 145.9, prevAvg: 140.6 },
-  'KBO-PL-558882': { name: '고우석', avg: 150.1, prevAvg: 153.2 },
-  'KBO-PL-405250': { name: '김유영', avg: 142.9, prevAvg: 150.1 },
-  'KBO-PL-202293': { name: '성동현', avg: 145.5, prevAvg: 140.8 },
-  'KBO-PL-422006': { name: '임찬규', avg: 140.5, prevAvg: 140.6 },
-  'KBO-PL-857177': { name: '손주영', avg: 146.0, prevAvg: 146.8 },
-  'KBO-PL-117813': { name: '김영우', avg: 150.8, prevAvg: 152.0 },
-  'KBO-PL-912837': { name: '톨허스트', avg: 145.6, prevAvg: 149.4 },
-  // 두산
-  'KBO-PL-909892': { name: '김영현', avg: 145.4, prevAvg: 139.6 },
-  'KBO-PL-371155': { name: '김한중', avg: 148.9, prevAvg: 142.9 },
-  'KBO-PL-909872': { name: '최준호', avg: 148.9, prevAvg: 144.7 },
-  'KBO-PL-628136': { name: '곽빈', avg: 152.0, prevAvg: 153.6, keepMax: true },
-  'KBO-PL-857972': { name: '이영하', avg: 150.8, prevAvg: 150.4 },
-  'KBO-PL-438997': { name: '최승용', avg: 142.5, prevAvg: 144.8 },
-  // KT
-  'KBO-PL-722301': { name: '이정현', avg: 147.3, prevAvg: 142.0 },
-  'KBO-PL-589991': { name: '김민수', avg: 142.8, prevAvg: 147.9 },
-  'KBO-PL-496534': { name: '고영표', avg: 135.7, prevAvg: 135.5 },
-  'KBO-PL-896079': { name: '소형준', avg: 143.9, prevAvg: 144.8 },
-  'KBO-PL-116199': { name: '박영현', avg: 148.7, prevAvg: 148.5 },
-  // SSG
-  'KBO-PL-736232': { name: '김민준', avg: 144.5, prevAvg: 148.8 },
-  'KBO-PL-919095': { name: '서진용', avg: 141.1, prevAvg: 145.2 },
-  'KBO-PL-240668': { name: '페드로 아빌라', avg: 150.6, prevAvg: 146.3 },
-  'KBO-PL-772789': { name: '이로운', avg: 147.3, prevAvg: 150.6 },
-  'KBO-PL-505207': { name: '노경은', avg: 145.4, prevAvg: 143.5 },
-  // 롯데
-  'KBO-PL-252994': { name: '정현수', avg: 141.6, prevAvg: 148.0 },
-  'KBO-PL-292326': { name: '김창훈', avg: 146.5, prevAvg: 139.9 },
-  'KBO-PL-259588': { name: '이승헌', avg: 147.7, prevAvg: 143.9 },
-  'KBO-PL-703524': { name: '박세웅', avg: 146.7, prevAvg: 146.5 },
-  'KBO-PL-323242': { name: '윤성빈', avg: 150.9, prevAvg: 153.5, keepMax: true },
-  'KBO-PL-195326': { name: '홍민기', avg: 150.7, prevAvg: 150.7 },
-  // 한화
-  'KBO-PL-851974': { name: '강재민', avg: 143.6, prevAvg: 151.3 },
-  'KBO-PL-328484': { name: '황준서', avg: 142.9, prevAvg: 150.0 },
-  'KBO-PL-802990': { name: '권민규', avg: 139.2, prevAvg: 145.5 },
-  'KBO-PL-873946': { name: '장유호', avg: 148.1, prevAvg: 140.6 },
-  'KBO-PL-734000': { name: '원종혁', avg: 151.0, prevAvg: 143.0 },
-  'KBO-PL-525206': { name: '류현진', avg: 141.1, prevAvg: 141.3 },
-  'KBO-PL-151852': { name: '문동주', avg: 150.3, prevAvg: 154.2, keepMax: true },
-  'KBO-PL-857759': { name: '김서현', avg: 150.0, prevAvg: 153.8, keepMax: true },
-  // NC
-  'KBO-PL-491541': { name: '임정호', avg: 136.6, prevAvg: 146.8 },
-  'KBO-PL-516715': { name: '김태경', avg: 143.8, prevAvg: 149.3 },
-  'KBO-PL-415200': { name: '이재학', avg: 138.6, prevAvg: 144.4 },
-  'KBO-PL-730443': { name: '김태훈', avg: 148.1, prevAvg: 143.7 },
-  'KBO-PL-434763': { name: '구창모', avg: 142.8, prevAvg: 141.0 },
-  'KBO-PL-570010': { name: '신영우', avg: 150.0, prevAvg: 152.6 },
-  // 키움
-  // 육성선수는 영구 ID가 나중에 부여되므로 기본 ID로 등록
-  '키움-육성-1-김서준': { name: '김서준', avg: 149.5, prevAvg: 139.6 },
-  'KBO-PL-747314': { name: '김동규', avg: 149.1, prevAvg: 142.3 },
-  'KBO-PL-439213': { name: '임진묵', avg: 145.4, prevAvg: 140.0 },
-  'KBO-PL-977459': { name: '김연주', avg: 142.1, prevAvg: 137.0 },
-  'KBO-PL-941182': { name: '박윤성', avg: 142.0, prevAvg: 146.0 },
-  'KBO-PL-773016': { name: '안우진', avg: 153.5, prevAvg: 154.0, keepMax: true },
-  'KBO-PL-102236': { name: '박준현', avg: 152.3, prevAvg: 151.5 },
-  'KBO-PL-976222': { name: '알칸타라', avg: 150.9, prevAvg: 151.6 },
-  'KBO-PL-298932': { name: '전준표', avg: 149.7, prevAvg: 151.2, keepMax: true },
 };
 
 /** 3차: 추가 언론 보도 확인분 (조사일 2026-12-14) */
-export const ADDITIONAL_PITCHER_VELOCITY: Record<string, VerifiedPitcherVelocity> = {
-  'KBO-PL-580377': { name: '이용찬', avg: 145.7, season: 2026, prevAvg: 148.2 },
-  'KBO-PL-819888': { name: '양창섭', avg: 146.7, season: 2026, prevAvg: 148.0 },
-  'KBO-PL-962239': { name: '임지민', avg: 152.9, season: 2025, prevAvg: 150.1 },
-};
+export const ADDITIONAL_PITCHER_VELOCITY: Record<string, VerifiedPitcherVelocity> = {} as Record<string, VerifiedPitcherVelocity>;
 
 /** 보정 차수 순서. 새 자료는 뒤에 추가하면 기존 세이브에도 아직 반영되지 않은 차수만 순서대로 적용됩니다. */
 const VELOCITY_BATCHES: readonly Readonly<Record<string, VerifiedPitcherVelocity>>[] = [

@@ -8,6 +8,7 @@
  *  3) 모델 그라운드(담장 안)는 절차 그라운드 아래로 내려 숨긴다.
  * 관중 배치용 좌석 위치(윗면 삼각형)도 함께 계산한다.
  */
+import { stadiumNameForShellMatch } from '../stadiumAlias';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -63,7 +64,7 @@ interface ShellConfig {
     /** 재질 사진 교체 (형상·UV 그대로, 사진 반복 배율·위치만 지정) */
     retexture?: { material: string; file: string; repeat: [number, number]; offset?: [number, number] }[];
     /** 외야 담장 광고: 담장 안쪽 면을 따라 광고 이미지를 이어 붙임 (모델 형상은 그대로, 앞에 얇게 덧댐) */
-    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet: string; logoGrid: [number, number] };
+    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number] };
     /** 재질 이름 → 교체 텍스처 경로 (원본 파일은 그대로 두고 불러온 뒤 재질의 텍스처만 교체) */
     textureOverrides?: Record<string, string>;
   };
@@ -108,16 +109,16 @@ const SHELLS: Record<string, ShellConfig> = {
         'image_qv', 'Concrete5_day', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
         'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
       ],
-      // 구단 로고: 원본 모델의 옛 로고(lotte_giants.png) 대신 게임의 최신 롯데 자이언츠 엠블럼
+      // 구단 로고: 원본 모델의 옛 로고 텍스처(lotte_giants.png) 대신 가상 구단 부산 타이탄즈 로고
       ledMaterial: 'videoboard',
       textureOverrides: { lotte_giants: '/logos/hd/LT.png' },
       // 관중석: 원본 관중 그림 면(Crowd_new_3 경사 · crowd_new_2 평면 — 원본 MTL 은 OOTP 실행 폴더 텍스처를 가리켜 비어 있음) 위에
       //  3D 좌석 배치 (초록 기본 · 2층 내야 주황 · 본부석 파랑/빨강)
       seatSurfaces: { slope: ['Crowd_new_3'], flat: ['crowd_new_2'] },
       // 홈(1루) 더그아웃 지붕: 원본 주황 바탕·검은 글씨·로고 → 검정 바탕·흰 글씨 (로고는 지붕 끝에서 잘려 보여 넣지 않음)
-      dugoutBanner: { material: 'Home_Dugout', text: 'BUSAN LOTTE GIANTS' },
-      // 전광판 위: 빨갛게 빛나는 LOTTE GIANTS 간판 · L 로고 · 시계 · 철탑 꼭대기 빨간 항공등 (실제 사직 전광판)
-      scoreboardCrown: { text: 'LOTTE GIANTS' },
+      dugoutBanner: { material: 'Home_Dugout', text: 'BUSAN TITANS' },
+      // 전광판 위: 은색 BUSAN TITANS 간판 · T 방패 엠블럼 · 시계 · 철탑 꼭대기 빨간 항공등
+      scoreboardCrown: { text: 'BUSAN TITANS' },
       // 경기장 뒤 배경(skyline_day): 사진의 투명한 하늘 부분이 검은 벽처럼 그려지던 문제 → 투명 부분을 잘라 하늘이 보이게
       cutoutMaterials: ['skyline_day'],
       // 경기장 외벽·바깥 바닥: 사용자 제공 사직야구장 외관 사진 (반복 배율 = 원본 UV 1칸 실제 길이 ÷ 사진 한 장 실제 크기)
@@ -129,15 +130,17 @@ const SHELLS: Record<string, ShellConfig> = {
         // 경기장 뒤 배경: 사용자 제공 사직 주변 풍경(산·아파트·시가지·숲·하늘), 사진 하늘은 위로 갈수록 투명 → 게임 하늘과 이어짐. 원본 UV 가 사진의 81%×72% 만 써서 그만큼 확대
         { material: 'skyline_day', file: 'exterior/skyline.webp', repeat: [1.235, 1.389] },
       ],
-      // 외야 담장 광고판 (사용자 제공 이미지): 광고 6종 + 스폰서 로고 12종을 번갈아 배치
+      // 외야·백스톱 담장 광고판: 사용자 제공 가상 광고 14종 (scripts/virtual-league/generateStadiumAds.mjs · 실제 기업 광고 없음)
       fenceAds: {
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2', // 포수·심판 뒤 백스톱 담장 (홈에서 약 23m)
         hideMaterials: ['OutfieldAd1', 'OutfieldAd2'],
         dir: 'fence_ads/',
-        ads: ['ad_chilsung.jpg', 'ad_bnk.jpg', 'ad_samsung.jpg', 'ad_hyundai.jpg', 'ad_skt.jpg', 'ad_lg.jpg'],
-        logoSheet: 'ad_logos.jpg',
-        logoGrid: [3, 4],
+        ads: [
+          'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+          'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+          'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+        ],
       },
     },
   },
@@ -185,7 +188,7 @@ const SHELLS: Record<string, ShellConfig> = {
  * 잠실: 홈팀(LG/두산)별 테마 · 2027~2031 시즌은 대체 구장 모델. (기존 'lg'·'doosan' 모델 파일은 그대로 둠)
  */
 export function stadiumShellKey(stadiumName: string, homeTeamId: string, season?: number): string | null {
-  const n = stadiumName.replace(/\s/g, '');
+  const n = stadiumNameForShellMatch(stadiumName);
   if (n.includes('잠실')) return `${isJamsilAltParkSeason(season) ? 'jamsil_alt' : 'jamsil'}_${homeTeamId === '두산' ? 'doosan' : 'lg'}`;
   if (n.includes('고척')) return 'kiwoom';
   if (n.includes('한화생명') || n.includes('대전')) return 'hanwha';
@@ -359,7 +362,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
                 const cm = c as THREE.Mesh;
                 if (cm.isMesh && !Array.isArray(cm.material) && cm.material.name === o.ledMaterial) ledMesh = cm;
               });
-              if (ledMesh) model.add(buildScoreboardCrown(model, ledMesh, o.scoreboardCrown.text, base + 'lotte_emblem.png'));
+              if (ledMesh) model.add(buildScoreboardCrown(model, ledMesh, o.scoreboardCrown.text, base + 'titans_emblem.png'));
             }
             if (o.retexture?.length) {
               const loader = new THREE.TextureLoader();
@@ -503,7 +506,7 @@ function dugoutBannerTexture(text: string): THREE.CanvasTexture {
  */
 function buildFenceAds(
   model: THREE.Object3D,
-  cfg: { hideMaterials: string[]; dir: string; ads: string[]; logoSheet: string; logoGrid: [number, number] },
+  cfg: { hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number] },
   base: string,
   wallMaterial: string,
   rMin: number,
@@ -580,12 +583,13 @@ function buildFenceAds(
     return tx;
   };
   const adTex = cfg.ads.map(load);
-  const sheet = load(cfg.logoSheet);
-  const [cols, rows] = cfg.logoGrid;
+  // 스폰서 로고 시트는 선택 (가상 리그: 광고 사진만 이어 붙임)
   const logoTex: THREE.Texture[] = [];
+  const sheet = cfg.logoSheet ? load(cfg.logoSheet) : null;
+  const [cols, rows] = sheet && cfg.logoGrid ? cfg.logoGrid : [0, 0];
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) {
-      const tx = sheet.clone();
+      const tx = sheet!.clone();
       tx.repeat.set(1 / cols, 1 / rows);
       tx.offset.set(c / cols, 1 - (r + 1) / rows);
       logoTex.push(tx);
@@ -596,7 +600,7 @@ function buildFenceAds(
   let li = 0;
   while (seq.length * W < total + W) {
     seq.push({ tex: adTex[ai++ % adTex.length], logo: false });
-    if (!withLogos) continue;
+    if (!withLogos || !logoTex.length) continue;
     seq.push({ tex: logoTex[li++ % logoTex.length], logo: true });
     seq.push({ tex: logoTex[li++ % logoTex.length], logo: true });
   }
@@ -661,7 +665,7 @@ function glowTexture(): THREE.Texture {
 
 /**
  * 전광판 위 장식 (사직 전광판 사진 기준 · 모델 형상은 그대로, 장식만 추가):
- *  빨갛게 빛나는 구단명 간판 · 그 위 빨간 마름모 L 로고 · 전광판 바로 위 시계(현재 시각) · 철탑 꼭대기 빨간 항공등(천천히 깜박임)
+ *  은색 구단명 간판 · 그 위 T 방패 엠블럼 · 전광판 바로 위 시계(현재 시각) · 철탑 꼭대기 빨간 항공등(천천히 깜박임)
  * 위치는 원본 모델에서 측정: 전광판 화면 메시의 윗변·가로 방향, 전광판 위 철탑 꼭짓점(봉우리)
  */
 function buildScoreboardCrown(model: THREE.Object3D, led: THREE.Mesh, text: string, emblemUrl: string): THREE.Group {
@@ -722,14 +726,24 @@ function buildScoreboardCrown(model: THREE.Object3D, led: THREE.Mesh, text: stri
   const tctx = tc.getContext('2d')!;
   tctx.textAlign = 'center';
   tctx.textBaseline = 'middle';
-  tctx.font = 'bold 170px "Arial Black", "Helvetica Neue", Arial, sans-serif';
-  tctx.shadowColor = 'rgba(255,40,20,0.9)';
-  tctx.shadowBlur = 26;
-  tctx.fillStyle = '#ff3b26';
-  tctx.fillText(text, 800, 118, 1560);
+  // 은색 이탤릭 글씨 · 남색 바깥 테두리 · 빨간 안쪽 테두리 (부산 타이탄즈 전광판 간판)
+  tctx.font = 'italic 900 170px "Arial Black", "Helvetica Neue", Arial, sans-serif';
+  tctx.lineJoin = 'round';
+  tctx.shadowColor = 'rgba(255,255,255,0.55)';
+  tctx.shadowBlur = 22;
+  tctx.strokeStyle = '#0d1838';
+  tctx.lineWidth = 30;
+  tctx.strokeText(text, 800, 118, 1540);
   tctx.shadowBlur = 0;
-  tctx.fillStyle = '#ff6a55';
-  tctx.fillText(text, 800, 118, 1560);
+  tctx.strokeStyle = '#d0202c';
+  tctx.lineWidth = 14;
+  tctx.strokeText(text, 800, 118, 1540);
+  const silver = tctx.createLinearGradient(0, 40, 0, 190);
+  silver.addColorStop(0, '#ffffff');
+  silver.addColorStop(0.55, '#dfe4ee');
+  silver.addColorStop(1, '#9aa3b5');
+  tctx.fillStyle = silver;
+  tctx.fillText(text, 800, 118, 1540);
   const signTex = new THREE.CanvasTexture(tc);
   signTex.colorSpace = THREE.SRGBColorSpace;
   signTex.anisotropy = 4;
@@ -743,26 +757,27 @@ function buildScoreboardCrown(model: THREE.Object3D, led: THREE.Mesh, text: stri
   sign.position.copy(at(cu, signY, 0.6));
   face(sign);
   group.add(sign);
-  const signGlow = new THREE.Sprite(glowMat(RED, 0.35));
+  const signGlow = new THREE.Sprite(glowMat(new THREE.Color('#9fb6ff'), 0.22));
   signGlow.scale.set(signW * 1.15, signH * 3.2, 1);
   signGlow.position.copy(at(cu, signY, 0.4));
   group.add(signGlow);
 
-  // 2) 롯데 엠블럼 (실제 롯데 마름모 엠블럼 이미지 · 빨간 바탕 흰 필기체 l)
+  // 2) 구단 엠블럼 (부산 타이탄즈 T 방패)
   const logoTex = new THREE.TextureLoader().load(emblemUrl);
   logoTex.colorSpace = THREE.SRGBColorSpace;
   logoTex.anisotropy = 4;
-  const logoS = signH * 2.1;
+  const logoS = signH * 2.6;
   const logo = new THREE.Mesh(
     new THREE.PlaneGeometry(logoS, logoS),
     new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, alphaTest: 0.05, toneMapped: false, depthWrite: false, side: THREE.DoubleSide })
   );
-  const logoY = Math.min(peakTop - logoS * 0.4, signY + signH / 2 + logoS * 0.62);
+  // 글씨를 가리지 않게: 엠블럼 아래 끝을 간판 윗변보다 위에 둠 (철탑 위로 솟아도 됨 · 사진처럼)
+  const logoY = signY + signH / 2 + signH * 0.15 + logoS / 2;
   logo.position.copy(at(cu, logoY, 0.6));
   face(logo);
   group.add(logo);
-  const logoGlow = new THREE.Sprite(glowMat(RED, 0.4));
-  logoGlow.scale.set(logoS * 2.2, logoS * 2.2, 1);
+  const logoGlow = new THREE.Sprite(glowMat(new THREE.Color('#7f9cff'), 0.25));
+  logoGlow.scale.set(logoS * 1.5, logoS * 1.5, 1);
   logoGlow.position.copy(at(cu, logoY, 0.4));
   group.add(logoGlow);
 
@@ -982,6 +997,60 @@ function buildSeatRows(model: THREE.Object3D, surf: { slope: string[]; flat: str
   return inst;
 }
 
+/**
+ * 가상 리그 구장 스킨: stadiums/virtual_skin/skins.json 의 { 구장 키: { 재질 이름: 이미지 } } 대로 재질 텍스처만 교체.
+ *  이미지는 원본 텍스처와 같은 크기·칸 배치 (scripts/virtual-league/generateStadiumAds.mjs) 라 UV 그대로 맞음.
+ */
+let skinIndex: Promise<Record<string, Record<string, string>>> | null = null;
+async function applyVirtualSkin(root: THREE.Object3D, key: string): Promise<void> {
+  skinIndex ??= fetch(resolvePublicAssetUrl(`/stadiums/virtual_skin/skins.json?v=${VIRTUAL_SKIN_VERSION}`)).then((r) =>
+    r.ok ? r.json() : {}
+  );
+  const skin = (await skinIndex)[key];
+  if (!skin) return;
+  const loader = new THREE.TextureLoader();
+  const texCache = new Map<string, Promise<THREE.Texture>>();
+  const tex = (rel: string) => {
+    let p = texCache.get(rel);
+    if (!p) {
+      p = loader.loadAsync(resolvePublicAssetUrl(`/stadiums/${rel}?v=${VIRTUAL_SKIN_VERSION}`)).then((tx) => {
+        // GLB 텍스처 규칙과 같게 (UV 위쪽 = v0 · sRGB · UV 반복)
+        tx.flipY = false;
+        tx.colorSpace = THREE.SRGBColorSpace;
+        tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+        tx.anisotropy = 8;
+        return tx;
+      });
+      texCache.set(rel, p);
+    }
+    return p;
+  };
+  const jobs: Promise<void>[] = [];
+  const seen = new Set<THREE.Material>();
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.MeshStandardMaterial[]) {
+      const rel = m && skin[m.name];
+      if (!rel || seen.has(m)) continue;
+      seen.add(m);
+      jobs.push(
+        tex(rel).then((tx) => {
+          const old = m.map;
+          if (old) {
+            tx.repeat.copy(old.repeat);
+            tx.offset.copy(old.offset);
+          }
+          m.map = tx;
+          if (m.emissiveMap) m.emissiveMap = tx;
+          m.needsUpdate = true;
+        })
+      );
+    }
+  });
+  await Promise.all(jobs);
+}
+const VIRTUAL_SKIN_VERSION = 1;
 const cache = new Map<string, Promise<THREE.Group>>();
 function loadShell(key: string, lod = 0): Promise<THREE.Group> {
   const cfg = SHELLS[key];
@@ -1003,6 +1072,8 @@ function loadShell(key: string, lod = 0): Promise<THREE.Group> {
   ).then(async (scene) => {
     // 홈팀 테마: 모델마다 별도 인스턴스(캐시 키 = 구장 키)라 한 번만 적용. 실패해도 기본(LG) 테마로 표시
     if (cfg.theme) await applyStadiumTheme(scene, cfg.theme).catch((e) => console.warn('[live3d] 구장 테마 적용 실패 — 기본 테마 사용', e));
+    // 가상 리그: 모델에 구워진 실제 광고·구단 로고 재질을 가상 광고·가상 구단 이미지로 교체 (GLB 원본은 그대로)
+    await applyVirtualSkin(scene, key).catch((e) => console.warn('[live3d] 가상 광고 스킨 적용 실패', e));
     return scene;
   });
   p.catch(() => cache.delete(ck));

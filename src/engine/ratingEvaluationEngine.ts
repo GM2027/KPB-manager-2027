@@ -540,8 +540,8 @@ export function evaluateRealKboPlayerV27(
     };
   }
 
-  // 1) 엄상백 명시 기준점 (48/48 -> 64/72: 2022~2024 408IP 검증 선발 · 2025 부진/2026 0.1IP 소표본 부상 보호 + 반등 포텐셜)
-  if (input.id === 'v15-0078' || (input.name === '엄상백' && input.role === '투수')) {
+  // 1) (실명 삭제) 명시 기준점 (48/48 -> 64/72: 2022~2024 408IP 검증 선발 · 2025 부진/2026 0.1IP 소표본 부상 보호 + 반등 포텐셜)
+  if (input.id === 'v15-0078' || (input.name === '__removed_real_name__' && input.role === '투수')) {
     const newOvr = 64;
     const newPot = 72;
     return {
@@ -570,7 +570,7 @@ export function evaluateRealKboPlayerV27(
     };
   }
 
-  // 2) 2027 신인 지명 선수 (해외복귀 베테랑 최지만 제외 -> 신인 드래프트 동일 척도 적용)
+  // 2) 2027 신인 지명 선수 (해외복귀 베테랑 (실명 삭제) 제외 -> 신인 드래프트 동일 척도 적용)
   const isPureRookie2027 = input.status === 'drafted_2027' && input.age <= 25 && input.careerRecords.length === 0;
   if (isPureRookie2027) {
     const round = input.draftRound ?? 6;
@@ -876,7 +876,7 @@ export function evaluateRealKboPlayerV27(
     else if (input.age <= 24) minGap = newOvr >= 80 ? 5 : 8;
     else minGap = newOvr >= 80 ? 3 : 5;
 
-    // 1군 핵심 영건(예: 24세 조병현, 22세 김도영 등)은 리그 최정상 94~95 천장 존중
+    // 1군 핵심 영건(예: 24세 (실명 삭제), 22세 (실명 삭제) 등)은 리그 최정상 94~95 천장 존중
     const ageCeiling =
       newOvr >= 86
         ? 95

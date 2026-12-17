@@ -5,7 +5,7 @@ import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { TeamLogo } from './TeamLogo';
 import { ChampionshipBadge } from './ChampionshipBadge';
 
-/** 실제 골든듀 디자인 기반 투명 배경 KBO 한국시리즈 우승 트로피 이미지 */
+/** 가상 리그 우승 트로피 이미지 (투명 배경) */
 export const KBO_OFFICIAL_TROPHY_PNG_URL = '/logos/kbo_korean_series_trophy.png?v=2';
 
 interface KoreanSeriesTrophyLogoProps {

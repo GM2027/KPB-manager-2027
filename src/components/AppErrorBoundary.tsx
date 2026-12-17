@@ -30,7 +30,7 @@ export class AppErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     // Keep diagnostic trace in console for debugging
-    console.error('[KBO GM 2027 ErrorBoundary]', error, info.componentStack);
+    console.error('[KPB GM 2027 ErrorBoundary]', error, info.componentStack);
   }
 
   handleEmergencyBackup = async () => {

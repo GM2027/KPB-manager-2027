@@ -1,0 +1,140 @@
+{
+  "league": {
+    "name": "코리아 프로 베이스볼",
+    "shortName": "KPB",
+    "gameTitle": "KPB GM 2027"
+  },
+  "clubs": {
+    "LG": {
+      "name": "서울 듀오스",
+      "shortName": "듀오스",
+      "nickname": "듀오스",
+      "stadium": "서울 한강 볼파크",
+      "emblem": "SD",
+      "wordmark": "DUOS",
+      "primary": "#8E1B2E",
+      "secondary": "#151515",
+      "accent": "#E3C9A8",
+      "logoFile": "LG.png",
+      "design": "검정·크림슨 레드의 유니폼형 엠블럼"
+    },
+    "두산": {
+      "name": "서울 그리즐리스",
+      "shortName": "그리즐리스",
+      "nickname": "그리즐리스",
+      "stadium": "서울 한강 볼파크",
+      "emblem": "SG",
+      "wordmark": "GRIZZLIES",
+      "primary": "#16244A",
+      "secondary": "#0B1226",
+      "accent": "#C8102E",
+      "logoFile": "OB.png",
+      "design": "남색과 흰색의 클래식 원형 로고"
+    },
+    "키움": {
+      "name": "서울 가디언즈",
+      "shortName": "가디언즈",
+      "nickname": "가디언즈",
+      "stadium": "서울 가디언즈 돔",
+      "emblem": "GD",
+      "wordmark": "GUARDIANS",
+      "primary": "#7A1F33",
+      "secondary": "#3E0E1A",
+      "accent": "#D9B38C",
+      "logoFile": "WO.png",
+      "design": "버건디색의 간결한 스포츠 서체"
+    },
+    "한화": {
+      "name": "대전 호크스",
+      "shortName": "호크스",
+      "nickname": "호크스",
+      "stadium": "대전 호크스 파크",
+      "emblem": "DH",
+      "wordmark": "HAWKS",
+      "primary": "#F26A1B",
+      "secondary": "#1F1A17",
+      "accent": "#FFB067",
+      "logoFile": "HH.png",
+      "design": "주황색 날개와 역동적인 영문 서체"
+    },
+    "SSG": {
+      "name": "인천 익스플로러스",
+      "shortName": "익스플로러스",
+      "nickname": "익스플로러스",
+      "stadium": "인천 익스플로러스 필드",
+      "emblem": "IE",
+      "wordmark": "EXPLORERS",
+      "primary": "#C8102E",
+      "secondary": "#13254D",
+      "accent": "#F2C14E",
+      "logoFile": "SK.png",
+      "design": "빨간색과 별을 활용한 로고"
+    },
+    "삼성": {
+      "name": "대구 레오스",
+      "shortName": "레오스",
+      "nickname": "레오스",
+      "stadium": "대구 레오스 파크",
+      "emblem": "DL",
+      "wordmark": "LEOS",
+      "primary": "#1C4FA8",
+      "secondary": "#0B2350",
+      "accent": "#9CC1FF",
+      "logoFile": "SS.png",
+      "design": "파란색 필기체 중심"
+    },
+    "NC": {
+      "name": "창원 랩터스",
+      "shortName": "랩터스",
+      "nickname": "랩터스",
+      "stadium": "창원 랩터스 파크",
+      "emblem": "CR",
+      "wordmark": "RAPTORS",
+      "primary": "#13254D",
+      "secondary": "#0A1430",
+      "accent": "#C9A86A",
+      "logoFile": "NC.png",
+      "design": "네이비·골드의 세련된 워드마크"
+    },
+    "KT": {
+      "name": "수원 소서러스",
+      "shortName": "소서러스",
+      "nickname": "소서러스",
+      "stadium": "수원 소서러스 필드",
+      "emblem": "SW",
+      "wordmark": "SORCERERS",
+      "primary": "#1A1A1A",
+      "secondary": "#0D0D0D",
+      "accent": "#7B4FC9",
+      "logoFile": "KT.png",
+      "design": "검정·빨강의 기하학적 심벌"
+    },
+    "롯데": {
+      "name": "부산 타이탄즈",
+      "shortName": "타이탄즈",
+      "nickname": "타이탄즈",
+      "stadium": "부산 타이탄즈 스타디움",
+      "emblem": "BT",
+      "wordmark": "TITANS",
+      "primary": "#13254D",
+      "secondary": "#0A1430",
+      "accent": "#C8102E",
+      "logoFile": "LT.png",
+      "design": "해양 도시 느낌의 영문 로고"
+    },
+    "KIA": {
+      "name": "광주 팬서스",
+      "shortName": "팬서스",
+      "nickname": "팬서스",
+      "stadium": "광주 팬서스 필드",
+      "emblem": "GP",
+      "wordmark": "PANTHERS",
+      "primary": "#C8102E",
+      "secondary": "#111111",
+      "accent": "#F2F2F2",
+      "logoFile": "HT.png",
+      "design": "빨간색과 검은색의 강렬한 워드마크"
+    }
+  },
+  "logoSource": "scripts/virtual-league/club-logos/*.png (사용자 제공 가상 구단 로고 · 2026-12-18)"
+}

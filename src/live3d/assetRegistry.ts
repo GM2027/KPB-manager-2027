@@ -39,7 +39,7 @@ export const EQUIPMENT_URLS = {
 export const FOREIGN_BODY_URLS = {
   foreign_w: `${LIVE3D_ASSET_BASE}/models/player_foreign_w.glb`,
   foreign_b: `${LIVE3D_ASSET_BASE}/models/player_foreign_b.glb`,
-  /** 선수 전용 모델 — 류현진 (한화 홈 유니폼·등번호 99 포함 텍스처) */
+  /** 선수 전용 모델 — (실명 삭제) (한화 홈 유니폼·등번호 99 포함 텍스처) */
   ryu_hyunjin: `${LIVE3D_ASSET_BASE}/models/player_ryu_hyunjin.glb`,
 } as const;
 /** 선수 전용 모델: 전용 텍스처가 맞는 구단 (다른 구단 소속이면 기본 모델) */

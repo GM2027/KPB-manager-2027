@@ -67,25 +67,7 @@ export function computeCareerProductionPoints(p: Player): number {
   return Math.min(40, computePitPts(live));
 }
 
-const PROTECTED_FRANCHISE_ICONS: Record<string, { teamId: TeamId; minScore: number }> = {
-  류현진: { teamId: '한화', minScore: 98 },
-  구자욱: { teamId: '삼성', minScore: 97 },
-  김광현: { teamId: 'SSG', minScore: 98 },
-  최정: { teamId: 'SSG', minScore: 99 },
-  양현종: { teamId: 'KIA', minScore: 99 },
-  김도영: { teamId: 'KIA', minScore: 95 },
-  노시환: { teamId: '한화', minScore: 95 },
-  문동주: { teamId: '한화', minScore: 92 },
-  원태인: { teamId: '삼성', minScore: 95 },
-  김혜성: { teamId: '키움', minScore: 93 },
-  오지환: { teamId: 'LG', minScore: 96 },
-  양의지: { teamId: '두산', minScore: 96 },
-  정수빈: { teamId: '두산', minScore: 95 },
-  강민호: { teamId: '삼성', minScore: 94 },
-  전준우: { teamId: '롯데', minScore: 95 },
-  박민우: { teamId: 'NC', minScore: 95 },
-  고영표: { teamId: 'KT', minScore: 95 },
-};
+const PROTECTED_FRANCHISE_ICONS: Record<string, { teamId: TeamId; minScore: number }> = {} as Record<string, { teamId: TeamId; minScore: number }>;
 
 export function evaluateFranchiseStar(
   career: CareerSave,
@@ -162,7 +144,7 @@ export function evaluateFranchiseStar(
 
   let score = Math.max(0, Math.min(100, Math.round(tenurePoints + careerPoints + contributionPoints)));
 
-  // KBO 대표 프랜차이즈 아이콘(류현진·구자욱·김광현·최정·양현종 등) 구단 일치 시 프랜차이즈 지수 보장 (가상 드래프트 동명이인 제외)
+  // KBO 대표 프랜차이즈 아이콘((실명 삭제)·(실명 삭제)·(실명 삭제)·최정·(실명 삭제) 등) 구단 일치 시 프랜차이즈 지수 보장 (가상 드래프트 동명이인 제외)
   const iconRule =
     player.originType !== 'virtual' && !player.rookieInfo?.draftId
       ? PROTECTED_FRANCHISE_ICONS[player.name]
@@ -493,7 +475,7 @@ export function quoteNonFaMultiYearContract(
   let suggestedOptionBillion: number;
 
   if (isFranchiseStar) {
-    // 2027 KBO 비FA 다년계약 실전 시세 반영 (노시환 11년 307억 · 원태인/구자욱급 초특급 연 26~36억 · 원클럽 충성 할인 7~14%)
+    // 2027 KBO 비FA 다년계약 실전 시세 반영 ((실명 삭제) 11년 307억 · (실명 삭제)/(실명 삭제)급 초특급 연 26~36억 · 원클럽 충성 할인 7~14%)
     const ab = player.ability;
     const baseMarketAnnual =
       ab >= 88
@@ -957,8 +939,8 @@ export function estimatePlayerCareerWar(player: Player): number {
 
 /**
  * KBO 단일 구단 원클럽맨 여부 판별 (MLB·마이너·해외 경력은 무관!)
- * - KBO에서 2개 이상 구단에 소속된 이력(강민호 롯데→삼성, 최형우 삼성→KIA→삼성, 양의지 두산→NC→두산 등)이 있으면 false
- * - MLB/해외 진출 후 원래 KBO 구단으로 복귀한 경우(류현진 한화→MLB→한화, 김광현 SSG→MLB→SSG, 양현종 KIA→MLB→KIA 등)는 true
+ * - KBO에서 2개 이상 구단에 소속된 이력((실명 삭제) 롯데→삼성, (실명 삭제) 삼성→KIA→삼성, (실명 삭제) 두산→NC→두산 등)이 있으면 false
+ * - MLB/해외 진출 후 원래 KBO 구단으로 복귀한 경우((실명 삭제) 한화→MLB→한화, (실명 삭제) SSG→MLB→SSG, (실명 삭제) KIA→MLB→KIA 등)는 true
  * - 상무·경찰청 등 군복무 팀은 KBO 타 구단 이적으로 보지 않음
  */
 export function evaluateKboOneClubManStatus(player: Player): {
@@ -1202,21 +1184,10 @@ export function evaluateRetiredNumberReview(
   };
 }
 
-export const LIFETIME_ONE_CLUB_FA_ICONS: Record<string, TeamId> = {
-  류현진: '한화',
-  김광현: 'SSG',
-  양현종: 'KIA',
-  최정: 'SSG',
-  오지환: 'LG',
-  구자욱: '삼성',
-  정수빈: '두산',
-  전준우: '롯데',
-  박민우: 'NC',
-  고영표: 'KT',
-};
+export const LIFETIME_ONE_CLUB_FA_ICONS: Record<string, TeamId> = {} as Record<string, TeamId>;
 
 /**
- * 김광현·류현진·양현종·최정·오지환 등 KBO 원클럽맨 프랜차이즈 상징 레전드가
+ * (실명 삭제)·(실명 삭제)·(실명 삭제)·최정·(실명 삭제) 등 KBO 원클럽맨 프랜차이즈 상징 레전드가
  * FA 자격을 취득했을 때 타 구단으로 이적하지 않고 원소속팀과 재계약 잔류를 최우선으로 선택해야 하는지 판정합니다.
  * - 구단이 직접 웨이버/방출(releasedAfter2026)한 경우는 예외적으로 타 구단 계약 허용
  * - MLB 등 해외 진출 경력은 무관하며 KBO 원소속 원클럽맨 자격 기준
@@ -1236,7 +1207,7 @@ export function isLifetimeOneClubFaRetentionPlayer(
     return { isLifetimeAnchor: false, teamId: originTeam, reason: '' };
   }
 
-  // 1) KBO 대표 종신 원클럽맨 상징 레전드 (류현진·김광현·양현종·최정·오지환·구자욱·정수빈·전준우·박민우·고영표)
+  // 1) KBO 대표 종신 원클럽맨 상징 레전드 ((실명 삭제)·(실명 삭제)·(실명 삭제)·최정·(실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제))
   const iconTeam = LIFETIME_ONE_CLUB_FA_ICONS[player.name];
   if (iconTeam && iconTeam === originTeam && player.originType !== 'virtual' && !player.rookieInfo?.draftId) {
     return {

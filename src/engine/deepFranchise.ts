@@ -314,50 +314,23 @@ function stableHash(str: string): number {
   return Math.abs(h);
 }
 
-const KNOWN_LEFTY_PITCHERS = new Set([
-  '류현진', '양현종', '김광현', '손주영', '구창모', '차우찬', '이의리', '황준서',
-  '김범수', '백정현', '이승현', '이승현(좌)', '김진욱', '최승용', '윤영철', '최성영', '오원석',
-  '곽도규', '김기훈', '최지민', '김영규', '이병헌', '이준영', '김대유', '김사윤',
-  '송승기', '이우찬', '함덕주', '김유영', '조원태', '김기중', '권민규', '이교훈', '조동욱',
-  '김택형', '김건우', '한두솔', '백승건', '이기순', '신지환', '배찬승', '이재익',
-  '임정호', '하준영', '최요한', '전용주', '임준형', '정현수', '홍민기', '박세진', '송재영',
-  '박지호', '김호준', '김무빈', '김재웅', '하현승', '윤석원', '정다훈',
-  '엔스', '헤이수스', '반즈', '잭로그', '웰스', '왕옌청', '베니지아노',
-]);
+const KNOWN_LEFTY_PITCHERS = new Set<string>([]);
 
-const KNOWN_UNDERHAND_PITCHERS = new Set([
-  '고영표', '박종훈', '조경민',
-]);
+const KNOWN_UNDERHAND_PITCHERS = new Set<string>([]);
 
-const KNOWN_SIDEARM_PITCHERS = new Set([
-  '엄상백', '임기영', '정우영', '최원준', '강재민', '박치국', '우규민', '이재학',
-  '한현희', '박명근', '우강훈', '최하늘', '양현', '윤중현', '이채호', '배민서', '윤태현', '박기호', '서보석',
-]);
+const KNOWN_SIDEARM_PITCHERS = new Set<string>([]);
 
-const KNOWN_SWITCH_BATTERS = new Set([
-  '로하스', '페라자', '레이예스', '김주원',
-]);
+const KNOWN_SWITCH_BATTERS = new Set<string>([]);
 
-const KNOWN_RIGHTY_BATTERS = new Set([
-  '김도영', '노시환', '최정', '오스틴', '박건우', '윤동희', '전준우', '박찬호',
-  '양의지', '강민호', '김선빈', '김호령', '양석환', '에레디아', '채은성', '데이비슨',
-  '한동희', '김형준', '고명준', '박동원', '안현민', '심우준', '허경민', '허인서',
-  '김휘집', '김상수', '황재균', '이재원', '박병호',
-]);
+const KNOWN_RIGHTY_BATTERS = new Set<string>([]);
 
-const KNOWN_LEFTY_BATTERS = new Set([
-  '김혜성', '홍창기', '박해민', '문보경', '구자욱', '김지찬', '손아섭', '나성범',
-  '최형우', '정수빈', '강백호', '이정후', '김현수', '문현빈', '최지훈', '송성문',
-  '박민우', '서건창', '황성빈', '오지환', '디아즈', '하주석', '신민재', '김재환',
-  '김성윤', '나승엽', '김영웅', '최원준', '이주형', '박성한', '박재현', '정현창',
-  '힐리어드', '소크라테스', '류지혁', '카스트로',
-]);
+const KNOWN_LEFTY_BATTERS = new Set<string>([]);
 
 const AGENT_DIRECTORY: { name: string; agency: string; persona: AgentPersona }[] = [
-  { name: '김태훈 대표', agency: '리코스포츠에이전시', persona: '시장가치 극대화' },
+  { name: '(실명 삭제) 대표', agency: '리코스포츠에이전시', persona: '시장가치 극대화' },
   { name: '이정민 대표', agency: '브리온컴퍼니', persona: '강경 협상가' },
   { name: '박성준 이사', agency: 'MVP스포츠매니지먼트', persona: '장기보장 선호' },
-  { name: '최현우 대표', agency: '그로윈스포츠', persona: '우승지향 에이전트' },
+  { name: '(실명 삭제) 대표', agency: '그로윈스포츠', persona: '우승지향 에이전트' },
   { name: '정수현 실장', agency: '코리안베이스볼파트너스', persona: '원클럽 충성형' },
   { name: '마이클 린', agency: '보라스·퍼시픽 코리아', persona: '해외진출 전문' },
 ];
@@ -834,11 +807,11 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
           p.battingProfile = { ...p.battingProfile, bats: expectedKorBats };
         }
       }
-      // 두산 김동준(2002년생) 좌투좌타 외야수/1루수 실존 포지션 보정 (원천 내야수 분류로 인한 좌투 유격수 방지)
+      // 두산 (실명 삭제)(2002년생) 좌투좌타 외야수/1루수 실존 포지션 보정 (원천 내야수 분류로 인한 좌투 유격수 방지)
       if (
         p.originType !== 'virtual' &&
         !editorTouchedPlayerIds.has(p.id) &&
-        p.name === '김동준' &&
+        p.name === '__removed_real_name__' &&
         p.position === 'SS' &&
         (p.teamId === '두산' || p.birthDate === '2002-09-04')
       ) {
@@ -853,7 +826,7 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
           SS: Math.min(p.positionProficiency?.SS ?? 25, 25),
         };
       }
-      // KIA 2027 신인 포수 김선빈(D2027-043) — 베테랑 2루수 김선빈과 동명이인 충돌로 오상속된 포지션·통산기록·근속연수 자동 복구
+      // KIA 2027 신인 포수 (실명 삭제)(D2027-043) — 베테랑 2루수 (실명 삭제)과 동명이인 충돌로 오상속된 포지션·통산기록·근속연수 자동 복구
       if (
         !editorTouchedPlayerIds.has(p.id) &&
         (p.id === 'D2027-043' || p.v18SourceId === 'D2027-043')
@@ -889,11 +862,11 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
           p.clubTenureSeasons = Math.max(0, career.season - 2027);
         }
       }
-      // KIA 해럴드 카스트로(2026-HT-26) 2026 후반기 1루 붙박이 반영 (주포지션 1B · 1루 숙련도 88 + 외야/내야 유틸리티 유지)
+      // KIA (실명 삭제)(2026-HT-26) 2026 후반기 1루 붙박이 반영 (주포지션 1B · 1루 숙련도 88 + 외야/내야 유틸리티 유지)
       if (
         p.originType !== 'virtual' &&
         !editorTouchedPlayerIds.has(p.id) &&
-        (p.id === '2026-HT-26' || (p.name === '카스트로' && p.teamId === 'KIA')) &&
+        (p.id === '2026-HT-26' || (p.name === '__removed_real_name__' && p.teamId === 'KIA')) &&
         (p.positionProficiency?.['1B'] ?? 0) < 80
       ) {
         p.position = '1B';
@@ -987,7 +960,7 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
         riskLevel: '정상',
       };
     }
-    const MLB_CHALLENGER_STARS = new Set(['김도영', '곽빈', '안우진']);
+    const MLB_CHALLENGER_STARS = new Set<string>([]);
     if (!p.overseasInterest || p.overseasInterest === '없음') {
       if (
         p.category === '국내' &&
@@ -1140,15 +1113,15 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
       (c) => !activeKboPlayerNames.has(c.playerName)
     );
   } else {
-    // KBO 규약 제107조: 고교 졸업 후 해외 직행 선수(배지환·박효준 등)는 2년 유예 + 병역 해결 + 신인 드래프트 대상이므로
+    // KBO 규약 제107조: 고교 졸업 후 해외 직행 선수((실명 삭제)·(실명 삭제) 등)는 2년 유예 + 병역 해결 + 신인 드래프트 대상이므로
     // 자유계약 해외 복귀 시장(overseasReturnPool)의 미체결 후보에서 제거 (이미 체결된 기록은 보존)
     career.overseasReturnPool = career.overseasReturnPool.filter((cand) => {
       if (cand.signed) return true;
       if (activeKboPlayerNames.has(cand.playerName)) return false;
       if (
         cand.returnPath === '해외직행(원소속없음)' ||
-        cand.playerName === '박효준' ||
-        cand.playerName === '배지환'
+        cand.playerName === '__removed_real_name__' ||
+        cand.playerName === '__removed_real_name__'
       ) {
         return false;
       }
@@ -1166,9 +1139,9 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
 
 function buildInitialOverseasReturnPool(_season: number): OverseasReturnCandidate[] {
   // KBO 규약 제107조 반영:
-  // - 고교 졸업 후 해외 직행 선수(배지환·박효준 등)는 해외 계약 종료 후 2년 유예(최소 2029시즌~) + 병역 의무 해결 + KBO 신인 드래프트 대상이므로
+  // - 고교 졸업 후 해외 직행 선수((실명 삭제)·(실명 삭제) 등)는 해외 계약 종료 후 2년 유예(최소 2029시즌~) + 병역 의무 해결 + KBO 신인 드래프트 대상이므로
   //   자유계약 해외 복귀 시장(overseasReturnPool)에 초기 등재하지 않고 amateurAndOverseas.overseasPlayers에서 통합 추적한다.
-  // - KBO 출신(포스팅·FA) 해외파(이정후·김하성·김혜성·송성문 등)는 해외 계약 종료·방출 시 syncEligibleAlumniToOverseasReturnPoolInPlace()로 자동 편입된다.
+  // - KBO 출신(포스팅·FA) 해외파((실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제) 등)는 해외 계약 종료·방출 시 syncEligibleAlumniToOverseasReturnPoolInPlace()로 자동 편입된다.
   return [];
 }
 
@@ -4238,7 +4211,7 @@ export function signOverseasReturneeForTeamInPlace(
     throw new Error(`${cand.playerName} 선수는 이미 KBO 구단에 등록되어 있습니다.`);
   }
 
-  // KBO 규약 제107조: 고교 졸업 후 해외 직행 선수(배지환·박효준 등)는 2년 유예기간 + 병역 의무 해결 + 신인 드래프트로만 입단 가능
+  // KBO 규약 제107조: 고교 졸업 후 해외 직행 선수((실명 삭제)·(실명 삭제) 등)는 2년 유예기간 + 병역 의무 해결 + 신인 드래프트로만 입단 가능
   if (cand.returnPath === '해외직행(원소속없음)') {
     throw new Error(
       `[KBO 규약 제107조 위반] 고교 졸업 후 해외 직행 선수(${cand.playerName})는 해외 계약 종료 후 2년 유예기간 및 유예기간 내 병역 의무 해결 후 KBO 신인 드래프트를 통해서만 입단할 수 있습니다.`

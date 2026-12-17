@@ -13,17 +13,17 @@ import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
  */
 
 export const TEAM_ENGLISH_NAMES: Record<TeamId, string> = {
-  LG: 'LG TWINS',
-  한화: 'HANWHA EAGLES',
-  SSG: 'SSG LANDERS',
-  삼성: 'SAMSUNG LIONS',
-  NC: 'NC DINOS',
-  KT: 'KT WIZ',
-  롯데: 'LOTTE GIANTS',
-  KIA: 'KIA TIGERS',
-  두산: 'DOOSAN BEARS',
-  키움: 'KIWOOM HEROES',
-  신생: 'KBO EXPANSION CLUB',
+  LG: 'SEOUL DUOS',
+  한화: 'DAEJEON HAWKS',
+  SSG: 'INCHEON EXPLORERS',
+  삼성: 'DAEGU LEOS',
+  NC: 'CHANGWON RAPTORS',
+  KT: 'SUWON SORCERERS',
+  롯데: 'BUSAN TITANS',
+  KIA: 'GWANGJU PANTHERS',
+  두산: 'SEOUL GRIZZLIES',
+  키움: 'SEOUL GUARDIANS',
+  신생: 'KPB EXPANSION CLUB',
 };
 
 export function teamEnglishName(teamId: TeamId): string {
@@ -42,16 +42,17 @@ export function teamStadiumImage(teamId: TeamId): string {
 
 /** 홈구장 영문명 (구장 이름으로 판별 · 모르는 구장은 빈 문자열 → 표시 안 함) */
 const STADIUM_ENGLISH: [RegExp, string][] = [
-  [/잠실/, 'JAMSIL BASEBALL STADIUM'],
-  [/라이온즈\s?파크/, 'DAEGU SAMSUNG LIONS PARK'],
-  [/사직/, 'SAJIK BASEBALL STADIUM'],
-  [/챔피언스\s?필드/, 'GWANGJU-KIA CHAMPIONS FIELD'],
-  [/볼파크/, 'DAEJEON HANWHA LIFE BALLPARK'],
-  [/이글스\s?파크/, 'HANWHA LIFE EAGLES PARK'],
-  [/랜더스\s?필드|문학/, 'INCHEON SSG LANDERS FIELD'],
-  [/위즈\s?파크/i, 'SUWON KT WIZ PARK'],
-  [/NC\s?파크|엔씨\s?파크/i, 'CHANGWON NC PARK'],
-  [/고척/, 'GOCHEOK SKY DOME'],
+  // 가상 리그 구장 (예전 세이브의 실제 구장 이름도 같은 가상 영문명으로 표시)
+  [/한강\s?볼파크|잠실/, 'SEOUL HANGANG BALLPARK'],
+  [/레오스\s?파크|라이온즈\s?파크/, 'DAEGU LEOS PARK'],
+  [/타이탄즈\s?스타디움|사직/, 'BUSAN TITANS STADIUM'],
+  [/팬서스\s?필드|챔피언스\s?필드/, 'GWANGJU PANTHERS FIELD'],
+  [/호크스\s?파크|볼파크/, 'DAEJEON HAWKS PARK'],
+  [/이글스\s?파크/, 'DAEJEON HAWKS PARK'],
+  [/익스플로러스\s?필드|랜더스\s?필드|문학/, 'INCHEON EXPLORERS FIELD'],
+  [/소서러스\s?필드|위즈\s?파크/i, 'SUWON SORCERERS FIELD'],
+  [/랩터스\s?파크|NC\s?파크|엔씨\s?파크/i, 'CHANGWON RAPTORS PARK'],
+  [/가디언즈\s?돔|고척/, 'SEOUL GUARDIANS DOME'],
 ];
 
 export function stadiumEnglishName(stadiumName: string): string {

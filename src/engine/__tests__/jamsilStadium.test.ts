@@ -8,6 +8,7 @@ import path from 'node:path';
 import { stadiumShellKey } from '../../live3d/scene/StadiumShell';
 import { JAMSIL_ALT_2027_DIMENSIONS, JAMSIL_DIMENSIONS, isJamsilAltParkSeason } from '../../live3d/fieldGeometry';
 import { KBO_TEAMS } from '../../data/kboTeams';
+import { stadiumNameForShellMatch } from '../../live3d/stadiumAlias';
 
 const ROOT = process.cwd();
 const PUB = path.join(ROOT, 'public/live3d/stadiums');
@@ -21,7 +22,7 @@ const t = (name: string, fn: () => void) => {
 const JAMSIL = (KBO_TEAMS as Record<string, { stadium?: string }>)['LG']?.stadium ?? '서울종합운동장 야구장 (잠실)';
 
 t('잠실 구장 이름이 LG·두산 공통', () => {
-  assert.ok(JAMSIL.includes('잠실'));
+  assert.ok(stadiumNameForShellMatch(JAMSIL).includes('잠실'));
   assert.equal((KBO_TEAMS as Record<string, { stadium?: string }>)['두산']?.stadium, JAMSIL);
 });
 
@@ -73,7 +74,8 @@ t('GLB 6개 (기존·대체 × LOD 3단계): 테마 재질·전광판 메시 포
 t('LG·두산 테마 분리 (서로의 이미지를 쓰지 않음)', () => {
   for (const id of ['lg', 'doosan'] as const) {
     const th = JSON.parse(fs.readFileSync(path.join(PUB, 'jamsil_theme', `${id}_stadium_theme.json`), 'utf8'));
-    assert.equal(th.baked_into_glb, id === 'lg');
+    // 가상 리그: GLB 에 구워진 옛 LG 이미지 대신 두 테마 모두 실행 중 교체 (GLB 원본 그대로)
+    assert.equal(th.baked_into_glb, false);
     for (const rel of Object.values(th.textures as Record<string, string>)) {
       assert.ok(rel.startsWith(`${id}/`), `${id}: ${rel}`);
       assert.ok(fs.existsSync(path.join(PUB, 'jamsil_theme', rel)), rel);

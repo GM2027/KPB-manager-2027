@@ -62,7 +62,7 @@ const STUDIO_LAMPS = [14, 32, 50, 68, 86];
 const BROADCAST_MICS = [
   { angle: -18, flagColor: '#dc2626', flagText: 'KBS', height: 34 },
   { angle: -9, flagColor: '#2563eb', flagText: 'MBC', height: 42 },
-  { angle: 0, flagColor: 'club', flagText: 'KBO', height: 48 },
+  { angle: 0, flagColor: 'club', flagText: 'KPB', height: 48 },
   { angle: 9, flagColor: '#d97706', flagText: 'SBS', height: 42 },
   { angle: 18, flagColor: '#059669', flagText: 'LIVE', height: 34 },
 ];
@@ -471,7 +471,7 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
       ctx.fillStyle = 'rgba(255,255,255,0.68)';
       ctx.font = '800 22px "Plus Jakarta Sans", "Noto Sans KR", sans-serif';
       ctx.fillText(
-        `${career.season} KBO LEAGUE OFFICIAL PRESS CONFERENCE · ${stadiumName}`,
+        `${career.season} KPB LEAGUE OFFICIAL PRESS CONFERENCE · ${stadiumName}`,
         W / 2,
         152
       );
@@ -544,7 +544,7 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
       const url = off.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = url;
-      a.download = `KBO_${career.season}_${info.shortName}_${gmDisplayName}_취임기념.png`;
+      a.download = `KPB_${career.season}_${info.shortName}_${gmDisplayName}_취임기념.png`;
       a.click();
       setSavedCardDone(true);
       window.setTimeout(() => setSavedCardDone(false), 2400);
@@ -573,7 +573,7 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
 
   const tickerHeadline =
     activePledge.id === 'title' ? `${career.season} ${activePledge.headline}` : activePledge.headline;
-  const tickerText = `[속보] ${career.season} KBO ${clubName}, ${gmDisplayName} 공식 취임 기자회견 생중계  ·  취임 일성: "${tickerHeadline}"  ·  현장 사령탑 감독 ${managerName}  ·  핵심 전력 ${captainLabel}  ·  홈구장 ${stadiumName}${totalTitles > 0 ? ` (한국시리즈 통산 ${totalTitles}회 우승)` : ''}  ·  `;
+  const tickerText = `[속보] ${career.season} KPB ${clubName}, ${gmDisplayName} 공식 취임 기자회견 생중계  ·  취임 일성: "${tickerHeadline}"  ·  현장 사령탑 감독 ${managerName}  ·  핵심 전력 ${captainLabel}  ·  홈구장 ${stadiumName}${totalTitles > 0 ? ` (한국시리즈 통산 ${totalTitles}회 우승)` : ''}  ·  `;
 
   return (
     <div
@@ -698,7 +698,7 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
 
           {/* Press-Wall Official Header */}
           <div className="relative z-10 px-4 pt-2.5 pb-2 border-b border-white/[0.08] bg-black/30 flex items-center justify-between text-[9px] sm:text-[10px] font-black tracking-[0.26em] uppercase text-white/50">
-            <span className="truncate">{career.season} KBO LEAGUE OFFICIAL PRESS HALL</span>
+            <span className="truncate">{career.season} KPB LEAGUE OFFICIAL PRESS HALL</span>
             <span className="hidden sm:inline truncate">{clubEnglish}</span>
             <span className="truncate">{stadiumName}</span>
           </div>
@@ -746,7 +746,7 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
                           />
                           <div className="hidden sm:block text-left leading-none">
                             <div className="text-[10px] font-black tracking-[0.18em] text-white/90">
-                              KBO {career.season}
+                              KPB {career.season}
                             </div>
                             <div className="text-[7px] font-bold tracking-[0.18em] text-white/60 mt-0.5">
                               PRESS CONFERENCE
@@ -868,7 +868,7 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
             }}
           >
             <div className="text-[11px] sm:text-xs font-black tracking-[0.38em] uppercase text-white/90">
-              BREAKING · KBO OFFICIAL PRESS CONFERENCE
+              BREAKING · KPB OFFICIAL PRESS CONFERENCE
             </div>
             <div className="mt-1 text-xl sm:text-3xl font-black tracking-tight text-white drop-shadow-lg">
               {clubName} · {gmDisplayName} 공식 취임 생중계

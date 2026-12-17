@@ -7,9 +7,13 @@ import { defineConfig } from 'vite';
 const ROOT_DIR = import.meta.dirname;
 
 export default defineConfig(({ command }) => {
+  // 저장소 이름 변경(kbo-manager-2027 → KPB-manager-2027): 배포 워크플로가 아직 예전 경로를 넘겨도 새 경로로 빌드
+  //  (워크플로 파일 수정에는 GitHub workflow 권한이 필요 — 권한 부여 후 deploy.yml 의 VITE_BASE_PATH 도 새 경로로 변경)
+  const LEGACY_BASE = '/kbo-manager-2027/';
+  const envBase = process.env.VITE_BASE_PATH;
   const base =
-    process.env.VITE_BASE_PATH ??
-    (command === 'build' ? '/kbo-manager-2027/' : '/');
+    (envBase === LEGACY_BASE ? '/KPB-manager-2027/' : envBase) ??
+    (command === 'build' ? '/KPB-manager-2027/' : '/');
   return {
     base,
     build: {

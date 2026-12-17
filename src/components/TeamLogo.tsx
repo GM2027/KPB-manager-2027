@@ -27,16 +27,16 @@ const CREST_MOTIFS: Record<
   TeamId,
   { monogram: string; sub: string }
 > = {
-  한화: { monogram: 'H', sub: 'EAGLES' },
-  LG: { monogram: 'LG', sub: 'TWINS' },
-  KT: { monogram: 'kt', sub: 'WIZ' },
-  SSG: { monogram: 'SSG', sub: 'LANDERS' },
-  삼성: { monogram: 'S', sub: 'LIONS' },
-  NC: { monogram: 'NC', sub: 'DINOS' },
-  두산: { monogram: 'D', sub: 'BEARS' },
-  KIA: { monogram: 'KIA', sub: 'TIGERS' },
-  롯데: { monogram: 'G', sub: 'GIANTS' },
-  키움: { monogram: 'K', sub: 'HEROES' },
+  한화: { monogram: 'H', sub: 'HAWKS' },
+  LG: { monogram: 'D', sub: 'DUOS' },
+  KT: { monogram: 'S', sub: 'SORCERERS' },
+  SSG: { monogram: 'E', sub: 'EXPLORERS' },
+  삼성: { monogram: 'L', sub: 'LEOS' },
+  NC: { monogram: 'R', sub: 'RAPTORS' },
+  두산: { monogram: 'G', sub: 'GRIZZLIES' },
+  KIA: { monogram: 'P', sub: 'PANTHERS' },
+  롯데: { monogram: 'T', sub: 'TITANS' },
+  키움: { monogram: 'G', sub: 'GUARDIANS' },
   신생: { monogram: 'EX', sub: '2027' },
 };
 

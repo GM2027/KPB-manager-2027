@@ -441,7 +441,7 @@ export function validatePlayerEditorDraft(
     errors.push('전역 예정일 형식이 올바르지 않습니다 (YYYY-MM-DD).');
   }
 
-  // 동명이인 안내 (KBO 실존 동명이인 예: KIA 김선빈 2명, KIA 김현수 2명, SSG 김민준 2명 등의 정상 편집을 차단하지 않음)
+  // 동명이인 안내 (KBO 실존 동명이인 예: KIA (실명 삭제) 2명, KIA (실명 삭제) 2명, SSG (실명 삭제) 2명 등의 정상 편집을 차단하지 않음)
   const normName = trimmedName.replace(/\s+/g, '');
   const origNormName = original.name.replace(/\s+/g, '');
   const dup = Object.values(career.players).find(

@@ -550,7 +550,7 @@ export default function App() {
         <div className="w-full max-w-[430px] flex items-center justify-between gap-2 pb-2 text-xs text-slate-300">
           <div className="flex items-center gap-1.5 font-bold">
             <Smartphone className="w-3.5 h-3.5 text-orange-400" />
-            <span>KBO GM 2027 · 모바일 UI 모드</span>
+            <span>KPB GM 2027 · 모바일 UI 모드</span>
           </div>
           <button
             type="button"

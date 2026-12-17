@@ -7,6 +7,7 @@ import path from 'node:path';
 import { isBigboardShell, isNativeShell, isSajikBoardShell, stadiumShellKey } from '../../live3d/scene/StadiumShell';
 import { SAJIK_STADIUM_DIMENSIONS } from '../../live3d/fieldGeometry';
 import { KBO_TEAMS } from '../../data/kboTeams';
+import { stadiumNameForShellMatch } from '../../live3d/stadiumAlias';
 
 const ROOT = process.cwd();
 const DIR = path.join(ROOT, 'public/live3d/stadiums/sajik_original');
@@ -20,7 +21,8 @@ const t = (name: string, fn: () => void) => {
 const LOTTE_STADIUM = (KBO_TEAMS as Record<string, { stadium?: string }>)['롯데']?.stadium ?? '';
 
 t('롯데 홈 구장 이름 → 사직 원본 모델(lotte 키) 자동 선택 · 사직 전광판', () => {
-  assert.ok(LOTTE_STADIUM.includes('사직'), `롯데 stadium name: ${LOTTE_STADIUM}`);
+  // 가상 리그 구장명도 3D 판정에서는 사직 모델로 연결 (stadiumAlias)
+  assert.ok(stadiumNameForShellMatch(LOTTE_STADIUM).includes('사직'), `롯데 stadium name: ${LOTTE_STADIUM}`);
   for (const season of [2026, 2027, 2030, undefined]) assert.equal(stadiumShellKey(LOTTE_STADIUM, '롯데', season), 'lotte');
   assert.equal(stadiumShellKey('부산 사직야구장', '롯데', 2027), 'lotte');
   assert.ok(isNativeShell('lotte'), '실제 크기 모델(원점 = 홈플레이트)');
@@ -61,7 +63,7 @@ t('로더: OBJLoader·MTLLoader 직접 로드 · 최신 롯데 로고 · 관중�
   assert.ok(src.includes("seatSurfaces: { slope: ['Crowd_new_3'], flat: ['crowd_new_2'] }"));
   assert.ok(src.includes('function buildSeatRows'));
   // 더그아웃 지붕: 검정 바탕 · 흰 글씨 (로고 없음) / 원본 그라운드는 숨기지 않고 아래에 둬 빈틈 없음 · 게임 잔디·흙 사진
-  assert.ok(src.includes("dugoutBanner: { material: 'Home_Dugout', text: 'BUSAN LOTTE GIANTS' }"));
+  assert.ok(src.includes("dugoutBanner: { material: 'Home_Dugout', text: 'BUSAN TITANS' }"));
   assert.ok(src.includes("ctx.fillStyle = '#0b0b0c';") && src.includes("ctx.fillStyle = '#ffffff';"));
   assert.ok(src.includes('m.position.y -= 0.08;') && src.includes('gm.polygonOffset = true;'));
   assert.ok(src.includes('Baseball_grass: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 }'));
@@ -78,11 +80,11 @@ t('안개 날씨도 경기장 안은 뿌옇지 않음 (화면 안개 시작 ≥ 
   assert.ok(!/weather === '안개' \? 120/.test(src));
 });
 
-t('전광판 위 빨간 조명 간판(롯데 엠블럼 이미지) · 외야 담장 광고판(사용자 제공 이미지)', () => {
+t('전광판 위 간판(부산 타이탄즈 T 엠블럼) · 외야 담장 광고판(사용자 제공 가상 광고)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/live3d/scene/StadiumShell.tsx'), 'utf8');
-  assert.ok(src.includes("scoreboardCrown: { text: 'LOTTE GIANTS' }") && src.includes('function buildScoreboardCrown'));
-  assert.ok(src.includes("base + 'lotte_emblem.png'"));
-  assert.ok(fs.existsSync(path.join(DIR, 'lotte_emblem.png')));
+  assert.ok(src.includes("scoreboardCrown: { text: 'BUSAN TITANS' }") && src.includes('function buildScoreboardCrown'));
+  assert.ok(src.includes("base + 'titans_emblem.png'"));
+  assert.ok(fs.existsSync(path.join(DIR, 'titans_emblem.png')));
   assert.ok(src.includes('function buildFenceAds') && src.includes("hideMaterials: ['OutfieldAd1', 'OutfieldAd2']"));
   // 경기장 뒤 배경 사진: 투명 하늘 부분만 잘라 그림 (검은 벽 → 산·시가지 배경)
   assert.ok(src.includes("cutoutMaterials: ['skyline_day']") && src.includes('bm.transparent = true;'));
@@ -96,10 +98,12 @@ t('전광판 위 빨간 조명 간판(롯데 엠블럼 이미지) · 외야 담�
   assert.ok(fs.existsSync(path.join(DIR, 'exterior', 'skyline.webp')));
   // 포수·심판 뒤 백스톱 담장에도 광고판
   assert.ok(src.includes("backstopMaterial: 'wall_padding2'") && src.includes("bs.name = 'Backstop_Ads';"));
-  for (const f of ['ad_chilsung.jpg', 'ad_bnk.jpg', 'ad_samsung.jpg', 'ad_hyundai.jpg', 'ad_skt.jpg', 'ad_lg.jpg', 'ad_logos.jpg']) {
-    assert.ok(src.includes(`'${f}'`), f);
-    assert.ok(fs.existsSync(path.join(DIR, 'fence_ads', f)), f);
-  }
+  // 가상 광고 14종 · 실제 기업 광고·스폰서 로고 시트 없음
+  const vads = fs.readdirSync(path.join(DIR, 'fence_ads')).filter((f) => f.startsWith('vad_'));
+  assert.equal(vads.length, 14);
+  for (const f of vads) assert.ok(src.includes(`'${f}'`), f);
+  assert.ok(!fs.readdirSync(path.join(DIR, 'fence_ads')).some((f) => f.startsWith('ad_')), '옛 실제 광고 파일 없음');
+  assert.ok(!src.includes("logoSheet: 'ad_logos.jpg'"));
 });
 
 console.log(`sajikStadium20261217: ${passed} passed`);

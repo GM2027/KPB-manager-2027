@@ -399,29 +399,7 @@ export const KBO_OFFICIAL_ALL_TIME_RECORDS_2026: ReadonlyArray<{
   holder: string;
   season: number;
   lowerIsBetter?: boolean;
-}> = [
-  // 통산 기록 (11개 부문)
-  { label: 'KBO 통산 최다 홈런', value: '538 HR', holder: '최정 (SSG · 현역)', season: 2026 },
-  { label: 'KBO 통산 최다 안타', value: '2,734 H', holder: '최형우 (삼성 · 현역)', season: 2026 },
-  { label: 'KBO 통산 최다 타점', value: '1,843 RBI', holder: '최형우 (삼성 · 현역)', season: 2026 },
-  { label: 'KBO 통산 최다 득점', value: '1,560 R', holder: '최정 (SSG · 현역)', season: 2026 },
-  { label: 'KBO 통산 최다 경기', value: '2,607 G', holder: '강민호 (삼성 · 현역)', season: 2026 },
-  { label: 'KBO 통산 최다 도루', value: '549 SB', holder: '전준호 (현대·우리 · 은퇴)', season: 2009 },
-  { label: 'KBO 통산 최다승', value: '210 승', holder: '송진우 (한화 · 영구결번)', season: 2009 },
-  { label: 'KBO 통산 최다 탈삼진', value: '2,270 K', holder: '양현종 (KIA · 현역)', season: 2026 },
-  { label: 'KBO 통산 최다 세이브', value: '427 SV', holder: '오승환 (삼성 · 영구결번)', season: 2025 },
-  { label: 'KBO 통산 최다 홀드', value: '178 HLD', holder: '김진성 (LG · 현역)', season: 2026 },
-  { label: 'KBO 통산 최저 ERA (1000IP+)', value: '1.20 ERA', holder: '선동열 (KIA · 영구결번)', season: 1995, lowerIsBetter: true },
-  // 단일 시즌 기록 (8개 부문)
-  { label: '한 시즌 최다 홈런', value: '56 HR', holder: '이승엽 (삼성)', season: 2003 },
-  { label: '한 시즌 최다 안타', value: '211 H', holder: '빅터 레이예스 (롯데)', season: 2026 },
-  { label: '한 시즌 최다 타점', value: '158 RBI', holder: '르윈 디아즈 (삼성)', season: 2025 },
-  { label: '한 시즌 최고 타율', value: '.412', holder: '백인천 (MBC)', season: 1982 },
-  { label: '한 시즌 최다 도루', value: '84 SB', holder: '이종범 (해태)', season: 1994 },
-  { label: '한 시즌 최다 탈삼진', value: '252 K', holder: '코디 폰세 (한화)', season: 2025 },
-  { label: '한 시즌 최다 세이브', value: '47 SV', holder: '오승환 (삼성)', season: 2006 },
-  { label: '한 시즌 최다 홀드', value: '40 HLD', holder: '김상수 (키움)', season: 2019 },
-];
+}> = [];
 
 function parseNumericRecordValue(val: string): number {
   const n = Number(val.replace(/[^0-9.]/g, ''));
@@ -568,7 +546,7 @@ export function ensureFranchiseState(career: CareerSave): void {
     reconcileNationalTeamMilitaryExemptionsInPlace(career);
   }
 
-  // 기존 세이브 보정: 외국인·아시아쿼터 선수(예: 키움 재계약 불가 브룩스)가 국내 FA 명단('FA')에 남아 있는 오류를 '제외후보'로 일괄 정리하고,
+  // 기존 세이브 보정: 외국인·아시아쿼터 선수(예: 키움 재계약 불가 (실명 삭제))가 국내 FA 명단('FA')에 남아 있는 오류를 '제외후보'로 일괄 정리하고,
   // 교체/방출된 '제외후보' 선수가 구단 등번호를 점유하지 않도록 등번호를 해제
   for (const p of Object.values(career.players)) {
     if (p.category !== '국내' && p.rosterTier === 'FA') {
@@ -705,19 +683,19 @@ export function ensureFranchiseState(career: CareerSave): void {
   revokeGmDismissalIfProtectedInPlace(career);
 
   const resolveLegendPosition = (l: (typeof REAL_KBO_HISTORICAL_LEGENDS)[number]): Position => {
-    if (l.role === '투수') return l.playerName === '오승환' ? 'CL' : 'SP';
+    if (l.role === '투수') return l.playerName === '__removed_real_name__' ? 'CL' : 'SP';
     if (
-      l.playerName === '이승엽' ||
+      l.playerName === '__removed_real_name__' ||
       l.playerName === '이대호' ||
-      l.playerName === '장종훈' ||
-      l.playerName === '김태균'
+      l.playerName === '__removed_real_name__' ||
+      l.playerName === '__removed_real_name__'
     ) {
       return '1B';
     }
-    if (l.playerName === '박경완' || l.playerName === '이만수' || l.playerName === '김영신') {
+    if (l.playerName === '__removed_real_name__' || l.playerName === '이만수' || l.playerName === '김영신') {
       return 'C';
     }
-    if (l.playerName === '이종범') return 'SS';
+    if (l.playerName === '__removed_real_name__') return 'SS';
     return 'LF';
   };
 
@@ -878,7 +856,7 @@ export function ensureFranchiseState(career: CareerSave): void {
     );
     if (
       !isUserEditedInEditor &&
-      p.name === '안우진' &&
+      p.name === '__removed_real_name__' &&
       p.role === '투수' &&
       p.category === '국내' &&
       p.age <= 30 &&
@@ -896,7 +874,7 @@ export function ensureFranchiseState(career: CareerSave): void {
       }
     } else if (
       !isUserEditedInEditor &&
-      p.name === '곽빈' &&
+      p.name === '__removed_real_name__' &&
       p.role === '투수' &&
       p.category === '국내' &&
       p.age <= 30 &&
@@ -931,7 +909,7 @@ export function ensureFranchiseState(career: CareerSave): void {
       }
     } else if (
       !isUserEditedInEditor &&
-      p.name === '라일리' &&
+      p.name === '__removed_real_name__' &&
       p.role === '투수' &&
       p.category === '외국인' &&
       p.ability === 92 &&
@@ -7721,80 +7699,7 @@ export function evolveAnnualKboRules(next: CareerSave, rng: SeededRng): KboRuleC
 // #2: MLB 진출 선수 현황 & 타 구단 주요 소식 뉴스 시스템
 // ============================================================================
 
-export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
-  {
-    id: 'mlb-lee-junghoo',
-    playerName: '이정후',
-    fromKboTeamId: '키움',
-    position: 'CF',
-    role: '타자',
-    mlbTeam: '샌프란시스코 자이언츠',
-    seasonExported: 2024,
-    contractYears: 6,
-    guaranteedUsdMillions: 113,
-    status: '메이저리그 주전',
-    latestStatLine: '샌프란시스코 자이언츠 (MLB) 시즌 대기',
-    lastUpdatedDate: '2027-03-25',
-    mlbGames: 0,
-    mlbAVG: 0,
-    mlbHR: 0,
-    exportRoute: '포스팅',
-  },
-  {
-    id: 'mlb-kim-haseong',
-    playerName: '김하성',
-    fromKboTeamId: '키움',
-    position: 'SS',
-    role: '타자',
-    mlbTeam: '디트로이트 타이거스',
-    seasonExported: 2021,
-    contractYears: 1,
-    guaranteedUsdMillions: 5,
-    status: '메이저리그 주전',
-    latestStatLine: '디트로이트 타이거스 (MLB) 시즌 대기',
-    lastUpdatedDate: '2027-03-25',
-    mlbGames: 0,
-    mlbAVG: 0,
-    mlbHR: 0,
-    exportRoute: '포스팅',
-  },
-  {
-    id: 'mlb-kim-hyeseong',
-    playerName: '김혜성',
-    fromKboTeamId: '키움',
-    position: '2B',
-    role: '타자',
-    mlbTeam: 'LA 다저스',
-    seasonExported: 2025,
-    contractYears: 3,
-    guaranteedUsdMillions: 12.5,
-    status: '메이저리그 로스터',
-    latestStatLine: 'LA 다저스 (MLB) 시즌 대기',
-    lastUpdatedDate: '2027-03-25',
-    mlbGames: 0,
-    mlbAVG: 0,
-    mlbHR: 0,
-    exportRoute: '포스팅',
-  },
-  {
-    id: 'mlb-song-sungmun',
-    playerName: '송성문',
-    fromKboTeamId: '키움',
-    position: '3B',
-    role: '타자',
-    mlbTeam: '샌디에이고 파드리스',
-    seasonExported: 2026,
-    contractYears: 4,
-    guaranteedUsdMillions: 15,
-    status: '메이저리그 주전',
-    latestStatLine: '샌디에이고 파드리스 (MLB) 시즌 대기',
-    lastUpdatedDate: '2027-03-25',
-    mlbGames: 0,
-    mlbAVG: 0,
-    mlbHR: 0,
-    exportRoute: '포스팅',
-  },
-];
+export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [];
 
 /**
  * career.mlbExports를 실제 해외파 엔진(amateurAndOverseas.overseasPlayers)의 소속팀·리그·성적·상태와 단일 진실 공급원으로 동기화
@@ -7827,7 +7732,7 @@ export function syncMlbExportsWithOverseasInPlace(
   const ovByName = new Map(ovList.map((o) => [o.name, o]));
   const refDate = dateStr ?? getCurrentCareerDate(career).isoDate;
 
-  // 1) 해외파 추적 명단에 있는 KBO 출신 선수 중 mlbExports에 누락된 현역 선수(예: 기존 세이브의 송성문) 자동 보충
+  // 1) 해외파 추적 명단에 있는 KBO 출신 선수 중 mlbExports에 누락된 현역 선수(예: 기존 세이브의 (실명 삭제)) 자동 보충
   for (const ov of ovList) {
     if (ov.originCategory === '아마추어직행') continue;
     if (ov.status === 'KBO복귀완료' || ov.status === '은퇴') continue;
@@ -8616,16 +8521,16 @@ export function checkCareerMilestonesAndRecords(next: CareerSave, dateStr: strin
     }
   };
 
-  let bestCareerHR = { val: 538, name: '최정', teamId: 'SSG' as TeamId };
-  let bestCareerH = { val: 2734, name: '최형우', teamId: '삼성' as TeamId };
-  let bestCareerRBI = { val: 1843, name: '최형우', teamId: '삼성' as TeamId };
-  let bestCareerR = { val: 1560, name: '최정', teamId: 'SSG' as TeamId };
-  let bestCareerG = { val: 2607, name: '강민호', teamId: '삼성' as TeamId };
+  let bestCareerHR = { val: 538, name: '__removed_real_name__', teamId: 'SSG' as TeamId };
+  let bestCareerH = { val: 2734, name: '최은우', teamId: '삼성' as TeamId };
+  let bestCareerRBI = { val: 1843, name: '곽진훈', teamId: '삼성' as TeamId };
+  let bestCareerR = { val: 1560, name: '__removed_real_name__', teamId: 'SSG' as TeamId };
+  let bestCareerG = { val: 2607, name: '정유석', teamId: '삼성' as TeamId };
   let bestCareerSB = { val: 549, name: '전준호', teamId: '키움' as TeamId };
-  let bestCareerW = { val: 210, name: '송진우', teamId: '한화' as TeamId };
-  let bestCareerSO = { val: 2270, name: '양현종', teamId: 'KIA' as TeamId };
-  let bestCareerSV = { val: 427, name: '오승환', teamId: '삼성' as TeamId };
-  let bestCareerHLD = { val: 178, name: '김진성', teamId: 'LG' as TeamId };
+  let bestCareerW = { val: 210, name: '손철성', teamId: '한화' as TeamId };
+  let bestCareerSO = { val: 2270, name: '문지재', teamId: 'KIA' as TeamId };
+  let bestCareerSV = { val: 427, name: '남용웅', teamId: '삼성' as TeamId };
+  let bestCareerHLD = { val: 178, name: '정도재', teamId: 'LG' as TeamId };
 
   for (const p of Object.values(next.players)) {
     if (p.rosterTier === '은퇴' || p.rosterTier === '해외이적') continue;

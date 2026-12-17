@@ -148,7 +148,7 @@ export function createNewCareer(params: {
       champion: null,
     },
     awardsHistory: [],
-    seasonHistory: [buildReal2026SeasonHistorySummary(teamId)],
+    seasonHistory: [buildReal2026SeasonHistorySummary(teamId, players)],
     championHistory: HISTORICAL_BASELINE_CHAMPIONS.map((c) => ({ ...c })),
     virtualForeignMarket: generateVirtualForeignMarket(2027, seed),
     lastSeriesReport: null,

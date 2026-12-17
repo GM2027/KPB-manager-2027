@@ -26,17 +26,17 @@ const TEAM_DEFAULT_STADIUM_IMAGES: Record<TeamId, string> = {
 };
 
 const TEAM_ENGLISH_NAMES: Record<TeamId, string> = {
-  LG: 'LG TWINS',
-  두산: 'DOOSAN BEARS',
-  한화: 'HANWHA EAGLES',
-  삼성: 'SAMSUNG LIONS',
-  KIA: 'KIA TIGERS',
-  SSG: 'SSG LANDERS',
-  KT: 'KT WIZ',
-  롯데: 'LOTTE GIANTS',
-  NC: 'NC DINOS',
-  키움: 'KIWOOM HEROES',
-  신생: 'KBO EXPANSION CLUB',
+  LG: 'SEOUL DUOS',
+  두산: 'SEOUL GRIZZLIES',
+  한화: 'DAEJEON HAWKS',
+  삼성: 'DAEGU LEOS',
+  KIA: 'GWANGJU PANTHERS',
+  SSG: 'INCHEON EXPLORERS',
+  KT: 'SUWON SORCERERS',
+  롯데: 'BUSAN TITANS',
+  NC: 'CHANGWON RAPTORS',
+  키움: 'SEOUL GUARDIANS',
+  신생: 'KPB EXPANSION CLUB',
 };
 
 export interface ChampionshipClubTheme {
@@ -571,8 +571,8 @@ export function buildChampionshipCinematicData(
 
   // 최우선 시네마틱 테마/타이포 결정
   let primarySpecial: ChampionshipSpecialType = 'STANDARD';
-  let kickerEn = `${season} KBO KOREAN SERIES`;
-  let kickerKo = `${season} KBO 한국시리즈 정상 등극`;
+  let kickerEn = `${season} KPB CHAMPIONSHIP SERIES`;
+  let kickerKo = `${season} KPB 한국시리즈 정상 등극`;
 
   if (isExpansionFirst) {
     primarySpecial = 'EXPANSION_FIRST';
@@ -686,7 +686,7 @@ export function buildChampionshipCinematicData(
     specialBadges,
     kickerEn,
     kickerKo,
-    headlineKo: ev?.headline ?? `${season} KBO 한국시리즈 ${championTeamName} 우승 (V${totalTitles})`,
+    headlineKo: ev?.headline ?? `${season} KPB 한국시리즈 ${championTeamName} 우승 (V${totalTitles})`,
     ksMvpName,
     ksMvpSummary,
     managerName,
@@ -831,7 +831,7 @@ export async function renderChampionshipPosterDataUrl(
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,0.78)';
   ctx.font = '800 24px "Pretendard", "Noto Sans KR", Arial, sans-serif';
-  ctx.fillText(`${data.season} KBO KOREAN SERIES`, W / 2, 86);
+  ctx.fillText(`${data.season} KPB CHAMPIONSHIP SERIES`, W / 2, 86);
 
   ctx.fillStyle = data.theme.chromeTintHex;
   ctx.font = '900 22px "Pretendard", "Noto Sans KR", Arial, sans-serif';
@@ -914,9 +914,9 @@ export async function renderChampionshipPosterDataUrl(
   ctx.stroke();
 
   const cols = [
-    { label: 'KOREAN SERIES', value: `vs ${data.runnerUpTeamName} (${data.seriesScore})` },
+    { label: 'CHAMPIONSHIP SERIES', value: `vs ${data.runnerUpTeamName} (${data.seriesScore})` },
     { label: 'FRANCHISE TITLES', value: `통산 V${data.totalTitles} · ${data.kickerKo.slice(0, 22)}` },
-    { label: 'KOREAN SERIES MVP', value: `${data.ksMvpName} (${data.ksMvpSummary})` },
+    { label: 'CHAMPIONSHIP SERIES MVP', value: `${data.ksMvpName} (${data.ksMvpSummary})` },
     { label: 'LEADERSHIP', value: `감독 ${data.managerName} · 단장 ${data.gmName}` },
   ];
   const colW = barW / cols.length;
@@ -946,7 +946,7 @@ export async function renderChampionshipPosterDataUrl(
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
   ctx.font = '600 15px "Pretendard", Arial, sans-serif';
-  ctx.fillText(`KBO GM 2027 · ${data.stadiumName} · OFFICIAL CHAMPIONSHIP COMMEMORATIVE POSTER`, W / 2, H - 24);
+  ctx.fillText(`KPB GM 2027 · ${data.stadiumName} · OFFICIAL CHAMPIONSHIP COMMEMORATIVE POSTER`, W / 2, H - 24);
 
   return canvas.toDataURL('image/png');
 }

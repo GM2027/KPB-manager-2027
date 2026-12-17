@@ -41,16 +41,16 @@ const DIFFICULTIES: GameDifficulty[] = SELECTABLE_DIFFICULTIES;
 /** CHOOSE YOUR CLUB 이미지 비율 (1672×941) · 깃발 위치 (가로 % 중심) */
 const BANNER_ASPECT = 1672 / 941;
 const BANNER_HOTSPOTS: { teamId: TeamId; x: number }[] = [
-  { teamId: 'LG', x: 6.8 },
-  { teamId: 'KT', x: 16.2 },
-  { teamId: 'SSG', x: 25.8 },
-  { teamId: 'NC', x: 35.0 },
-  { teamId: '두산', x: 44.3 },
-  { teamId: 'KIA', x: 53.3 },
-  { teamId: '롯데', x: 63.0 },
-  { teamId: '삼성', x: 73.2 },
-  { teamId: '한화', x: 83.3 },
-  { teamId: '키움', x: 93.6 },
+  { teamId: '한화', x: 6.5 }, // 대전 호크스
+  { teamId: 'KIA', x: 16.3 }, // 광주 팬서스
+  { teamId: '삼성', x: 25.9 }, // 대구 레오스
+  { teamId: 'KT', x: 35.6 }, // 수원 소서러스
+  { teamId: '키움', x: 45.3 }, // 서울 가디언즈
+  { teamId: '두산', x: 54.8 }, // 서울 그리즐리스
+  { teamId: 'SSG', x: 64.4 }, // 인천 익스플로러스
+  { teamId: '롯데', x: 74.2 }, // 부산 타이탄즈
+  { teamId: 'NC', x: 83.9 }, // 창원 랩터스
+  { teamId: 'LG', x: 93.8 }, // 서울 듀오스
 ];
 
 
@@ -250,7 +250,7 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
                 <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white whitespace-nowrap">팀 선택</h1>
                 <span className="text-xs sm:text-sm font-bold italic text-slate-400 whitespace-nowrap">Choose Your Club</span>
               </div>
-              <div className="hidden sm:block text-xs font-medium text-slate-400 tabular-nums text-right">시즌 2027 · 144경기 · 731명 DB</div>
+              <div className="hidden sm:block text-xs font-medium text-slate-400 tabular-nums text-right">시즌 2027 · 144경기 · 가상 선수 DB</div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
               {order.map((tid, i) => {

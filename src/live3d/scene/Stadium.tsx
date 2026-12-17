@@ -1242,6 +1242,204 @@ export interface SajikBoardData {
   bases: [boolean, boolean, boolean];
 }
 
+/**
+ * 사직(부산 타이탄즈) 전광판 둘레 광고 — 좌: 타이탄버거(빨강)·마린카드(남색) / 우: 오션캐슬·부산항공(남색) /
+ *  아래: 마린홈쇼핑(빨강) · BUSAN TITANS(남색 사선 띠) · 웨이보마트(빨강). 모두 가상 광고주.
+ */
+function drawSajikSideAndBottomAds(ctx: CanvasRenderingContext2D, W: number, H: number, SIDE: number, BOT: number): void {
+  const RED = '#c8202b';
+  const NAVY = '#1b2f6b';
+  const pw = SIDE - 16;
+  const colH = H - BOT - 20;
+  const half = (colH - 8) / 2;
+  const box = (x: number, y: number, w: number, h: number, fill: string) => {
+    const g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, fill);
+    g.addColorStop(1, shadeHex(fill, -0.28));
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  };
+  const label = (s: string, cx: number, y: number, maxW: number, size: number) => {
+    ctx.font = `900 ${size}px "Malgun Gothic", sans-serif`;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(s, cx, y, maxW);
+  };
+  const sub = (s: string, cx: number, y: number, maxW: number) => {
+    ctx.font = 'bold 12px "Arial", sans-serif';
+    ctx.fillStyle = '#dbe4ff';
+    ctx.textAlign = 'center';
+    ctx.fillText(s, cx, y, maxW);
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // 아이콘 (흰 선화)
+  const stroke = (w = 4) => {
+    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = '#ffffff';
+    ctx.lineWidth = w;
+  };
+  const iconBurger = (cx: number, cy: number) => {
+    stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy - 4, 24, Math.PI, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, cy + 6);
+    ctx.lineTo(cx + 26, cy + 6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 24, cy + 15);
+    ctx.quadraticCurveTo(cx - 12, cy + 9, cx, cy + 15);
+    ctx.quadraticCurveTo(cx + 12, cy + 21, cx + 24, cy + 15);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 24, cy + 24);
+    ctx.lineTo(cx + 24, cy + 24);
+    ctx.quadraticCurveTo(cx + 24, cy + 32, cx + 16, cy + 32);
+    ctx.lineTo(cx - 16, cy + 32);
+    ctx.quadraticCurveTo(cx - 24, cy + 32, cx - 24, cy + 24);
+    ctx.stroke();
+    for (const dx of [-10, 0, 10]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy - 14 + (dx ? 4 : 0), 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  const iconCard = (cx: number, cy: number) => {
+    stroke();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.22);
+    ctx.strokeRect(-30, -19, 60, 38);
+    ctx.fillRect(-30, -9, 60, 6);
+    ctx.fillRect(-22, 7, 18, 4);
+    ctx.restore();
+  };
+  const iconBuilding = (cx: number, cy: number) => {
+    stroke(3);
+    ctx.strokeRect(cx - 14, cy - 26, 14, 50);
+    ctx.strokeRect(cx, cy - 12, 14, 36);
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy - 26);
+    ctx.lineTo(cx - 7, cy - 34);
+    ctx.lineTo(cx, cy - 26);
+    ctx.stroke();
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) ctx.fillRect(cx - 11 + k * 6, cy - 20 + r * 10, 3, 5);
+    for (let r = 0; r < 3; r++) ctx.fillRect(cx + 5, cy - 6 + r * 10, 4, 5);
+    ctx.beginPath();
+    ctx.moveTo(cx - 32, cy + 28);
+    ctx.quadraticCurveTo(cx, cy + 18, cx + 32, cy + 28);
+    ctx.stroke();
+  };
+  const iconWing = (cx: number, cy: number) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx - 34, cy + 20);
+    ctx.quadraticCurveTo(cx - 4, cy - 4, cx + 34, cy - 24);
+    ctx.quadraticCurveTo(cx + 12, cy + 4, cx - 18, cy + 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 20, cy + 26);
+    ctx.quadraticCurveTo(cx + 6, cy + 16, cx + 30, cy - 2);
+    ctx.quadraticCurveTo(cx + 14, cy + 18, cx - 8, cy + 28);
+    ctx.closePath();
+    ctx.fill();
+  };
+  const iconBag = (cx: number, cy: number) => {
+    stroke(3.5);
+    ctx.strokeRect(cx - 15, cy - 10, 30, 26);
+    ctx.beginPath();
+    ctx.arc(cx, cy - 10, 8, Math.PI, 0);
+    ctx.stroke();
+  };
+  const iconCart = (cx: number, cy: number) => {
+    stroke(3.5);
+    ctx.beginPath();
+    ctx.moveTo(cx - 20, cy - 14);
+    ctx.lineTo(cx - 13, cy - 14);
+    ctx.lineTo(cx - 7, cy + 8);
+    ctx.lineTo(cx + 16, cy + 8);
+    ctx.lineTo(cx + 20, cy - 8);
+    ctx.lineTo(cx - 10, cy - 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx - 4, cy + 15, 3, 0, Math.PI * 2);
+    ctx.arc(cx + 13, cy + 15, 3, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // 왼쪽 열
+  const lx = 8;
+  box(lx, 10, pw, half, RED);
+  iconBurger(lx + pw / 2, 10 + half * 0.36);
+  label('타이탄', lx + pw / 2, 10 + half * 0.7, pw - 10, 26);
+  label('버거', lx + pw / 2, 10 + half * 0.7 + 30, pw - 10, 26);
+  const ly2 = 10 + half + 8;
+  box(lx, ly2, pw, half, NAVY);
+  iconCard(lx + pw / 2, ly2 + half * 0.34);
+  label('마린', lx + pw / 2, ly2 + half * 0.7, pw - 10, 26);
+  label('카드', lx + pw / 2, ly2 + half * 0.7 + 30, pw - 10, 26);
+  // 오른쪽 열
+  const rx = W - SIDE + 8;
+  box(rx, 10, pw, half, NAVY);
+  iconBuilding(rx + pw / 2, 10 + half * 0.3);
+  label('오션캐슬', rx + pw / 2, 10 + half * 0.68, pw - 10, 22);
+  sub('OCEAN CASTLE', rx + pw / 2, 10 + half * 0.68 + 22, pw - 10);
+  box(rx, ly2, pw, half, NAVY);
+  iconWing(rx + pw / 2, ly2 + half * 0.32);
+  label('부산항공', rx + pw / 2, ly2 + half * 0.68, pw - 10, 22);
+  sub('BUSAN AIR', rx + pw / 2, ly2 + half * 0.68 + 22, pw - 10);
+
+  // 아래 광고 띠: 빨강 | 남색 사선 띠(BUSAN TITANS) | 빨강
+  const by = H - BOT + 2;
+  const bh = BOT - 10;
+  const sideW = W * 0.33;
+  box(8, by, sideW, bh, RED);
+  box(W - 8 - sideW, by, sideW, bh, RED);
+  const midX0 = 8 + sideW;
+  const midX1 = W - 8 - sideW;
+  box(midX0, by, midX1 - midX0, bh, NAVY);
+  // 가운데 띠 양끝 사선 줄무늬 (흰·빨강)
+  const slash = (x: number, color: string, w: number) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + 14, by);
+    ctx.lineTo(x + 14 + w, by);
+    ctx.lineTo(x + w, by + bh);
+    ctx.lineTo(x, by + bh);
+    ctx.closePath();
+    ctx.fill();
+  };
+  slash(midX0 + 8, '#ffffff', 7);
+  slash(midX0 + 22, RED, 7);
+  slash(midX1 - 36, RED, 7);
+  slash(midX1 - 22, '#ffffff', 7);
+  ctx.font = 'italic 900 34px "Arial Black", "Arial", sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText('BUSAN TITANS', (midX0 + midX1) / 2, by + bh * 0.72, midX1 - midX0 - 90);
+  iconBag(8 + sideW * 0.2, by + bh / 2 - 2);
+  label('마린홈쇼핑', 8 + sideW * 0.58, by + bh * 0.74, sideW * 0.62, 34);
+  iconCart(W - 8 - sideW * 0.8, by + bh / 2 - 2);
+  label('웨이보마트', W - 8 - sideW * 0.42, by + bh * 0.74, sideW * 0.62, 34);
+  ctx.restore();
+}
+
+/** #rrggbb 밝기 조정 (amt -1~1) */
+function shadeHex(hex: string, amt: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
+  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join('')}`;
+}
+
 const SAJIK_POS_LABEL: Record<string, string> = { P: '투', C: '포', '1B': '1', '2B': '2', '3B': '3', SS: '유', LF: '좌', CF: '중', RF: '우', DH: '지' };
 
 /**
@@ -1263,27 +1461,10 @@ export function drawSajikBoard(canvas: HTMLCanvasElement, d: SajikBoardData): vo
     ctx.textAlign = align;
     ctx.fillText(s, x, y);
   };
-  // ── 좌우 빨간 세로 광고판 · 아래 광고 띠 ──
+  // ── 좌우 세로 광고판 2칸씩 · 아래 광고 띠 (가상 리그 · 가상 광고주) ──
   const SIDE = 118;
   const BOT = 64;
-  const vertical = (s: string, x: number) => {
-    ctx.fillStyle = RED;
-    ctx.fillRect(x, 10, SIDE - 16, H - BOT - 20);
-    const chars = [...s];
-    const step = (H - BOT - 60) / chars.length;
-    chars.forEach((c, i) => txt(c, x + (SIDE - 16) / 2, 52 + step * i + step / 2, 'bold 70px sans-serif', '#ffffff', 'center'));
-  };
-  vertical('롯데리아', 8);
-  vertical('롯데캐슬', W - SIDE + 8);
-  const by = H - BOT + 2;
-  ctx.fillStyle = RED;
-  ctx.fillRect(8, by, W * 0.36, BOT - 10);
-  ctx.fillRect(W - 8 - W * 0.36, by, W * 0.36, BOT - 10);
-  ctx.fillStyle = '#1d3f9a';
-  ctx.fillRect(16 + W * 0.36, by, W - 32 - W * 0.72, BOT - 10);
-  txt('롯데홈쇼핑', 8 + W * 0.18, by + 42, 'bold 40px sans-serif', '#ffffff', 'center');
-  txt('롯데슈퍼', W - 8 - W * 0.18, by + 42, 'bold 40px sans-serif', '#ffffff', 'center');
-  txt('LOTTE GIANTS', W / 2, by + 40, 'bold 32px sans-serif', '#ffffff', 'center');
+  drawSajikSideAndBottomAds(ctx, W, H, SIDE, BOT);
 
   // ── 화면 영역 ──
   const X0 = SIDE + 4;

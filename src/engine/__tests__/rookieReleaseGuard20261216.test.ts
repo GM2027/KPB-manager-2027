@@ -84,18 +84,14 @@ function makeStagnantDraftee(base: Player, teamId: TeamId, draftYear: number): P
   assert.deepEqual(restoreWronglyReleasedDrafteesInPlace(migrated), [], 'Repair is idempotent');
 }
 
-// 3) SSG 이윤성: 좌투좌타
+// 3) 가상 리그 전환(2026-12-18): 실존 선수 투타 정보 표는 비어 있고, 모든 선수는 투타 정보를 가진다
 {
-  const hand = lookupRealKboPitcherHandedness('이윤성', 'SSG', 'D2027-008');
-  assert.equal(hand?.throws, 'L');
-  assert.equal(hand?.delivery, '좌투');
-  assert.equal(hand?.bats, 'L');
+  const hand = lookupRealKboPitcherHandedness('__removed_real_name__', 'SSG', 'D2027-008');
+  assert.ok(!hand, '실존 선수 투타 정보 없음');
   const career = createNewCareer({ teamId: 'SSG', gmName: '투타확인', seed: 7 });
-  const p = Object.values(career.players).find((x) => x.name === '이윤성' && x.teamId === 'SSG');
-  if (p) {
-    assert.equal(p.throws, 'L');
-    assert.equal(p.bats, 'L');
-  }
+  const pitchers = Object.values(career.players).filter((x) => x.teamId === 'SSG' && x.role === '투수');
+  assert.ok(pitchers.length > 10);
+  assert.ok(pitchers.every((p) => p.throws === 'L' || p.throws === 'R'), '가상 투수 투구 손');
 }
 
 console.log('rookieReleaseGuard20261216: 3 passed');

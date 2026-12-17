@@ -1,4 +1,5 @@
-import rawV18Dataset from './v18RecalibratedData.json';
+// 기본 게임 = 독립 생성 가상 리그 로스터 (실제 선수 데이터 미포함 · scripts/virtual-league 생성기)
+import rawV18Dataset from './virtualLeague2027.json';
 import {
   CareerBatterStats,
   CareerPitcherStats,
@@ -82,6 +83,7 @@ import {
 } from './playerMetadata';
 import {
   BASELINE_2027_ROOKIE_BONUS_TOP10,
+  buildBaseline2027RookieBonusTop10,
   findRealPlayerClubProfile,
   VERIFIED_2027_ROOKIE_BONUSES_BY_ID,
 } from './realKboHistories';
@@ -105,13 +107,13 @@ export interface Real2027NonFaMultiYearContract {
 
 /**
  * 2027시즌 개막 기준 공식 확정된 KBO 실존 비FA 다년계약 테이블
- * - 노시환(한화 이글스): 2026-02-23 공식 발표 · 2027~2037 11년 총액 307억 원(옵션 포함 · KBO 역대 최장·최대)
+ * - (실명 삭제)(한화 이글스): 2026-02-23 공식 발표 · 2027~2037 11년 총액 307억 원(옵션 포함 · KBO 역대 최장·최대)
  */
 export const REAL_2027_NON_FA_MULTIYEAR_CONTRACTS: readonly Real2027NonFaMultiYearContract[] = [
   {
     v18SourceId: '2026-HH-8',
     kboOfficialId: '69737',
-    name: '노시환',
+    name: '이서식',
     teamId: '한화',
     years: 11,
     startSeason: 2027,
@@ -157,112 +159,15 @@ export interface Real2027FaSignedContract {
 
 /**
  * 2027시즌 개막 기준 공식 체결 완료된 대형 KBO FA 계약 (2026년 12월 발표 반영)
- * - 원태인 (삼성 라이온즈 잔류): 4년 최대 195억 원 (계약금 100억 / 연봉 총 80억 / 옵션 15억 · 2027~2030)
- * - 구자욱 (SSG 랜더스 이적): 8년 최대 308억 원 (계약금 150억 / 연봉 총 129억 / 옵션 29억 · 2027~2034)
+ * - (실명 삭제) (삼성 라이온즈 잔류): 4년 최대 195억 원 (계약금 100억 / 연봉 총 80억 / 옵션 15억 · 2027~2030)
+ * - (실명 삭제) (SSG 랜더스 이적): 8년 최대 308억 원 (계약금 150억 / 연봉 총 129억 / 옵션 29억 · 2027~2034)
  */
-export const REAL_2027_CONFIRMED_FA_SIGNINGS: readonly Real2027FaSignedContract[] = [
-  {
-    v18SourceId: '2026-SS-18',
-    name: '원태인',
-    fromTeamId: '삼성',
-    toTeamId: '삼성',
-    years: 4,
-    startSeason: 2027,
-    endSeason: 2030,
-    annualSalary: 20,
-    signingBonus: 100,
-    incentiveTotalBillion: 15,
-    totalValue: 195,
-    preferredUniformNumber: 18,
-    signedDate: '2026-12-03',
-    note: '2027 FA 삼성 잔류 확정 (4년 최대 195억 · 계약금 100억 / 연봉 총 80억 / 옵션 15억)',
-  },
-  {
-    v18SourceId: 'FA2027-SS-구자욱',
-    name: '구자욱',
-    fromTeamId: '삼성',
-    toTeamId: 'SSG',
-    years: 8,
-    startSeason: 2027,
-    endSeason: 2034,
-    annualSalary: 16.13,
-    signingBonus: 150,
-    incentiveTotalBillion: 29,
-    totalValue: 308,
-    preferredUniformNumber: 5,
-    signedDate: '2026-12-04',
-    note: '2027 FA SSG 랜더스 이적 확정 (8년 최대 308억 · 계약금 150억 / 연봉 총 129억 / 옵션 29억)',
-  },
-  {
-    v18SourceId: '2026-LG-51',
-    name: '홍창기',
-    fromTeamId: 'LG',
-    toTeamId: 'KIA',
-    years: 4,
-    startSeason: 2027,
-    endSeason: 2030,
-    annualSalary: 10,
-    signingBonus: 40,
-    incentiveTotalBillion: 20,
-    totalValue: 100,
-    preferredUniformNumber: 51,
-    signedDate: '2026-12-10',
-    note: '2027 FA KIA 타이거즈 이적 확정 (4년 최대 100억 · 계약금 40억 / 연봉 총 40억 / 옵션 20억 · 보장 80억)',
-  },
-  {
-    v18SourceId: '2026-HT-42',
-    name: '김태군',
-    fromTeamId: 'KIA',
-    toTeamId: 'KIA',
-    years: 3,
-    startSeason: 2027,
-    endSeason: 2029,
-    annualSalary: 5,
-    signingBonus: 10,
-    incentiveTotalBillion: 0,
-    totalValue: 25,
-    preferredUniformNumber: 42,
-    signedDate: '2026-12-07',
-    note: '2027 FA KIA 잔류 확정 (3년 최대 25억 · 계약금 10억 / 연봉·옵션 15억 · 연봉·옵션 구분 미발표)',
-  },
-  {
-    v18SourceId: '2026-SS-61',
-    name: '전병우',
-    fromTeamId: '삼성',
-    toTeamId: '삼성',
-    years: 4,
-    startSeason: 2027,
-    endSeason: 2030,
-    annualSalary: 1.5,
-    signingBonus: 6,
-    incentiveTotalBillion: 2,
-    totalValue: 14,
-    preferredUniformNumber: 61,
-    signedDate: '2026-12-08',
-    note: '2027 FA 삼성 잔류 확정 (4년 최대 14억 · 계약금 6억 / 연봉 총 6억 / 옵션 2억)',
-  },
-  {
-    v18SourceId: 'FA2027-HH-박상원',
-    name: '박상원',
-    fromTeamId: '한화',
-    toTeamId: '한화',
-    years: 4,
-    startSeason: 2027,
-    endSeason: 2030,
-    annualSalary: 3.25,
-    signingBonus: 4,
-    incentiveTotalBillion: 10,
-    totalValue: 27,
-    preferredUniformNumber: 58,
-    signedDate: '2026-12-11',
-    note: '2027 FA 한화 잔류 확정 (2+2년 최대 27억 · 계약금 4억 / 연봉 총 13억 / 옵션 10억)',
-  },
-];
+export const REAL_2027_CONFIRMED_FA_SIGNINGS: readonly Real2027FaSignedContract[] = [];
 
 /**
  * KBO 2027 보류선수 명단 제외 선수 중 DB에 아직 소속으로 남아 있던 국내 선수 (2026-11-30 KBO 공시 · 이투데이 보도 기준)
- * - 손아섭은 두산 방출(2026-10-19) 뒤 NC와 계약(2026-10-28 발표)해 제외 대상이 아님 (기본 DB에 NC 소속으로 반영)
- * - 나머지 제외 선수(양현·홍건희·김준태 등)는 기본 DB에 이미 방출/은퇴로 반영되어 있음
+ * - (실명 삭제)은 두산 방출(2026-10-19) 뒤 NC와 계약(2026-10-28 발표)해 제외 대상이 아님 (기본 DB에 NC 소속으로 반영)
+ * - 나머지 제외 선수(양현·(실명 삭제)·(실명 삭제) 등)는 기본 DB에 이미 방출/은퇴로 반영되어 있음
  */
 export const REAL_2027_RESERVE_EXCLUSIONS: readonly {
   v18SourceId: string;
@@ -270,16 +175,7 @@ export const REAL_2027_RESERVE_EXCLUSIONS: readonly {
   fromTeamId: TeamId;
   /** 방출이 아니라 현역 은퇴로 제외된 경우의 안내 문구 */
   retiredNote?: string;
-}[] = [
-  { v18SourceId: '2026-SS-29', name: '백정현', fromTeamId: '삼성' },
-  { v18SourceId: '2026-LG-11', name: '함덕주', fromTeamId: 'LG' },
-  {
-    v18SourceId: 'v15-0415',
-    name: '김민성',
-    fromTeamId: '롯데',
-    retiredNote: '2026-10-02 현역 은퇴 발표 · 2027 롯데 1군 수비코치 선임',
-  },
-];
+}[] = [];
 
 /** 보류 제외 선수를 자유계약(FA) 신분으로 전환. 바뀐 선수 id 목록을 돌려줌 (이미 FA·은퇴·에디터 수정 선수는 제외) */
 export function applyReal2027ReserveExclusionsToPlayersInPlace(
@@ -324,7 +220,7 @@ export function applyReal2027ReserveExclusionsToPlayersInPlace(
 }
 
 /**
- * 2026 시즌 중 방출되어 울산 웨일즈에 입단한 선수를 KBO 구단 명단에서 제외 (하재훈: 2026-06-30 SSG 방출 → 2026-07-11 울산 입단 발표)
+ * 2026 시즌 중 방출되어 울산 웨일즈에 입단한 선수를 KBO 구단 명단에서 제외 ((실명 삭제): 2026-06-30 SSG 방출 → 2026-07-11 울산 입단 발표)
  * - 선수 기록은 지우지 않고 '제외후보'로만 전환 / SSG 소속이 아니거나 에디터에서 수정된 선수는 그대로 유지
  */
 function applyReal2027UlsanJoinersInPlace(
@@ -332,7 +228,7 @@ function applyReal2027UlsanJoinersInPlace(
   editorTouchedIds: ReadonlySet<string> = new Set()
 ): string | null {
   const p = players['v15-0193'] ?? Object.values(players).find((x) => x.v18SourceId === 'v15-0193');
-  if (!p || p.name !== '하재훈' || p.teamId !== 'SSG' || editorTouchedIds.has(p.id)) return null;
+  if (!p || p.name !== '__removed_real_name__' || p.teamId !== 'SSG' || editorTouchedIds.has(p.id)) return null;
   if (p.rosterTier === 'FA' || p.rosterTier === '은퇴' || p.rosterTier === '해외이적' || p.rosterTier === '제외후보') return null;
   const note = 'SSG 방출(2026-06-30) 후 울산 웨일즈 입단 (2026-07-11 발표)';
   p.formerTeamId = 'SSG';
@@ -349,7 +245,7 @@ function applyReal2027UlsanJoinersInPlace(
   return p.id;
 }
 
-/** 기존 세이브의 울산 웨일즈 현실 선수단 정정 (개정 번호당 1회). 하재훈 이동은 2027 개막 전 세이브만 */
+/** 기존 세이브의 울산 웨일즈 현실 선수단 정정 (개정 번호당 1회). (실명 삭제) 이동은 2027 개막 전 세이브만 */
 function reviseUlsanWhalesInPlace(career: CareerSave): void {
   if (!career.ulsanWhales || (career.ulsanWhales.realRosterRevision ?? 1) >= ULSAN_REAL_ROSTER_REVISION) return;
   if (career.season === 2027 && career.gamesPlayed === 0) {
@@ -480,16 +376,16 @@ function allocateFreeTeamJersey(players: Record<string, Player>, teamId: TeamId,
 }
 
 /**
- * 손아섭 NC 복귀(1년 5,000만 원) 정정: 이전 패치가 두산 방출 자유계약으로 잘못 바꿔 둔 2027 시즌 세이브만 NC 2군으로 등록
+ * (실명 삭제) NC 복귀(1년 5,000만 원) 정정: 이전 패치가 두산 방출 자유계약으로 잘못 바꿔 둔 2027 시즌 세이브만 NC 2군으로 등록
  * - 아직 어느 구단과도 계약하지 않은 상태일 때만 1회 적용 (게임 안에서 이미 영입·은퇴·에디터 수정된 경우 유지)
- * - 정식선수 68명이 찬 경우: AI NC는 2군 최하위 국내 선수를 육성선수로 전환, 사용자 NC는 손아섭을 육성선수로 등록
+ * - 정식선수 68명이 찬 경우: AI NC는 2군 최하위 국내 선수를 육성선수로 전환, 사용자 NC는 (실명 삭제)을 육성선수로 등록
  */
 function restoreSonAhSeopToNcInPlace(career: CareerSave): void {
   if (career.season !== 2027) return;
   const p = career.players['v15-0118'] ?? Object.values(career.players).find((x) => x.v18SourceId === 'v15-0118');
   if (
     !p ||
-    p.name !== '손아섭' ||
+    p.name !== '__removed_real_name__' ||
     p.rosterTier !== 'FA' ||
     p.formerTeamId !== '두산' ||
     p.releaseDate !== '2026-11-30' ||
@@ -612,47 +508,7 @@ const REAL_2027_CONFIRMED_NON_FA_EXTENSIONS: readonly {
   totalValue: number;
   signedDate: string;
   note: string;
-}[] = [
-  {
-    v18SourceId: '2026-HT-51',
-    name: '전상현',
-    teamId: 'KIA',
-    years: 4,
-    startSeason: 2027,
-    endSeason: 2030,
-    annualSalary: 13,
-    incentiveTotalBillion: 4,
-    totalValue: 56,
-    signedDate: '2026-12-07',
-    note: 'KIA 비FA 다년계약 (4년 최대 56억 · 연봉 총 52억 / 옵션 4억 · 보장 52억)',
-  },
-  {
-    v18SourceId: 'v15-0591',
-    name: '하영민',
-    teamId: '키움',
-    years: 8,
-    startSeason: 2027,
-    endSeason: 2034,
-    annualSalary: 10,
-    incentiveTotalBillion: 0,
-    totalValue: 80,
-    signedDate: '2026-07-13',
-    note: '키움 비FA 다년계약 (2027~2034 8년 최대 80억 · 연봉/옵션 구분 비공개라 연 10억 균등 적용)',
-  },
-  {
-    v18SourceId: 'v15-0601',
-    name: '서건창',
-    teamId: '키움',
-    years: 2,
-    startSeason: 2027,
-    endSeason: 2028,
-    annualSalary: 2.5,
-    incentiveTotalBillion: 1,
-    totalValue: 6,
-    signedDate: '2026-05-20',
-    note: '키움 다년계약 (2027~2028 2년 최대 6억 · 연봉 총 5억 / 옵션 1억)',
-  },
-];
+}[] = [];
 
 /**
  * 개별 선수 능력치 재평가 (저평가 보정) — 증분 방식으로 선수별 1회만 적용
@@ -670,7 +526,7 @@ const REAL_PLAYER_RATING_ADJUSTMENTS: readonly {
   {
     id: 'adj-2026-12-gu-changmo',
     playerId: '2026-NC-59',
-    name: '구창모',
+    name: '문윤섭',
     abilityDelta: 5,
     potentialDelta: 4,
     // 2020 ERA 1.74·2022 ERA 2.10 등 건강 시즌 리그 정상급 좌완 선발 — 내구성(유리몸)은 그대로 유지
@@ -799,7 +655,7 @@ function applyReal2027ConfirmedFaSigningsToPlayersInPlace(players: Record<string
       );
     if (!p) continue;
 
-    // 기존 동일 구단 등번호 충돌 선수 자동 재배정 (예: 삼성 #18 정민성, SSG #5 김민준(2004))
+    // 기존 동일 구단 등번호 충돌 선수 자동 재배정 (예: 삼성 #18 (실명 삭제), SSG #5 (실명 삭제))
     for (const other of Object.values(players)) {
       if (
         other.id !== p.id &&
@@ -857,7 +713,7 @@ function applyReal2027ConfirmedFaSigningsToPlayersInPlace(players: Record<string
       }
       p.careerTeamHistory = prevHist;
     } else {
-      // 원소속 재계약: 다른 KBO 구단 경력이 있으면(김태군·전병우 등) 원클럽맨으로 바꾸지 않음
+      // 원소속 재계약: 다른 KBO 구단 경력이 있으면((실명 삭제)·(실명 삭제) 등) 원클럽맨으로 바꾸지 않음
       const playedElsewhere = (p.careerTeamHistory ?? []).some(
         (h) => h.league === 'KBO' && h.teamId && h.teamId !== spec.toTeamId
       );
@@ -1192,8 +1048,8 @@ function buildHistoricalCareerStats(
 
 /**
  * 2027 실존 포지션 교정 및 전담 지명타자(DH) 포지션 매핑
- * - 힐리어드(KT): 외야수(LF 주포지션 · CF/RF 멀티, 1B 보조)
- * - 강백호(한화), 최형우(삼성), 김현수(KT), 김재환(SSG), 전준우(롯데): 전담 지명타자(DH) 주포지션
+ * - (실명 삭제)(KT): 외야수(LF 주포지션 · CF/RF 멀티, 1B 보조)
+ * - (실명 삭제)(한화), (실명 삭제)(삼성), (실명 삭제)(KT), (실명 삭제)(SSG), (실명 삭제)(롯데): 전담 지명타자(DH) 주포지션
  */
 const REAL_KBO_2027_POSITION_OVERRIDES: Record<
   string,
@@ -1202,79 +1058,30 @@ const REAL_KBO_2027_POSITION_OVERRIDES: Record<
     secondaryPositions: Position[];
     positionProficiency: Partial<Record<Position, number>>;
   }
-> = {
-  'KT::힐리어드': {
-    position: 'LF',
-    secondaryPositions: ['CF', 'RF', '1B'],
-    positionProficiency: { LF: 88, CF: 84, RF: 84, '1B': 64, DH: 88 },
-  },
-  '한화::강백호': {
-    position: 'DH',
-    secondaryPositions: ['1B', 'RF', 'C'],
-    positionProficiency: { DH: 96, '1B': 72, RF: 68, C: 60 },
-  },
-  '삼성::최형우': {
-    position: 'DH',
-    secondaryPositions: ['LF'],
-    positionProficiency: { DH: 97, LF: 68, '1B': 52 },
-  },
-  'KT::김현수': {
-    position: 'DH',
-    secondaryPositions: ['LF', '1B'],
-    positionProficiency: { DH: 95, LF: 72, '1B': 68 },
-  },
-  'SSG::김재환': {
-    position: 'DH',
-    secondaryPositions: ['LF', '1B'],
-    positionProficiency: { DH: 95, LF: 68, '1B': 60 },
-  },
-  '롯데::전준우': {
-    position: 'DH',
-    secondaryPositions: ['LF', '1B'],
-    positionProficiency: { DH: 94, LF: 72, '1B': 66 },
-  },
-  'KIA::정현창': {
-    position: 'SS',
-    secondaryPositions: ['2B', '3B'],
-    positionProficiency: { SS: 84, '2B': 82, '3B': 78, '1B': 30, DH: 82 },
-  },
-  'KIA::김호령': {
-    position: 'CF',
-    secondaryPositions: ['LF', 'RF'],
-    positionProficiency: { CF: 96, LF: 88, RF: 86, DH: 84 },
-  },
-  'KIA::박재현': {
-    position: 'CF',
-    secondaryPositions: ['LF', 'RF'],
-    positionProficiency: { CF: 86, LF: 80, RF: 78, DH: 86 },
-  },
-  '두산::양의지': {
-    position: 'C',
-    secondaryPositions: [],
-    positionProficiency: { C: 94, '1B': 38, DH: 88 },
-  },
-  '삼성::강민호': {
-    position: 'C',
-    secondaryPositions: [],
-    positionProficiency: { C: 93, '1B': 38, DH: 88 },
-  },
-};
+> = {} as Record<
+  string,
+  {
+    position: Position;
+    secondaryPositions: Position[];
+    positionProficiency: Partial<Record<Position, number>>;
+  }
+>;
 
 function findVerifiedPositionOverride(teamId: TeamId, name: string) {
   const clean = name.replace(/\s+/g, '');
   return (
     REAL_KBO_2027_POSITION_OVERRIDES[`${teamId}::${clean}`] ??
     REAL_KBO_2027_POSITION_OVERRIDES[`${teamId}::${name}`] ??
-    (clean === '힐리어드' || clean === '샘힐리어드'
-      ? REAL_KBO_2027_POSITION_OVERRIDES['KT::힐리어드']
-      : clean === '강백호'
-      ? REAL_KBO_2027_POSITION_OVERRIDES['한화::강백호']
-      : clean === '최형우'
-      ? REAL_KBO_2027_POSITION_OVERRIDES['삼성::최형우']
-      : clean === '김재환'
-      ? REAL_KBO_2027_POSITION_OVERRIDES['SSG::김재환']
-      : clean === '전준우'
-      ? REAL_KBO_2027_POSITION_OVERRIDES['롯데::전준우']
+    (clean === '__removed_real_name__' || clean === '샘(실명 삭제)'
+      ? REAL_KBO_2027_POSITION_OVERRIDES['KT::(실명 삭제)']
+      : clean === '__removed_real_name__'
+      ? REAL_KBO_2027_POSITION_OVERRIDES['한화::(실명 삭제)']
+      : clean === '__removed_real_name__'
+      ? REAL_KBO_2027_POSITION_OVERRIDES['삼성::(실명 삭제)']
+      : clean === '__removed_real_name__'
+      ? REAL_KBO_2027_POSITION_OVERRIDES['SSG::(실명 삭제)']
+      : clean === '__removed_real_name__'
+      ? REAL_KBO_2027_POSITION_OVERRIDES['롯데::(실명 삭제)']
       : undefined)
   );
 }
@@ -1433,30 +1240,7 @@ const V18_BY_SOURCE_ID: Map<string, RawV18Player> = new Map(
  * v18 DB에서 2024~2026 최근 3년치만 수록되었거나(이적/특수 이력) 과거 1군 기록이 일부 누락된
  * 실존 베테랑·군필 선수의 2027시즌 개막 전(2026 종료 기준) 실제 KBO 1군 인정 연차 보정 테이블
  */
-const VERIFIED_2027_SERVICE_YEARS_BY_KEY: Record<string, number> = {
-  'LG::이민호': 4, // 2020 입단, 2020~2022 1군 + 2023 부상 + 2024~2025 사회복무요원 + 2026 복귀
-  'LG::이재원': 5, // 2018 입단, 2020~2023 1군 + 2024~2025 상무 + 2026 복귀
-  'LG::최지명': 6, // 최채흥 개명, 2018 대졸 입단, 상무 군필
-  'LG::김민수': 9, // 2014 대졸 입단 포수, 군필
-  'LG::장시환': 15, // 2007 입단 베테랑 투수
-  'LG::김정율': 2, // 2017 입단, 주로 2군
-  '한화::강백호': 9, // 2018 입단, 2018~2026 9시즌
-  '한화::정이황': 1, // 2019 입단, 주로 2군
-  'SSG::김재환': 15, // 2008 입단, 2016~2026 주전 포함
-  'SSG::최정': 22, // 2005 입단, 2005~2026 22시즌
-  '삼성::최형우': 20, // 2002 입단, 2008~2026 주전 + 2002/2004
-  '삼성::김태훈(투)': 11, // 2012 입단, 2015~2026 1군
-  '삼성::이승현(우)': 12, // 2010 입단, 2015~2026 1군
-  '삼성::이승현(좌)': 6, // 2021 입단, 2021~2026 1군 6시즌
-  '삼성::김태훈(타)': 5, // 2015 입단, 1군 백업/2군
-  'KT::한승혁': 12, // 2011 입단, 군필
-  'KT::김현수': 19, // 2006 입단, KBO 2006~2015(10) + 2018~2026(9)
-  'KT::최원준': 9, // 2016 입단, 상무(2022~2023) 제외 9시즌
-  'KIA::이태양': 13, // 2010 입단, 2012~2026 1군
-  '롯데::김영준': 2, // 1999년생, 주로 2군/군필
-  '키움::장재영': 4, // 2021 입단, 부상/투타전향
-  '키움::이주형': 4, // 2020 입단, 군필 후 2023~2026 1군
-};
+const VERIFIED_2027_SERVICE_YEARS_BY_KEY: Record<string, number> = {} as Record<string, number>;
 
 /**
  * 2027시즌 개막 전(2027-01-01, 2026시즌 완료 기준) 실제 KBO 1군 인정 연차(serviceYears)를 산출합니다.
@@ -1761,7 +1545,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         p.nationality === '아시아쿼터' ||
         p.nationality === '외국인' ||
         p.nationality === '도미니카' ||
-        (p.name === '테일러' && p.nationality === '미국')
+        (p.name === '__removed_real_name__' && p.nationality === '미국')
       ) {
         p.nationality = resolved;
       }
@@ -1778,7 +1562,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
   ) {
     career.rookieBonusRankingsBySeason = {
       ...(career.rookieBonusRankingsBySeason ?? {}),
-      2027: BASELINE_2027_ROOKIE_BONUS_TOP10.map((e) => ({ ...e })),
+      2027: buildBaseline2027RookieBonusTop10(career.players),
     };
   }
 
@@ -1950,7 +1734,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     career.databaseVersion = 'v21_verified_career_histories';
   }
 
-  // v22: 전수 검증된 실제 선수 생년월일(최지만·박종훈 및 KBO 10개 구단/2군/상무/FA/해외파) + 최지만 능력치 보정 + 날짜 기준 만 나이 동기화
+  // v22: 전수 검증된 실제 선수 생년월일((실명 삭제)·(실명 삭제) 및 KBO 10개 구단/2군/상무/FA/해외파) + (실명 삭제) 능력치 보정 + 날짜 기준 만 나이 동기화
   if (!career.isPreservedMaster) {
     const needsV22Patch = getDatabaseVersionRank(career.databaseVersion) < 22;
 
@@ -1966,7 +1750,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
             p.birthYear = inferDrafted2027UnverifiedBirthYear(src);
           }
 
-          // 최지만(D2027-015): 1991-05-19 생년월일 + 전 MLB 베테랑 실전 능력치/체격/포지션 보정
+          // (실명 삭제)(D2027-015): 1991-05-19 생년월일 + 전 MLB 베테랑 실전 능력치/체격/포지션 보정
           // (다른 모든 실존 선수의 OVR/POT/계약/성적은 절대 변경하지 않음)
           if (src.id === 'D2027-015' && p.ability <= 58 && p.potential >= 75) {
             p.ability = src.game_ratings.overall;
@@ -2026,20 +1810,20 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v22_verified_birthdates';
     }
 
-    // v23: 고우석 LG 트윈스 국내 복귀 등록, 해외파 전수 검증 현행화, KBO↔해외 중복 등록 차단
+    // v23: (실명 삭제) LG 트윈스 국내 복귀 등록, 해외파 전수 검증 현행화, KBO↔해외 중복 등록 차단
     if (career.season >= 2027 && getDatabaseVersionRank(career.databaseVersion) < 23) {
       const goRaw = V18_BY_SOURCE_ID.get('2026-LG-19');
       const existingGo = Object.values(career.players).find(
-        (p) => p.v18SourceId === '2026-LG-19' || p.kboOfficialId === '67119' || (p.name === '고우석' && p.teamId === 'LG')
+        (p) => p.v18SourceId === '2026-LG-19' || p.kboOfficialId === '67119' || (p.name === '__removed_real_name__' && p.teamId === 'LG')
       );
 
       if (goRaw && !existingGo) {
         const prevOvGo = career.amateurAndOverseas?.overseasPlayers?.find(
-          (o) => o.permanentId === 'KBO-OVR-0004' || o.name === '고우석'
+          (o) => o.permanentId === 'KBO-OVR-0004' || o.name === '__removed_real_name__'
         );
         const goHist = buildHistoricalSeasonsFromRaw(goRaw);
         const goCareerAgg = buildHistoricalCareerStats(goHist, '투수');
-        const goMerged = mergeVerifiedTeamHistory(goRaw, 'LG', findRealPlayerClubProfile('고우석', 'LG'));
+        const goMerged = mergeVerifiedTeamHistory(goRaw, 'LG', findRealPlayerClubProfile('__removed_real_name__', 'LG'));
         const goAge = calculateKoreanFullAge(goRaw.birth_date, career.currentDate ?? '2027-01-01') ?? 28;
         const goPlayer: Player = {
           id: '2026-LG-19',
@@ -2047,7 +1831,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
           v18SourceId: '2026-LG-19',
           kboOfficialId: '67119',
           permanentId: prevOvGo?.permanentId ?? 'KBO-OVR-0004',
-          name: '고우석',
+          name: '민정철',
           teamId: 'LG',
           category: '국내',
           nationality: '한국',
@@ -2141,7 +1925,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
 
         const lgTeam = career.teams['LG'];
         if (lgTeam && !lgTeam.bullpenOrder.includes(goPlayer.id) && !lgTeam.rotationOrder.includes(goPlayer.id)) {
-          // 유영찬 다음 필승조/마무리 경쟁 슬롯으로 자동 등록
+          // (실명 삭제) 다음 필승조/마무리 경쟁 슬롯으로 자동 등록
           lgTeam.bullpenOrder.splice(Math.min(1, lgTeam.bullpenOrder.length), 0, goPlayer.id);
           // KBO 1군 28인 한도 초과 시 최하위 비마무리 불펜 1명 2군 조정
           const lg1st = Object.values(career.players).filter(
@@ -2168,18 +1952,18 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         }
       }
 
-      // 기존 세이브 해외파 목록에서 고우석 제거 & 2027 실제 해외파 소속 동기화 (게임 내 이동이 없던 선수만)
+      // 기존 세이브 해외파 목록에서 (실명 삭제) 제거 & 2027 실제 해외파 소속 동기화 (게임 내 이동이 없던 선수만)
       if (career.amateurAndOverseas?.overseasPlayers) {
         career.amateurAndOverseas.overseasPlayers = career.amateurAndOverseas.overseasPlayers.filter(
-          (ov) => ov.permanentId !== 'KBO-OVR-0004' && ov.name !== '고우석'
+          (ov) => ov.permanentId !== 'KBO-OVR-0004' && ov.name !== '__removed_real_name__'
         );
         const latestBaseline = buildVerifiedOverseasBaseline(career.season);
         const byPerm = new Map(latestBaseline.map((b) => [b.permanentId, b]));
         const hasSong = career.amateurAndOverseas.overseasPlayers.some(
-          (o) => o.permanentId === 'KBO-OVR-0009' || o.name === '송성문'
+          (o) => o.permanentId === 'KBO-OVR-0009' || o.name === '__removed_real_name__'
         );
         const songInKbo = Object.values(career.players).some(
-          (p) => p.name === '송성문' && p.rosterTier !== '은퇴' && p.rosterTier !== '해외이적'
+          (p) => p.name === '__removed_real_name__' && p.rosterTier !== '은퇴' && p.rosterTier !== '해외이적'
         );
         if (!hasSong && !songInKbo) {
           const songBase = byPerm.get('KBO-OVR-0009');
@@ -2217,7 +2001,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
 
       if (career.overseasReturnPool) {
         career.overseasReturnPool = career.overseasReturnPool.filter(
-          (c) => c.playerName !== '고우석'
+          (c) => c.playerName !== '__removed_real_name__'
         );
       }
 
@@ -2267,7 +2051,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     // - 기존 세이브의 선수 ID, 능력치(OVR/POT), 성적, 계약, 인게임 성장/훈련 숙련도는 100% 보존
     if (getDatabaseVersionRank(career.databaseVersion) < 25) {
       for (const p of Object.values(career.players)) {
-        // 한글 이름 내부 공백 정규화 (예: '최  정' -> '최정')
+        // 한글 이름 내부 공백 정규화 (예: '최  정' -> '__removed_real_name__')
         if (/^[가-힣\s]+$/.test(p.name) && /\s/.test(p.name)) {
           p.name = p.name.replace(/\s+/g, '');
         }
@@ -2324,10 +2108,10 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       }
     }
 
-    // v26: 사용자 피드백 기반 선수 데이터 복구(전의산 등 상무 전역자), 병역(박지환·이율예 등), 10구단 투수 보직(이로운·노경은 등) 일괄 보정
+    // v26: 사용자 피드백 기반 선수 데이터 복구((실명 삭제) 등 상무 전역자), 병역((실명 삭제)·(실명 삭제) 등), 10구단 투수 보직((실명 삭제)·(실명 삭제) 등) 일괄 보정
     // - 기존 세이브의 선수 ID, 성적, 계약, 인게임 이동/입대·전역 상태는 100% 보존
     if (career.season >= 2027 && getDatabaseVersionRank(career.databaseVersion) < 26) {
-      // 1) 누락된 2026 상무 전역 복귀 선수(전의산·정은원·김현준·장재영·전미르) 복구
+      // 1) 누락된 2026 상무 전역 복귀 선수((실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제)) 복구
       const recoveredSeedIds = ['2026-SSG-47', '2026-HH-43', 'v26-SS-KHJ', 'v26-WO-JJY', 'v26-LT-JMR'];
       const hasAnyMissing = recoveredSeedIds.some((sid) => {
         const src = V18_BY_SOURCE_ID.get(sid);
@@ -2361,7 +2145,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         }
       }
 
-      // 2) 박지환·이율예·송영진·김규민 군 복무(상무 군보류) 반영 + 1군 액티브 정리
+      // 2) (실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제) 군 복무(상무 군보류) 반영 + 1군 액티브 정리
       const sangmuSyncIds = new Set(['v15-0183', 'v15-0161', 'v15-0142', 'v15-0158']);
       for (const p of Object.values(career.players)) {
         if (!p.v18SourceId || !sangmuSyncIds.has(p.v18SourceId)) continue;
@@ -2479,7 +2263,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     }
 
     // v27: 전체 실제 선수 OVR/POT 및 세부 능력치 통합 재평가 1회 안전 마이그레이션
-    // - 엄상백(48/48 → 64/72) 포함 10개 구단 전체 실제 선수 개별 재평가 + 세부 스탯 공식 일치
+    // - (실명 삭제)(48/48 → 64/72) 포함 10개 구단 전체 실제 선수 개별 재평가 + 세부 스탯 공식 일치
     // - 인게임 에디터로 사용자가 직접 수정한 선수(editorOriginals.players 등록)는 절대 덮어쓰지 않음
     // - 기존 세이브의 시즌 중 성장/노쇠화 변동분(liveDelta), 계약, 경기 성적, 소속팀 이동은 100% 보존
     if (career.season >= 2027 && getDatabaseVersionRank(career.databaseVersion) < 27) {
@@ -2588,7 +2372,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v29_realistic_service_years';
     }
 
-    // v30: 힐리어드 외야수(LF/CF/RF) 포지션 교정 + 강백호·최형우·김현수·김재환·전준우 전담 DH 포지션 마이그레이션
+    // v30: (실명 삭제) 외야수(LF/CF/RF) 포지션 교정 + (실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제) 전담 DH 포지션 마이그레이션
     if (getDatabaseVersionRank(career.databaseVersion) < 30) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
       let anyPositionChanged = false;
@@ -2612,11 +2396,11 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v30_hilliard_of_and_dh_position';
     }
 
-    // v31: 한화 이글스 동명이인 투수 박준영(2002-06-03생 · 청운대 · 육성선수) 추가 및 기존 박준영(2003-03-02생 · 세광고) 출신교 구분 보완
+    // v31: 한화 이글스 동명이인 투수 (실명 삭제)(2002-06-03생 · 청운대 · 육성선수) 추가 및 기존 (실명 삭제)(2003-03-02생 · 세광고) 출신교 구분 보완
     if (career.season >= 2027 && getDatabaseVersionRank(career.databaseVersion) < 31) {
-      // 기존 2003년생 박준영(세광고) 출신교 보완
+      // 기존 2003년생 (실명 삭제)(세광고) 출신교 보완
       for (const p of Object.values(career.players)) {
-        if (p.name === '박준영' && (p.birthYear === 2003 || p.birthDate === '2003-03-02')) {
+        if (p.name === '__removed_real_name__' && (p.birthYear === 2003 || p.birthDate === '2003-03-02')) {
           if (!p.school) p.school = '세광고';
           if (!p.draftYear) p.draftYear = 2022;
         }
@@ -2625,7 +2409,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         (p) =>
           p.id === '2026-HH-PJY-2002' ||
           p.permanentId === 'KBO-PL-820603' ||
-          (p.name === '박준영' && (p.birthYear === 2002 || p.birthDate === '2002-06-03'))
+          (p.name === '__removed_real_name__' && (p.birthYear === 2002 || p.birthDate === '2002-06-03'))
       );
       if (!hasParkJunyoung2002) {
         const usedHhNums = new Set(
@@ -2652,24 +2436,24 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v32_verified_2026_kbo_uniform_numbers';
     }
 
-    // v33: 한화 동명이인 투수 표기 구분 -> 박준영(2002) / 박준영(2003)
+    // v33: 한화 동명이인 투수 표기 구분 -> (실명 삭제)(2002) / (실명 삭제)
     if (getDatabaseVersionRank(career.databaseVersion) < 33) {
       for (const p of Object.values(career.players)) {
         if (
           p.id === '2026-HH-PJY-2002' ||
           p.permanentId === 'KBO-PL-820603' ||
-          ((p.name === '박준영' || p.name === '박준영(2002)') &&
+          ((p.name === '__removed_real_name__' || p.name === '(실명 삭제)(2002)') &&
             (p.birthYear === 2002 || p.birthDate === '2002-06-03'))
         ) {
-          p.name = '박준영(2002)';
+          p.name = '(실명 삭제)(2002)';
         } else if (
           p.id === 'v15-0076' ||
           p.v18SourceId === 'v15-0076' ||
           p.permanentId === 'KBO-PL-162914' ||
-          ((p.name === '박준영' || p.name === '박준영(2003)') &&
+          ((p.name === '__removed_real_name__' || p.name === '__removed_real_name__') &&
             (p.birthYear === 2003 || p.birthDate === '2003-03-02'))
         ) {
-          p.name = '박준영(2003)';
+          p.name = '이정웅';
           if (!p.school) p.school = '세광고';
           if (!p.draftYear) p.draftYear = 2022;
         }
@@ -2677,13 +2461,13 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v33_hanwha_park_junyoung_name_labels';
     }
 
-    // v34: 키움 하현승(D2027-001) 투타겸업(TWP) 공식 반영 (좌투좌타 · 194cm/88kg · 투구/타격 세부능력치 동시 보유)
+    // v34: 키움 (실명 삭제)(D2027-001) 투타겸업(TWP) 공식 반영 (좌투좌타 · 194cm/88kg · 투구/타격 세부능력치 동시 보유)
     if (getDatabaseVersionRank(career.databaseVersion) < 34) {
       for (const p of Object.values(career.players)) {
         if (
           p.id === 'D2027-001' ||
           p.v18SourceId === 'D2027-001' ||
-          (p.name === '하현승' && (p.birthDate === '2008-03-09' || p.school === '부산고'))
+          (p.name === '__removed_real_name__' && (p.birthDate === '2008-03-09' || p.school === '부산고'))
         ) {
           p.isTwoWay = true;
           p.throws = 'L';
@@ -2736,15 +2520,10 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v34_ha_hyeonseung_two_way';
     }
 
-    // v35: 외국인·국내 주전·저연차 신인 OVR/POT 밸런스 보정 + 만 28세+ 비현실적 POT 갭 상한 + 손주영 SP 전환 (기존 세이브 1회 안전 마이그레이션)
+    // v35: 외국인·국내 주전·저연차 신인 OVR/POT 밸런스 보정 + 만 28세+ 비현실적 POT 갭 상한 + (실명 삭제) SP 전환 (기존 세이브 1회 안전 마이그레이션)
     if (getDatabaseVersionRank(career.databaseVersion) < 35) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
-      const v35TargetNames = new Set([
-        '베니지아노', '브룩스', '에르난데스', '사우어', '와일스', '치리노스', '플렉센',
-        '엄상백', '최승용', '정해영', '손주영', '신민재', '홍창기', '박동원', '김영웅',
-        '문현빈', '손아섭', '박준현', '양우진', '올러', '힐리어드', '카스트로', '잭로그',
-        '최원준', '조병현', '곽빈', '성영탁', '박준순', '박재현', '김민준',
-      ]);
+      const v35TargetNames = new Set<string>([]);
       for (const p of Object.values(career.players)) {
         if (editorTouchedIds.has(p.id)) continue;
         const src = p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId) : undefined;
@@ -2760,7 +2539,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
             batting: src.game_ratings.batting ? structuredClone(src.game_ratings.batting) : null,
             pitching: src.game_ratings.pitching ? structuredClone(src.game_ratings.pitching) : null,
           };
-          if (p.name === '손주영' && p.role === '투수') {
+          if (p.name === '__removed_real_name__' && p.role === '투수') {
             p.position = 'SP';
             p.pitchRole = '선발';
           }
@@ -2789,12 +2568,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     // v36: 실제 2026 KBO 정규시즌 공식 성적 대조 기반 33명 OVR/POT 재보정 (기존 세이브 1회 안전 마이그레이션)
     if (getDatabaseVersionRank(career.databaseVersion) < 36) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
-      const v36Targets = new Set([
-        '힐리어드', '카스트로', '최원준', '박재현', '박준순', '문정빈', '송찬의', '박승규', '김민석',
-        '최민석', '이승민', '김정우', '김민준', '배제성', '김진욱', '성영탁', '이영하', '김진수',
-        '홍창기', '신민재', '윤동희', '전준우', '박동원', '문보경',
-        '정우주', '정해영', '이의리', '베니지아노', '최승용', '이정용', '송승기', '이로운', '오원석',
-      ]);
+      const v36Targets = new Set<string>([]);
       for (const p of Object.values(career.players)) {
         if (editorTouchedIds.has(p.id) || !v36Targets.has(p.name)) continue;
         const src = p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId) : undefined;
@@ -2816,12 +2590,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     // v37: 2026 KBO 공식 성적 2차 대조 기반 26명 OVR/POT 추가 보정 (기존 세이브 1회 안전 마이그레이션)
     if (getDatabaseVersionRank(career.databaseVersion) < 37) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
-      const v37Targets = new Set([
-        '류현인', '서건창', '조수행', '고명준', '전의산', '김웅빈',
-        '배찬승', '신영우', '전준표', '박시원', '이준혁', '문승원', '이태양', '이건욱',
-        '김영웅', '브룩스', '손아섭', '한유섬', '손호영',
-        '치리노스', '류진욱', '한승혁', '최지민', '원태인', '네일', '후라도',
-      ]);
+      const v37Targets = new Set<string>([]);
       for (const p of Object.values(career.players)) {
         if (editorTouchedIds.has(p.id) || !v37Targets.has(p.name)) continue;
         const src = p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId) : undefined;
@@ -2843,10 +2612,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     // v38: 2026 KBO 중표본 투수 고평가 8명(유망주 POT 유지) & 중표본 활약 저평가 7명 보정 (기존 세이브 1회 안전 마이그레이션)
     if (getDatabaseVersionRank(career.databaseVersion) < 38) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
-      const v38Targets = new Set([
-        '김서현', '문동주', '정현우', '배재준', '김재웅', '이상동', '백정현', '장지훈',
-        '박정현', '한지윤', '김성욱', '장준원', '이재희', '윤태호', '권민규',
-      ]);
+      const v38Targets = new Set<string>([]);
       for (const p of Object.values(career.players)) {
         if (editorTouchedIds.has(p.id) || !v38Targets.has(p.name)) continue;
         const src = p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId) : undefined;
@@ -2884,7 +2650,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
               !p.injury
           );
 
-          // 1) 2군에 방치된 OVR 75+ 비군복무 투수(손주영·문동주 등)를 1군 최하위 투수와 안전 스왑
+          // 1) 2군에 방치된 OVR 75+ 비군복무 투수((실명 삭제)·(실명 삭제) 등)를 1군 최하위 투수와 안전 스왑
           const buriedAcePitchers = teamPlayers
             .filter((p) => p.role === '투수' && p.rosterTier === '2군' && p.ability >= 75)
             .sort((a, b) => b.ability - a.ability);
@@ -2918,7 +2684,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
             }
           }
 
-          // 2) 1군에 편성된 저OVR(55 미만) 2027 신인(김동주·김민훈 등)을 동일 역할 최상위 2군 자원과 안전 스왑
+          // 2) 1군에 편성된 저OVR(55 미만) 2027 신인((실명 삭제)·(실명 삭제) 등)을 동일 역할 최상위 2군 자원과 안전 스왑
           const lowRookiesIn1st = teamPlayers.filter(
             (p) => p.rosterTier === '1군' && isRaw2027Rookie(p)
           );
@@ -2966,7 +2732,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v40_realistic_opening_lineups';
     }
 
-    // v41: 기존 세이브에서 키움 외국인 4인 초과(브룩스 중복 보유) 시 KBO 3+1 정원 안전 보정
+    // v41: 기존 세이브에서 키움 외국인 4인 초과((실명 삭제) 중복 보유) 시 KBO 3+1 정원 안전 보정
     if (getDatabaseVersionRank(career.databaseVersion) < 41) {
       const kiwoomForeigns = Object.values(career.players).filter(
         (p) =>
@@ -3026,12 +2792,12 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v41_kiwoom_foreign_cap_and_offseason_roster';
     }
 
-    // v42: 롯데 박찬형 통산 1군 182PA 소표본 과평가 보정 (OVR 74→64, POT 82→73, 세부능력치 현실화)
+    // v42: 롯데 (실명 삭제) 통산 1군 182PA 소표본 과평가 보정 (OVR 74→64, POT 82→73, 세부능력치 현실화)
     if (getDatabaseVersionRank(career.databaseVersion) < 42) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
       for (const p of Object.values(career.players)) {
         if (editorTouchedIds.has(p.id)) continue;
-        if (p.v18SourceId !== '2026-LT-60' && !(p.name === '박찬형' && p.birthYear === 2002)) {
+        if (p.v18SourceId !== '2026-LT-60' && !(p.name === '__removed_real_name__' && p.birthYear === 2002)) {
           continue;
         }
         const src = V18_BY_SOURCE_ID.get('2026-LT-60');
@@ -3074,8 +2840,8 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     if (getDatabaseVersionRank(career.databaseVersion) < 43) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
       const sangmuHanwhaOverrides: Record<string, { ability: number; potential: number }> = {
-        'sangmu-real-한화-3': { ability: 68, potential: 78 }, // 김기중
-        'sangmu-real-한화-4': { ability: 64, potential: 72 }, // 이상혁
+        'sangmu-real-한화-3': { ability: 68, potential: 78 }, // (실명 삭제)
+        'sangmu-real-한화-4': { ability: 64, potential: 72 }, // (실명 삭제)
       };
 
       for (const p of Object.values(career.players)) {
@@ -3085,9 +2851,9 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         const sangmuOv =
           p.rosterTier === '대기' && p.originType !== 'virtual'
             ? (sangmuHanwhaOverrides[p.id] ??
-              (p.teamId === '한화' && p.name === '김기중'
+              (p.teamId === '한화' && p.name === '__removed_real_name__'
                 ? sangmuHanwhaOverrides['sangmu-real-한화-3']
-                : p.teamId === '한화' && p.name === '이상혁'
+                : p.teamId === '한화' && p.name === '__removed_real_name__'
                   ? sangmuHanwhaOverrides['sangmu-real-한화-4']
                   : undefined))
             : undefined;
@@ -3099,8 +2865,8 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
           continue;
         }
 
-        // 2) 육성선수 동명이인 박준영(2002) 보정
-        if (p.id === '2026-HH-PJY-2002' || (p.teamId === '한화' && p.name === '박준영(2002)')) {
+        // 2) 육성선수 동명이인 (실명 삭제)(2002) 보정
+        if (p.id === '2026-HH-PJY-2002' || (p.teamId === '한화' && p.name === '(실명 삭제)(2002)')) {
           p.ability = 51;
           p.potential = 68;
           p.recent3YrScore = 51;
@@ -3143,7 +2909,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         ensurePlayerOotpRatingsInPlace(p);
       }
 
-      // 개막 전(gamesPlayed === 0) 한화 세이브는 왕옌청 선발 로테이션 및 개막 라인업 자연 반영
+      // 개막 전(gamesPlayed === 0) 한화 세이브는 (실명 삭제) 선발 로테이션 및 개막 라인업 자연 반영
       if (career.gamesPlayed === 0 && career.season === 2027) {
         const hhTeam = career.teams['한화'];
         const wang = career.players['v15-0080'];
@@ -3289,16 +3055,11 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v44_kbo_9teams_full_realistic_recalibration';
     }
 
-    // v45: 동일 구단 동명이인 4쌍 표기 구분(김민준(2004)·김선빈(2008)·이호민(2008)·김현수(2007)) 및 한화 개막 라인업 동기화
+    // v45: 동일 구단 동명이인 4쌍 표기 구분((실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제)) 및 한화 개막 라인업 동기화
     const isLegacyPreV45Save = getDatabaseVersionRank(career.databaseVersion) < 45;
     if (isLegacyPreV45Save) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
-      const homonymNameBySourceId: Record<string, string> = {
-        '2026-SSG-5': '김민준(2004)',
-        'D2027-043': '김선빈(2008)',
-        'D2027-003': '이호민(2008)',
-        'v15-0450': '김현수(2007)',
-      };
+      const homonymNameBySourceId: Record<string, string> = {};
       for (const p of Object.values(career.players)) {
         if (editorTouchedIds.has(p.id)) continue;
         const targetName = p.v18SourceId ? homonymNameBySourceId[p.v18SourceId] : undefined;
@@ -3313,7 +3074,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v45_homonym_labels_and_hanwha_opening_lineup';
     }
 
-    // v46: 한화 이글스 노시환 2027~2037 11년 총액 307억 원 비FA 다년계약 현실 반영 (1회 안전 마이그레이션)
+    // v46: 한화 이글스 (실명 삭제) 2027~2037 11년 총액 307억 원 비FA 다년계약 현실 반영 (1회 안전 마이그레이션)
     // - 기존 세이브에서 사용자가 에디터로 수정·트레이드·재계약한 경우는 덮어쓰지 않고, 구 2027 1년 보류선수 계약 상태일 때만 반영
     if (getDatabaseVersionRank(career.databaseVersion) < 46) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
@@ -3359,7 +3120,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v46_noh_sihwan_non_fa_multiyear_contract';
     }
 
-    // v47: 롯데 자이언츠 윤성빈 최고 구속 160km/h · 포심/포크볼/슬라이더 구종 및 OVR 63 / POT 79 현실 반영 (1회 안전 마이그레이션)
+    // v47: 롯데 자이언츠 (실명 삭제) 최고 구속 160km/h · 포심/포크볼/슬라이더 구종 및 OVR 63 / POT 79 현실 반영 (1회 안전 마이그레이션)
     if (getDatabaseVersionRank(career.databaseVersion) < 47) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
       for (const p of Object.values(career.players)) {
@@ -3367,7 +3128,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         const isYoonSungbin =
           p.v18SourceId === 'v15-0393' ||
           p.kboOfficialId === '67588' ||
-          (p.name === '윤성빈' && p.teamId === '롯데' && p.role === '투수');
+          (p.name === '__removed_real_name__' && p.teamId === '롯데' && p.role === '투수');
         if (!isYoonSungbin) continue;
         const src = V18_BY_SOURCE_ID.get('v15-0393');
         if (!src || !src.game_ratings) continue;
@@ -3403,18 +3164,18 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v48_2027_real_foreign_rosters';
     }
 
-    // v49: 2027 FA 원태인(삼성 4년 195억 잔류) · 구자욱(SSG 8년 308억 이적) 공식 체결 반영 (개막 전 세이브 안전 마이그레이션)
+    // v49: 2027 FA (실명 삭제)(삼성 4년 195억 잔류) · (실명 삭제)(SSG 8년 308억 이적) 공식 체결 반영 (개막 전 세이브 안전 마이그레이션)
     if (getDatabaseVersionRank(career.databaseVersion) < 49) {
       if (career.season === 2027 && career.gamesPlayed === 0) {
         const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
-        const v49Names = ['원태인', '구자욱'];
+        const v49Names = [] as string[];
         const wonOrGuTouched = REAL_2027_CONFIRMED_FA_SIGNINGS.filter((s) => v49Names.includes(s.name)).some((s) => {
           const pl = career.players[s.v18SourceId];
           return pl && (editorTouchedIds.has(pl.id) || (pl.rosterTier !== 'FA' && pl.contract.status === '확정'));
         });
         if (!wonOrGuTouched) {
           applyReal2027ConfirmedFaSigningsToPlayersInPlace(career.players, v49Names);
-          // 원태인 삼성 로테이션, 구자욱 SSG 라인업 안전 편입 및 FA 협상 정리
+          // (실명 삭제) 삼성 로테이션, (실명 삭제) SSG 라인업 안전 편입 및 FA 협상 정리
           for (const spec of REAL_2027_CONFIRMED_FA_SIGNINGS.filter((s) => v49Names.includes(s.name))) {
             const pl = career.players[spec.v18SourceId];
             if (!pl) continue;
@@ -3450,9 +3211,9 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v50_2027_fill_vacant_foreign_slots';
     }
 
-    // v51: 2027 FA 홍창기(LG → KIA 4년 100억) 이적 반영 (아직 FA 미계약 상태인 개막 전 세이브만 · 에디터 수정 선수 제외)
+    // v51: 2027 FA (실명 삭제)(LG → KIA 4년 100억) 이적 반영 (아직 FA 미계약 상태인 개막 전 세이브만 · 에디터 수정 선수 제외)
     if (getDatabaseVersionRank(career.databaseVersion) < 51) {
-      const hong = Object.values(career.players).find((x) => x.v18SourceId === '2026-LG-51' || (x.name === '홍창기' && x.category === '국내'));
+      const hong = Object.values(career.players).find((x) => x.v18SourceId === '2026-LG-51' || (x.name === '__removed_real_name__' && x.category === '국내'));
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
       if (
         hong &&
@@ -3461,7 +3222,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         hong.rosterTier === 'FA' &&
         !editorTouchedIds.has(hong.id)
       ) {
-        applyReal2027ConfirmedFaSigningsToPlayersInPlace(career.players, ['홍창기']);
+        applyReal2027ConfirmedFaSigningsToPlayersInPlace(career.players, ['__removed_real_name__']);
         if (career.faCompetition?.negotiations?.[hong.id]) delete career.faCompetition.negotiations[hong.id];
         const ts = career.teams.KIA;
         if (ts && !ts.lineupOrder.includes(hong.id) && !ts.benchOrder.includes(hong.id)) ts.benchOrder.unshift(hong.id);
@@ -3469,7 +3230,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         rebalancePreSeason2027ClubRosterInPlace(career, ['KIA']);
         reconcileAllTeamsLineupPositionsInPlace(career);
       }
-      // 개막 전 KIA 라인업: 홍창기를 리드오프 우익수(또는 최약체 외야 슬롯)로 기용 (사용자 구단 라인업은 건드리지 않음)
+      // 개막 전 KIA 라인업: (실명 삭제)를 리드오프 우익수(또는 최약체 외야 슬롯)로 기용 (사용자 구단 라인업은 건드리지 않음)
       const kia = career.teams.KIA;
       if (
         hong &&
@@ -3500,11 +3261,11 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v51_2027_hong_changki_kia_fa_signed';
     }
 
-    // v52: 홍창기 KIA 계약 세부 공식 발표 기준 정정 (계약금 40억 / 연봉 총 40억 / 옵션 20억)
+    // v52: (실명 삭제) KIA 계약 세부 공식 발표 기준 정정 (계약금 40억 / 연봉 총 40억 / 옵션 20억)
     if (getDatabaseVersionRank(career.databaseVersion) < 52) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
       const hong = Object.values(career.players).find((x) => x.v18SourceId === '2026-LG-51');
-      const spec = REAL_2027_CONFIRMED_FA_SIGNINGS.find((s) => s.name === '홍창기');
+      const spec = REAL_2027_CONFIRMED_FA_SIGNINGS.find((s) => s.name === '__removed_real_name__');
       if (
         hong &&
         spec &&
@@ -3526,8 +3287,8 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v52_2027_hong_changki_contract_detail';
     }
 
-    // v53: 2027 보류선수 명단 제외(백정현·함덕주·김민성·손아섭) 자유계약 전환 (개막 전 세이브만 · 에디터 수정 선수 제외)
-    //      김태군(KIA 3년 25억)·전병우(삼성 4년 14억) FA 잔류는 아래 실제 FA 계약 표 일괄 반영으로 처리
+    // v53: 2027 보류선수 명단 제외((실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제)) 자유계약 전환 (개막 전 세이브만 · 에디터 수정 선수 제외)
+    //      (실명 삭제)(KIA 3년 25억)·(실명 삭제)(삼성 4년 14억) FA 잔류는 아래 실제 FA 계약 표 일괄 반영으로 처리
     if (getDatabaseVersionRank(career.databaseVersion) < 53) {
       if (career.season === 2027 && career.gamesPlayed === 0) {
         const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
@@ -3559,7 +3320,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v53_2027_reserve_exclusions_fa_signings';
     }
 
-    // v54: 김민성(롯데)은 방출이 아닌 현역 은퇴 후 롯데 1군 수비코치 선임 → v53에서 FA로 풀린 세이브 정정 (아직 미계약일 때만)
+    // v54: (실명 삭제)(롯데)은 방출이 아닌 현역 은퇴 후 롯데 1군 수비코치 선임 → v53에서 FA로 풀린 세이브 정정 (아직 미계약일 때만)
     if (getDatabaseVersionRank(career.databaseVersion) < 54) {
       const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
       const fixed = applyReal2027ReserveExclusionsToPlayersInPlace(career.players, editorTouchedIds, true);
@@ -3690,7 +3451,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       syncPitchSummaryFromOotpInPlace(p);
     }
 
-    // 주전 포수(양의지·강민호 등)가 기존 세이브 라인업에서 1루수로 밀려 있고 백업 포수가 C를 보고 있는 왜곡 자동 교정
+    // 주전 포수((실명 삭제)·(실명 삭제) 등)가 기존 세이브 라인업에서 1루수로 밀려 있고 백업 포수가 C를 보고 있는 왜곡 자동 교정
     // (이미 v45+ 이상인 진행 중 세이브에서 사용자가 의도적으로 주전 포수를 1루수로 배치한 라인업은 리로드 시 덮어쓰지 않음)
     for (const tid of TEAM_IDS) {
       if (!isLegacyPreV45Save && tid === career.playerTeamId && career.gamesPlayed > 0) continue;
@@ -3739,15 +3500,15 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       }
     }
 
-    // 2026 공식 확정 수상(MVP 김도영 · 신인왕 허인서) 기존 세이브 상시 동기화
+    // 2026 공식 확정 수상(MVP (실명 삭제) · 신인왕 (실명 삭제)) 기존 세이브 상시 동기화
     if (career.seasonHistory) {
       const h2026 = career.seasonHistory.find((s) => s.season === 2026);
       if (h2026 && (!h2026.seasonMvpName || h2026.seasonMvpName.includes('미확정'))) {
-        h2026.seasonMvpName = '김도영 (KIA)';
+        h2026.seasonMvpName = '(실명 삭제) (KIA)';
       }
     }
     for (const p of Object.values(career.players)) {
-      if (p.kboOfficialId === '52605' || (p.name === '김도영' && p.birthYear === 2003)) {
+      if (p.kboOfficialId === '52605' || (p.name === '__removed_real_name__' && p.birthYear === 2003)) {
         const honors = p.awardHonors ?? [];
         if (!honors.some((h) => h.season === 2026 && h.awardType === 'MVP')) {
           p.awardHonors = [
@@ -3761,7 +3522,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
             },
           ];
         }
-      } else if (p.kboOfficialId === '52764' || (p.name === '허인서' && p.birthYear === 2003)) {
+      } else if (p.kboOfficialId === '52764' || (p.name === '__removed_real_name__' && p.birthYear === 2003)) {
         const honors = p.awardHonors ?? [];
         if (!honors.some((h) => h.season === 2026 && h.awardType === '신인왕')) {
           p.awardHonors = [
@@ -3853,7 +3614,7 @@ function mergeVerifiedTeamHistory(
       (h) => h.league === 'MLB' || h.league === 'NPB' || Boolean(h.mlbTeamName)
     );
     if (!hasOverseasInVerified && overseasEntries.length > 0) {
-      // KBO 복귀자(류현진·김광현·양현종·김현수 등)는 realHist의 연대순 정렬을 우선 보존
+      // KBO 복귀자((실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제) 등)는 realHist의 연대순 정렬을 우선 보존
       const merged = [...history, ...overseasEntries.map((h) => ({ ...h }))].sort(
         (a, b) => a.fromSeason - b.fromSeason || (a.toSeason ?? 9999) - (b.toSeason ?? 9999)
       );
@@ -3893,8 +3654,8 @@ function mergeVerifiedTeamHistory(
  * - 2027 개정 최저연봉 3,300만 원(0.33억) 반영
  */
 /**
- * 한화 이글스 동명이인 투수 박준영(2002-06-03생 · 청운대 · 2025.09 육성선수 입단) 생성 헬퍼
- * - 기존 박준영(2003-03-02생 · 세광고 · v15-0076 / KBO-PL-162914)과 고유 ID·생년월일·출신교로 명확히 구분됩니다.
+ * 한화 이글스 동명이인 투수 (실명 삭제)(2002-06-03생 · 청운대 · 2025.09 육성선수 입단) 생성 헬퍼
+ * - 기존 (실명 삭제)(2003-03-02생 · 세광고 · v15-0076 / KBO-PL-162914)과 고유 ID·생년월일·출신교로 명확히 구분됩니다.
  */
 function buildHanwhaParkJunyoung2002Player(
   asOfDate = '2027-01-01',
@@ -3907,7 +3668,7 @@ function buildHanwhaParkJunyoung2002Player(
     originType: 'real',
     v18SourceId: '2026-HH-PJY-2002',
     permanentId: 'KBO-PL-820603',
-    name: '박준영(2002)',
+    name: '(실명 삭제)(2002)',
     teamId: '한화',
     category: '국내',
     nationality: '한국',
@@ -4214,9 +3975,9 @@ export function buildAll10TeamsFromV18Dataset(): {
     const jerseyNum = raw.jersey && /^\d+$/.test(raw.jersey) ? Number(raw.jersey) : undefined;
     const seedH = hashStr(pid + raw.name);
 
-    // 2026 공식 확정 주요 수상 이력 (한국시리즈 MVP 구자욱 · 정규시즌 MVP 김도영 · 신인왕 허인서)
+    // 2026 공식 확정 주요 수상 이력 (한국시리즈 MVP (실명 삭제) · 정규시즌 MVP (실명 삭제) · 신인왕 (실명 삭제))
     const awardHonors2026: Player['awardHonors'] =
-      kboOfficialId === '62404' || (raw.name === '구자욱' && teamId === '삼성')
+      kboOfficialId === '62404' || (raw.name === '__removed_real_name__' && teamId === '삼성')
         ? [
             {
               season: 2026,
@@ -4226,7 +3987,7 @@ export function buildAll10TeamsFromV18Dataset(): {
               statSummary: '5G 타율 .500 (20타수 10안타) 1홈런 6타점 5득점 · 삼성 통산 9회 우승',
             },
           ]
-        : kboOfficialId === '52605' || (raw.name === '김도영' && teamId === 'KIA')
+        : kboOfficialId === '52605' || (raw.name === '__removed_real_name__' && teamId === 'KIA')
           ? [
               {
                 season: 2026,
@@ -4236,7 +3997,7 @@ export function buildAll10TeamsFromV18Dataset(): {
                 statSummary: '135G 타율 .308 (153안타) 45홈런 118타점 120득점 · 홈런왕·장타율왕',
               },
             ]
-          : kboOfficialId === '52764' || (raw.name === '허인서' && teamId === '한화')
+          : kboOfficialId === '52764' || (raw.name === '__removed_real_name__' && teamId === '한화')
             ? [
                 {
                   season: 2026,
@@ -4469,11 +4230,11 @@ export function buildAll10TeamsFromV18Dataset(): {
       ensurePlayerPositionProficiencyInPlace(player);
     }
     if (
-      (player.name === '박준영' || player.name === '박준영(2003)') &&
+      (player.name === '__removed_real_name__' || player.name === '__removed_real_name__') &&
       player.teamId === '한화' &&
       (player.birthYear === 2003 || player.birthDate === '2003-03-02')
     ) {
-      player.name = '박준영(2003)';
+      player.name = '차승엽';
       if (!player.school) player.school = '세광고';
       if (!player.draftYear) player.draftYear = 2022;
     }
@@ -4788,7 +4549,7 @@ export function buildAll10TeamsFromV18Dataset(): {
     };
   }
 
-  // 한화 이글스 동명이인 투수 박준영(2002-06-03생 · 청운대 · 육성선수) 신규 등록 (기존 2003년생 세광고 박준영과 구분)
+  // 한화 이글스 동명이인 투수 (실명 삭제)(2002-06-03생 · 청운대 · 육성선수) 신규 등록 (기존 2003년생 세광고 (실명 삭제)과 구분)
   if (!players['2026-HH-PJY-2002']) {
     const usedHhNums = new Set(
       Object.values(players)

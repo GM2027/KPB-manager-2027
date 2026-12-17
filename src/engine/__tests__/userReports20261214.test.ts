@@ -456,7 +456,20 @@ const tests: [string, () => void][] = [
   ['불펜 능력치 효용', testRelieverAbilityMatters],
   ['신인 성장 보호 기간', testRookieProtection],
 ];
+/** 가상 리그 전환(2026-12-18): 실존 선수 이름·실측 기록을 직접 검사하던 항목은 기본 로스터에 실존 선수가 없어 건너뜀 (함수는 보존 · 실데이터 개인 패치 적용 시 재사용) */
+const VIRTUAL_LEAGUE_SKIP = new Set<string>([
+  '실측 구종·구속',
+  '발표된 계약 반영',
+  '현실 연봉 정정',
+  '군 복무 중 누락 선수',
+  '투수 구종 정정',
+  '재계약하지 않은 노장 무단 복귀 방지',
+]);
 for (const [name, fn] of tests) {
+  if (VIRTUAL_LEAGUE_SKIP.has(name)) {
+    console.log(`[SKIP] ${name} (실존 선수 데이터 전용)`);
+    continue;
+  }
   fn();
   console.log(`[PASS] ${name}`);
 }

@@ -36,6 +36,7 @@ import { useMobileUi } from '../hooks/useMobileUi';
 import { TeamLogo } from './TeamLogo';
 import { KboOfficialLogo } from './KboOfficialLogo';
 import { KoreanSeriesTrophyLogo } from './KoreanSeriesTrophyLogo';
+import { VIRTUAL_LEAGUE_NOTICE } from '../data/virtualLeagueNotice';
 import { SoundSettingsPanel } from './SoundSettingsPanel';
 import stadiumHeroImg from '../assets/images/title_kbo_stadium_hero_1795524143792.jpg';
 
@@ -366,7 +367,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           CENTERPIECE: 좌측 세로(1열) 메인 메뉴 콘솔 + 우측 2027 한국시리즈 사이드 쇼케이스
           ===================================================================== */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-5 sm:py-8">
-        {/* 1. 플래그십 브랜드 락업: 중앙 KBO 엠블럼 + 크롬 워드마크 + KOREA BASEBALL ORGANIZATION */}
+        {/* 1. 플래그십 브랜드 락업: 중앙 리그 엠블럼 + 크롬 워드마크 */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -390,18 +391,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 : 'text-slate-950 drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]'
             } ${isMobileUi ? 'text-[2.6rem]' : 'text-[3.4rem] sm:text-[4.6rem]'}`}
           >
-            KBO GM 2027
+            KPB GM 2027
           </h1>
           <div className="mt-2 flex items-center gap-3">
             <span className="h-px w-8 sm:w-14 bg-gradient-to-r from-transparent to-slate-500 dark:to-white/60" />
             <span className={`font-bold tracking-[0.28em] text-slate-700 dark:text-white/90 ${isMobileUi ? 'text-[10px]' : 'text-[11px] sm:text-[14px]'}`}>
-              KOREA BASEBALL ORGANIZATION
+              KOREA PRO BASEBALL LEAGUE
             </span>
             <span className="h-px w-8 sm:w-14 bg-gradient-to-l from-transparent to-slate-500 dark:to-white/60" />
           </div>
           <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-300/80">
             {isMobileUi && <Smartphone className="w-3 h-3" />}
-            한국 프로야구 단장 시뮬레이터 · v18 실존 731명 DB
+            가상 프로야구 리그 단장 시뮬레이터 · 가상 선수 DB
           </p>
         </motion.div>
         <div
@@ -617,7 +618,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     : '2027 KBO LEAGUE · 10 CLUBS'}
                 </span>
                 <span className="font-mono-stats text-slate-400 dark:text-slate-500">
-                  10 CLUBS · v18 DB
+                  10 CLUBS · VIRTUAL DB
                 </span>
               </div>
               <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
@@ -684,7 +685,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <div className="relative z-10 p-5 sm:p-6 space-y-5">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/10">
                   <span className="text-[11px] font-black uppercase tracking-[0.2em] text-orange-600 dark:text-amber-300">
-                    2027 KOREAN SERIES
+                    2027 CHAMPIONSHIP SERIES
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-[10px] font-mono-stats font-bold text-slate-600 dark:text-slate-300">
                     144G · 5강 PS
@@ -697,10 +698,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   </div>
                   <div className="space-y-1.5 min-w-0">
                     <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-950 dark:text-white leading-snug">
-                      한국시리즈 공식 우승 트로피 도전
+                      챔피언십 시리즈 우승 트로피 도전
                     </h2>
                     <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300/90">
-                      골든듀 공식 우승 트로피를 들어 올리기 위한 1·2군 로스터, FA 협상, 신인 드래프트, 재정 운영이 시작됩니다.
+                      리그 우승 트로피를 들어 올리기 위한 1·2군 로스터, FA 협상, 신인 드래프트, 재정 운영이 시작됩니다.
                     </p>
                   </div>
                 </div>
@@ -725,6 +726,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     </span>
                   </div>
                 </div>
+                <p className="text-[10.5px] leading-relaxed text-slate-500 dark:text-slate-400 border-t border-slate-200/80 dark:border-white/10 pt-3">
+                  {VIRTUAL_LEAGUE_NOTICE}
+                </p>
               </div>
             </div>
           </motion.aside>
@@ -742,7 +746,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               : 'max-w-6xl mx-auto px-6 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400/80'
           }
         >
-          <span>KBO GM 2027 · Official Front Office Simulation</span>
+          <span>KPB GM 2027 · Virtual Front Office Simulation</span>
           <span className="font-mono-stats">로컬 자동 저장 · JSON 백업 지원</span>
         </div>
       </footer>

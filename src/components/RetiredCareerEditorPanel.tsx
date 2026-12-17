@@ -9,7 +9,7 @@ import {
 import type { CareerSave, CoachRole, RetiredCareerPath } from '../types/kbo';
 
 /**
- * 에디터: 은퇴 선수 진로 변경 (예: 강민호 은퇴 → 배터리코치)
+ * 에디터: 은퇴 선수 진로 변경 (예: (실명 삭제) 은퇴 → 배터리코치)
  */
 export const RetiredCareerEditorPanel: React.FC<{
   career: CareerSave;
@@ -77,7 +77,7 @@ export const RetiredCareerEditorPanel: React.FC<{
         <h3 className="text-sm font-black">은퇴 선수 진로 변경</h3>
         <p className="text-[11px] text-slate-500 mt-0.5">
           은퇴한 선수의 제2의 진로를 바꿉니다. '프로야구 코치'로 바꾸면 고른 보직의 FA 코치로 코치 시장에 등록되어 영입할 수 있습니다.
-          (예: 강민호 → 배터리코치)
+          (예: (실명 삭제) → 배터리코치)
         </p>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
