@@ -766,13 +766,13 @@ function buildScoreboardCrown(model: THREE.Object3D, led: THREE.Mesh, text: stri
   const logoTex = new THREE.TextureLoader().load(emblemUrl);
   logoTex.colorSpace = THREE.SRGBColorSpace;
   logoTex.anisotropy = 4;
-  const logoS = signH * 2.6;
+  const logoS = signH * 1.5;
   const logo = new THREE.Mesh(
     new THREE.PlaneGeometry(logoS, logoS),
     new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, alphaTest: 0.05, toneMapped: false, depthWrite: false, side: THREE.DoubleSide })
   );
-  // 글씨를 가리지 않게: 엠블럼 아래 끝을 간판 윗변보다 위에 둠 (철탑 위로 솟아도 됨 · 사진처럼)
-  const logoY = signY + signH / 2 + signH * 0.15 + logoS / 2;
+  // 글씨를 가리지 않게: 엠블럼 아래 끝을 간판 윗변보다 위에 둠
+  const logoY = signY + signH / 2 + signH * 0.1 + logoS / 2;
   logo.position.copy(at(cu, logoY, 0.6));
   face(logo);
   group.add(logo);
