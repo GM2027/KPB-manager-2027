@@ -236,7 +236,7 @@ export function evaluateForeignPlayerSeasonOutcome(
 ): ForeignSeasonEvaluation {
   const isAsian = player.category === '아시아쿼터';
   const asianPreferredLeague: 'NPB' | 'MLB/NPB' =
-    player.nationality === '일본' ? 'NPB' : 'MLB/NPB';
+    isNpbAffinityNationality(player.nationality) ? 'NPB' : 'MLB/NPB';
 
   if (player.role === '투수') {
     const pm = resolveForeignPitcherMetrics(player, options?.finishedSeason);
@@ -860,7 +860,12 @@ function scoreForeignExportCandidate(p: Player, finishedSeason?: number): number
  * - 사용자 구단 선수는 슬롯이 비어 오프시즌 동안 신규 외국인·아시아쿼터 영입 가능
  * - AI 구단 선수는 이탈 후 차기 시즌 동일 슬롯 대체 선수 자동 보강
  */
-function pickOverseasDestination(
+/** NPB 진출 선호 국적 (일본·대만) */
+export function isNpbAffinityNationality(nationality?: string | null): boolean {
+  return nationality === '일본' || nationality === '대만';
+}
+
+export function pickOverseasDestination(
   p: Player,
   tierHint: '메이저계약' | '마이너계약',
   rng: SeededRng,
@@ -879,26 +884,31 @@ function pickOverseasDestination(
 } {
   const isAsian = p.category === '아시아쿼터';
   const isMajorHint = tierHint === '메이저계약';
+  // [패치 2026.12.17-1] 일본·대만 선수는 가까운 NPB 진출 비중을 크게 높임 (아시아쿼터·정규 외국인 모두)
+  const npbAffinity = isNpbAffinityNationality(p.nationality);
 
   // 리그 균형 확률: 정규 외국인은 MLB 메이저·마이너리그 중심 + NPB 병행, 아시아쿼터도 MLB/마이너 도전과 NPB 균형 배분
   let npbChance = 0.25;
-  if (isAsian) {
+  if (npbAffinity) {
     if (p.nationality === '일본') {
-      npbChance = isMajorHint ? 0.45 : 0.55;
+      npbChance = isMajorHint ? 0.75 : 0.85;
     } else {
-      npbChance = isMajorHint ? 0.35 : 0.45;
+      npbChance = isMajorHint ? 0.65 : 0.78;
     }
+  } else if (isAsian) {
+    npbChance = isMajorHint ? 0.35 : 0.45;
   } else {
     // 정규 외국인: 최정상급은 MLB 메이저(80%) vs NPB 대형(20%), 상위권은 MLB 마이너(66%) vs NPB 1군(34%)
     npbChance = isMajorHint ? 0.2 : 0.34;
   }
 
   // 단일 시즌 NPB 쏠림 방지 (다수 역수출 시 전체의 절반 이하로 상한 제한, MLB 메이저·마이너·NPB 골고루 분배)
+  // (기존 균형 규칙 유지: 일본·대만 선수도 시즌 상한은 동일 적용, 추가 감쇠만 면제)
   if (seasonBalance && seasonBalance.totalExports >= 2) {
     const maxSeasonNpb = Math.max(1, Math.floor(seasonBalance.totalExports / 2));
     if (seasonBalance.npbCount >= maxSeasonNpb) {
       npbChance = 0;
-    } else if (!isMajorHint && seasonBalance.npbCount >= 1 && seasonBalance.mlbMinorCount === 0) {
+    } else if (!npbAffinity && !isMajorHint && seasonBalance.npbCount >= 1 && seasonBalance.mlbMinorCount === 0) {
       npbChance *= 0.45;
     }
   }
