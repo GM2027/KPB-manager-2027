@@ -17,7 +17,7 @@ import commonNightImg from '../assets/images/title_kbo_stadium_hero_179552414379
  *
  * 01 구단 부임 환영 → 02 신임 단장 공식 발표 → 03 취임 기자회견 → 04 계약 체결 → 05 홈구장 소개 → 06 단장실 입장
  * - 구단별 컴포넌트 없이 하나의 컴포넌트에서 선택 구단 데이터(이름·컬러·구장·시즌 목표)와 이미지를 동적으로 사용
- * - 이미지: public/cinematics/inauguration/{구단 코드}/0N_*.webp (구단 로고가 이미지에 포함 → 대형 로고 중복 배치 안 함)
+ * - 이미지: public/cinematics/inauguration/{구단 코드}/0N_*.jpg (구단 로고가 이미지에 포함 → 대형 로고 중복 배치 안 함)
  * - 이미지 누락(신생 구단 등) 시 공용 야간 구장 + 선택 구단 로고·팀 컬러로 대체 (타 구단 이미지 사용 안 함)
  * - 조작: 건너뛰기(ESC) · 이전/다음(←/→) · 일시정지(Space) · 음소거 · 진행 표시 / 탭 비활성화 시 자동 일시정지
  * - 현재·다음 장면 이미지만 미리 로딩 · 완료 콜백 1회 · 게임 데이터는 읽기만 함 (저장·계약·재정 변경 없음)
@@ -57,16 +57,26 @@ const SCENES: SceneDef[] = [
 /** 선택 직후 반응 문구를 보여주는 최소 시간 */
 const REACTION_MS = 2600;
 
-/** 구단별 보정 (LG 이미지는 2.7:1 가로형 · 계약서 위치가 다름) */
+/** 구단별 보정 (서울 듀오스 16:9 웰컴/계약서 초점 보정) */
 const CLUB_TUNING: Partial<Record<string, { aspect?: number; focus?: Partial<Record<SceneId, [number, number]>>; stamp?: [number, number] }>> = {
-  lg: { aspect: 1920 / 712, focus: { welcome: [0.64, 0.5], contract: [0.28, 0.6] }, stamp: [0.3, 0.76] },
+  lg: { focus: { welcome: [0.5, 0.5], contract: [0.52, 0.6] }, stamp: [0.56, 0.72] },
 };
 /**
- * 전용 취임식 이미지(public/cinematics/inauguration/{구단 코드}/0N_*.webp)가 있는 구단 코드.
- * 가상 리그 전환: 예전 이미지는 실제 구단 로고가 그려져 있어 저장소 밖 백업으로 옮김 → 현재 전 구단 대체 배경 사용.
- * 가상 구단 이미지를 같은 파일 이름으로 넣은 뒤 여기에 코드('lotte' 등)를 추가하면 다시 사용됨.
+ * 전용 취임식 이미지(public/cinematics/inauguration/{구단 코드}/0N_*.jpg)가 있는 구단 코드.
+ * 전 10개 가상 구단(KPB) 전용 로고·엠블럼이 반영된 16:9 시네마틱 에셋을 사용합니다.
  */
-const INAUGURATION_IMAGE_CLUBS = new Set<string>([]);
+const INAUGURATION_IMAGE_CLUBS = new Set<string>([
+  'doosan',
+  'hanwha',
+  'kia',
+  'kiwoom',
+  'kt',
+  'lg',
+  'lotte',
+  'nc',
+  'samsung',
+  'ssg',
+]);
 const DEFAULT_ASPECT = 1672 / 941;
 const DEFAULT_STAMP: [number, number] = [0.62, 0.68];
 const CROSSFADE_MS = 700;
@@ -204,7 +214,7 @@ export const GmAppointmentCinematic: React.FC<Props> = ({ career, onComplete }) 
   const seasonGoal = exp?.clubGoal || career.ownerEval?.targetRankLabel || '';
 
   const srcOf = useCallback(
-    (i: number) => (hasClubImages ? resolvePublicAssetUrl(`/cinematics/inauguration/${code}/${SCENES[i].file}.webp`) : null),
+    (i: number) => (hasClubImages ? resolvePublicAssetUrl(`/cinematics/inauguration/${code}/${SCENES[i].file}.jpg`) : null),
     [hasClubImages, code]
   );
   const fallbackOf = (i: number) => (SCENES[i].id === 'stadium' ? ownStadiumImg : commonNightImg);

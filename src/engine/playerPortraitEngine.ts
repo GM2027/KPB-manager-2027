@@ -148,6 +148,31 @@ export interface ResolvedPlayerPortrait {
   isTransparent?: boolean;
 }
 
+let activeCustomPatchPortraits: Record<string, string> = {};
+
+/**
+ * ZIP 로스터 패치에서 가져온 선수 프로필 사진 맵을 전역 등록합니다.
+ */
+export function setActiveCustomPatchPortraits(portraits?: Record<string, string> | null): void {
+  activeCustomPatchPortraits = portraits ? { ...portraits } : {};
+}
+
+function lookupCustomPatchPortraitUrl(player: Player): string | null {
+  const keys = [
+    player.id,
+    player.permanentId,
+    player.kboOfficialId,
+    player.v18SourceId,
+    `${player.teamId}::${player.name}`,
+    `name::${player.name}`,
+  ].filter((k): k is string => Boolean(k));
+  for (const k of keys) {
+    const url = activeCustomPatchPortraits[k];
+    if (url) return url;
+  }
+  return null;
+}
+
 /**
  * 선수 프로필 이미지 동기 리졸버 (즉시 표시 · 플리커 방지)
  * - 등록된 실제 선수 프로필 사진 또는 국가별 가상 외국인·아시아쿼터 프로필이 있으면 최우선 반환
@@ -157,6 +182,23 @@ export function resolvePlayerPortraitSync(player: Player): ResolvedPlayerPortrai
   const identityKey = getPlayerPortraitIdentityKey(player);
   const uniformKey = getPlayerUniformKey(player);
   const fallbackSilhouetteSrc = renderPlayerSilhouetteDataUrl(uniformKey, player.uniformNumber);
+
+  // ZIP 로스터 패치 전용 선수 프로필 사진 우선 확인
+  const patchPortraitUrl = lookupCustomPatchPortraitUrl(player);
+  if (patchPortraitUrl) {
+    return {
+      src: patchPortraitUrl,
+      fallbackSilhouetteSrc,
+      sourceType: 'licensed_real',
+      uniformKey,
+      cacheKey: `${identityKey}::patch::${patchPortraitUrl.length}`,
+      fromCache: true,
+      badgeLabel: '커스텀 패치 프로필',
+      credit: 'ZIP 로스터 패치 프로필',
+      license: 'custom-patch',
+      isTransparent: true,
+    };
+  }
 
   // 가상 리그 전환: 기본 게임에는 사진 파일을 포함하지 않음 (실존 선수 사진·실제 구단 유니폼 이미지 제거)
   // 사용자 에디터 사진·커스텀 패치 사진(사용자가 직접 가져온 것)만 표시하고 나머지는 가상 실루엣 프로필

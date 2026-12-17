@@ -42,6 +42,12 @@ import {
 import { cleanupLegacyPortraitCaches } from './storage/portraitCacheStorage';
 import { loadPreGameEditorStore } from './storage/editorStorage';
 import {
+  getActiveRosterPatch,
+  hydrateActiveRosterPatch,
+  subscribeRosterPatch,
+} from './storage/rosterPatchStorage';
+import { extractPatchTeamNameMap } from './engine/rosterPatchEngine';
+import {
   AppSettings,
   CareerSave,
   ExpansionApprovalEvaluation,
@@ -86,6 +92,12 @@ export default function App() {
 
   useEffect(() => {
     void cleanupLegacyPortraitCaches();
+    void hydrateActiveRosterPatch().then((patch) => {
+      if (patch) setRefreshTick((t) => t + 1);
+    });
+    const unsubscribeRosterPatch = subscribeRosterPatch(() => {
+      setRefreshTick((t) => t + 1);
+    });
     void hydrateCareersFromIndexedDb().then((count) => {
       if (count > 0) setRefreshTick((t) => t + 1);
     });
@@ -95,6 +107,7 @@ export default function App() {
     });
     return () => {
       unsubscribeStorageErrors();
+      unsubscribeRosterPatch();
     };
   }, []);
 
@@ -150,13 +163,26 @@ export default function App() {
   useEffect(() => {
     const isCareerActiveScreen =
       screen === 'CAREER' || screen === 'CLUB_INTRO' || screen === 'GM_INAUGURATION';
+    const activePatch = getActiveRosterPatch();
     if (isCareerActiveScreen && activeCareer) {
-      setActiveCustomTeamLogos(activeCareer.customTeamLogos);
-      setActiveCustomTeamNames(activeCareer.customTeamNames);
+      setActiveCustomTeamLogos({
+        ...(activePatch?.clubLogos ?? {}),
+        ...(activeCareer.customTeamLogos ?? {}),
+      });
+      setActiveCustomTeamNames({
+        ...extractPatchTeamNameMap(activePatch),
+        ...(activeCareer.customTeamNames ?? {}),
+      });
     } else {
       const store = loadPreGameEditorStore();
-      setActiveCustomTeamLogos(store.clubLogoOverrides);
-      setActiveCustomTeamNames(store.clubNameOverrides);
+      setActiveCustomTeamLogos({
+        ...(activePatch?.clubLogos ?? {}),
+        ...(store.clubLogoOverrides ?? {}),
+      });
+      setActiveCustomTeamNames({
+        ...extractPatchTeamNameMap(activePatch),
+        ...(store.clubNameOverrides ?? {}),
+      });
     }
   }, [screen, activeCareer?.customTeamLogos, activeCareer?.customTeamNames, refreshTick]);
 

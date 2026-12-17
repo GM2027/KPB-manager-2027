@@ -45,20 +45,54 @@ const LEAGUE_RULES: BrandingTextRule[] = [
 export function buildDefaultBrandingRules(): BrandingTextRule[] {
   const rules: BrandingTextRule[] = [];
   const stage: BrandingTextRule[][] = [[], [], [], []];
+
+  // 에디터·로스터 패치 등으로 현재 활성화된 구단명·약칭·구장명에 포함된 표기는 치환하지 않음
+  const activeClubTexts: string[] = [];
+  for (const team of Object.values(KBO_TEAMS)) {
+    if (!team) continue;
+    if (team.name) activeClubTexts.push(team.name.toLowerCase());
+    if (team.shortName) activeClubTexts.push(team.shortName.toLowerCase());
+    if (team.stadium) activeClubTexts.push(team.stadium.toLowerCase());
+  }
+  const isProtectedByActiveTeam = (token: string): boolean => {
+    const low = token.toLowerCase();
+    return activeClubTexts.some((t) => {
+      if (t === low) return true;
+      if (/^[a-z]+$/.test(low)) {
+        return new RegExp(`(?<![a-z0-9])${escapeRe(low)}(?![a-z0-9])`).test(t);
+      }
+      return t.includes(low);
+    });
+  };
+
   for (const [tid, legacy] of Object.entries(LEGACY_CLUB_TEXT) as [TeamId, NonNullable<(typeof LEGACY_CLUB_TEXT)[TeamId]>][]) {
     const team = KBO_TEAMS[tid];
     if (!team) continue;
-    for (const s of legacy.full) if (s !== team.name) stage[0].push({ from: s, to: team.name });
-    for (const s of legacy.stadium) if (s !== team.stadium) stage[1].push({ from: s, to: team.stadium });
-    for (const s of legacy.nick) if (s !== team.shortName) stage[2].push({ from: s, to: team.shortName });
+    for (const s of legacy.full) {
+      if (s !== team.name && !isProtectedByActiveTeam(s)) {
+        stage[0].push({ from: s, to: team.name });
+      }
+    }
+    for (const s of legacy.stadium) {
+      if (s !== team.stadium && !isProtectedByActiveTeam(s)) {
+        stage[1].push({ from: s, to: team.stadium });
+      }
+    }
+    for (const s of legacy.nick) {
+      if (s !== team.shortName && !isProtectedByActiveTeam(s)) {
+        stage[2].push({ from: s, to: team.shortName });
+      }
+    }
     for (const s of legacy.bare) {
-      if (s === team.shortName) continue;
+      if (s === team.shortName || isProtectedByActiveTeam(s)) continue;
       stage[3].push({ from: s, to: team.shortName, boundary: /^[A-Za-z]+$/.test(s) ? 'word' : 'korean' });
     }
   }
   // 긴 표기부터 (부분 일치로 인한 이중 치환 방지)
   for (const st of stage) rules.push(...st.sort((a, b) => b.from.length - a.from.length));
-  rules.push(...LEAGUE_RULES);
+  for (const lr of LEAGUE_RULES) {
+    if (!isProtectedByActiveTeam(lr.from)) rules.push(lr);
+  }
   return rules;
 }
 
@@ -99,6 +133,8 @@ export function applyBrandingText(text: string): string {
 
 const SKIP_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT', 'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE']);
 const ATTRS = ['title', 'alt', 'placeholder', 'aria-label'];
+const rawTextNodeMemory = new WeakMap<Text, { raw: string; applied: string }>();
+const rawAttrMemory = new WeakMap<Element, Map<string, { raw: string; applied: string }>>();
 
 function skipped(el: Element | null): boolean {
   for (let e = el; e; e = e.parentElement) {
@@ -110,16 +146,27 @@ function skipped(el: Element | null): boolean {
 function fixTextNode(node: Text): void {
   const v = node.nodeValue;
   if (!v || skipped(node.parentElement)) return;
-  const next = applyBrandingText(v);
+  const mem = rawTextNodeMemory.get(node);
+  const source = mem && mem.applied === v ? mem.raw : v;
+  const next = applyBrandingText(source);
+  rawTextNodeMemory.set(node, { raw: source, applied: next });
   if (next !== v) node.nodeValue = next;
 }
 
 function fixElementAttrs(el: Element): void {
   if (skipped(el)) return;
+  let map = rawAttrMemory.get(el);
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
     if (!v) continue;
-    const next = applyBrandingText(v);
+    const mem = map?.get(a);
+    const source = mem && mem.applied === v ? mem.raw : v;
+    const next = applyBrandingText(source);
+    if (!map) {
+      map = new Map();
+      rawAttrMemory.set(el, map);
+    }
+    map.set(a, { raw: source, applied: next });
     if (next !== v) el.setAttribute(a, next);
   }
 }
@@ -141,11 +188,12 @@ function fixTree(root: Node): void {
 }
 
 let observer: MutationObserver | null = null;
+let usingCustomExternalRules = false;
 
 /** 앱 시작 시 1회 호출 */
 export function installBrandingTextGuard(root: HTMLElement = document.body): void {
   if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
-  if (!compiled.length) setBrandingTextRules(buildDefaultBrandingRules());
+  if (!compiled.length && !usingCustomExternalRules) setBrandingTextRules(buildDefaultBrandingRules());
   observer?.disconnect();
   fixTree(root);
   document.title = applyBrandingText(document.title);
@@ -159,8 +207,21 @@ export function installBrandingTextGuard(root: HTMLElement = document.body): voi
   observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }
 
-/** 커스텀 패치 적용·해제 후 규칙을 다시 만들고 화면 전체를 다시 검사 */
+/** 커스텀 패치·에디터 구단명 적용·해제 후 규칙을 다시 만들고 화면 전체를 다시 검사 */
 export function refreshBrandingTextGuard(rules?: BrandingTextRule[]): void {
+  usingCustomExternalRules = rules !== undefined;
   setBrandingTextRules(rules ?? buildDefaultBrandingRules());
-  if (typeof document !== 'undefined' && document.body) fixTree(document.body);
+  if (typeof document !== 'undefined' && document.body) {
+    fixTree(document.body);
+    document.title = applyBrandingText(document.title);
+  }
+}
+
+/** 에디터 구단명 변경 시 기본 브랜딩 가드 규칙을 최신 구단명에 맞춰 즉시 재동기화 */
+export function syncBrandingGuardWithActiveTeams(): void {
+  if (usingCustomExternalRules) return;
+  setBrandingTextRules(buildDefaultBrandingRules());
+  if (typeof document !== 'undefined' && document.body) {
+    fixTree(document.body);
+  }
 }

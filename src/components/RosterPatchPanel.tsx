@@ -1,0 +1,340 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileArchive,
+  Info,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import {
+  applyRosterPatchToCareerInPlace,
+  buildSampleRosterPatchZip,
+  parseRosterPatchZip,
+  RosterPatchMeta,
+} from '../engine/rosterPatchEngine';
+import {
+  clearActiveRosterPatch,
+  getActiveRosterPatch,
+  hydrateActiveRosterPatch,
+  loadRosterPatchMetaSync,
+  saveActiveRosterPatch,
+  subscribeRosterPatch,
+} from '../storage/rosterPatchStorage';
+import { CareerSave } from '../types/kbo';
+
+interface RosterPatchPanelProps {
+  /** 타이틀 설정 모달 등 좁은 영역용 컴팩트 레이아웃 */
+  compact?: boolean;
+  /** 진행 중인 세이브가 있을 때 즉시 반영 옵션 제공 */
+  career?: CareerSave;
+  onUpdateCareer?: (next: CareerSave, backup?: CareerSave) => void;
+  onNotify?: (message: string, tone?: 'info' | 'success' | 'error') => void;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes}B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)}MB`;
+}
+
+export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
+  compact = false,
+  career,
+  onUpdateCareer,
+  onNotify,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [meta, setMeta] = useState<RosterPatchMeta | null>(() => loadRosterPatchMetaSync());
+  const [applyToCurrentSave, setApplyToCurrentSave] = useState<boolean>(Boolean(career && onUpdateCareer));
+  const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
+
+  useEffect(() => {
+    void hydrateActiveRosterPatch().then((p) => {
+      setMeta(p?.meta ?? loadRosterPatchMetaSync());
+    });
+    return subscribeRosterPatch(() => {
+      setMeta(getActiveRosterPatch()?.meta ?? loadRosterPatchMetaSync());
+    });
+  }, []);
+
+  const handleZipFile = async (file: File | null | undefined) => {
+    if (!file) return;
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      const msg = '로스터 패치는 .zip 압축 파일만 지원합니다.';
+      setErrorMessage(msg);
+      onNotify?.(msg, 'error');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const buffer = await file.arrayBuffer();
+      const patch = await parseRosterPatchZip(buffer, file.name);
+      await saveActiveRosterPatch(patch);
+      setMeta(patch.meta);
+
+      let extraSummary = '';
+      if (career && onUpdateCareer && applyToCurrentSave) {
+        const backup = structuredClone(career);
+        const next = structuredClone(career);
+        const applied = applyRosterPatchToCareerInPlace(next, patch);
+        onUpdateCareer(next, backup);
+        extraSummary = ` · 현재 세이브 즉시 반영(구단 ${applied.teamsUpdated}, 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}, 코치 ${applied.coachesUpdated}, 로고 ${applied.logosUpdated}, 프로필 ${applied.portraitsLinked})`;
+      }
+
+      const msg = `로스터 패치 [${patch.meta.name} v${patch.meta.version}] 설치 완료! 새 게임 시작 시 자동 적용됩니다${extraSummary}.`;
+      setStatusMessage(msg);
+      onNotify?.(msg, 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'ZIP 로스터 패치 적용 중 오류가 발생했습니다.';
+      setErrorMessage(msg);
+      onNotify?.(msg, 'error');
+    } finally {
+      setBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleApplyInstalledToCurrentSave = () => {
+    if (!career || !onUpdateCareer) return;
+    const patch = getActiveRosterPatch();
+    if (!patch) return;
+    setErrorMessage(null);
+    const backup = structuredClone(career);
+    const next = structuredClone(career);
+    const applied = applyRosterPatchToCareerInPlace(next, patch);
+    onUpdateCareer(next, backup);
+    const msg = `설치된 패치 [${patch.meta.name}]를 현재 세이브에 반영했습니다. (구단 ${applied.teamsUpdated} · 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated} · 코치 ${applied.coachesUpdated} · 로고 ${applied.logosUpdated} · 프로필 ${applied.portraitsLinked})`;
+    setStatusMessage(msg);
+    onNotify?.(msg, 'success');
+  };
+
+  const handleClearPatch = async () => {
+    setBusy(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      await clearActiveRosterPatch();
+      setMeta(null);
+      const msg = '설치된 ZIP 로스터 패치를 해제하고 기본 리그 설정으로 복원했습니다.';
+      setStatusMessage(msg);
+      onNotify?.(msg, 'info');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadSampleZip = () => {
+    const zipBytes = buildSampleRosterPatchZip();
+    const copy = new Uint8Array(zipBytes.byteLength);
+    copy.set(zipBytes);
+    const blob = new Blob([copy], { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'KPB_roster_patch_sample.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 text-xs sm:text-sm">
+            <FileArchive className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+            <span>로스터 패치 (.zip)</span>
+            {meta ? (
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                적용 중 · v{meta.version}
+              </span>
+            ) : (
+              <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-semibold">
+                미설치
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            구단명·선수 로스터(JSON/CSV)·코치·로고·프로필 사진이 담긴 .zip 파일을 넣으면 즉시 로스터 패치가 적용됩니다.
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowGuide((v) => !v)}
+            className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Info className="w-3 h-3" />
+            <span>구조 안내</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadSampleZip}
+            className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Download className="w-3 h-3 text-orange-500" />
+            <span>샘플 .zip</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 드래그 앤 드롭 업로드 존 */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const dropped = e.dataTransfer.files?.[0];
+          void handleZipFile(dropped);
+        }}
+        onClick={() => !busy && fileInputRef.current?.click()}
+        className={`rounded-xl border-2 border-dashed transition-colors cursor-pointer ${
+          compact ? 'px-3 py-3' : 'px-4 py-4'
+        } ${
+          dragging
+            ? 'border-orange-500 bg-orange-500/10'
+            : 'border-slate-300 dark:border-slate-700 hover:border-orange-400 bg-slate-50/70 dark:bg-slate-900/50'
+        }`}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".zip,application/zip,application/x-zip-compressed"
+          className="hidden"
+          onChange={(e) => void handleZipFile(e.target.files?.[0])}
+        />
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+              <Upload className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                {busy ? 'ZIP 로스터 패치 분석 및 적용 중...' : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                patch.json · teams.json · players.json / players.csv · coaches.json · logos/* · portraits/* 자동 인식
+              </div>
+            </div>
+          </div>
+          <span className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shrink-0">
+            ZIP 선택
+          </span>
+        </div>
+      </div>
+
+      {career && onUpdateCareer && (
+        <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={applyToCurrentSave}
+            onChange={(e) => setApplyToCurrentSave(e.target.checked)}
+            className="w-3.5 h-3.5 accent-orange-600"
+          />
+          <span>업로드 시 현재 진행 중인 세이브 [{career.label}]에도 즉시 로스터 패치 반영 (실행 취소 백업 자동 생성)</span>
+        </label>
+      )}
+
+      {/* 현재 설치된 패치 요약 카드 */}
+      {meta && (
+        <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-3 space-y-2 text-xs">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-0.5 min-w-0">
+              <div className="font-extrabold text-emerald-900 dark:text-emerald-200 flex flex-wrap items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{meta.name}</span>
+                <span className="font-mono-stats text-[10px] px-1.5 py-0.5 rounded bg-emerald-600/15">
+                  v{meta.version}
+                </span>
+                <span className="font-mono-stats text-[10px] text-emerald-700 dark:text-emerald-300">
+                  {formatBytes(meta.fileSizeBytes)}
+                </span>
+              </div>
+              {meta.description && (
+                <p className="text-[11px] text-emerald-800/90 dark:text-emerald-300/90">{meta.description}</p>
+              )}
+              <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-mono-stats text-emerald-800 dark:text-emerald-300">
+                <span>구단 {meta.teamOverrideCount}</span>
+                <span>·</span>
+                <span>선수 {meta.playerEntryCount}</span>
+                <span>·</span>
+                <span>코치 {meta.coachEntryCount}</span>
+                <span>·</span>
+                <span>로고 {meta.logoCount}</span>
+                <span>·</span>
+                <span>프로필 {meta.portraitCount}</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {career && onUpdateCareer && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleApplyInstalledToCurrentSave}
+                  className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                >
+                  현재 세이브에 다시 적용
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleClearPatch()}
+                className="px-2.5 py-1 rounded border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>패치 해제</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {statusMessage && (
+        <div className="p-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200 flex items-start gap-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[11px] font-semibold text-rose-700 dark:text-rose-300 flex items-start gap-1.5">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {showGuide && (
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3 text-[11px] text-slate-600 dark:text-slate-300 space-y-1.5">
+          <div className="font-bold text-slate-900 dark:text-white">ZIP 로스터 패치 지원 구조</div>
+          <ul className="list-disc pl-4 space-y-0.5">
+            <li><code>patch.json</code> (선택): 패치 이름/버전/설명, <code>disableVirtualBranding</code>, <code>brandingRules</code></li>
+            <li><code>teams.json</code> (선택): 구단명·약칭·구장명·팀 컬러 오버라이드</li>
+            <li><code>players.json</code> 또는 <code>players.csv</code>: 기존 선수 능력치·이름·소속 수정 및 신규 선수 추가</li>
+            <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
+            <li><code>logos/LG.png</code>, <code>logos/HH.png</code> 등: 구단 로고 일괄 교체</li>
+            <li><code>portraits/LG/선수명.png</code> 또는 <code>portraits/선수ID.png</code>: 선수 프로필 사진 적용</li>
+          </ul>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+            패치는 브라우저 IndexedDB에 별도 저장되며, 기존 세이브 파일과 완전히 분리되어 언제든 해제·원복할 수 있습니다.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -3801,7 +3801,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
 
                     <div className="flex-1 min-w-0 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <div>
+                        <div data-brand-raw="true">
                           <div className="font-black text-sm text-slate-900 dark:text-slate-100">
                             {team.name}
                           </div>
@@ -3824,15 +3824,23 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                       </div>
 
                       {isTeamNameEditable(tid) && (() => {
-                        const defName = getDefaultTeamName(tid)!;
+                        const defName = getDefaultTeamName(tid) ?? { name: team.name, shortName: team.shortName };
                         const customName = activeCustomTeamNamesMap[tid];
+                        const currentDisplayName = customName?.name ?? team.name;
+                        const currentDisplayShort = customName?.shortName ?? team.shortName;
                         const nameVal = teamNameInputs[tid] ?? {
-                          name: customName?.name ?? team.name,
-                          shortName: customName?.shortName ?? team.shortName,
+                          name: currentDisplayName,
+                          shortName: currentDisplayShort,
                         };
                         const dirty =
-                          nameVal.name.trim() !== (customName?.name ?? defName.name) ||
-                          nameVal.shortName.trim() !== (customName?.shortName ?? defName.shortName);
+                          nameVal.name.trim() !== currentDisplayName ||
+                          nameVal.shortName.trim() !== currentDisplayShort;
+                        const submitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+                          if (e.key === 'Enter' && dirty) {
+                            e.preventDefault();
+                            handleApplyTeamName(tid, nameVal.name, nameVal.shortName);
+                          }
+                        };
                         return (
                           <div className="space-y-1" data-testid={`team-name-editor-${tid}`}>
                             <div className="flex items-center gap-1.5">
@@ -3843,6 +3851,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                                 onChange={(e) =>
                                   setTeamNameInputs((prev) => ({ ...prev, [tid]: { ...nameVal, name: e.target.value } }))
                                 }
+                                onKeyDown={submitOnEnter}
                                 placeholder={defName.name}
                                 aria-label="구단명"
                                 className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-bold"
@@ -3854,24 +3863,25 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                                 onChange={(e) =>
                                   setTeamNameInputs((prev) => ({ ...prev, [tid]: { ...nameVal, shortName: e.target.value } }))
                                 }
+                                onKeyDown={submitOnEnter}
                                 placeholder={defName.shortName}
                                 aria-label="약칭"
-                                className="w-20 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
+                                className="w-24 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
                               />
                               <button
                                 type="button"
                                 disabled={!dirty}
                                 onClick={() => handleApplyTeamName(tid, nameVal.name, nameVal.shortName)}
-                                className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 font-bold shrink-0 text-[11px]"
+                                className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 font-bold shrink-0 text-[11px] cursor-pointer"
                               >
                                 구단명 적용
                               </button>
                             </div>
-                            {customName && (
+                            {customName && tid !== '신생' && (
                               <button
                                 type="button"
                                 onClick={() => handleApplyTeamName(tid, '', '')}
-                                className="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:underline"
+                                className="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                               >
                                 기본 구단명({defName.name}) 복원
                               </button>

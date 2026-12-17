@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { createNewCareer } from '../../data/newGameTemplate';
+import { KBO_TEAMS } from '../../data/kboTeams';
+import { createZipBytes, readZipEntries } from '../../utils/zipArchive';
+import {
+  applyRosterPatchToCareerInPlace,
+  buildSampleRosterPatchZip,
+  parseRosterPatchZip,
+} from '../rosterPatchEngine';
+import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
+import {
+  clearActiveRosterPatch,
+  getActiveRosterPatch,
+  saveActiveRosterPatch,
+} from '../../storage/rosterPatchStorage';
+
+// Minimal 1x1 transparent PNG bytes
+const TINY_PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+  0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x60, 0x00, 0x02, 0x00,
+  0x00, 0x05, 0x00, 0x01, 0xe9, 0xfa, 0xdc, 0xd8, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
+  0xae, 0x42, 0x60, 0x82,
+]);
+
+async function runTests() {
+  // 1) ZIP 아카이브 왕복 + 단일 래퍼 폴더 자동 제거 + UTF-8 한글 파일명 + __MACOSX 무시
+  {
+    const zip = createZipBytes([
+      { name: 'my_patch_root/patch.json', data: '{"name":"테스트"}' },
+      { name: 'my_patch_root/portraits/LG/김패치.png', data: TINY_PNG },
+      { name: '__MACOSX/._patch.json', data: 'junk' },
+    ]);
+    const entries = await readZipEntries(zip);
+    assert.equal(entries.length, 2, 'macOS junk entry must be ignored');
+    assert.equal(entries[0].path, 'patch.json', 'Wrapper folder must be stripped');
+    assert.equal(entries[1].path, 'portraits/LG/김패치.png', 'UTF-8 Korean filename must be preserved');
+    console.log('✓ ZIP reader/writer (wrapper strip, UTF-8 Korean, __MACOSX filter)');
+  }
+
+  // 2) 샘플 패치 ZIP 자체 생성 및 파싱 검증
+  {
+    const sampleZip = buildSampleRosterPatchZip();
+    const parsedSample = await parseRosterPatchZip(sampleZip, 'KPB_roster_patch_sample.zip');
+    assert.ok(parsedSample.meta.name.includes('샘플'));
+    assert.equal(parsedSample.meta.teamOverrideCount, 2);
+    assert.equal(parsedSample.meta.playerEntryCount, 2); // 1 JSON + 1 CSV
+    assert.equal(parsedSample.meta.coachEntryCount, 1);
+    console.log('✓ Sample roster patch ZIP generation & parsing');
+  }
+
+  // 3) 전체 로스터 패치 ZIP (구단명/구장명 + 기존 선수 수정 + JSON/CSV 신규 선수 + 코치 + 로고 + 프로필 사진) 적용 & 새 게임 자동 반영 & 해제 원복 검증
+  {
+    const origLgName = KBO_TEAMS.LG.name;
+    const origLgStadium = KBO_TEAMS.LG.stadium;
+
+    const baseCareer = createNewCareer({ teamId: 'LG', gmName: '패치테스트', seed: 2027099, skipPreGameEditor: true });
+    const firstLgPlayer = Object.values(baseCareer.players).find((p) => p.teamId === 'LG' && p.rosterTier === '1군')!;
+    assert.ok(firstLgPlayer);
+
+    const customZip = createZipBytes([
+      {
+        name: 'custom_2027/patch.json',
+        data: JSON.stringify({
+          name: '2027 커뮤니티 통합 로스터',
+          version: '2.1.0',
+          author: '테스트제작자',
+          description: '통합 로스터·로고·프로필 패치',
+        }),
+      },
+      {
+        name: 'custom_2027/teams.json',
+        data: JSON.stringify({
+          LG: { name: '서울 커스텀즈', shortName: '커스텀', stadium: '서울 커스텀 파크' },
+        }),
+      },
+      {
+        name: 'custom_2027/players.json',
+        data: JSON.stringify([
+          {
+            id: firstLgPlayer.id,
+            name: '김패치에이스',
+            ability: 92,
+            potential: 95,
+          },
+          {
+            teamId: 'LG',
+            name: '이신규타자',
+            role: '타자',
+            position: 'CF',
+            rosterTier: '1군',
+            uniformNumber: 91,
+            age: 22,
+            ability: 81,
+            potential: 89,
+            annualSalary: 3.2,
+          },
+        ]),
+      },
+      {
+        name: 'custom_2027/players.csv',
+        data: [
+          'teamId,name,role,position,rosterTier,uniformNumber,age,ability,potential,annualSalary',
+          '한화,최시브이,투수,SP,1군,94,24,80,87,2.4',
+        ].join('\n'),
+      },
+      {
+        name: 'custom_2027/coaches.json',
+        data: JSON.stringify([
+          { teamId: 'LG', role: '감독', name: '박명장', ability: 90 },
+        ]),
+      },
+      { name: 'custom_2027/logos/LG.png', data: TINY_PNG },
+      { name: 'custom_2027/portraits/LG/김패치에이스.png', data: TINY_PNG },
+      { name: 'custom_2027/portraits/한화/최시브이.png', data: TINY_PNG },
+    ]);
+
+    const pkg = await parseRosterPatchZip(customZip, 'custom_2027.zip');
+    assert.equal(pkg.meta.name, '2027 커뮤니티 통합 로스터');
+    assert.equal(pkg.meta.version, '2.1.0');
+    assert.equal(pkg.meta.logoCount, 1);
+    assert.equal(pkg.meta.portraitCount, 2);
+
+    // 진행 중 세이브에 즉시 적용
+    const summary = applyRosterPatchToCareerInPlace(baseCareer, pkg);
+    assert.equal(summary.teamsUpdated, 1);
+    assert.equal(summary.playersUpdated, 1);
+    assert.equal(summary.playersCreated, 2);
+    assert.equal(summary.coachesUpdated, 1);
+    assert.equal(summary.logosUpdated, 1);
+    assert.ok(summary.portraitsLinked >= 2);
+    assert.equal(baseCareer.players[firstLgPlayer.id].name, '김패치에이스');
+    assert.equal(baseCareer.players[firstLgPlayer.id].ability, 92);
+    assert.equal(baseCareer.players[firstLgPlayer.id].potential, 95);
+    assert.ok(baseCareer.customTeamLogos?.LG?.startsWith('data:image/png;base64,'));
+    assert.equal(baseCareer.customTeamNames?.LG?.name, '서울 커스텀즈');
+    assert.equal(baseCareer.coaches.LG.find((c) => c.role === '감독')?.name, '박명장');
+    assert.equal(baseCareer.teams.LG.lineupOrder.length, 9);
+    assert.ok(Object.values(baseCareer.players).some((p) => p.teamId === '한화' && p.name === '최시브이'));
+
+    // 전역 저장 후 새 게임 자동 적용 + 커스텀 패치 프로필 리졸버 동작 확인
+    await saveActiveRosterPatch(pkg);
+    assert.equal(getActiveRosterPatch()?.meta.name, '2027 커뮤니티 통합 로스터');
+    assert.equal(KBO_TEAMS.LG.name, '서울 커스텀즈');
+    assert.equal(KBO_TEAMS.LG.stadium, '서울 커스텀 파크');
+
+    const freshCareer = createNewCareer({ teamId: 'LG', gmName: '새게임', seed: 2027100 });
+    const patchedNew = Object.values(freshCareer.players).find((p) => p.name === '김패치에이스');
+    assert.ok(patchedNew, 'New game must automatically apply installed ZIP roster patch');
+    const resolvedPortrait = resolvePlayerPortraitSync(patchedNew!);
+    assert.equal(resolvedPortrait.license, 'custom-patch');
+    assert.ok(resolvedPortrait.src.startsWith('data:image/png;base64,'));
+
+    // 패치 해제 시 기본값 원복 검증
+    await clearActiveRosterPatch();
+    assert.equal(getActiveRosterPatch(), null);
+    assert.equal(KBO_TEAMS.LG.name, origLgName);
+    assert.equal(KBO_TEAMS.LG.stadium, origLgStadium);
+    console.log('✓ Full ZIP roster patch apply, new-game auto-apply, portrait resolve, and clean reset');
+  }
+
+  console.log('rosterPatchZip.test: ALL PASSED');
+}
+
+void runTests();

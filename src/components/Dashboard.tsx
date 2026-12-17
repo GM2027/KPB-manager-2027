@@ -111,6 +111,7 @@ import {
 import { PlayerDetailModal } from './PlayerDetailModal';
 import { SeriesProgressModal } from './SeriesProgressModal';
 import { SoundSettingsModal } from './SoundSettingsPanel';
+import { RosterPatchPanel } from './RosterPatchPanel';
 import { TeamLogo } from './TeamLogo';
 import {
   formatFoggedRatingRange,
@@ -4148,6 +4149,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   인게임 에디터의 모든 수정 사항은 <strong>현재 세이브 [{career.label}]</strong>에만 반영되며, 새 게임 기본 데이터베이스나 다른 세이브에는 영향을 주지 않습니다.
                 </p>
+
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                  <RosterPatchPanel
+                    career={career}
+                    onUpdateCareer={applyCareerUpdate}
+                    onNotify={handleNotify}
+                  />
+                </div>
               </div>
 
               {career.editorEnabled ? (

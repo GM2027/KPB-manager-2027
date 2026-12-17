@@ -1832,8 +1832,11 @@ export function applyTeamNameEditToCareer(
   shortName: string,
   mode: 'PREGAME' | 'INGAME'
 ): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
-  const def = getDefaultTeamName(teamId);
-  if (!def) throw new Error('창단 구단의 구단명은 창단 구단 설정에서 변경할 수 있습니다.');
+  const def =
+    teamId === '신생' && career.expansion?.profile
+      ? { name: career.expansion.profile.name, shortName: career.expansion.profile.shortName }
+      : getDefaultTeamName(teamId);
+  if (!def) throw new Error('해당 구단의 구단명을 변경할 수 없습니다.');
   const trimmedName = name.trim();
   const trimmedShort = shortName.trim();
   if (trimmedName.length > TEAM_NAME_LIMITS.nameMax) {
@@ -1845,9 +1848,11 @@ export function applyTeamNameEditToCareer(
   const prev = career.customTeamNames?.[teamId] ?? null;
   const resolvedName = trimmedName || def.name;
   const resolvedShort = trimmedShort || def.shortName;
-  const isDefault = resolvedName === def.name && resolvedShort === def.shortName;
+  const isDefault = teamId !== '신생' && resolvedName === def.name && resolvedShort === def.shortName;
   const nextEntry = isDefault ? null : { name: resolvedName, shortName: resolvedShort };
-  if ((prev?.name ?? null) === (nextEntry?.name ?? null) && (prev?.shortName ?? null) === (nextEntry?.shortName ?? null)) {
+  const currentEffectiveName = prev?.name ?? def.name;
+  const currentEffectiveShort = prev?.shortName ?? def.shortName;
+  if (resolvedName === currentEffectiveName && resolvedShort === currentEffectiveShort) {
     throw new Error('변경된 구단명이 없습니다.');
   }
   const prevLabel = prev ? `${prev.name} (${prev.shortName})` : `${def.name} (${def.shortName})`;
@@ -1862,6 +1867,10 @@ export function applyTeamNameEditToCareer(
   if (!next.customTeamNames) next.customTeamNames = {};
   if (nextEntry) next.customTeamNames[teamId] = nextEntry;
   else delete next.customTeamNames[teamId];
+  if (teamId === '신생' && next.expansion?.profile) {
+    next.expansion.profile.name = resolvedName;
+    next.expansion.profile.shortName = resolvedShort;
+  }
 
   const logEntry: EditorChangeLogEntry = {
     id: `ed-name-${teamId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

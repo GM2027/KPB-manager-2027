@@ -38,6 +38,8 @@ import { KboOfficialLogo } from './KboOfficialLogo';
 import { KoreanSeriesTrophyLogo } from './KoreanSeriesTrophyLogo';
 import { VIRTUAL_LEAGUE_NOTICE } from '../data/virtualLeagueNotice';
 import { SoundSettingsPanel } from './SoundSettingsPanel';
+import { RosterPatchPanel } from './RosterPatchPanel';
+import { FairySupportFooterMenu, FairySupportModal } from './FairySupportSection';
 import stadiumHeroImg from '../assets/images/title_kbo_stadium_hero_1795524143792.jpg';
 
 interface TitleScreenProps {
@@ -92,7 +94,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onImportJson,
   onUpdateSettings,
 }) => {
-  const [activeModal, setActiveModal] = useState<'slots' | 'import' | 'export' | 'settings' | null>(null);
+  const [activeModal, setActiveModal] = useState<'slots' | 'import' | 'export' | 'settings' | 'support' | null>(null);
   const [importText, setImportText] = useState('');
   // 세이브 전문은 수십만 자라 입력칸에 그리면 브라우저가 멈추므로 화면에는 이름·크기만 표시
   const [importFile, setImportFile] = useState<{ name: string; size: number; content: string } | null>(null);
@@ -736,20 +738,39 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </main>
 
       {/* =====================================================================
-          MINIMAL FOOTER
+          MINIMAL FOOTER + FAIRY DEVELOPER SUPPORT MENU
           ===================================================================== */}
       <footer className="relative z-10 w-full">
         <div
           className={
             isMobileUi
-              ? 'px-4 py-2.5 flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400/80 mobile-safe-bottom'
-              : 'max-w-6xl mx-auto px-6 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400/80'
+              ? 'px-4 pt-1 pb-2.5 space-y-2.5 mobile-safe-bottom'
+              : 'max-w-5xl mx-auto px-4 sm:px-6 pt-1 pb-4 space-y-3'
           }
         >
-          <span>KPB GM 2027 · Virtual Front Office Simulation</span>
-          <span className="font-mono-stats">로컬 자동 저장 · JSON 백업 지원</span>
+          <FairySupportFooterMenu
+            isMobileUi={isMobileUi}
+            onOpenModal={() => setActiveModal('support')}
+          />
+
+          <div
+            className={
+              isMobileUi
+                ? 'flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400/80 px-0.5'
+                : 'flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400/80 px-1'
+            }
+          >
+            <span>KPB GM 2027 · Virtual Front Office Simulation</span>
+            <span className="font-mono-stats">로컬 자동 저장 · JSON 백업 지원</span>
+          </div>
         </div>
       </footer>
+
+      {/* ================= MODAL: 개발자 후원 (Fairy) ================= */}
+      <FairySupportModal
+        open={activeModal === 'support'}
+        onClose={() => setActiveModal(null)}
+      />
 
       {/* ================= MODAL: 저장된 게임 슬롯 목록 ================= */}
       {activeModal === 'slots' && (
@@ -1309,6 +1330,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     className="w-4 h-4 accent-orange-600"
                   />
                 </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                <RosterPatchPanel compact />
               </div>
 
               <div className="pt-3 border-t border-slate-200 dark:border-slate-800">

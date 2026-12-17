@@ -4,6 +4,7 @@ import {
 } from '../engine/amateurOverseasEngine';
 import { DIFFICULTY_CONFIG, ensureDeepFranchiseState } from '../engine/deepFranchise';
 import { applyPreGameEditorStoreToNewCareerInPlace } from '../engine/editorEngine';
+import { applyRosterPatchToCareerInPlace } from '../engine/rosterPatchEngine';
 import { syncFaCompetitionMarketInPlace } from '../engine/faCompetitionEngine';
 import { ensureFranchiseState } from '../engine/franchiseSystems';
 import { applyVerifiedPitcherVelocityInPlace } from './kboVerifiedVelocity';
@@ -19,6 +20,7 @@ import {
   injectUndraftedUlsanPlayersIntoDraft,
 } from '../engine/specialFuturesEngine';
 import { loadPreGameEditorStore } from '../storage/editorStorage';
+import { getActiveRosterPatch } from '../storage/rosterPatchStorage';
 import { CareerSave, GameDifficulty, PreGameEditorStore, TeamId } from '../types/kbo';
 import { createFreshDraftState } from './draftPool';
 import { DEFAULT_INVESTMENTS, TEAM_STARTING_CASH_BILLION } from './financesData';
@@ -173,9 +175,16 @@ export function createNewCareer(params: {
   sanitizeCareerOvrPotInPlace(created);
   syncSeasonRookieEligibilityInPlace(created);
 
-  // 프리게임 에디터 수정 사항은 새 게임 초기 데이터에만 적용 (기존 세이브 불변)
+  // ZIP 로스터 패치 및 프리게임 에디터 수정 사항은 새 게임 초기 데이터에만 적용 (기존 세이브 불변)
   const editorTouchedTeams = new Set<TeamId>();
   if (!skipPreGameEditor) {
+    const activeRosterPatch = getActiveRosterPatch();
+    if (activeRosterPatch) {
+      const patchRes = applyRosterPatchToCareerInPlace(created, activeRosterPatch);
+      for (const tid of patchRes.touchedTeams) {
+        editorTouchedTeams.add(tid);
+      }
+    }
     const pgStore = preGameEditorStoreOverride ?? loadPreGameEditorStore();
     for (const ov of Object.values(pgStore.playerPatches ?? {})) {
       if (ov.teamId) editorTouchedTeams.add(ov.teamId);
