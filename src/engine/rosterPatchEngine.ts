@@ -848,8 +848,9 @@ export function extractPatchTeamNameMap(patch: RosterPatchPackage | null): Custo
     const base = KBO_TEAMS[tid];
     const name = ov.name?.trim() || base.name;
     const shortName = ov.shortName?.trim() || base.shortName;
-    if (ov.name || ov.shortName) {
-      out[tid] = { name, shortName };
+    const stadium = ov.stadium?.trim();
+    if (ov.name || ov.shortName || stadium) {
+      out[tid] = { name, shortName, ...(stadium ? { stadium } : {}) };
     }
   }
   return out;
@@ -936,10 +937,13 @@ export function applyRosterPatchToCareerInPlace(
   for (const [tidRaw, ov] of Object.entries(patch.teams)) {
     const tid = tidRaw as TeamId;
     if (!ov || !KBO_TEAMS[tid]) continue;
-    if (ov.name || ov.shortName) {
+    if (ov.name || ov.shortName || ov.stadium) {
       career.customTeamNames[tid] = {
         name: ov.name?.trim() || career.customTeamNames[tid]?.name || KBO_TEAMS[tid].name,
         shortName: ov.shortName?.trim() || career.customTeamNames[tid]?.shortName || KBO_TEAMS[tid].shortName,
+        ...(ov.stadium?.trim() || career.customTeamNames[tid]?.stadium
+          ? { stadium: ov.stadium?.trim() || career.customTeamNames[tid]?.stadium }
+          : {}),
       };
     }
     if (ov.stadium?.trim()) {

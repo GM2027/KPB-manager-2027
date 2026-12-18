@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createNewCareer } from '../../data/newGameTemplate';
 import { KBO_TEAMS } from '../../data/kboTeams';
-import { applyTeamNameEditToCareer } from '../editorEngine';
+import { applyTeamNameEditToCareer, undoLastEditorChangeInCareer } from '../editorEngine';
+import { stadiumShellKey } from '../../live3d/scene/StadiumShell';
 import { applyBrandingText, refreshBrandingTextGuard } from '../../utils/brandingTextGuard';
 import { getDefaultTeamName, setActiveCustomTeamNames } from '../../utils/customTeamNameRegistry';
 
@@ -45,7 +46,40 @@ const career = createNewCareer({ teamId: 'LG', gmName: '팀명테스트', seed: 
   assert.equal(applyBrandingText('두산 베어스 승리'), '서울 드래곤즈 승리');
 }
 
-// 5) 기본값 복원 검증
+// 5) 홈 구장명 자유 수정 · 브랜딩 가드 보호 · stadiumSystem 동기화 · 3D 구장 모델 유지 · Undo 복원 검증
+{
+  const defNc = getDefaultTeamName('NC')!;
+  const ncCurId = career.stadiumSystem?.teamOps?.NC?.currentStadiumId;
+  const ncStadiumBefore =
+    (ncCurId ? career.stadiumSystem?.stadiums?.[ncCurId]?.name : undefined) ?? defNc.stadium;
+  const { nextCareer: edited } = applyTeamNameEditToCareer(
+    career,
+    'NC',
+    defNc.name,
+    defNc.shortName,
+    'INGAME',
+    '창원NC파크'
+  );
+  setActiveCustomTeamNames(edited.customTeamNames);
+  assert.equal(KBO_TEAMS.NC.stadium, '창원NC파크');
+  assert.equal(edited.customTeamNames?.NC?.stadium, '창원NC파크');
+  if (ncCurId && edited.stadiumSystem?.stadiums?.[ncCurId]) {
+    assert.equal(edited.stadiumSystem.stadiums[ncCurId].name, '창원NC파크');
+  }
+  assert.equal(applyBrandingText('창원NC파크 개막전'), '창원NC파크 개막전');
+  assert.equal(stadiumShellKey('창원NC파크', 'NC', 2027), 'nc');
+  assert.equal(stadiumShellKey('마산 드림 스타디움', 'NC', 2027), 'nc');
+  assert.equal(stadiumShellKey('포항야구장', '삼성', 2027), null);
+
+  const { nextCareer: undone } = undoLastEditorChangeInCareer(edited);
+  setActiveCustomTeamNames(undone.customTeamNames);
+  assert.equal(KBO_TEAMS.NC.stadium, defNc.stadium);
+  if (ncCurId && undone.stadiumSystem?.stadiums?.[ncCurId]) {
+    assert.equal(undone.stadiumSystem.stadiums[ncCurId].name, defNc.stadium);
+  }
+}
+
+// 6) 기본값 복원 검증
 {
   setActiveCustomTeamNames(null);
   assert.equal(KBO_TEAMS.LG.name, defLg.name);

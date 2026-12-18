@@ -230,7 +230,9 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
   const [playerPhotoUrlInput, setPlayerPhotoUrlInput] = useState('');
   const [newPlayerPhotoUrlInput, setNewPlayerPhotoUrlInput] = useState('');
   const [logoUrlInputs, setLogoUrlInputs] = useState<Partial<Record<TeamId, string>>>({});
-  const [teamNameInputs, setTeamNameInputs] = useState<Partial<Record<TeamId, { name: string; shortName: string }>>>({});
+  const [teamNameInputs, setTeamNameInputs] = useState<
+    Partial<Record<TeamId, { name: string; shortName: string; stadium: string }>>
+  >({});
   const [uploadingMediaKey, setUploadingMediaKey] = useState<string | null>(null);
 
   const notify = (text: string, tone: 'info' | 'success' | 'error' = 'info') => {
@@ -470,10 +472,10 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     }
   };
 
-  // 구단명·약칭 저장 (INGAME: 현재 세이브 즉시 반영 / PREGAME: 프리게임 오버라이드 저장 · 빈칸이면 기본 구단명 복원)
-  const handleApplyTeamName = (teamId: TeamId, name: string, shortName: string) => {
+  // 구단명·약칭·홈구장명 저장 (INGAME: 현재 세이브 즉시 반영 / PREGAME: 프리게임 오버라이드 저장 · 빈칸이면 기본값 복원)
+  const handleApplyTeamName = (teamId: TeamId, name: string, shortName: string, stadium?: string) => {
     try {
-      const { nextCareer, logEntry } = applyTeamNameEditToCareer(activeCareer, teamId, name, shortName, mode);
+      const { nextCareer, logEntry } = applyTeamNameEditToCareer(activeCareer, teamId, name, shortName, mode, stadium);
       const entry = nextCareer.customTeamNames?.[teamId] ?? null;
       if (mode === 'INGAME') {
         setActiveCustomTeamNames(nextCareer.customTeamNames);
@@ -497,12 +499,12 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       });
       notify(
         entry
-          ? `구단명이 '${entry.name} (${entry.shortName})'(으)로 변경되었습니다.`
-          : `구단명이 기본값 '${KBO_TEAMS[teamId].name}'(으)로 복원되었습니다.`,
+          ? `구단·구장명이 '${entry.name} (${entry.shortName}) · ${entry.stadium ?? KBO_TEAMS[teamId].stadium}'(으)로 변경되었습니다.`
+          : `구단·구장명이 기본값 '${KBO_TEAMS[teamId].name} · ${KBO_TEAMS[teamId].stadium}'(으)로 복원되었습니다.`,
         'success'
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : '구단명 변경 오류', 'error');
+      notify(err instanceof Error ? err.message : '구단·구장명 변경 오류', 'error');
     }
   };
 
@@ -3824,25 +3826,32 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                       </div>
 
                       {isTeamNameEditable(tid) && (() => {
-                        const defName = getDefaultTeamName(tid) ?? { name: team.name, shortName: team.shortName };
+                        const defName = getDefaultTeamName(tid) ?? {
+                          name: team.name,
+                          shortName: team.shortName,
+                          stadium: team.stadium,
+                        };
                         const customName = activeCustomTeamNamesMap[tid];
                         const currentDisplayName = customName?.name ?? team.name;
                         const currentDisplayShort = customName?.shortName ?? team.shortName;
+                        const currentDisplayStadium = customName?.stadium ?? team.stadium;
                         const nameVal = teamNameInputs[tid] ?? {
                           name: currentDisplayName,
                           shortName: currentDisplayShort,
+                          stadium: currentDisplayStadium,
                         };
                         const dirty =
                           nameVal.name.trim() !== currentDisplayName ||
-                          nameVal.shortName.trim() !== currentDisplayShort;
+                          nameVal.shortName.trim() !== currentDisplayShort ||
+                          nameVal.stadium.trim() !== currentDisplayStadium;
                         const submitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
                           if (e.key === 'Enter' && dirty) {
                             e.preventDefault();
-                            handleApplyTeamName(tid, nameVal.name, nameVal.shortName);
+                            handleApplyTeamName(tid, nameVal.name, nameVal.shortName, nameVal.stadium);
                           }
                         };
                         return (
-                          <div className="space-y-1" data-testid={`team-name-editor-${tid}`}>
+                          <div className="space-y-1.5" data-testid={`team-name-editor-${tid}`}>
                             <div className="flex items-center gap-1.5">
                               <input
                                 type="text"
@@ -3868,22 +3877,36 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                                 aria-label="약칭"
                                 className="w-24 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
                               />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={nameVal.stadium}
+                                maxLength={TEAM_NAME_LIMITS.stadiumMax}
+                                onChange={(e) =>
+                                  setTeamNameInputs((prev) => ({ ...prev, [tid]: { ...nameVal, stadium: e.target.value } }))
+                                }
+                                onKeyDown={submitOnEnter}
+                                placeholder={`홈 구장명 (${defName.stadium})`}
+                                aria-label="홈 구장명"
+                                className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
+                              />
                               <button
                                 type="button"
                                 disabled={!dirty}
-                                onClick={() => handleApplyTeamName(tid, nameVal.name, nameVal.shortName)}
+                                onClick={() => handleApplyTeamName(tid, nameVal.name, nameVal.shortName, nameVal.stadium)}
                                 className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 font-bold shrink-0 text-[11px] cursor-pointer"
                               >
-                                구단명 적용
+                                구단·구장명 적용
                               </button>
                             </div>
                             {customName && tid !== '신생' && (
                               <button
                                 type="button"
-                                onClick={() => handleApplyTeamName(tid, '', '')}
+                                onClick={() => handleApplyTeamName(tid, '', '', '')}
                                 className="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                               >
-                                기본 구단명({defName.name}) 복원
+                                기본값({defName.name} · {defName.stadium}) 복원
                               </button>
                             )}
                           </div>

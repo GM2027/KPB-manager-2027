@@ -248,6 +248,24 @@ export function stadiumShellKey(stadiumName: string, homeTeamId: string, season?
   if (n.includes('챔피언스필드') && n.includes('광주')) return 'kia';
   if (n.includes('위즈파크') || n.includes('수원')) return 'kt';
   if (n.includes('라이온즈파크') || n.includes('대구')) return 'samsung';
+  // 사용자가 에디터·구장관리에서 구장명을 자유롭게 수정한 경우에도 제2구장·중립 구장이 아니면 홈 구단의 기본 3D 구장 모델 유지
+  const isSecondaryOrNeutral = /(제2|포항|울산|청주|군산|중립|올스타)/.test(n);
+  if (!isSecondaryOrNeutral) {
+    if (homeTeamId === 'LG' || homeTeamId === '두산') {
+      return `${isJamsilAltParkSeason(season) ? 'jamsil_alt' : 'jamsil'}_${homeTeamId === '두산' ? 'doosan' : 'lg'}`;
+    }
+    const defaultShellByTeam: Record<string, string> = {
+      키움: 'kiwoom',
+      한화: 'hanwha',
+      NC: 'nc',
+      롯데: 'lotte',
+      SSG: 'ssg_landers',
+      KIA: 'kia',
+      KT: 'kt',
+      삼성: 'samsung',
+    };
+    if (defaultShellByTeam[homeTeamId]) return defaultShellByTeam[homeTeamId];
+  }
   return null;
 }
 

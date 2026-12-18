@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Coins,
   Compass,
+  Edit3,
   Hammer,
   HardHat,
   History,
@@ -67,6 +68,8 @@ import {
 } from '../types/kbo';
 import { StadiumImage } from './StadiumImage';
 import { TeamLogo } from './TeamLogo';
+import { setActiveCustomTeamNames, TEAM_NAME_LIMITS } from '../utils/customTeamNameRegistry';
+import { syncTeamStadiumNameInCareerInPlace } from '../engine/editorEngine';
 
 interface StadiumManagementViewProps {
   career: CareerSave;
@@ -151,6 +154,8 @@ const StadiumManagementViewInner: React.FC<StadiumManagementViewProps> = ({
   const [subTab, setSubTab] = useState<StadiumSubTab>('info');
   const [inspectTeamId, setInspectTeamId] = useState<TeamId>(career.playerTeamId);
   const [previewDayContext, setPreviewDayContext] = useState<TicketDayContext>('주말');
+  const [editingStadiumName, setEditingStadiumName] = useState(false);
+  const [stadiumNameDraft, setStadiumNameDraft] = useState('');
 
   // Ensure stadium system is hydrated for read-only rendering without mutating prop directly
   const stadiumSys = useMemo(() => {
@@ -626,7 +631,10 @@ const StadiumManagementViewInner: React.FC<StadiumManagementViewProps> = ({
                 <button
                   key={tid}
                   type="button"
-                  onClick={() => setInspectTeamId(tid)}
+                  onClick={() => {
+                    setInspectTeamId(tid);
+                    setEditingStadiumName(false);
+                  }}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer border ${
                     active
                       ? 'text-white border-transparent'
@@ -652,15 +660,105 @@ const StadiumManagementViewInner: React.FC<StadiumManagementViewProps> = ({
                 aspectClassName="h-60 sm:h-72"
                 priority
               />
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
-                    {inspectedStadium.name}
-                  </h3>
-                  <span className="text-[11px] font-mono-stats text-slate-500">
-                    ID: {inspectedStadium.stadiumId}
-                  </span>
-                </div>
+              <div className="space-y-1.5">
+                {editingStadiumName ? (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={stadiumNameDraft}
+                      maxLength={TEAM_NAME_LIMITS.stadiumMax}
+                      onChange={(e) => setStadiumNameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setEditingStadiumName(false);
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const trimmed = stadiumNameDraft.trim();
+                          if (!trimmed) {
+                            onNotify('구장명을 입력해 주세요.', 'error');
+                            return;
+                          }
+                          const next = cloneCareerState(career);
+                          ensureStadiumSystemInPlace(next);
+                          if (!next.customTeamNames) next.customTeamNames = {};
+                          const prevEntry = next.customTeamNames[inspectTeamId];
+                          next.customTeamNames[inspectTeamId] = {
+                            name: prevEntry?.name ?? KBO_TEAMS[inspectTeamId].name,
+                            shortName: prevEntry?.shortName ?? KBO_TEAMS[inspectTeamId].shortName,
+                            stadium: trimmed,
+                          };
+                          syncTeamStadiumNameInCareerInPlace(next, inspectTeamId, trimmed);
+                          setActiveCustomTeamNames(next.customTeamNames);
+                          next.updatedAt = new Date().toISOString();
+                          onUpdateCareer(next, career);
+                          setEditingStadiumName(false);
+                          onNotify(`구장명이 '${trimmed}'(으)로 변경되었습니다.`, 'success');
+                        }
+                      }}
+                      autoFocus
+                      placeholder="새 구장명 입력"
+                      aria-label="구장명 입력"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-orange-500 bg-white dark:bg-slate-950 text-xs font-bold text-slate-900 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const trimmed = stadiumNameDraft.trim();
+                        if (!trimmed) {
+                          onNotify('구장명을 입력해 주세요.', 'error');
+                          return;
+                        }
+                        const next = cloneCareerState(career);
+                        ensureStadiumSystemInPlace(next);
+                        if (!next.customTeamNames) next.customTeamNames = {};
+                        const prevEntry = next.customTeamNames[inspectTeamId];
+                        next.customTeamNames[inspectTeamId] = {
+                          name: prevEntry?.name ?? KBO_TEAMS[inspectTeamId].name,
+                          shortName: prevEntry?.shortName ?? KBO_TEAMS[inspectTeamId].shortName,
+                          stadium: trimmed,
+                        };
+                        syncTeamStadiumNameInCareerInPlace(next, inspectTeamId, trimmed);
+                        setActiveCustomTeamNames(next.customTeamNames);
+                        next.updatedAt = new Date().toISOString();
+                        onUpdateCareer(next, career);
+                        setEditingStadiumName(false);
+                        onNotify(`구장명이 '${trimmed}'(으)로 변경되었습니다.`, 'success');
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shrink-0 cursor-pointer"
+                    >
+                      저장
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingStadiumName(false)}
+                      className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
+                    >
+                      취소
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="text-base font-black text-slate-900 dark:text-white truncate">
+                        {inspectedStadium.name}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStadiumNameDraft(inspectedStadium.name);
+                          setEditingStadiumName(true);
+                        }}
+                        title="구장명 수정"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                        <span>이름 변경</span>
+                      </button>
+                    </div>
+                    <span className="text-[11px] font-mono-stats text-slate-500 shrink-0">
+                      ID: {inspectedStadium.stadiumId}
+                    </span>
+                  </div>
+                )}
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {inspectedStadium.city} · 홈구단: {inspectedStadium.homeTeams.map((t) => KBO_TEAMS[t].name).join(', ')}
                 </p>

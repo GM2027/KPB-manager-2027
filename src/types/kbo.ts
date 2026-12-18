@@ -4036,12 +4036,12 @@ export interface CareerSave {
     coaches?: Record<string, Coach>;
     finances?: CareerSave['finances'];
     teamLogos?: Partial<Record<TeamId, string | null>>;
-    teamNames?: Partial<Record<TeamId, { name: string; shortName: string } | null>>;
+    teamNames?: Partial<Record<TeamId, { name: string; shortName: string; stadium?: string } | null>>;
   };
   /** 에디터에서 사용자가 변경한 구단별 커스텀 로고 이미지 URL/Data URL */
   customTeamLogos?: Partial<Record<TeamId, string>>;
   /** 에디터에서 사용자가 변경한 구단명·약칭 (10개 구단) */
-  customTeamNames?: Partial<Record<TeamId, { name: string; shortName: string }>>;
+  customTeamNames?: Partial<Record<TeamId, { name: string; shortName: string; stadium?: string }>>;
   /** 시즌 단위 구단 운영 투자 프로그램 (레거시 세이브 미존재 시 투자 없음) */
   clubInvestments?: ClubInvestmentState;
   /** 시즌 운영 예산 결산·배정 기록 (전 구단, 최근 6시즌) */
@@ -4486,7 +4486,7 @@ export interface PreGameEditorStore {
   clubTicketPolicyOverrides?: Partial<Record<TeamId, TicketPricePolicy>>;
   clubKrwUnpaidOverrides?: Partial<Record<TeamId, number>>;
   clubLogoOverrides?: Partial<Record<TeamId, string>>;
-  clubNameOverrides?: Partial<Record<TeamId, { name: string; shortName: string }>>;
+  clubNameOverrides?: Partial<Record<TeamId, { name: string; shortName: string; stadium?: string }>>;
   /** 코치 이름·능력치 수정 (코치 ID 기준) */
   coachPatches?: Record<string, CoachEditorPatch>;
   /** 새 게임에 해고 금지 모드 적용 */

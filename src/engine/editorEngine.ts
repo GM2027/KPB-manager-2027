@@ -441,7 +441,7 @@ export function validatePlayerEditorDraft(
     errors.push('전역 예정일 형식이 올바르지 않습니다 (YYYY-MM-DD).');
   }
 
-  // 동명이인 안내 (KBO 실존 동명이인 예: KIA (실명 삭제) 2명, KIA (실명 삭제) 2명, SSG (실명 삭제) 2명 등의 정상 편집을 차단하지 않음)
+  // 동명이인 안내 (KBO 실존 동명이인 예: KIA 유선건 2명, KIA 김유석 2명, SSG 이결섭 2명 등의 정상 편집을 차단하지 않음)
   const normName = trimmedName.replace(/\s+/g, '');
   const origNormName = original.name.replace(/\s+/g, '');
   const dup = Object.values(career.players).find(
@@ -1824,45 +1824,101 @@ export function applyTeamLogoEditToCareer(
   return { nextCareer: next, logEntry };
 }
 
-/** 구단명·약칭 변경 또는 기본 구단명 복원 (구단명·약칭 모두 빈 문자열이면 기본값 복원) */
+/** 구단 홈구장명을 커리어 내 stadiumSystem · customStadiums · expansion 프로필에 일괄 동기화 */
+export function syncTeamStadiumNameInCareerInPlace(
+  career: CareerSave,
+  teamId: TeamId,
+  stadiumName: string
+): void {
+  const trimmed = stadiumName.trim();
+  if (!trimmed) return;
+  const curId = career.stadiumSystem?.teamOps?.[teamId]?.currentStadiumId;
+  if (curId && career.stadiumSystem?.stadiums?.[curId]) {
+    career.stadiumSystem.stadiums[curId].name = trimmed;
+  }
+  if (career.customStadiums?.[teamId]) {
+    career.customStadiums[teamId]!.stadiumName = trimmed;
+  }
+  if (teamId === '신생' && career.expansion?.profile) {
+    career.expansion.profile.stadiumName = trimmed;
+  }
+}
+
+/** 구단명·약칭·홈구장명 변경 또는 기본값 복원 (빈 문자열이면 해당 항목 기본값 복원) */
 export function applyTeamNameEditToCareer(
   career: CareerSave,
   teamId: TeamId,
   name: string,
   shortName: string,
-  mode: 'PREGAME' | 'INGAME'
+  mode: 'PREGAME' | 'INGAME',
+  stadium?: string
 ): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
   const def =
     teamId === '신생' && career.expansion?.profile
-      ? { name: career.expansion.profile.name, shortName: career.expansion.profile.shortName }
+      ? {
+          name: career.expansion.profile.name,
+          shortName: career.expansion.profile.shortName,
+          stadium: career.expansion.profile.stadiumName || KBO_TEAMS['신생']?.stadium || '신생 구장',
+        }
       : getDefaultTeamName(teamId);
-  if (!def) throw new Error('해당 구단의 구단명을 변경할 수 없습니다.');
+  if (!def) throw new Error('해당 구단의 구단명·구장명을 변경할 수 없습니다.');
   const trimmedName = name.trim();
   const trimmedShort = shortName.trim();
+  const hasStadiumArg = stadium !== undefined;
+  const trimmedStadium = hasStadiumArg ? stadium.trim() : undefined;
   if (trimmedName.length > TEAM_NAME_LIMITS.nameMax) {
     throw new Error(`구단명은 최대 ${TEAM_NAME_LIMITS.nameMax}자까지 입력할 수 있습니다.`);
   }
   if (trimmedShort.length > TEAM_NAME_LIMITS.shortNameMax) {
     throw new Error(`약칭은 최대 ${TEAM_NAME_LIMITS.shortNameMax}자까지 입력할 수 있습니다.`);
   }
+  if (trimmedStadium !== undefined && trimmedStadium.length > TEAM_NAME_LIMITS.stadiumMax) {
+    throw new Error(`구장명은 최대 ${TEAM_NAME_LIMITS.stadiumMax}자까지 입력할 수 있습니다.`);
+  }
   const prev = career.customTeamNames?.[teamId] ?? null;
-  const resolvedName = trimmedName || def.name;
-  const resolvedShort = trimmedShort || def.shortName;
-  const isDefault = teamId !== '신생' && resolvedName === def.name && resolvedShort === def.shortName;
-  const nextEntry = isDefault ? null : { name: resolvedName, shortName: resolvedShort };
+  const curStadiumId = career.stadiumSystem?.teamOps?.[teamId]?.currentStadiumId;
+  const currentSystemStadium = curStadiumId ? career.stadiumSystem?.stadiums?.[curStadiumId]?.name : undefined;
   const currentEffectiveName = prev?.name ?? def.name;
   const currentEffectiveShort = prev?.shortName ?? def.shortName;
-  if (resolvedName === currentEffectiveName && resolvedShort === currentEffectiveShort) {
-    throw new Error('변경된 구단명이 없습니다.');
+  const currentEffectiveStadium = prev?.stadium ?? currentSystemStadium ?? def.stadium;
+
+  const resolvedName = trimmedName || def.name;
+  const resolvedShort = trimmedShort || def.shortName;
+  const resolvedStadium = hasStadiumArg
+    ? trimmedStadium || def.stadium
+    : prev?.stadium ?? currentSystemStadium ?? def.stadium;
+
+  const isDefault =
+    teamId !== '신생' &&
+    resolvedName === def.name &&
+    resolvedShort === def.shortName &&
+    resolvedStadium === def.stadium;
+  const nextEntry = isDefault
+    ? null
+    : {
+        name: resolvedName,
+        shortName: resolvedShort,
+        ...(resolvedStadium !== def.stadium || teamId === '신생' ? { stadium: resolvedStadium } : {}),
+      };
+  if (
+    resolvedName === currentEffectiveName &&
+    resolvedShort === currentEffectiveShort &&
+    resolvedStadium === currentEffectiveStadium
+  ) {
+    throw new Error('변경된 구단명 또는 구장명이 없습니다.');
   }
-  const prevLabel = prev ? `${prev.name} (${prev.shortName})` : `${def.name} (${def.shortName})`;
-  const nextLabel = `${resolvedName} (${resolvedShort})`;
+  const prevLabel = `${currentEffectiveName} (${currentEffectiveShort}) · ${currentEffectiveStadium}`;
+  const nextLabel = `${resolvedName} (${resolvedShort}) · ${resolvedStadium}`;
 
   const next = cloneObj(career);
   if (!next.editorOriginals) next.editorOriginals = {};
   if (!next.editorOriginals.teamNames) next.editorOriginals.teamNames = {};
   if (next.editorOriginals.teamNames[teamId] === undefined) {
-    next.editorOriginals.teamNames[teamId] = prev ? { ...prev } : null;
+    next.editorOriginals.teamNames[teamId] = prev
+      ? { ...prev }
+      : currentSystemStadium && currentSystemStadium !== def.stadium
+        ? { name: def.name, shortName: def.shortName, stadium: currentSystemStadium }
+        : null;
   }
   if (!next.customTeamNames) next.customTeamNames = {};
   if (nextEntry) next.customTeamNames[teamId] = nextEntry;
@@ -1871,6 +1927,25 @@ export function applyTeamNameEditToCareer(
     next.expansion.profile.name = resolvedName;
     next.expansion.profile.shortName = resolvedShort;
   }
+  syncTeamStadiumNameInCareerInPlace(next, teamId, resolvedStadium);
+
+  const diffs: EditorChangeLogEntry['diffs'] = [];
+  if (resolvedName !== currentEffectiveName || resolvedShort !== currentEffectiveShort) {
+    diffs.push({
+      field: 'teamName',
+      label: '구단명 (약칭)',
+      before: `${currentEffectiveName} (${currentEffectiveShort})`,
+      after: `${resolvedName} (${resolvedShort})`,
+    });
+  }
+  if (resolvedStadium !== currentEffectiveStadium) {
+    diffs.push({
+      field: 'stadiumName',
+      label: '홈 구장명',
+      before: currentEffectiveStadium,
+      after: resolvedStadium,
+    });
+  }
 
   const logEntry: EditorChangeLogEntry = {
     id: `ed-name-${teamId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1878,9 +1953,9 @@ export function applyTeamNameEditToCareer(
     mode,
     targetType: 'TEAM_NAME',
     targetId: teamId,
-    targetLabel: `${def.name} 구단명`,
-    summary: nextEntry ? `구단명 변경: ${prevLabel} → ${nextLabel}` : `구단명 기본 복원: ${nextLabel}`,
-    diffs: [{ field: 'teamName', label: '구단명 (약칭)', before: prevLabel, after: nextLabel }],
+    targetLabel: `${def.name} 구단·구장명`,
+    summary: nextEntry ? `구단·구장명 변경: ${prevLabel} → ${nextLabel}` : `구단·구장명 기본 복원: ${nextLabel}`,
+    diffs,
     prevSnapshot: prev ? { ...prev } : null,
   };
   next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
@@ -2009,10 +2084,23 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     if (!stillTouched && next.editorOriginals?.coaches) delete next.editorOriginals.coaches[latest.targetId];
   } else if (latest.targetType === 'TEAM_NAME') {
     const tid = latest.targetId as TeamId;
-    const prevName = (latest.prevSnapshot as { name: string; shortName: string } | null | undefined) ?? null;
+    const prevName = (latest.prevSnapshot as { name: string; shortName: string; stadium?: string } | null | undefined) ?? null;
+    const def = getDefaultTeamName(tid);
     if (!next.customTeamNames) next.customTeamNames = {};
-    if (prevName) next.customTeamNames[tid] = { ...prevName };
-    else delete next.customTeamNames[tid];
+    if (
+      prevName &&
+      !(tid !== '신생' && def && prevName.name === def.name && prevName.shortName === def.shortName && (!prevName.stadium || prevName.stadium === def.stadium))
+    ) {
+      next.customTeamNames[tid] = { ...prevName };
+    } else {
+      delete next.customTeamNames[tid];
+    }
+    const restoredStadium = prevName?.stadium ?? def?.stadium;
+    if (restoredStadium) syncTeamStadiumNameInCareerInPlace(next, tid, restoredStadium);
+    if (tid === '신생' && next.expansion?.profile && prevName) {
+      next.expansion.profile.name = prevName.name;
+      next.expansion.profile.shortName = prevName.shortName;
+    }
     const stillTouched = next.editorHistory.some(
       (h) => h.targetType === 'TEAM_NAME' && h.targetId === latest.targetId
     );
@@ -2137,8 +2225,11 @@ export function restoreAllEditorOriginalsInCareer(career: CareerSave): CareerSav
     if (!next.customTeamNames) next.customTeamNames = {};
     for (const [tidKey, origName] of Object.entries(origs.teamNames)) {
       const tid = tidKey as TeamId;
+      const def = getDefaultTeamName(tid);
       if (origName) next.customTeamNames[tid] = { ...origName };
       else delete next.customTeamNames[tid];
+      const restoredStadium = origName?.stadium ?? def?.stadium;
+      if (restoredStadium) syncTeamStadiumNameInCareerInPlace(next, tid, restoredStadium);
     }
   }
 
@@ -2264,16 +2355,22 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
       }
     }
   }
-  // 6) 프리게임 구단명 오버라이드 적용
+  // 6) 프리게임 구단명·홈구장명 오버라이드 적용
   if (store.clubNameOverrides) {
     for (const [nameTid, entry] of Object.entries(store.clubNameOverrides)) {
-      if (entry && getDefaultTeamName(nameTid as TeamId) && (entry.name?.trim() || entry.shortName?.trim())) {
+      const tidKey = nameTid as TeamId;
+      const def = getDefaultTeamName(tidKey);
+      if (entry && def && (entry.name?.trim() || entry.shortName?.trim() || entry.stadium?.trim())) {
         if (!career.customTeamNames) career.customTeamNames = {};
-        const def = getDefaultTeamName(nameTid as TeamId)!;
-        career.customTeamNames[nameTid as TeamId] = {
+        const resolvedStadium = entry.stadium?.trim() || def.stadium;
+        career.customTeamNames[tidKey] = {
           name: entry.name?.trim() || def.name,
           shortName: entry.shortName?.trim() || def.shortName,
+          ...(resolvedStadium !== def.stadium ? { stadium: resolvedStadium } : {}),
         };
+        if (resolvedStadium !== def.stadium) {
+          syncTeamStadiumNameInCareerInPlace(career, tidKey, resolvedStadium);
+        }
         appliedCount += 1;
       }
     }
