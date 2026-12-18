@@ -209,12 +209,55 @@ const SHELLS: Record<string, ShellConfig> = {
     rotDeg: 16.5,
     native: { lodFiles: ['kt_wiz_park', 'kt_wiz_park_lod1', 'kt_wiz_park_lod2'] },
   },
-  // 대구 삼성 라이온즈 파크: Blender 절차 모델 (blender/samsung_lions_park/generate_samsung_lions_park.py)
+  // 대구 레오스 스타디움(레오스 파크): 사용자 제공 원본 모델 'Daegu Samsung Lions Park.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+  //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
   samsung: {
-    file: 'samsung',
-    plate: [-0.011, 0.397],
+    file: 'daegu_original',
+    plate: [0, 0],
     rotDeg: 0,
-    native: { lodFiles: ['samsung_lions_park', 'samsung_lions_park_lod1', 'samsung_lions_park_lod2'] },
+    native: { lodFiles: ['daegu_original', 'daegu_original', 'daegu_original'] },
+    originalObj: {
+      dir: 'daegu_original',
+      obj: 'Daegu Samsung Lions Park.obj',
+      mtl: 'Daegu Samsung Lions Park.mtl',
+      rotYDeg: 45,
+      hideMaterials: [
+        'Baseball_grass', 'Groundcover_Sand_Smooth1', 'home_plate1', 'home_plate2', 'pitchingrubber', 'pitchingrubber1', 'Material4',
+        'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+        'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
+      ],
+      ledMaterial: 'videoboard',
+      textureOverrides: {
+        samsung_lions: '/logos/hd/SS.png',
+        Samsung: 'Daegu Samsung Lions Park_Textures/Samsung.png',
+        Home_Dugout: 'Daegu Samsung Lions Park_Textures/Home_Dugout.png',
+        Away_Dugout: 'Daegu Samsung Lions Park_Textures/Away_Dugout.png',
+        banner1: 'Daegu Samsung Lions Park_Textures/banner1.png',
+        OutfieldAd1: 'Daegu Samsung Lions Park_Textures/OutfieldAd1.png',
+        KEPCO2: 'Daegu Samsung Lions Park_Textures/KEPCO2.png',
+        download: 'Daegu Samsung Lions Park_Textures/download.png',
+        Oriental_Brewing_company: 'Daegu Samsung Lions Park_Textures/Oriental_Brewing_company.png',
+      },
+      cutoutMaterials: ['skyline_day'],
+      seatSurfaces: {
+        slope: ['Crowd_new_3'],
+        flat: ['crowd_new_2'],
+        palette: { upper: '#1c4fa8', behindHome: '#0f2f6e', infieldSide: '#2a6ad4', main: '#1e5099' },
+      },
+      fenceAds: {
+        wallMaterial: 'wall_padding',
+        backstopMaterial: 'wall_padding2',
+        hideMaterials: ['AsianaAirlines', 'KoreanTobaccoGinseng', 'SK', 'Crown_Confectionary'],
+        dir: '/live3d/stadiums/sajik_original/fence_ads/',
+        panelY0: 0.7,
+        panelH: 2.3,
+        ads: [
+          'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+          'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+          'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+        ],
+      },
+    },
   },
   // 서울 잠실야구장: Blender 절차 모델 (blender/jamsil_stadium/generate_jamsil_stadium.py) — LG·두산 공용, 홈팀 테마 교체
   jamsil_lg: { file: 'jamsil_stadium', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_FILES }, theme: 'lg' },

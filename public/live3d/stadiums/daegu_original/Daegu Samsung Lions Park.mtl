@@ -1,0 +1,337 @@
+# Alias Wavefront MTL File Exported from SketchUp
+# with OBJexporter (c) 2010/2011 TIG
+# Made for 'Daegu Samsung Lions Park.obj'
+
+newmtl Default_Material
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl grass_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.443137 0.584314 0.196078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/grass_day.png
+
+newmtl Concrete3_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.850980
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Concrete3_day.png
+
+newmtl Concrete5_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.658824 0.658824 0.658824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Concrete5_day.png
+
+newmtl Concrete2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.854902 0.854902 0.854902
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Concrete2_day.png
+
+newmtl Concrete9_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.690196 0.623529
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Concrete9_day.png
+
+newmtl luxury_box_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.282353 0.305882 0.313725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/luxury_box_2.png
+
+newmtl shea_ramps1
+Ka 0.000000 0.000000 0.000000
+Kd 0.427451 0.443137 0.458824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/shea_ramps1.JPG
+
+newmtl parkinglot_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.470588 0.494118 0.501961
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/parkinglot_day.png
+
+newmtl MetalPanel2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.733333 0.733333 0.737255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/MetalPanel2_day.png
+
+newmtl MetalAluminumAnodized_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/MetalAluminumAnodized_day.png
+
+newmtl Crowd_new_3
+Ka 0.000000 0.000000 0.000000
+Kd 0.364706 0.376471 0.352941
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity3.jpg
+
+newmtl crowd_new_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.321569 0.360784 0.309804
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity2.jpg
+
+newmtl color1
+Ka 0.000000 0.000000 0.000000
+Kd 0.145098 0.137255 0.137255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/color1.png
+
+newmtl wall_padding
+Ka 0.000000 0.000000 0.000000
+Kd 0.301961 0.341176 0.305882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/wall_padding.png
+
+newmtl foul_pole_color
+Ka 0.000000 0.000000 0.000000
+Kd 0.937255 0.905882 0.094118
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/foul_pole_color.jpg
+
+newmtl wall_padding2
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.325490 0.298039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/wall_padding2.png
+
+newmtl Material4
+Ka 0.000000 0.000000 0.000000
+Kd 0.274510 0.360784 0.498039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Material4.png
+
+newmtl Baseball_grass
+Ka 0.000000 0.000000 0.000000
+Kd 0.254902 0.529412 0.274510
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Baseball_grass.JPG
+
+newmtl Groundcover_Sand_Smooth1
+Ka 0.000000 0.000000 0.000000
+Kd 0.713725 0.580392 0.396078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Groundcover_Sand_Smooth1.jpg
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295.png
+
+newmtl pitchingrubber
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/pitchingrubber.png
+
+newmtl image_qv
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/image_qv.png
+
+newmtl home_plate1
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/home_plate1.png
+
+newmtl Color2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.156863 0.301961 0.549020
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Color2_day.png
+
+newmtl Color3_day
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Color3_day.png
+
+newmtl banner1
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.725490 0.752941
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/banner1.png
+
+newmtl Home_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.886275 0.921569 0.952941
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Home_Dugout.png
+
+newmtl Away_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.717647 0.752941 0.784314
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Away_Dugout.png
+
+newmtl videoboard
+Ka 0.000000 0.000000 0.000000
+Kd 0.447059 0.470588 0.537255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/videoboard.png
+
+newmtl road1_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.411765 0.415686 0.431373
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/road1_day.png
+
+newmtl samsung_lions
+Ka 0.000000 0.000000 0.000000
+Kd 0.266667 0.337255 0.392157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/samsung_lions.png
+
+newmtl Samsung
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.780392 0.882353
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Samsung.png
+
+newmtl OutfieldAd1
+Ka 0.000000 0.000000 0.000000
+Kd 0.874510 0.898039 0.905882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/OutfieldAd1.png
+
+newmtl KEPCO2
+Ka 0.000000 0.000000 0.000000
+Kd 0.937255 0.839216 0.870588
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/KEPCO2.png
+
+newmtl AsianaAirlines
+Ka 0.000000 0.000000 0.000000
+Kd 0.972549 0.949020 0.952941
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/AsianaAirlines.png
+
+newmtl KoreanTobaccoGinseng
+Ka 0.000000 0.000000 0.000000
+Kd 0.854902 0.917647 0.980392
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/KoreanTobaccoGinseng.png
+
+newmtl SK
+Ka 0.000000 0.000000 0.000000
+Kd 0.960784 0.854902 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/SK.png
+
+newmtl Crown_Confectionary
+Ka 0.000000 0.000000 0.000000
+Kd 0.941176 0.862745 0.898039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Crown_Confectionary.png
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1.png
+
+newmtl pitchingrubber1
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/pitchingrubber1.png
+
+newmtl home_plate2
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/home_plate2.png
+
+newmtl download
+Ka 0.000000 0.000000 0.000000
+Kd 0.941176 0.811765 0.819608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/download.png
+
+newmtl Oriental_Brewing_company
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.874510 0.917647
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Oriental_Brewing_company.png
+
+newmtl skyline_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.094118 0.098039 0.094118
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/skyline_day.png
+
+newmtl Metal_Aluminum_Anodized1
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/Metal_Aluminum_Anodized1.jpg
+
+newmtl lights_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.682353 0.682353 0.698039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daegu Samsung Lions Park_Textures/lights_day.png
+
+#EOF
