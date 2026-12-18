@@ -228,7 +228,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                 {busy ? 'ZIP 로스터 패치 분석 및 적용 중...' : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                patch.json · teams.json · players.json / players.csv · coaches.json · logos/* · portraits/* 자동 인식
+                patch.json · teams.json · players.json / players.csv · coaches.json · logos/* · portraits/* · inauguration/*(취임식) 자동 인식
               </div>
             </div>
           </div>
@@ -278,6 +278,12 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                 <span>로고 {meta.logoCount}</span>
                 <span>·</span>
                 <span>프로필 {meta.portraitCount}</span>
+                {(meta.inaugurationImageCount ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>취임식 {meta.inaugurationImageCount}</span>
+                  </>
+                )}
                 {(meta.stadiumImageCount ?? 0) > 0 && (
                   <>
                     <span>·</span>
@@ -335,6 +341,11 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code> 등: 구단 로고 일괄 교체</li>
             <li><code>portraits/LG/선수명.png</code> 또는 <code>portraits/선수ID.png</code>: 선수 프로필 사진 적용</li>
+            <li>
+              <code>inauguration/lg/01_welcome.webp</code> … <code>06_gm_office.webp</code>: 단장 취임식 장면 이미지 (구단 폴더
+              lg·doosan·hanwha·kia·kiwoom·kt·lotte·nc·samsung·ssg, 상위 폴더 이름에 "취임식"이 들어가도 인식 · 넣은 장면만 교체)
+            </li>
+            <li><code>inauguration.json</code> (선택): 구단별 장면 초점(<code>focus</code>)·계약 도장 위치(<code>stamp</code>) 조정</li>
             <li>
               <code>stadiums/lg/existing.jpg</code>, <code>stadiums/lg/new-1.jpg</code>~<code>new-3.jpg</code> 또는{' '}
               <code>stadiums/LG.jpg</code>: 구단별 스타디움 이미지 교체 (상위 폴더 이름에 "구장"·"스타디움"이 들어가도 자동 인식 · 신생 구단은 <code>expansion/base-1~3</code>·<code>new-1~3</code>)

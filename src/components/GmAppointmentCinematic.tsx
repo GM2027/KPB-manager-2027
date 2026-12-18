@@ -7,6 +7,7 @@ import type { CareerSave, GmInaugurationQuestionKey, TeamId } from '../types/kbo
 import { GM_INAUGURATION_QUESTIONS, findGmInaugurationOption, resolveGmInaugurationTitle } from '../engine/gmInauguration';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
+import { getCustomInaugurationClubImages } from '../utils/customInaugurationRegistry';
 import { loadCineImage, loadSpringCampCinematicSettings, prefersReducedMotion } from './springCampCinematicShared';
 import { TeamLogo } from './TeamLogo';
 import { stadiumEnglishName, teamColors, teamEnglishName, teamStadiumImage } from './gmFlowShared';
@@ -77,6 +78,13 @@ const INAUGURATION_IMAGE_CLUBS = new Set<string>([
   'samsung',
   'ssg',
 ]);
+/**
+ * 로스터 패치(ZIP)로 넣은 취임식 이미지의 기본 보정값.
+ * 서울(LG) 와이드(1920×712) 이미지용 초점·도장 위치 — inauguration.json 으로 덮어쓸 수 있음
+ */
+const PATCH_WIDE_TUNING: Partial<Record<string, { focus?: Partial<Record<SceneId, [number, number]>>; stamp?: [number, number] }>> = {
+  lg: { focus: { welcome: [0.64, 0.5], contract: [0.28, 0.6] }, stamp: [0.3, 0.76] },
+};
 const DEFAULT_ASPECT = 1672 / 941;
 const DEFAULT_STAMP: [number, number] = [0.62, 0.68];
 const CROSSFADE_MS = 700;
@@ -213,10 +221,34 @@ export const GmAppointmentCinematic: React.FC<Props> = ({ career, onComplete }) 
   /** 시즌 목표: 실제 게임 데이터만 사용 (없으면 숨김) */
   const seasonGoal = exp?.clubGoal || career.ownerEval?.targetRankLabel || '';
 
-  const srcOf = useCallback(
-    (i: number) => (hasClubImages ? resolvePublicAssetUrl(`/cinematics/inauguration/${code}/${SCENES[i].file}.jpg`) : null),
-    [hasClubImages, code]
+  /** 로스터 패치(ZIP)로 넣은 이 구단의 취임식 이미지 (있는 장면만 덮어씀) */
+  const customClub = useMemo(() => (teamId !== '신생' ? getCustomInaugurationClubImages(teamId) : null), [teamId]);
+
+  /** 장면별 이미지·비율·초점·도장 위치 (패치 이미지 우선, 없으면 기본 이미지) */
+  const sceneVisual = useCallback(
+    (i: number): { src: string | null; aspect: number; focus: [number, number]; stamp: [number, number] } => {
+      const s = SCENES[i];
+      const custom = customClub?.scenes[s.id];
+      if (custom && customClub) {
+        const customAspect = customClub.aspect ?? DEFAULT_ASPECT;
+        const wide = customAspect > 2.2 ? PATCH_WIDE_TUNING[code] ?? {} : {};
+        return {
+          src: custom,
+          aspect: customAspect,
+          focus: customClub.focus?.[s.id] ?? wide.focus?.[s.id] ?? s.focus,
+          stamp: customClub.stamp ?? wide.stamp ?? DEFAULT_STAMP,
+        };
+      }
+      return {
+        src: hasClubImages ? resolvePublicAssetUrl(`/cinematics/inauguration/${code}/${s.file}.jpg`) : null,
+        aspect,
+        focus: tuning.focus?.[s.id] ?? s.focus,
+        stamp,
+      };
+    },
+    [customClub, hasClubImages, code, aspect, tuning, stamp]
   );
+  const srcOf = useCallback((i: number) => sceneVisual(i).src, [sceneVisual]);
   const fallbackOf = (i: number) => (SCENES[i].id === 'stadium' ? ownStadiumImg : commonNightImg);
 
   // ── 재생 상태 ──────────────────────────────────────────
@@ -452,13 +484,13 @@ export const GmAppointmentCinematic: React.FC<Props> = ({ career, onComplete }) 
 
   const renderScene = (i: number, isCurrent: boolean, sceneEpoch: number) => {
     const s = SCENES[i];
-    const focus = tuning.focus?.[s.id] ?? s.focus;
+    const visual = sceneVisual(i);
     const bg = (children?: React.ReactNode) => (
       <SceneImage
-        src={srcOf(i)}
+        src={visual.src}
         fallbackSrc={fallbackOf(i)}
-        aspect={aspect}
-        focus={focus}
+        aspect={visual.aspect}
+        focus={visual.focus}
         teamId={teamId}
         tint={c.primary}
         motion={motionFor(s)}
@@ -581,7 +613,7 @@ export const GmAppointmentCinematic: React.FC<Props> = ({ career, onComplete }) 
               {bg(
                 <div
                   className="absolute"
-                  style={{ left: `${stamp[0] * 100}%`, top: `${stamp[1] * 100}%`, ...a('gmStamp', 420, 1000, 'cubic-bezier(.2,1.4,.4,1)') }}
+                  style={{ left: `${visual.stamp[0] * 100}%`, top: `${visual.stamp[1] * 100}%`, ...a('gmStamp', 420, 1000, 'cubic-bezier(.2,1.4,.4,1)') }}
                 >
                   <div
                     className="w-[clamp(110px,11vw,200px)] aspect-square rounded-full border-[5px] border-[#c8102e] flex flex-col items-center justify-center text-[#c8102e] bg-white/10 opacity-90 drop-shadow-[0_2px_2px_rgba(120,0,0,.25)]"

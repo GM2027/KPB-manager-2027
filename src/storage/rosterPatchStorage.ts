@@ -10,7 +10,6 @@ import {
   RosterPatchPackage,
 } from '../engine/rosterPatchEngine';
 import { setActiveCustomPatchPortraits } from '../engine/playerPortraitEngine';
-import { setActiveCustomStadiumImages } from '../utils/customStadiumImageRegistry';
 import { TeamId } from '../types/kbo';
 import {
   buildDefaultBrandingRules,
@@ -18,6 +17,8 @@ import {
 } from '../utils/brandingTextGuard';
 import { setActiveCustomTeamLogos } from '../utils/customTeamLogoRegistry';
 import { setActiveCustomTeamNames } from '../utils/customTeamNameRegistry';
+import { setActiveCustomInaugurationImages } from '../utils/customInaugurationRegistry';
+import { setActiveCustomStadiumImages } from '../utils/customStadiumImageRegistry';
 
 const PATCH_IDB_NAME = 'kbo_gm_2027_roster_patch_idb_v1';
 const PATCH_IDB_STORE = 'patches';
@@ -176,6 +177,7 @@ export function applyActiveRosterPatchVisuals(patch: RosterPatchPackage | null):
   setActiveCustomTeamNames(patch ? extractPatchTeamNameMap(patch) : null);
   setActiveCustomTeamLogos(patch?.clubLogos ?? null);
   setActiveCustomPatchPortraits(patch?.portraits ?? null);
+  setActiveCustomInaugurationImages(patch?.inaugurationImages ?? null);
   setActiveCustomStadiumImages(patch?.stadiumImages ?? null);
 
   if (patch?.brandingRules && patch.brandingRules.length > 0) {

@@ -6,9 +6,11 @@ import {
   applyRosterPatchToCareerInPlace,
   buildSampleRosterPatchZip,
   parseRosterPatchZip,
+  readImageSize,
 } from '../rosterPatchEngine';
-import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
+import { getCustomInaugurationClubImages } from '../../utils/customInaugurationRegistry';
 import { getCustomStadiumImageOverride } from '../../utils/customStadiumImageRegistry';
+import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
 import {
   clearActiveRosterPatch,
   getActiveRosterPatch,
@@ -160,6 +162,71 @@ async function runTests() {
     console.log('✓ Full ZIP roster patch apply, new-game auto-apply, portrait resolve, and clean reset');
   }
 
+  // 취임식 장면 이미지 패치: 폴더 인식 · 장면 매핑 · 비율 · 설정 JSON · 전역 레지스트리 적용/해제
+  {
+    const zip = createZipBytes([
+      { name: '취임식_실제로고/lg/01_welcome.png', data: TINY_PNG },
+      { name: '취임식_실제로고/lg/04_contract.webp', data: TINY_PNG },
+      { name: '취임식_실제로고/hanwha/06_gm_office.jpg', data: TINY_PNG },
+      { name: '취임식_실제로고/HH/02_announcement.png', data: TINY_PNG },
+      { name: 'inauguration/두산/stadium.png', data: TINY_PNG },
+      { name: 'inauguration/unknown_club/01_welcome.png', data: TINY_PNG },
+      { name: 'inauguration/lg/notes.txt', data: 'ignore' },
+      { name: 'inauguration.json', data: '{"lg":{"focus":{"welcome":[0.7,0.4],"04":[2,-1]},"stamp":[0.3,0.76]},"kt":{"stamp":[0.5,0.5]}}' },
+    ]);
+    const pkg = await parseRosterPatchZip(zip, 'inauguration_only.zip');
+    const imgs = pkg.inaugurationImages!;
+    assert.ok(imgs, 'inauguration images must be parsed');
+    assert.deepEqual(Object.keys(imgs).sort(), ['LG', '두산', '한화'].sort(), 'clubs without scenes (kt) / unknown folders are dropped');
+    assert.deepEqual(Object.keys(imgs.LG!.scenes).sort(), ['contract', 'welcome']);
+    assert.ok(imgs.LG!.scenes.welcome!.startsWith('data:image/png;base64,'));
+    assert.deepEqual(Object.keys(imgs['한화']!.scenes).sort(), ['announcement', 'office']);
+    assert.ok(imgs['두산']!.scenes.stadium);
+    assert.equal(imgs.LG!.aspect, 1, '1x1 PNG aspect from header');
+    assert.deepEqual(imgs.LG!.focus, { welcome: [0.7, 0.4], contract: [1, 0] }, 'focus clamped to 0..1');
+    assert.deepEqual(imgs.LG!.stamp, [0.3, 0.76]);
+    assert.equal(pkg.meta.inaugurationImageCount, 5);
+    assert.equal(pkg.players.length, 0);
+
+    await saveActiveRosterPatch(pkg);
+    assert.ok(getCustomInaugurationClubImages('LG')?.scenes.welcome);
+    assert.equal(getCustomInaugurationClubImages('KT'), null);
+    await clearActiveRosterPatch();
+    assert.equal(getCustomInaugurationClubImages('LG'), null, 'patch reset clears inauguration images');
+
+    // 이미지 헤더 크기 읽기 (WebP VP8X / JPEG SOF0)
+    const webp = new Uint8Array(30);
+    webp.set([...'RIFF'].map((ch) => ch.charCodeAt(0)), 0);
+    webp.set([...'WEBPVP8X'].map((ch) => ch.charCodeAt(0)), 8);
+    webp.set([0x7f, 0x07, 0x00, 0xc7, 0x02, 0x00], 24); // 1920 x 712
+    assert.deepEqual(readImageSize(webp), { width: 1920, height: 712 });
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0xf4, 0x05, 0x40, 0x03, 0, 0, 0, 0, 0]);
+    assert.deepEqual(readImageSize(jpg), { width: 1344, height: 756 });
+
+    // 취임식 폴더 하나만 통째로 압축한 경우 (최상위 폴더 자동 제거 후에도 인식)
+    const folderOnly = await parseRosterPatchZip(
+      createZipBytes([
+        { name: '취임식_실제로고_20261218/lg/01_welcome.webp', data: TINY_PNG },
+        { name: '취임식_실제로고_20261218/kia/05_stadium.webp', data: TINY_PNG },
+      ]),
+      'folder_only.zip'
+    );
+    assert.deepEqual(Object.keys(folderOnly.inaugurationImages ?? {}).sort(), ['KIA', 'LG']);
+    const inaugOnly = await parseRosterPatchZip(
+      createZipBytes([{ name: 'inauguration/nc/03_press_conference.png', data: TINY_PNG }]),
+      'inaug_only.zip'
+    );
+    assert.ok(inaugOnly.inaugurationImages?.NC?.scenes.press);
+
+    // 기존 패치(취임식 필드 없음)는 그대로 동작
+    const legacy = await parseRosterPatchZip(createZipBytes([{ name: 'logos/LG.png', data: TINY_PNG }]), 'legacy.zip');
+    assert.equal(legacy.inaugurationImages, undefined);
+    assert.equal(legacy.meta.inaugurationImageCount, undefined);
+    assert.equal(legacy.stadiumImages, undefined);
+    assert.equal(legacy.meta.stadiumImageCount, undefined);
+    console.log('✓ Inauguration cinematic images via ZIP roster patch (folder/scene mapping, aspect, settings, registry)');
+  }
+
   // 4) 스타디움 이미지 패치: 구단별 기존/신구장 슬롯 · 구단 단축형 파일명 · 신생 구단 · 잠실 teamId 우선 매칭 · 폴더 단독 압축 · 해제 원복
   {
     const zip = createZipBytes([
@@ -181,6 +248,7 @@ async function runTests() {
     assert.ok(pkg.stadiumImages?.['신생']?.['base-1']?.startsWith('data:image/webp;base64,'));
 
     await saveActiveRosterPatch(pkg);
+    // 잠실 공동 구장 경로(/stadiums/lg/existing.jpg)에서도 두산 teamId가 전달되면 두산 패치 이미지 우선 반환
     assert.equal(getCustomStadiumImageOverride('/stadiums/lg/existing.jpg', '두산'), pkg.stadiumImages?.['두산']?.existing);
     assert.equal(getCustomStadiumImageOverride('/stadiums/lg/existing.jpg', 'LG'), pkg.stadiumImages?.LG?.existing);
     assert.equal(getCustomStadiumImageOverride('/stadiums/lotte/new-1.jpg', '롯데'), pkg.stadiumImages?.['롯데']?.['new-1']);
@@ -188,6 +256,7 @@ async function runTests() {
     assert.equal(getCustomStadiumImageOverride('/stadiums/expansion/base-1.webp', '신생'), pkg.stadiumImages?.['신생']?.['base-1']);
     assert.equal(getCustomStadiumImageOverride('/stadiums/nc/existing.jpg', 'NC'), null);
 
+    // 스타디움 폴더 하나만 통째로 압축한 경우 (래퍼 폴더 제거 후에도 rawPath로 인식)
     const folderOnly = await parseRosterPatchZip(
       createZipBytes([
         { name: '가상_스타디움/samsung/existing.jpg', data: TINY_PNG },
@@ -198,10 +267,6 @@ async function runTests() {
     assert.equal(folderOnly.meta.stadiumImageCount, 2);
     assert.ok(folderOnly.stadiumImages?.['삼성']?.existing);
     assert.ok(folderOnly.stadiumImages?.KIA?.['new-2']);
-
-    const legacy = await parseRosterPatchZip(createZipBytes([{ name: 'logos/LG.png', data: TINY_PNG }]), 'legacy.zip');
-    assert.equal(legacy.stadiumImages, undefined);
-    assert.equal(legacy.meta.stadiumImageCount, undefined);
 
     await clearActiveRosterPatch();
     assert.equal(getCustomStadiumImageOverride('/stadiums/lg/existing.jpg', 'LG'), null, 'patch reset clears stadium images');
