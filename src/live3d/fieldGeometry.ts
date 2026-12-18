@@ -160,6 +160,16 @@ export const HANBAT_STADIUM_DIMENSIONS: FieldDimensions = {
   fenceHeightM: 3.21,
 };
 
+/** 서울 가디언즈 스타디움(고척 스카이돔 원본 모델 실측 규격 · 좌우 99 · 좌우중 116 · 중앙 122.9 · 담장 3.66m) */
+export const GOCHEOK_SKYDOME_DIMENSIONS: FieldDimensions = {
+  leftM: 99,
+  leftCenterM: 116,
+  centerM: 122.9,
+  rightCenterM: 116,
+  rightM: 99,
+  fenceHeightM: 3.66,
+};
+
 /** 잠실 돔구장 공사 기간(2027~2031 시즌): LG·두산은 잠실 올림픽주경기장 대체 구장 사용 (보도 기준, 돔 개장 2032 목표) */
 export function isJamsilAltParkSeason(season: number | undefined): boolean {
   return typeof season === 'number' && season >= 2027 && season <= 2031;

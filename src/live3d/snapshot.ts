@@ -11,6 +11,7 @@ import { getPlayerSeasonBatterStats, getPlayerSeasonPitcherStats } from '../engi
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import {
+  GOCHEOK_SKYDOME_DIMENSIONS,
   HANBAT_STADIUM_DIMENSIONS,
   JAMSIL_ALT_2027_DIMENSIONS,
   JAMSIL_DIMENSIONS,
@@ -139,7 +140,11 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   const landersField = !isDome && (n.includes('랜더스필드') || n.includes('문학'));
   // 부산 사직야구장: 3D 구장 모델(OOTP 사직 모델)과 같은 규격 (표시 전용 · 신축 구장 이름 '사직 ○○ 파크' 등은 기존대로 구장 자체 규격)
   const sajik = !isDome && n.includes('사직야구장');
-  const dims = landersField
+  // 서울 가디언즈 스타디움(고척 스카이돔): 실내 돔 원본 모델과 같은 규격 (표시 전용)
+  const gocheok = n.includes('고척');
+  const dims = gocheok
+    ? GOCHEOK_SKYDOME_DIMENSIONS
+    : landersField
     ? SSG_LANDERS_FIELD_DIMENSIONS
     : sajik
     ? SAJIK_STADIUM_DIMENSIONS
