@@ -25,6 +25,10 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'full-swing', title: 'Full Swing', file: '15_full_swing.mp3', mood: '열정 · 스피드' },
   { id: 'full-swing-2', title: 'Full Swing 2', file: '16_full_swing_2.mp3', mood: '열정 · 스피드' },
   { id: 'see-you-next-season', title: 'See You Next Season', file: '17_see_you_next_season.mp3', mood: '감성 · 엔딩' },
+  { id: 'clean-pass', title: 'Clean Pass', file: '18_clean_pass.mp3', mood: '열정 · 스피드' },
+  { id: 'level-up-the-field', title: 'Level Up The Field', file: '19_level_up_the_field.mp3', mood: '열정 · 스피드' },
+  { id: 'full-count-bounce', title: 'Full Count Bounce', file: '20_full_count_bounce.mp3', mood: '서머 · 경쾌' },
+  { id: 'full-count', title: '풀카운트 (Full Count)', file: '21_full_count.mp3', mood: '서머 · 경쾌' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
