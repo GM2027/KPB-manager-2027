@@ -82,6 +82,53 @@ const JAMSIL_FILES: [string, string, string] = ['jamsil_stadium', 'jamsil_stadiu
 const JAMSIL_ALT_FILES: [string, string, string] = ['jamsil_alt_2027', 'jamsil_alt_2027_lod1', 'jamsil_alt_2027_lod2'];
 
 /** 구장 모델 (홈플레이트 위치·방향은 위에서 내려다본 렌더로 측정) */
+// 서울 그리즐리 스타디움(잠실 · 그리즐리스 홈): 사용자 제공 원본 모델 'Jamsil_baseball_stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+//  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
+const JAMSIL_DOOSAN_ORIGINAL: ShellConfig = {
+  file: 'jamsil_doosan_original',
+  plate: [0, 0],
+  rotDeg: 0,
+  native: { lodFiles: ['jamsil_doosan_original', 'jamsil_doosan_original', 'jamsil_doosan_original'] },
+  originalObj: {
+    dir: 'jamsil_doosan_original',
+    obj: 'Jamsil_baseball_stadium.obj',
+    mtl: 'Jamsil_baseball_stadium.mtl',
+    rotYDeg: 45,
+    hideMaterials: [
+      'Baseball_grass', 'Groundcover_Sand_Smooth1', 'home_plate1', 'home_plate2', 'pitchingrubber', 'pitchingrubber1',
+      'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+      'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
+    ],
+    ledMaterial: 'videoboard1',
+    textureOverrides: {
+      doosan_bears: '/logos/hd/OB.png',
+      Home_Dugout: 'Jamsil_baseball_stadium_Textures/Home_Dugout.png',
+      Away_Dugout: 'Jamsil_baseball_stadium_Textures/Away_Dugout.png',
+      OutfieldAd1: 'Jamsil_baseball_stadium_Textures/OutfieldAd1.png',
+      LG: 'Jamsil_baseball_stadium_Textures/LG.png',
+    },
+    invisibleMaterials: ['skyline_day'],
+    seatSurfaces: {
+      slope: ['crowd_new_1', 'crowd_new_2', 'Crowd_new_3'],
+      flat: [],
+      palette: { upper: '#243b6b', behindHome: '#142544', infieldSide: '#b82532', main: '#2d7a42' },
+    },
+    fenceAds: {
+      wallMaterial: 'wall_padding',
+      backstopMaterial: 'wall_padding2',
+      hideMaterials: ['AmorePacificGroup', 'AsianaAirlines', 'CoWon', 'Crown_Confectionary', 'Hankook_Tires', 'HiteJinro'],
+      dir: '/live3d/stadiums/sajik_original/fence_ads/',
+      panelY0: 0.35,
+      panelH: 1.9,
+      ads: [
+        'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+        'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+        'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+      ],
+    },
+  },
+};
+
 const SHELLS: Record<string, ShellConfig> = {
   lg: { file: 'lg', plate: [0.018, 0.284], rotDeg: 0 },
   doosan: { file: 'doosan', plate: [0.0, 0.275], rotDeg: 2 },
@@ -305,12 +352,12 @@ const SHELLS: Record<string, ShellConfig> = {
       },
     },
   },
-  // 서울 잠실야구장: Blender 절차 모델 (blender/jamsil_stadium/generate_jamsil_stadium.py) — LG·두산 공용, 홈팀 테마 교체
+  // 서울 잠실야구장: LG 홈은 Blender 절차 모델 · 두산(서울 그리즐리스) 홈은 원본 모델 'Jamsil_baseball_stadium.obj' 직접 로드 (2027~ 전 시즌 동일)
   jamsil_lg: { file: 'jamsil_stadium', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_FILES }, theme: 'lg' },
-  jamsil_doosan: { file: 'jamsil_stadium', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_FILES }, theme: 'doosan' },
-  // 2027~2031 대체 구장 (잠실 올림픽주경기장 리모델링) — 별도 모델 파일
+  jamsil_doosan: JAMSIL_DOOSAN_ORIGINAL,
+  // 2027~2031 대체 구장 (LG 홈은 대체 구장 모델 유지 · 두산 홈은 원본 서울 그리즐리 스타디움 그대로 사용)
   jamsil_alt_lg: { file: 'jamsil_alt_2027', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_ALT_FILES }, theme: 'lg' },
-  jamsil_alt_doosan: { file: 'jamsil_alt_2027', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_ALT_FILES }, theme: 'doosan' },
+  jamsil_alt_doosan: JAMSIL_DOOSAN_ORIGINAL,
   // 인천 SSG 랜더스필드: Blender 절차 모델 (blender/ssg_landers_field/generate_ssg_landers_field.py) — 기존 'ssg' 모델 파일은 그대로 둠
   //  청라 돔구장은 개장 시즌 확정 후 별도 키(ssg_cheongna_dome)·모델 파일로 추가 (현재 미제작)
   ssg_landers: {
@@ -328,6 +375,7 @@ const SHELLS: Record<string, ShellConfig> = {
  */
 export function stadiumShellKey(stadiumName: string, homeTeamId: string, season?: number): string | null {
   const n = stadiumNameForShellMatch(stadiumName);
+  if (stadiumName.includes('그리즐리')) return 'jamsil_doosan';
   if (n.includes('잠실')) return `${isJamsilAltParkSeason(season) ? 'jamsil_alt' : 'jamsil'}_${homeTeamId === '두산' ? 'doosan' : 'lg'}`;
   if (n.includes('고척')) return 'kiwoom';
   if (n.includes('한화생명') || n.includes('대전')) return 'hanwha';
