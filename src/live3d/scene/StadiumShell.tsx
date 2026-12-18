@@ -131,7 +131,7 @@ const JAMSIL_DOOSAN_ORIGINAL: ShellConfig = {
 
 const SHELLS: Record<string, ShellConfig> = {
   lg: { file: 'lg', plate: [0.018, 0.284], rotDeg: 0 },
-  doosan: { file: 'doosan', plate: [0.0, 0.275], rotDeg: 2 },
+  doosan: JAMSIL_DOOSAN_ORIGINAL,
   kiwoom: { file: 'kiwoom', plate: [0.19, 0.634], rotDeg: 1.3, rayY: 0.1 },
   // 대전 한화생명 볼파크: Blender 절차 모델 (blender/hanwha_ballpark/generate_hanwha_ballpark.py)
   hanwha: {

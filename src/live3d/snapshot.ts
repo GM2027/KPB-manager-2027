@@ -144,7 +144,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
     : sajik
     ? SAJIK_STADIUM_DIMENSIONS
     : jamsil
-    ? isJamsilAltParkSeason(season)
+    ? isJamsilAltParkSeason(season) && g.homeTeam !== '두산'
       ? JAMSIL_ALT_2027_DIMENSIONS
       : JAMSIL_DIMENSIONS
     : realBallpark
