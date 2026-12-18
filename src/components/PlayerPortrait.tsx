@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import {
+  getCustomPatchPortraitsVersion,
   getPlayerPortraitIdentityKey,
   getPlayerUniformKey,
   resolvePlayerPortraitSync,
+  subscribeCustomPatchPortraits,
 } from '../engine/playerPortraitEngine';
 import { Player } from '../types/kbo';
 import { FuturesTeamLogo, TeamLogo } from './TeamLogo';
@@ -34,6 +36,11 @@ export const PlayerPortrait: React.FC<PlayerPortraitProps> = React.memo(({
   showTeamBadge = size !== 'xs',
   showSourceTag = size !== 'xs',
 }) => {
+  const patchVersion = useSyncExternalStore(
+    subscribeCustomPatchPortraits,
+    getCustomPatchPortraitsVersion,
+    getCustomPatchPortraitsVersion
+  );
   const identityKey = getPlayerPortraitIdentityKey(player);
   const uniformKey = getPlayerUniformKey(player);
   const resolved = resolvePlayerPortraitSync(player);
@@ -41,7 +48,7 @@ export const PlayerPortrait: React.FC<PlayerPortraitProps> = React.memo(({
 
   useEffect(() => {
     setImgFailed(false);
-  }, [identityKey, uniformKey, player.uniformNumber, player.licensedPhotoUrl, resolved.src]);
+  }, [identityKey, uniformKey, player.uniformNumber, player.licensedPhotoUrl, resolved.src, patchVersion]);
 
   const activeSrc = imgFailed ? resolved.fallbackSilhouetteSrc : resolved.src;
   const isSilhouette = imgFailed || resolved.sourceType === 'silhouette';

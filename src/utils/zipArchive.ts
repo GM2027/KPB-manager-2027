@@ -15,7 +15,34 @@ export interface ZipEntry {
 }
 
 const textDecoderUtf8 = new TextDecoder('utf-8');
+const textDecoderUtf8Fatal = new TextDecoder('utf-8', { fatal: true });
+const textDecoderEucKr: TextDecoder | null = (() => {
+  try {
+    return new TextDecoder('euc-kr');
+  } catch {
+    return null;
+  }
+})();
 const textEncoderUtf8 = new TextEncoder();
+
+function decodeZipFileName(nameBytes: Uint8Array, gpFlag: number): string {
+  // Bit 11 (0x0800) = UTF-8 encoded filename
+  if ((gpFlag & 0x0800) !== 0) {
+    return textDecoderUtf8.decode(nameBytes);
+  }
+  try {
+    return textDecoderUtf8Fatal.decode(nameBytes);
+  } catch {
+    if (textDecoderEucKr) {
+      try {
+        return textDecoderEucKr.decode(nameBytes);
+      } catch {
+        // fall through to lossy UTF-8
+      }
+    }
+    return textDecoderUtf8.decode(nameBytes);
+  }
+}
 
 async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
@@ -33,7 +60,7 @@ async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
 }
 
 function normalizeZipPath(raw: string): string {
-  return raw.replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+/g, '/');
+  return raw.normalize('NFC').replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+/g, '/');
 }
 
 function isIgnoredArchiveEntry(p: string): boolean {
@@ -45,11 +72,31 @@ function isIgnoredArchiveEntry(p: string): boolean {
   return false;
 }
 
-/**
- * ArrayBuffer / Uint8Array 에서 ZIP 엔트리 전체를 추출합니다.
- */
-export async function readZipEntries(input: ArrayBuffer | Uint8Array): Promise<ZipEntry[]> {
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+interface ZipDirectoryRecord {
+  rawPath: string;
+  method: number;
+  compSize: number;
+  dataStart: number;
+}
+
+const KNOWN_DIRECT_DIRS = new Set([
+  'logos',
+  'portraits',
+  'public_portraits',
+  'kbo',
+  'ulsan',
+  'virtual',
+  'virtual-team',
+  'stadiums',
+  'inauguration',
+  'assets',
+  'data',
+]);
+
+function scanZipCentralDirectory(bytes: Uint8Array): {
+  records: ZipDirectoryRecord[];
+  commonPrefix: string;
+} {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
   if (bytes.byteLength < 22) {
@@ -75,12 +122,13 @@ export async function readZipEntries(input: ArrayBuffer | Uint8Array): Promise<Z
     throw new Error('손상된 ZIP 파일입니다. (중앙 디렉터리 오프셋 오류)');
   }
 
-  const rawEntries: { rawPath: string; data: Uint8Array }[] = [];
+  const records: ZipDirectoryRecord[] = [];
 
   for (let i = 0; i < totalEntries; i += 1) {
     if (cdOffset + 46 > bytes.byteLength) break;
     if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
 
+    const gpFlag = view.getUint16(cdOffset + 8, true);
     const method = view.getUint16(cdOffset + 10, true);
     const compSize = view.getUint32(cdOffset + 20, true);
     const nameLen = view.getUint16(cdOffset + 28, true);
@@ -89,7 +137,7 @@ export async function readZipEntries(input: ArrayBuffer | Uint8Array): Promise<Z
     const localHeaderOffset = view.getUint32(cdOffset + 42, true);
 
     const nameBytes = bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen);
-    const rawName = normalizeZipPath(textDecoderUtf8.decode(nameBytes));
+    const rawName = normalizeZipPath(decodeZipFileName(nameBytes, gpFlag));
     cdOffset += 46 + nameLen + extraLen + commentLen;
 
     if (isIgnoredArchiveEntry(rawName)) continue;
@@ -102,37 +150,82 @@ export async function readZipEntries(input: ArrayBuffer | Uint8Array): Promise<Z
     if (dataStart + compSize > bytes.byteLength) {
       throw new Error(`ZIP 내부 파일(${rawName}) 데이터가 손상되었습니다.`);
     }
-    const rawSlice = bytes.subarray(dataStart, dataStart + compSize);
 
-    let extracted: Uint8Array;
-    if (method === 0) {
-      extracted = new Uint8Array(rawSlice);
-    } else if (method === 8) {
-      extracted = await inflateRawBytes(rawSlice);
-    } else {
-      throw new Error(`지원하지 않는 ZIP 압축 방식(method=${method})입니다. 표준 DEFLATE/무압축 ZIP으로 다시 압축해 주세요.`);
-    }
-
-    rawEntries.push({ rawPath: rawName, data: extracted });
+    records.push({ rawPath: rawName, method, compSize, dataStart });
   }
 
   // 모든 파일이 단일 최상위 폴더(예: my_patch/players.json) 아래 있으면 접두 폴더 자동 제거
   let commonPrefix = '';
-  if (rawEntries.length > 0 && rawEntries.every((e) => e.rawPath.includes('/'))) {
-    const firstRoot = rawEntries[0].rawPath.split('/')[0];
-    if (firstRoot && rawEntries.every((e) => e.rawPath.startsWith(`${firstRoot}/`))) {
-      const hasKnownDirectDir = ['logos', 'portraits', 'assets', 'data'].includes(firstRoot.toLowerCase());
-      if (!hasKnownDirectDir) {
+  if (records.length > 0 && records.every((e) => e.rawPath.includes('/'))) {
+    const firstRoot = records[0].rawPath.split('/')[0];
+    if (firstRoot && records.every((e) => e.rawPath.startsWith(`${firstRoot}/`))) {
+      if (!KNOWN_DIRECT_DIRS.has(firstRoot.toLowerCase())) {
         commonPrefix = `${firstRoot}/`;
       }
     }
   }
 
-  return rawEntries.map((e) => ({
-    rawPath: e.rawPath,
-    path: commonPrefix ? e.rawPath.slice(commonPrefix.length) : e.rawPath,
-    data: e.data,
-  }));
+  return { records, commonPrefix };
+}
+
+/**
+ * 대용량 ZIP(예: 2,000+ 프로필 사진)의 메모리 피크를 최소화하기 위해 엔트리를 1건씩 순차 추출하여 콜백에 전달합니다.
+ */
+export async function forEachZipEntry(
+  input: ArrayBuffer | Uint8Array,
+  visitor: (entry: ZipEntry, index: number, total: number) => void | Promise<void>,
+  options?: { onProgress?: (done: number, total: number) => void }
+): Promise<number> {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const { records, commonPrefix } = scanZipCentralDirectory(bytes);
+  const total = records.length;
+
+  for (let i = 0; i < total; i += 1) {
+    const rec = records[i];
+    const rawSlice = bytes.subarray(rec.dataStart, rec.dataStart + rec.compSize);
+
+    let extracted: Uint8Array;
+    if (rec.method === 0) {
+      extracted = rawSlice;
+    } else if (rec.method === 8) {
+      extracted = await inflateRawBytes(rawSlice);
+    } else {
+      throw new Error(
+        `지원하지 않는 ZIP 압축 방식(method=${rec.method})입니다. 표준 DEFLATE/무압축 ZIP으로 다시 압축해 주세요.`
+      );
+    }
+
+    await visitor(
+      {
+        rawPath: rec.rawPath,
+        path: commonPrefix ? rec.rawPath.slice(commonPrefix.length) : rec.rawPath,
+        data: extracted,
+      },
+      i,
+      total
+    );
+
+    if (options?.onProgress && (i + 1 === total || (i + 1) % 50 === 0)) {
+      options.onProgress(i + 1, total);
+    }
+  }
+
+  return total;
+}
+
+/**
+ * ArrayBuffer / Uint8Array 에서 ZIP 엔트리 전체를 추출합니다.
+ */
+export async function readZipEntries(input: ArrayBuffer | Uint8Array): Promise<ZipEntry[]> {
+  const entries: ZipEntry[] = [];
+  await forEachZipEntry(input, (entry) => {
+    entries.push({
+      rawPath: entry.rawPath,
+      path: entry.path,
+      data: new Uint8Array(entry.data),
+    });
+  });
+  return entries;
 }
 
 export function decodeZipText(data: Uint8Array): string {

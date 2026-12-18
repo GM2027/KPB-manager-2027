@@ -1,6 +1,10 @@
 import { Player, TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import {
+  lookupCustomPatchPortraitByKeys,
+  lookupCustomPatchPortraitByPath,
+} from '../utils/customPortraitRegistry';
+import {
   BUNDLED_REAL_PLAYER_PORTRAITS,
   KBO_OFFICIAL_ID_TO_PORTRAIT_PID,
 } from './licensedRealPortraits';
@@ -443,21 +447,45 @@ export function resolveLicensedPortraitByPermanentId(
   playerName?: string | null
 ): LicensedRealPortraitEntry | null {
   const trimmedId = permanentId?.trim() ?? '';
+  const trimmedName = playerName?.trim() ?? '';
+
+  const directPatchUrl = lookupCustomPatchPortraitByKeys([
+    trimmedId || null,
+    trimmedName ? `name::${trimmedName}` : null,
+  ]);
+  if (directPatchUrl) {
+    return {
+      url: directPatchUrl,
+      credit: 'ZIP 로스터 패치 프로필',
+      license: 'custom-patch',
+      isTransparent: true,
+    };
+  }
+
+  let entry: LicensedRealPortraitEntry | undefined;
   if (trimmedId) {
     const mappedPid = KBO_OFFICIAL_ID_TO_PORTRAIT_PID[trimmedId];
-    const entry =
+    entry =
       LICENSED_REAL_PLAYER_PORTRAITS[trimmedId] ??
       (mappedPid ? LICENSED_REAL_PLAYER_PORTRAITS[mappedPid] : undefined);
-    if (entry) {
-      return {
-        ...entry,
-        url: resolvePublicAssetUrl(entry.url),
-      };
+  }
+  if (!entry && trimmedName) {
+    const overseasPid = VERIFIED_OVERSEAS_NAME_TO_PORTRAIT_PID[trimmedName];
+    if (overseasPid) {
+      entry = LICENSED_REAL_PLAYER_PORTRAITS[overseasPid];
     }
   }
-  const overseasPid = VERIFIED_OVERSEAS_NAME_TO_PORTRAIT_PID[playerName?.trim() ?? ''];
-  if (overseasPid && LICENSED_REAL_PLAYER_PORTRAITS[overseasPid]) {
-    const entry = LICENSED_REAL_PLAYER_PORTRAITS[overseasPid];
+  if (entry) {
+    const patchPathUrl = lookupCustomPatchPortraitByPath(entry.url);
+    if (patchPathUrl) {
+      return {
+        ...entry,
+        url: patchPathUrl,
+        credit: 'ZIP 로스터 패치 프로필',
+        license: 'custom-patch',
+        isTransparent: true,
+      };
+    }
     return {
       ...entry,
       url: resolvePublicAssetUrl(entry.url),

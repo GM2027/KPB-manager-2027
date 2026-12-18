@@ -11,6 +11,7 @@ import {
 import {
   applyRosterPatchToCareerInPlace,
   buildSampleRosterPatchZip,
+  mergeRosterPatchPackages,
   parseRosterPatchZip,
   RosterPatchMeta,
 } from '../engine/rosterPatchEngine';
@@ -48,8 +49,10 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [meta, setMeta] = useState<RosterPatchMeta | null>(() => loadRosterPatchMetaSync());
   const [applyToCurrentSave, setApplyToCurrentSave] = useState<boolean>(Boolean(career && onUpdateCareer));
+  const [mergeWithExisting, setMergeWithExisting] = useState<boolean>(true);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progressText, setProgressText] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
@@ -76,10 +79,20 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
     }
 
     setBusy(true);
+    setProgressText('ZIP 파일을 읽는 중...');
     try {
       const buffer = await file.arrayBuffer();
-      const patch = await parseRosterPatchZip(buffer, file.name);
-      await saveActiveRosterPatch(patch);
+      const parsed = await parseRosterPatchZip(buffer, file.name, {
+        onProgress: (done, total) => {
+          setProgressText(`ZIP 패치 분석 중... (${done.toLocaleString()} / ${total.toLocaleString()})`);
+        },
+      });
+      const existingPatch = mergeWithExisting ? getActiveRosterPatch() : null;
+      const patch = existingPatch ? mergeRosterPatchPackages(existingPatch, parsed) : parsed;
+      setProgressText('브라우저 저장소에 패치를 반영하는 중...');
+      await saveActiveRosterPatch(patch, (done, total) => {
+        setProgressText(`프로필 이미지 저장 중... (${done.toLocaleString()} / ${total.toLocaleString()})`);
+      });
       setMeta(patch.meta);
 
       let extraSummary = '';
@@ -91,7 +104,8 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
         extraSummary = ` · 현재 세이브 즉시 반영(구단 ${applied.teamsUpdated}, 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}, 코치 ${applied.coachesUpdated}, 로고 ${applied.logosUpdated}, 프로필 ${applied.portraitsLinked})`;
       }
 
-      const msg = `로스터 패치 [${patch.meta.name} v${patch.meta.version}] 설치 완료! 새 게임 시작 시 자동 적용됩니다${extraSummary}.`;
+      const modeLabel = existingPatch ? '병합 설치' : '설치';
+      const msg = `로스터 패치 [${patch.meta.name} v${patch.meta.version}] ${modeLabel} 완료! (프로필 ${patch.meta.portraitCount.toLocaleString()}장) 새 게임 시작 시 자동 적용됩니다${extraSummary}.`;
       setStatusMessage(msg);
       onNotify?.(msg, 'success');
     } catch (err) {
@@ -100,6 +114,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
       onNotify?.(msg, 'error');
     } finally {
       setBusy(false);
+      setProgressText(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
@@ -225,10 +240,12 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             </div>
             <div>
               <div className="text-xs font-extrabold text-slate-900 dark:text-white">
-                {busy ? 'ZIP 로스터 패치 분석 및 적용 중...' : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
+                {busy
+                  ? progressText ?? 'ZIP 로스터 패치 분석 및 적용 중...'
+                  : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                patch.json · teams.json · players.json / players.csv · coaches.json · logos/* · portraits/* · inauguration/*(취임식) 자동 인식
+                patch.json · teams.json · players.json/csv · coaches.json · logos/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* 자동 인식
               </div>
             </div>
           </div>
@@ -237,6 +254,18 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
           </span>
         </div>
       </div>
+
+      {meta && (
+        <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={mergeWithExisting}
+            onChange={(e) => setMergeWithExisting(e.target.checked)}
+            className="w-3.5 h-3.5 accent-orange-600"
+          />
+          <span>기존 패치 유지하고 추가 병합 (프로필·스타디움·로고 ZIP을 따로 올려도 이전 패치 유지)</span>
+        </label>
+      )}
 
       {career && onUpdateCareer && (
         <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
@@ -293,7 +322,19 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              {career && onUpdateCareer && (
+              {meta && (
+        <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={mergeWithExisting}
+            onChange={(e) => setMergeWithExisting(e.target.checked)}
+            className="w-3.5 h-3.5 accent-orange-600"
+          />
+          <span>기존 패치 유지하고 추가 병합 (프로필·스타디움·로고 ZIP을 따로 올려도 이전 패치 유지)</span>
+        </label>
+      )}
+
+      {career && onUpdateCareer && (
                 <button
                   type="button"
                   disabled={busy}
@@ -340,7 +381,11 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li><code>players.json</code> 또는 <code>players.csv</code>: 기존 선수 능력치·이름·소속 수정 및 신규 선수 추가</li>
             <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code> 등: 구단 로고 일괄 교체</li>
-            <li><code>portraits/LG/선수명.png</code> 또는 <code>portraits/선수ID.png</code>: 선수 프로필 사진 적용</li>
+            <li>
+              <code>portraits/LG/선수명.png</code>, <code>portraits/선수ID.png</code> 또는 <code>public_portraits</code> 폴더 전체
+              (<code>kbo/*</code>·<code>ulsan/*</code>·<code>virtual/rookies/*</code>·<code>virtual-team/*</code>)를 그대로 압축해 넣으면
+              국내·해외파·울산·가상 신인·외국인 프로필 사진이 자동 매칭됩니다.
+            </li>
             <li>
               <code>inauguration/lg/01_welcome.webp</code> … <code>06_gm_office.webp</code>: 단장 취임식 장면 이미지 (구단 폴더
               lg·doosan·hanwha·kia·kiwoom·kt·lotte·nc·samsung·ssg, 상위 폴더 이름에 "취임식"이 들어가도 인식 · 넣은 장면만 교체)

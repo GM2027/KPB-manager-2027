@@ -6,6 +6,14 @@ import {
 import { getOrCreateCachedPortrait } from '../storage/portraitCacheStorage';
 import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
 import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
+import {
+  getCustomPatchPortraitsVersion,
+  hasActiveCustomPatchPortraits,
+  lookupCustomPatchPortraitByKeys,
+  lookupCustomPatchPortraitByPath,
+  setActiveCustomPatchPortraits,
+  subscribeCustomPatchPortraits,
+} from '../utils/customPortraitRegistry';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { Player } from '../types/kbo';
 import { isMilitaryServing } from './militaryEngine';
@@ -148,28 +156,55 @@ export interface ResolvedPlayerPortrait {
   isTransparent?: boolean;
 }
 
-let activeCustomPatchPortraits: Record<string, string> = {};
-
-/**
- * ZIP 로스터 패치에서 가져온 선수 프로필 사진 맵을 전역 등록합니다.
- */
-export function setActiveCustomPatchPortraits(portraits?: Record<string, string> | null): void {
-  activeCustomPatchPortraits = portraits ? { ...portraits } : {};
-}
+export {
+  getCustomPatchPortraitsVersion,
+  setActiveCustomPatchPortraits,
+  subscribeCustomPatchPortraits,
+};
 
 function lookupCustomPatchPortraitUrl(player: Player): string | null {
-  const keys = [
+  if (!hasActiveCustomPatchPortraits()) return null;
+
+  // 1) 명시적 ID / 구단::이름 / 이름 키 최우선
+  const directHit = lookupCustomPatchPortraitByKeys([
     player.id,
     player.permanentId,
     player.kboOfficialId,
     player.v18SourceId,
     `${player.teamId}::${player.name}`,
     `name::${player.name}`,
-  ].filter((k): k is string => Boolean(k));
-  for (const k of keys) {
-    const url = activeCustomPatchPortraits[k];
-    if (url) return url;
+  ]);
+  if (directHit) return directHit;
+
+  // 2) 울산 웨일즈 출신 선수 경로 (ulsan/*)
+  const ulsanPath = getUlsanOriginPortraitPath(player);
+  if (ulsanPath) {
+    const ulsanHit = lookupCustomPatchPortraitByPath(ulsanPath);
+    if (ulsanHit) return ulsanHit;
   }
+
+  const licensedRaw = resolveLicensedRealPlayerPhoto(player);
+
+  // 3) 구단 합류 가상 외국인·아시아쿼터 선수 경로 (virtual-team/*)
+  if (!licensedRaw || isVirtualForeignPortraitUrl(licensedRaw.url)) {
+    const teamUrl = resolveVirtualTeamPortraitUrl(player);
+    if (teamUrl) {
+      const teamHit = lookupCustomPatchPortraitByPath(teamUrl);
+      if (teamHit) return teamHit;
+    }
+  }
+
+  // 4) 번들 프로필 레지스트리 경로 (kbo/* · virtual/rookies/*)
+  //    (가상 외국인 국가대표 경로 및 전용 사진 없는 울산 출신 선수의 동명이인 오매칭 차단)
+  const licensed =
+    licensedRaw && (isVirtualForeignPortraitUrl(licensedRaw.url) || isUlsanWhalesOriginPlayer(player))
+      ? null
+      : licensedRaw;
+  if (licensed) {
+    const pathHit = lookupCustomPatchPortraitByPath(licensed.url);
+    if (pathHit) return pathHit;
+  }
+
   return null;
 }
 

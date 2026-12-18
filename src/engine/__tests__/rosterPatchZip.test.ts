@@ -5,12 +5,15 @@ import { createZipBytes, readZipEntries } from '../../utils/zipArchive';
 import {
   applyRosterPatchToCareerInPlace,
   buildSampleRosterPatchZip,
+  mergeRosterPatchPackages,
   parseRosterPatchZip,
   readImageSize,
 } from '../rosterPatchEngine';
 import { getCustomInaugurationClubImages } from '../../utils/customInaugurationRegistry';
 import { getCustomStadiumImageOverride } from '../../utils/customStadiumImageRegistry';
 import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
+import { resolveLicensedPortraitByPermanentId } from '../../data/playerPortraitRegistry';
+import { resolveUlsanPortraitUrl } from '../../data/ulsanWhalesPortraits';
 import {
   clearActiveRosterPatch,
   getActiveRosterPatch,
@@ -271,6 +274,86 @@ async function runTests() {
     await clearActiveRosterPatch();
     assert.equal(getCustomStadiumImageOverride('/stadiums/lg/existing.jpg', 'LG'), null, 'patch reset clears stadium images');
     console.log('✓ Stadium images via ZIP roster patch (club/slot, flat file, shared Jamsil teamId priority, folder-only, reset)');
+  }
+
+  // 5) public_portraits 통합 폴더 구조 (kbo / ulsan / virtual/rookies / virtual-team) + 패치 병합 + 해제 원복
+  {
+    const baseCareer = createNewCareer({ teamId: '한화', gmName: '프로필검증', seed: 2027111, skipPreGameEditor: true });
+    const hhAce = Object.values(baseCareer.players).find((p) => p.teamId === '한화' && p.name === '류현준');
+    assert.ok(hhAce, '한화 류현준 must exist in base career');
+
+    const portraitPackZip = createZipBytes([
+      { name: 'public_portraits/kbo/HH/류현준.png', data: TINY_PNG },
+      { name: 'public_portraits/kbo/OVERSEAS/이정휘.png', data: TINY_PNG },
+      { name: 'public_portraits/ulsan/alex-hall.png', data: TINY_PNG },
+      { name: 'public_portraits/virtual/rookies/hh/hh_1.png', data: TINY_PNG },
+      { name: 'public_portraits/virtual-team/hanwha/us_1.png', data: TINY_PNG },
+    ]);
+
+    const portraitPkg = await parseRosterPatchZip(portraitPackZip, 'public_portraits.zip');
+    assert.equal(portraitPkg.meta.portraitCount, 5);
+
+    // 기존 스타디움 패치에 프로필 전용 ZIP을 병합해도 기존 스타디움 패치가 유지됨
+    const stadiumPkg = await parseRosterPatchZip(
+      createZipBytes([{ name: 'stadiums/hanwha/existing.jpg', data: TINY_PNG }]),
+      'stadium_only.zip'
+    );
+    const merged = mergeRosterPatchPackages(stadiumPkg, portraitPkg);
+    assert.equal(merged.meta.portraitCount, 5);
+    assert.equal(merged.meta.stadiumImageCount, 1);
+
+    await saveActiveRosterPatch(merged);
+    assert.ok(getCustomStadiumImageOverride('/stadiums/hanwha/existing.jpg', '한화'));
+
+    // 국내 선수 (kbo/HH/*)
+    const hhResolved = resolvePlayerPortraitSync(hhAce!);
+    assert.equal(hhResolved.license, 'custom-patch');
+    assert.ok(hhResolved.src.startsWith('data:image/png;base64,'));
+
+    // 해외파 선수 (kbo/OVERSEAS/*)
+    const ovResolved = resolveLicensedPortraitByPermanentId('KBO-OVR-0001', '이정휘');
+    assert.equal(ovResolved?.license, 'custom-patch');
+    assert.ok(ovResolved?.url.startsWith('data:image/png;base64,'));
+
+    // 울산 웨일즈 선수 (ulsan/*)
+    const ulsanUrl = resolveUlsanPortraitUrl({ id: 'ulsan-alex-hall', name: '알렉스 홀' });
+    assert.ok(ulsanUrl?.startsWith('data:image/png;base64,'));
+
+    // 가상 신인 (virtual/rookies/*)
+    const fakeRookie = {
+      ...hhAce!,
+      id: 'draft-2028-hh-1',
+      permanentId: 'KBO-PL-DRAFT-TEST-1',
+      kboOfficialId: undefined,
+      v18SourceId: undefined,
+      name: '가상신인테스트',
+      licensedPhotoUrl: '/portraits/virtual/rookies/hh/hh_1.png',
+    };
+    const rookieResolved = resolvePlayerPortraitSync(fakeRookie);
+    assert.equal(rookieResolved.license, 'custom-patch');
+    assert.ok(rookieResolved.src.startsWith('data:image/png;base64,'));
+
+    // 구단 합류 가상 외국인 (virtual-team/*)
+    const fakeVForeign = {
+      ...hhAce!,
+      id: 'vfor-2028-hh-1',
+      permanentId: 'KBO-PL-VFOR-TEST-1',
+      kboOfficialId: undefined,
+      v18SourceId: undefined,
+      name: '가상외인테스트',
+      category: '외국인' as const,
+      nationality: '미국',
+      licensedPhotoUrl: undefined,
+      virtualTeamPortrait: { teamId: '한화' as const, url: '/portraits/virtual-team/hanwha/us_1.png' },
+    };
+    const vforResolved = resolvePlayerPortraitSync(fakeVForeign);
+    assert.equal(vforResolved.license, 'custom-patch');
+    assert.ok(vforResolved.src.startsWith('data:image/png;base64,'));
+
+    // 해제 시 실루엣 원복
+    await clearActiveRosterPatch();
+    assert.equal(resolvePlayerPortraitSync(hhAce!).sourceType, 'silhouette');
+    console.log('✓ public_portraits structure (kbo, overseas, ulsan, virtual/rookies, virtual-team) + merge + reset');
   }
 
   console.log('rosterPatchZip.test: ALL PASSED');

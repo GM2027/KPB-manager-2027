@@ -21,9 +21,12 @@ import { setActiveCustomInaugurationImages } from '../utils/customInaugurationRe
 import { setActiveCustomStadiumImages } from '../utils/customStadiumImageRegistry';
 
 const PATCH_IDB_NAME = 'kbo_gm_2027_roster_patch_idb_v1';
+const PATCH_IDB_VERSION = 2;
 const PATCH_IDB_STORE = 'patches';
+const PATCH_PORTRAIT_BLOB_STORE = 'patch_portrait_blobs';
 const PATCH_IDB_KEY = 'active_roster_patch_v1';
 const PATCH_META_LS_KEY = 'kbo_gm_2027_roster_patch_meta_v1';
+const BLOB_TX_CHUNK_SIZE = 150;
 
 const DEFAULT_TEAM_EXTRAS: Partial<
   Record<TeamId, { stadium: string; primaryColor: string; secondaryColor: string }>
@@ -56,11 +59,14 @@ function openPatchDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
     try {
-      const req = indexedDB.open(PATCH_IDB_NAME, 1);
+      const req = indexedDB.open(PATCH_IDB_NAME, PATCH_IDB_VERSION);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(PATCH_IDB_STORE)) {
           db.createObjectStore(PATCH_IDB_STORE);
+        }
+        if (!db.objectStoreNames.contains(PATCH_PORTRAIT_BLOB_STORE)) {
+          db.createObjectStore(PATCH_PORTRAIT_BLOB_STORE);
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -71,72 +77,137 @@ function openPatchDb(): Promise<IDBDatabase | null> {
   });
 }
 
-async function idbGetPatch(): Promise<RosterPatchPackage | null> {
-  const db = await openPatchDb();
-  if (!db) return null;
+async function idbReadAllPortraitBlobs(db: IDBDatabase): Promise<Record<string, Blob>> {
+  if (!db.objectStoreNames.contains(PATCH_PORTRAIT_BLOB_STORE)) return {};
   return new Promise((resolve) => {
+    const out: Record<string, Blob> = {};
     try {
-      const tx = db.transaction(PATCH_IDB_STORE, 'readonly');
-      const store = tx.objectStore(PATCH_IDB_STORE);
-      const req = store.get(PATCH_IDB_KEY);
+      const tx = db.transaction(PATCH_PORTRAIT_BLOB_STORE, 'readonly');
+      const store = tx.objectStore(PATCH_PORTRAIT_BLOB_STORE);
+      const req = store.openCursor();
       req.onsuccess = () => {
-        db.close();
-        resolve((req.result as RosterPatchPackage | undefined) ?? null);
+        const cursor = req.result;
+        if (cursor) {
+          if (typeof cursor.key === 'string' && cursor.value instanceof Blob) {
+            out[cursor.key] = cursor.value;
+          }
+          cursor.continue();
+        } else {
+          resolve(out);
+        }
       };
-      req.onerror = () => {
-        db.close();
-        resolve(null);
-      };
+      req.onerror = () => resolve(out);
     } catch {
-      db.close();
-      resolve(null);
+      resolve(out);
     }
   });
 }
 
-async function idbPutPatch(patch: RosterPatchPackage): Promise<boolean> {
+async function idbGetPatch(): Promise<RosterPatchPackage | null> {
+  const db = await openPatchDb();
+  if (!db) return null;
+  try {
+    const patch = await new Promise<RosterPatchPackage | null>((resolve) => {
+      try {
+        const tx = db.transaction(PATCH_IDB_STORE, 'readonly');
+        const store = tx.objectStore(PATCH_IDB_STORE);
+        const req = store.get(PATCH_IDB_KEY);
+        req.onsuccess = () => resolve((req.result as RosterPatchPackage | undefined) ?? null);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    if (!patch) return null;
+    const blobs = await idbReadAllPortraitBlobs(db);
+    if (Object.keys(blobs).length > 0) {
+      patch.portraitBlobs = blobs;
+    }
+    return patch;
+  } finally {
+    db.close();
+  }
+}
+
+async function idbPutPatch(
+  patch: RosterPatchPackage,
+  onProgress?: (done: number, total: number) => void
+): Promise<boolean> {
   const db = await openPatchDb();
   if (!db) return false;
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(PATCH_IDB_STORE, 'readwrite');
-      const store = tx.objectStore(PATCH_IDB_STORE);
-      store.put(patch, PATCH_IDB_KEY);
-      tx.oncomplete = () => {
-        db.close();
-        resolve(true);
-      };
-      tx.onerror = () => {
-        db.close();
+  try {
+    // 1) 메인 패치 레코드 저장 (대용량 portraitBlobs는 별도 오브젝트 스토어로 분리해 Chromium 단일 레코드 IPC 한도 회피)
+    const { portraitBlobs, ...lightweightPatch } = patch;
+    const mainOk = await new Promise<boolean>((resolve) => {
+      try {
+        const stores = db.objectStoreNames.contains(PATCH_PORTRAIT_BLOB_STORE)
+          ? [PATCH_IDB_STORE, PATCH_PORTRAIT_BLOB_STORE]
+          : [PATCH_IDB_STORE];
+        const tx = db.transaction(stores, 'readwrite');
+        tx.objectStore(PATCH_IDB_STORE).put(lightweightPatch, PATCH_IDB_KEY);
+        if (db.objectStoreNames.contains(PATCH_PORTRAIT_BLOB_STORE)) {
+          tx.objectStore(PATCH_PORTRAIT_BLOB_STORE).clear();
+        }
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch {
         resolve(false);
-      };
-    } catch {
-      db.close();
-      resolve(false);
+      }
+    });
+    if (!mainOk) return false;
+
+    // 2) 대용량 프로필 Blob 자산을 청크 단위 트랜잭션으로 저장
+    const blobEntries = portraitBlobs ? Object.entries(portraitBlobs) : [];
+    if (blobEntries.length > 0 && db.objectStoreNames.contains(PATCH_PORTRAIT_BLOB_STORE)) {
+      const total = blobEntries.length;
+      for (let offset = 0; offset < total; offset += BLOB_TX_CHUNK_SIZE) {
+        const slice = blobEntries.slice(offset, offset + BLOB_TX_CHUNK_SIZE);
+        const chunkOk = await new Promise<boolean>((resolve) => {
+          try {
+            const tx = db.transaction(PATCH_PORTRAIT_BLOB_STORE, 'readwrite');
+            const store = tx.objectStore(PATCH_PORTRAIT_BLOB_STORE);
+            for (const [key, blob] of slice) {
+              store.put(blob, key);
+            }
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch {
+            resolve(false);
+          }
+        });
+        if (!chunkOk) return false;
+        onProgress?.(Math.min(total, offset + slice.length), total);
+      }
     }
-  });
+    return true;
+  } finally {
+    db.close();
+  }
 }
 
 async function idbDeletePatch(): Promise<void> {
   const db = await openPatchDb();
   if (!db) return;
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(PATCH_IDB_STORE, 'readwrite');
-      tx.objectStore(PATCH_IDB_STORE).delete(PATCH_IDB_KEY);
-      tx.oncomplete = () => {
-        db.close();
+  try {
+    await new Promise<void>((resolve) => {
+      try {
+        const stores = db.objectStoreNames.contains(PATCH_PORTRAIT_BLOB_STORE)
+          ? [PATCH_IDB_STORE, PATCH_PORTRAIT_BLOB_STORE]
+          : [PATCH_IDB_STORE];
+        const tx = db.transaction(stores, 'readwrite');
+        tx.objectStore(PATCH_IDB_STORE).delete(PATCH_IDB_KEY);
+        if (db.objectStoreNames.contains(PATCH_PORTRAIT_BLOB_STORE)) {
+          tx.objectStore(PATCH_PORTRAIT_BLOB_STORE).clear();
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
         resolve();
-      };
-      tx.onerror = () => {
-        db.close();
-        resolve();
-      };
-    } catch {
-      db.close();
-      resolve();
-    }
-  });
+      }
+    });
+  } finally {
+    db.close();
+  }
 }
 
 function saveMetaToLocalStorage(meta: RosterPatchMeta | null): void {
@@ -176,7 +247,11 @@ export function applyActiveRosterPatchVisuals(patch: RosterPatchPackage | null):
 
   setActiveCustomTeamNames(patch ? extractPatchTeamNameMap(patch) : null);
   setActiveCustomTeamLogos(patch?.clubLogos ?? null);
-  setActiveCustomPatchPortraits(patch?.portraits ?? null);
+  setActiveCustomPatchPortraits(
+    patch?.portraits ?? null,
+    patch?.portraitAliases ?? null,
+    patch?.portraitBlobs ?? null
+  );
   setActiveCustomInaugurationImages(patch?.inaugurationImages ?? null);
   setActiveCustomStadiumImages(patch?.stadiumImages ?? null);
 
@@ -206,10 +281,13 @@ export async function hydrateActiveRosterPatch(): Promise<RosterPatchPackage | n
   return loaded;
 }
 
-export async function saveActiveRosterPatch(patch: RosterPatchPackage): Promise<void> {
+export async function saveActiveRosterPatch(
+  patch: RosterPatchPackage,
+  onProgress?: (done: number, total: number) => void
+): Promise<void> {
   activePatchCache = patch;
   hydratedOnce = true;
-  await idbPutPatch(patch);
+  await idbPutPatch(patch, onProgress);
   saveMetaToLocalStorage(patch.meta);
   applyActiveRosterPatchVisuals(patch);
   notifyListeners();

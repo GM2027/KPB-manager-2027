@@ -1,4 +1,12 @@
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
+import {
+  extractNormalizedPortraitRelNoExt,
+  normalizePortraitPatchPathKey,
+  resolveHashedVirtualPortraitPaths,
+} from '../data/portraitPatchHashIndex';
+import { resolveLicensedRealPlayerPhoto } from '../data/playerPortraitRegistry';
+import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
+import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
 import { enforceOvrPotInvariantInPlace, getKboMinSalaryBillion } from '../data/v18Importer';
 import {
   CareerSave,
@@ -29,7 +37,7 @@ import {
   isStadiumAssetPath,
   resolveStadiumImageSlot,
 } from '../utils/customStadiumImageRegistry';
-import { createZipBytes, decodeZipText, readZipEntries } from '../utils/zipArchive';
+import { createZipBytes, decodeZipText, forEachZipEntry } from '../utils/zipArchive';
 import { applyPreGameEditorStoreToNewCareerInPlace } from './editorEngine';
 import { optimizeBattingLineup } from './lineupOptimizer';
 import { reconcileAllTeamsLineupPositionsInPlace } from './lineupValidationEngine';
@@ -37,6 +45,10 @@ import {
   ensurePlayerOotpRatingsInPlace,
   reconcilePlayerOotpRatingsWithOvrPotInPlace,
 } from './ootpRatingsEngine';
+import {
+  isUlsanWhalesOriginPlayer,
+  isVirtualForeignPortraitUrl,
+} from './playerPortraitEngine';
 import { ensurePlayerPositionProficiencyInPlace } from './positionEngine';
 import { emptyBatterStats, emptyPitcherStats } from './stats';
 
@@ -120,8 +132,12 @@ export interface RosterPatchPackage {
   players: RosterPatchPlayerEntry[];
   coaches: RosterPatchCoachEntry[];
   clubLogos: CustomTeamLogoMap;
-  /** key: playerId / permanentId / `${teamId}::${playerName}` / `name::${playerName}` -> Data URL */
+  /** key: playerId / permanentId / `${teamId}::${playerName}` / `name::${playerName}` / `path::...` -> Data URL */
   portraits: Record<string, string>;
+  /** 대용량 프로필 패치용 바이너리 Blob 자산 맵 (canonicalKey -> Blob, 브라우저 환경에서 IndexedDB 별도 저장) */
+  portraitBlobs?: Record<string, Blob>;
+  /** 프로필 조회 별칭 맵 (aliasKey -> canonicalKey, 중복 이미지 저장 방지) */
+  portraitAliases?: Record<string, string>;
   /** 단장 취임식 장면 이미지 (구단별 · 장면별 Data URL, 구 버전 패치에는 없음) */
   inaugurationImages?: CustomInaugurationImageMap;
   /** 스타디움 이미지 (구단별 · 슬롯별 Data URL, 구 버전 패치에는 없음) */
@@ -726,18 +742,43 @@ function extractCoachesFromParsedJson(parsed: unknown): RosterPatchCoachEntry[] 
   return out;
 }
 
+function isBrowserBlobRuntime(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof document !== 'undefined' &&
+    typeof Blob !== 'undefined' &&
+    typeof URL !== 'undefined' &&
+    typeof URL.createObjectURL === 'function'
+  );
+}
+
+function extractPortraitRelPathWithCase(entryPath: string, rawPath: string): string | null {
+  for (const candidate of [entryPath, rawPath]) {
+    const cleaned = candidate.normalize('NFC').replace(/\\/g, '/').replace(/^\/+/, '');
+    const mStandard = /(?:^|\/)(?:public_)?portraits\/(.+)$/i.exec(cleaned);
+    if (mStandard?.[1]) return mStandard[1];
+    const mKo = /(?:^|\/)(?:프로필|선수사진|선수프로필)[^/]*\/(.+)$/i.exec(cleaned);
+    if (mKo?.[1]) return mKo[1];
+    if (/^(?:kbo|ulsan|virtual|virtual-team)\/.+/i.test(cleaned)) {
+      return cleaned;
+    }
+  }
+  return null;
+}
+
+export interface ParseRosterPatchZipOptions {
+  onProgress?: (done: number, total: number) => void;
+}
+
 /**
  * 사용자가 업로드한 .zip 파일에서 로스터 패치 패키지를 파싱합니다.
  */
 export async function parseRosterPatchZip(
   buffer: ArrayBuffer | Uint8Array,
-  fileName = 'roster_patch.zip'
+  fileName = 'roster_patch.zip',
+  options?: ParseRosterPatchZipOptions
 ): Promise<RosterPatchPackage> {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-  const entries = await readZipEntries(bytes);
-  if (entries.length === 0) {
-    throw new Error('ZIP 파일 내부가 비어 있습니다.');
-  }
 
   let name = fileName.replace(/\.zip$/i, '').trim() || '커스텀 로스터 패치';
   let version = '1.0.0';
@@ -751,202 +792,246 @@ export async function parseRosterPatchZip(
   const coaches: RosterPatchCoachEntry[] = [];
   const clubLogos: CustomTeamLogoMap = {};
   const portraits: Record<string, string> = {};
+  const portraitBlobs: Record<string, Blob> = {};
+  const portraitAliases: Record<string, string> = {};
+  const uniquePortraitKeys = new Set<string>();
   const inaugurationImages: CustomInaugurationImageMap = {};
   const stadiumImages: CustomStadiumImageMap = {};
   let preGameEditorStore: Partial<PreGameEditorStore> | undefined;
+  const useBlobPortraits = isBrowserBlobRuntime();
 
-  for (const entry of entries) {
-    const lowerPath = entry.path.toLowerCase();
-    const baseName = lowerPath.split('/').pop() ?? '';
+  const totalEntries = await forEachZipEntry(
+    bytes,
+    (entry) => {
+      const lowerPath = entry.path.toLowerCase();
+      const baseName = lowerPath.split('/').pop() ?? '';
 
-    // 0) 이미지 에셋: 단장 취임식 장면 ({inauguration|취임식…}/{구단}/01_welcome.webp … 06_gm_office.webp)
-    // (취임식 폴더만 압축하면 최상위 폴더가 자동 제거되므로 원본 경로 rawPath 기준으로도 확인)
-    if (isInaugurationAssetPath(entry.path) || isInaugurationAssetPath(entry.rawPath)) {
-      const mime = detectImageMime(entry.path);
-      if (mime && mime !== 'image/svg+xml') {
-        const parts = entry.path.split('/');
-        const tid = resolvePatchTeamId(parts[parts.length - 2] ?? '');
-        const scene = resolveInaugurationSceneKey(parts[parts.length - 1].replace(/\.[^.]+$/, ''));
-        if (tid && tid !== '신생' && scene) {
-          const club = (inaugurationImages[tid] ??= { scenes: {} });
-          club.scenes[scene] = bytesToImageDataUrl(entry.data, mime);
-          const size = readImageSize(entry.data);
-          if (size && size.width > 0 && size.height > 0 && club.aspect === undefined) {
-            club.aspect = size.width / size.height;
+      // 0) 이미지 에셋: 단장 취임식 장면 ({inauguration|취임식…}/{구단}/01_welcome.webp … 06_gm_office.webp)
+      // (취임식 폴더만 압축하면 최상위 폴더가 자동 제거되므로 원본 경로 rawPath 기준으로도 확인)
+      if (isInaugurationAssetPath(entry.path) || isInaugurationAssetPath(entry.rawPath)) {
+        const mime = detectImageMime(entry.path);
+        if (mime && mime !== 'image/svg+xml') {
+          const parts = entry.path.split('/');
+          const tid = resolvePatchTeamId(parts[parts.length - 2] ?? '');
+          const scene = resolveInaugurationSceneKey(parts[parts.length - 1].replace(/\.[^.]+$/, ''));
+          if (tid && tid !== '신생' && scene) {
+            const club = (inaugurationImages[tid] ??= { scenes: {} });
+            club.scenes[scene] = bytesToImageDataUrl(entry.data, mime);
+            const size = readImageSize(entry.data);
+            if (size && size.width > 0 && size.height > 0 && club.aspect === undefined) {
+              club.aspect = size.width / size.height;
+            }
+          }
+          return;
+        }
+        if (baseName !== 'inauguration.json') return;
+      }
+      if (baseName === 'inauguration.json') {
+        try {
+          applyInaugurationSettingsJson(JSON.parse(decodeZipText(entry.data)), inaugurationImages);
+        } catch {
+          throw new Error(`ZIP 내부 JSON 파일(${entry.path}) 파싱에 실패했습니다. JSON 문법을 확인해 주세요.`);
+        }
+        return;
+      }
+
+      // 0-b) 이미지 에셋: 스타디움 이미지
+      //   - stadiums/{구단}/{existing|new-1|new-2|new-3|base-1..3}.{jpg|png|webp}
+      //   - stadiums/{구단}.{jpg|png|webp} (구단당 1장 단축형 -> existing 슬롯)
+      if (isStadiumAssetPath(entry.path) || isStadiumAssetPath(entry.rawPath)) {
+        const mime = detectImageMime(entry.path);
+        if (mime && mime !== 'image/svg+xml') {
+          const parts = entry.path.split('/');
+          const fileStem = (parts[parts.length - 1] ?? '').replace(/\.[^.]+$/, '');
+          const parentName = parts.length >= 2 ? parts[parts.length - 2] : '';
+          const folderTeam = resolvePatchTeamId(parentName);
+          if (folderTeam) {
+            const slot = resolveStadiumImageSlot(fileStem);
+            if (slot) {
+              const club = (stadiumImages[folderTeam] ??= {});
+              club[slot] = bytesToImageDataUrl(entry.data, mime);
+            }
+          } else {
+            const fileTeam = resolvePatchTeamId(fileStem);
+            if (fileTeam) {
+              const club = (stadiumImages[fileTeam] ??= {});
+              club.existing = bytesToImageDataUrl(entry.data, mime);
+            }
+          }
+          return;
+        }
+      }
+
+      // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg)
+      if (lowerPath.startsWith('logos/') || lowerPath.includes('/logos/')) {
+        const mime = detectImageMime(entry.path);
+        if (!mime) return;
+        const stem = entry.path
+          .split('/')
+          .pop()!
+          .replace(/\.[^.]+$/, '');
+        const tid = resolvePatchTeamId(stem);
+        if (tid) {
+          clubLogos[tid] = bytesToImageDataUrl(entry.data, mime);
+        }
+        return;
+      }
+
+      // 2) 이미지 에셋: 선수 프로필 사진
+      //   - portraits/**/*, public_portraits/**/*, kbo/**/*, ulsan/**/*, virtual/rookies/**/*, virtual-team/**/*
+      const portraitRel = extractPortraitRelPathWithCase(entry.path, entry.rawPath);
+      if (portraitRel) {
+        const mime = detectImageMime(portraitRel);
+        if (!mime) return;
+        const relNoExt = extractNormalizedPortraitRelNoExt(portraitRel) ?? portraitRel.replace(/\.[^./]+$/, '').normalize('NFC').toLowerCase();
+        const parts = portraitRel.split('/');
+        const fileStem = (parts[parts.length - 1] ?? '').replace(/\.[^.]+$/, '').normalize('NFC').trim();
+        if (!fileStem || !relNoExt) return;
+
+        const canonicalKey = `path::${relNoExt}`;
+        if (useBlobPortraits) {
+          // subarray 뷰를 독립 ArrayBuffer로 복사해 원본 대용량 ZIP 버퍼 GC 허용
+          const copy = new Uint8Array(entry.data.byteLength);
+          copy.set(entry.data);
+          portraitBlobs[canonicalKey] = new Blob([copy], { type: mime });
+        } else {
+          portraits[canonicalKey] = bytesToImageDataUrl(entry.data, mime);
+        }
+        uniquePortraitKeys.add(canonicalKey);
+
+        // 원본 실명 경로 해시 -> 가상 선수 프로필 경로 자동 연결 (kbo/HH/..., kbo/OVERSEAS/...)
+        for (const virtualRel of resolveHashedVirtualPortraitPaths(relNoExt)) {
+          const vKey = `path::${virtualRel}`;
+          if (vKey !== canonicalKey) {
+            portraitAliases[vKey] = canonicalKey;
           }
         }
-        continue;
+
+        // 레거시/직접 매칭 키 등록 (ulsan, virtual, virtual-team 코드 파일명은 이름 충돌 방지를 위해 path::만 사용)
+        const topSeg = parts[0]?.toLowerCase() ?? '';
+        const isStructuredCodePool =
+          topSeg === 'ulsan' || topSeg === 'virtual' || topSeg === 'virtual-team';
+        if (!isStructuredCodePool) {
+          const parentFolder = parts.length >= 2 ? parts[parts.length - 2] : '';
+          const folderTeam = resolvePatchTeamId(parentFolder);
+          if (folderTeam) {
+            portraitAliases[`${folderTeam}::${fileStem}`] = canonicalKey;
+          } else if (parentFolder.toLowerCase() === 'overseas') {
+            portraitAliases[`name::${fileStem}`] = canonicalKey;
+          } else if (parts.length === 1) {
+            portraitAliases[fileStem] = canonicalKey;
+            portraitAliases[`name::${fileStem}`] = canonicalKey;
+          }
+        }
+        return;
       }
-      if (baseName !== 'inauguration.json') continue;
-    }
-    if (baseName === 'inauguration.json') {
+
+      // 3) CSV 선수 로스터 파일
+      if (lowerPath.endsWith('.csv') && /(player|roster|선수|로스터)/i.test(baseName)) {
+        const csvRows = parseCsvRows(decodeZipText(entry.data));
+        for (const row of csvRows) {
+          const rec = normalizePlayerRecord(row);
+          if (rec) players.push(rec);
+        }
+        return;
+      }
+
+      // 4) JSON 설정/데이터 파일
+      if (!lowerPath.endsWith('.json')) return;
+      let parsed: unknown;
       try {
-        applyInaugurationSettingsJson(JSON.parse(decodeZipText(entry.data)), inaugurationImages);
+        parsed = JSON.parse(decodeZipText(entry.data));
       } catch {
         throw new Error(`ZIP 내부 JSON 파일(${entry.path}) 파싱에 실패했습니다. JSON 문법을 확인해 주세요.`);
       }
-      continue;
-    }
 
-    // 0-b) 이미지 에셋: 스타디움 이미지
-    //   - stadiums/{구단}/{existing|new-1|new-2|new-3|base-1..3}.{jpg|png|webp}
-    //   - stadiums/{구단}.{jpg|png|webp} (구단당 1장 단축형 -> existing 슬롯)
-    if (isStadiumAssetPath(entry.path) || isStadiumAssetPath(entry.rawPath)) {
-      const mime = detectImageMime(entry.path);
-      if (mime && mime !== 'image/svg+xml') {
-        const parts = entry.path.split('/');
-        const fileStem = (parts[parts.length - 1] ?? '').replace(/\.[^.]+$/, '');
-        const parentName = parts.length >= 2 ? parts[parts.length - 2] : '';
-        const folderTeam = resolvePatchTeamId(parentName);
-        if (folderTeam) {
-          const slot = resolveStadiumImageSlot(fileStem);
-          if (slot) {
-            const club = (stadiumImages[folderTeam] ??= {});
-            club[slot] = bytesToImageDataUrl(entry.data, mime);
+      if (baseName === 'patch.json' || baseName === 'manifest.json') {
+        if (parsed && typeof parsed === 'object') {
+          const obj = parsed as Record<string, unknown>;
+          if (typeof obj.name === 'string' && obj.name.trim()) name = obj.name.trim();
+          if (typeof obj.version === 'string' && obj.version.trim()) version = obj.version.trim();
+          if (typeof obj.author === 'string' && obj.author.trim()) author = obj.author.trim();
+          if (typeof obj.description === 'string' && obj.description.trim()) description = obj.description.trim();
+          if (typeof obj.disableVirtualBranding === 'boolean') {
+            disableVirtualBranding = obj.disableVirtualBranding;
           }
-        } else {
-          const fileTeam = resolvePatchTeamId(fileStem);
-          if (fileTeam) {
-            const club = (stadiumImages[fileTeam] ??= {});
-            club.existing = bytesToImageDataUrl(entry.data, mime);
+          if (Array.isArray(obj.brandingRules)) {
+            brandingRules = obj.brandingRules.filter(
+              (r): r is BrandingTextRule =>
+                Boolean(r && typeof r === 'object' && typeof (r as BrandingTextRule).from === 'string' && typeof (r as BrandingTextRule).to === 'string')
+            );
+          }
+          if (obj.teams || obj.clubs) {
+            Object.assign(teams, extractTeamsFromParsedJson(obj));
+          }
+          if (obj.players || obj.roster || obj.rosters) {
+            players.push(...extractPlayersFromParsedJson(obj));
+          }
+          if (obj.coaches) {
+            coaches.push(...extractCoachesFromParsedJson(obj));
           }
         }
-        continue;
+        return;
       }
-    }
 
-    // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg)
-    if (lowerPath.startsWith('logos/') || lowerPath.includes('/logos/')) {
-      const mime = detectImageMime(entry.path);
-      if (!mime) continue;
-      const stem = entry.path
-        .split('/')
-        .pop()!
-        .replace(/\.[^.]+$/, '');
-      const tid = resolvePatchTeamId(stem);
-      if (tid) {
-        clubLogos[tid] = bytesToImageDataUrl(entry.data, mime);
-      }
-      continue;
-    }
-
-    // 2) 이미지 에셋: 선수 프로필 사진 (portraits/**/*.(png|webp|jpg|jpeg))
-    if (lowerPath.startsWith('portraits/') || lowerPath.includes('/portraits/')) {
-      const mime = detectImageMime(entry.path);
-      if (!mime) continue;
-      const parts = entry.path.split('/');
-      const fileStem = parts[parts.length - 1].replace(/\.[^.]+$/, '').trim();
-      if (!fileStem) continue;
-      const dataUrl = bytesToImageDataUrl(entry.data, mime);
-      const parentFolder = parts.length >= 2 ? parts[parts.length - 2] : '';
-      const folderTeam = resolvePatchTeamId(parentFolder);
-      if (folderTeam) {
-        portraits[`${folderTeam}::${fileStem}`] = dataUrl;
-      } else {
-        portraits[fileStem] = dataUrl;
-        portraits[`name::${fileStem}`] = dataUrl;
-      }
-      continue;
-    }
-
-    // 3) CSV 선수 로스터 파일
-    if (lowerPath.endsWith('.csv') && /(player|roster|선수|로스터)/i.test(baseName)) {
-      const csvRows = parseCsvRows(decodeZipText(entry.data));
-      for (const row of csvRows) {
-        const rec = normalizePlayerRecord(row);
-        if (rec) players.push(rec);
-      }
-      continue;
-    }
-
-    // 4) JSON 설정/데이터 파일
-    if (!lowerPath.endsWith('.json')) continue;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(decodeZipText(entry.data));
-    } catch {
-      throw new Error(`ZIP 내부 JSON 파일(${entry.path}) 파싱에 실패했습니다. JSON 문법을 확인해 주세요.`);
-    }
-
-    if (baseName === 'patch.json' || baseName === 'manifest.json') {
-      if (parsed && typeof parsed === 'object') {
-        const obj = parsed as Record<string, unknown>;
-        if (typeof obj.name === 'string' && obj.name.trim()) name = obj.name.trim();
-        if (typeof obj.version === 'string' && obj.version.trim()) version = obj.version.trim();
-        if (typeof obj.author === 'string' && obj.author.trim()) author = obj.author.trim();
-        if (typeof obj.description === 'string' && obj.description.trim()) description = obj.description.trim();
-        if (typeof obj.disableVirtualBranding === 'boolean') {
-          disableVirtualBranding = obj.disableVirtualBranding;
-        }
-        if (Array.isArray(obj.brandingRules)) {
-          brandingRules = obj.brandingRules.filter(
+      if (baseName === 'branding.json') {
+        if (Array.isArray(parsed)) {
+          brandingRules = parsed.filter(
             (r): r is BrandingTextRule =>
               Boolean(r && typeof r === 'object' && typeof (r as BrandingTextRule).from === 'string' && typeof (r as BrandingTextRule).to === 'string')
           );
+        } else if (parsed && typeof parsed === 'object') {
+          const obj = parsed as Record<string, unknown>;
+          if (typeof obj.disableVirtualBranding === 'boolean') {
+            disableVirtualBranding = obj.disableVirtualBranding;
+          }
+          if (Array.isArray(obj.rules)) {
+            brandingRules = obj.rules as BrandingTextRule[];
+          }
         }
-        if (obj.teams || obj.clubs) {
-          Object.assign(teams, extractTeamsFromParsedJson(obj));
-        }
-        if (obj.players || obj.roster || obj.rosters) {
-          players.push(...extractPlayersFromParsedJson(obj));
-        }
-        if (obj.coaches) {
-          coaches.push(...extractCoachesFromParsedJson(obj));
-        }
+        return;
       }
-      continue;
-    }
 
-    if (baseName === 'branding.json') {
-      if (Array.isArray(parsed)) {
-        brandingRules = parsed.filter(
-          (r): r is BrandingTextRule =>
-            Boolean(r && typeof r === 'object' && typeof (r as BrandingTextRule).from === 'string' && typeof (r as BrandingTextRule).to === 'string')
-        );
-      } else if (parsed && typeof parsed === 'object') {
-        const obj = parsed as Record<string, unknown>;
-        if (typeof obj.disableVirtualBranding === 'boolean') {
-          disableVirtualBranding = obj.disableVirtualBranding;
-        }
-        if (Array.isArray(obj.rules)) {
-          brandingRules = obj.rules as BrandingTextRule[];
-        }
+      if (baseName === 'teams.json' || baseName === 'clubs.json') {
+        Object.assign(teams, extractTeamsFromParsedJson(parsed));
+        return;
       }
-      continue;
-    }
 
-    if (baseName === 'teams.json' || baseName === 'clubs.json') {
-      Object.assign(teams, extractTeamsFromParsedJson(parsed));
-      continue;
-    }
+      if (baseName === 'coaches.json' || baseName === 'staff.json') {
+        coaches.push(...extractCoachesFromParsedJson(parsed));
+        return;
+      }
 
-    if (baseName === 'coaches.json' || baseName === 'staff.json') {
-      coaches.push(...extractCoachesFromParsedJson(parsed));
-      continue;
-    }
+      // 프리게임 에디터 JSON 포맷 감지
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
+        ('playerPatches' in (parsed as Record<string, unknown>) ||
+          'clubNameOverrides' in (parsed as Record<string, unknown>) ||
+          'clubLogoOverrides' in (parsed as Record<string, unknown>))
+      ) {
+        preGameEditorStore = parsed as Partial<PreGameEditorStore>;
+        return;
+      }
 
-    // 프리게임 에디터 JSON 포맷 감지
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      !Array.isArray(parsed) &&
-      ('playerPatches' in (parsed as Record<string, unknown>) ||
-        'clubNameOverrides' in (parsed as Record<string, unknown>) ||
-        'clubLogoOverrides' in (parsed as Record<string, unknown>))
-    ) {
-      preGameEditorStore = parsed as Partial<PreGameEditorStore>;
-      continue;
-    }
+      // 일반 선수/로스터 JSON 파일 (players.json, roster.json, v18RecalibratedData.json, virtualLeague2027.json 등)
+      if (/(player|roster|v18|virtual|선수|로스터)/i.test(baseName)) {
+        players.push(...extractPlayersFromParsedJson(parsed));
+      }
+    },
+    { onProgress: options?.onProgress }
+  );
 
-    // 일반 선수/로스터 JSON 파일 (players.json, roster.json, v18RecalibratedData.json, virtualLeague2027.json 등)
-    if (/(player|roster|v18|virtual|선수|로스터)/i.test(baseName)) {
-      players.push(...extractPlayersFromParsedJson(parsed));
-    }
+  if (totalEntries === 0) {
+    throw new Error('ZIP 파일 내부가 비어 있습니다.');
   }
 
   const teamOverrideCount = Object.keys(teams).length;
   const logoCount = Object.keys(clubLogos).length;
-  const portraitCount = Object.keys(portraits).length;
+  const portraitBlobCount = Object.keys(portraitBlobs).length;
+  const portraitAliasCount = Object.keys(portraitAliases).length;
+  const portraitCount = uniquePortraitKeys.size;
   // 장면 이미지 없이 설정만 있는 구단은 제외
   for (const tid of Object.keys(inaugurationImages) as TeamId[]) {
     if (Object.keys(inaugurationImages[tid]?.scenes ?? {}).length === 0) delete inaugurationImages[tid];
@@ -967,7 +1052,7 @@ export async function parseRosterPatchZip(
 
   if (!hasAnyContent) {
     throw new Error(
-      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json, players.csv, coaches.json, logos/*, portraits/*, inauguration/*, stadiums/* 중 하나 이상이 필요합니다)'
+      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json, players.csv, coaches.json, logos/*, portraits/*, public_portraits/*, inauguration/*, stadiums/* 중 하나 이상이 필요합니다)'
     );
   }
 
@@ -996,6 +1081,130 @@ export async function parseRosterPatchZip(
     coaches,
     clubLogos,
     portraits,
+    ...(portraitBlobCount > 0 ? { portraitBlobs } : {}),
+    ...(portraitAliasCount > 0 ? { portraitAliases } : {}),
+    ...(inaugurationImageCount > 0 ? { inaugurationImages } : {}),
+    ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
+    brandingRules,
+    disableVirtualBranding,
+    preGameEditorStore,
+  };
+}
+
+/**
+ * 기존에 설치된 로스터 패치에 새로 업로드한 ZIP 패치(예: 프로필 사진 전용 ZIP, 스타디움 전용 ZIP 등)를 병합합니다.
+ */
+export function mergeRosterPatchPackages(
+  base: RosterPatchPackage,
+  incoming: RosterPatchPackage
+): RosterPatchPackage {
+  const teams: Partial<Record<TeamId, RosterPatchTeamOverride>> = { ...base.teams };
+  for (const [tidRaw, ov] of Object.entries(incoming.teams)) {
+    const tid = tidRaw as TeamId;
+    if (!ov) continue;
+    teams[tid] = { ...(teams[tid] ?? {}), ...ov };
+  }
+
+  const clubLogos: CustomTeamLogoMap = { ...base.clubLogos, ...incoming.clubLogos };
+  const portraits: Record<string, string> = { ...base.portraits, ...incoming.portraits };
+  const portraitBlobs: Record<string, Blob> = {
+    ...(base.portraitBlobs ?? {}),
+    ...(incoming.portraitBlobs ?? {}),
+  };
+  // 동일 키가 Data URL과 Blob 양쪽에 겹치면 최신(incoming) 쪽만 유지
+  for (const k of Object.keys(incoming.portraits)) {
+    delete portraitBlobs[k];
+  }
+  for (const k of Object.keys(incoming.portraitBlobs ?? {})) {
+    delete portraits[k];
+  }
+  const portraitAliases: Record<string, string> = {
+    ...(base.portraitAliases ?? {}),
+    ...(incoming.portraitAliases ?? {}),
+  };
+
+  let inaugurationImages: CustomInaugurationImageMap | undefined;
+  if (base.inaugurationImages || incoming.inaugurationImages) {
+    inaugurationImages = {};
+    for (const src of [base.inaugurationImages, incoming.inaugurationImages]) {
+      if (!src) continue;
+      for (const [tidRaw, club] of Object.entries(src)) {
+        const tid = tidRaw as TeamId;
+        if (!club) continue;
+        const prev = inaugurationImages[tid];
+        inaugurationImages[tid] = {
+          ...(prev ?? {}),
+          ...club,
+          scenes: { ...(prev?.scenes ?? {}), ...(club.scenes ?? {}) },
+          ...(prev?.focus || club.focus ? { focus: { ...(prev?.focus ?? {}), ...(club.focus ?? {}) } } : {}),
+        };
+      }
+    }
+  }
+
+  let stadiumImages: CustomStadiumImageMap | undefined;
+  if (base.stadiumImages || incoming.stadiumImages) {
+    stadiumImages = {};
+    for (const src of [base.stadiumImages, incoming.stadiumImages]) {
+      if (!src) continue;
+      for (const [tidRaw, club] of Object.entries(src)) {
+        const tid = tidRaw as TeamId;
+        if (!club) continue;
+        stadiumImages[tid] = { ...(stadiumImages[tid] ?? {}), ...club };
+      }
+    }
+  }
+
+  const players = incoming.players.length > 0 ? incoming.players : base.players;
+  const coaches = incoming.coaches.length > 0 ? incoming.coaches : base.coaches;
+  const brandingRules =
+    incoming.brandingRules && incoming.brandingRules.length > 0 ? incoming.brandingRules : base.brandingRules;
+  const disableVirtualBranding =
+    incoming.disableVirtualBranding !== undefined ? incoming.disableVirtualBranding : base.disableVirtualBranding;
+  const preGameEditorStore = incoming.preGameEditorStore ?? base.preGameEditorStore;
+
+  const uniquePortraitKeys = new Set<string>([
+    ...Object.keys(portraits),
+    ...Object.keys(portraitBlobs),
+  ]);
+  const portraitCount = uniquePortraitKeys.size;
+  const inaugurationImageCount = countCustomInaugurationImages(inaugurationImages);
+  const stadiumImageCount = countCustomStadiumImages(stadiumImages);
+
+  const incomingHasOwnMeta =
+    incoming.meta.teamOverrideCount > 0 ||
+    incoming.meta.playerEntryCount > 0 ||
+    incoming.meta.coachEntryCount > 0;
+  const mergedName = incomingHasOwnMeta ? incoming.meta.name : base.meta.name;
+  const mergedVersion = incomingHasOwnMeta ? incoming.meta.version : base.meta.version;
+
+  return {
+    schemaVersion: 1,
+    meta: {
+      name: mergedName,
+      version: mergedVersion,
+      author: incoming.meta.author ?? base.meta.author,
+      description: incoming.meta.description ?? base.meta.description,
+      fileName: incoming.meta.fileName ?? base.meta.fileName,
+      installedAt: new Date().toISOString(),
+      fileSizeBytes: base.meta.fileSizeBytes + incoming.meta.fileSizeBytes,
+      teamOverrideCount: Object.keys(teams).length,
+      playerEntryCount: players.length,
+      coachEntryCount: coaches.length,
+      logoCount: Object.keys(clubLogos).length,
+      portraitCount,
+      hasPreGameEditorPayload: Boolean(preGameEditorStore),
+      disableVirtualBranding,
+      ...(inaugurationImageCount > 0 ? { inaugurationImageCount } : {}),
+      ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
+    },
+    teams,
+    players,
+    coaches,
+    clubLogos,
+    portraits,
+    ...(Object.keys(portraitBlobs).length > 0 ? { portraitBlobs } : {}),
+    ...(Object.keys(portraitAliases).length > 0 ? { portraitAliases } : {}),
     ...(inaugurationImageCount > 0 ? { inaugurationImages } : {}),
     ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
     brandingRules,
@@ -1063,22 +1272,62 @@ function findMatchingPlayer(career: CareerSave, entry: RosterPatchPlayerEntry): 
   return undefined;
 }
 
-function lookupPortraitInPatch(
-  portraits: Record<string, string>,
-  player: Pick<Player, 'id' | 'permanentId' | 'kboOfficialId' | 'v18SourceId' | 'teamId' | 'name'>
-): string | undefined {
-  const keys = [
+function lookupPortraitInPatchPackage(
+  patch: RosterPatchPackage,
+  player: Player
+): { matched: boolean; dataUrl?: string } {
+  const resolveKey = (k: string | null | undefined): { matched: boolean; dataUrl?: string } | null => {
+    if (!k) return null;
+    const directData = patch.portraits[k];
+    if (directData) return { matched: true, dataUrl: directData };
+    if (patch.portraitBlobs?.[k]) return { matched: true };
+    const aliasTarget = patch.portraitAliases?.[k];
+    if (aliasTarget) {
+      const targetData = patch.portraits[aliasTarget];
+      if (targetData) return { matched: true, dataUrl: targetData };
+      if (patch.portraitBlobs?.[aliasTarget]) return { matched: true };
+    }
+    return null;
+  };
+
+  const directKeys = [
     player.id,
     player.permanentId,
     player.kboOfficialId,
     player.v18SourceId,
     `${player.teamId}::${player.name}`,
     `name::${player.name}`,
-  ].filter((k): k is string => Boolean(k));
-  for (const k of keys) {
-    if (portraits[k]) return portraits[k];
+  ];
+  for (const k of directKeys) {
+    const hit = resolveKey(k);
+    if (hit) return hit;
   }
-  return undefined;
+
+  const ulsanPath = getUlsanOriginPortraitPath(player);
+  if (ulsanPath) {
+    const hit = resolveKey(normalizePortraitPatchPathKey(ulsanPath));
+    if (hit) return hit;
+  }
+
+  const licensedRaw = resolveLicensedRealPlayerPhoto(player);
+  if (!licensedRaw || isVirtualForeignPortraitUrl(licensedRaw.url)) {
+    const teamUrl = resolveVirtualTeamPortraitUrl(player);
+    if (teamUrl) {
+      const hit = resolveKey(normalizePortraitPatchPathKey(teamUrl));
+      if (hit) return hit;
+    }
+  }
+
+  const licensed =
+    licensedRaw && (isVirtualForeignPortraitUrl(licensedRaw.url) || isUlsanWhalesOriginPlayer(player))
+      ? null
+      : licensedRaw;
+  if (licensed) {
+    const hit = resolveKey(normalizePortraitPatchPathKey(licensed.url));
+    if (hit) return hit;
+  }
+
+  return { matched: false };
 }
 
 /**
@@ -1284,11 +1533,19 @@ export function applyRosterPatchToCareerInPlace(
   enforceOvrPotInvariantInPlace(career.players);
 
   // 5) ZIP 내 선수 프로필 사진 자동 매칭 연결
-  if (Object.keys(patch.portraits).length > 0) {
+  //    (대용량 프로필 팩은 세이브 파일 비대화·임시 blob URL 저장을 피하기 위해 전역 패치 레지스트리에서 동적 표시)
+  const hasPortraitAssets =
+    Object.keys(patch.portraits).length > 0 ||
+    Object.keys(patch.portraitBlobs ?? {}).length > 0;
+  const shouldEmbedSmallDataUrls =
+    !patch.portraitBlobs && patch.meta.portraitCount <= 30;
+  if (hasPortraitAssets) {
     for (const p of Object.values(career.players)) {
-      const hit = lookupPortraitInPatch(patch.portraits, p);
-      if (hit) {
-        p.licensedPhotoUrl = hit;
+      const hit = lookupPortraitInPatchPackage(patch, p);
+      if (hit.matched) {
+        if (shouldEmbedSmallDataUrls && hit.dataUrl) {
+          p.licensedPhotoUrl = hit.dataUrl;
+        }
         portraitsLinked += 1;
       }
     }
@@ -1430,6 +1687,7 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     '  - coaches.json: 구단별 감독/코치 이름 및 능력치 수정',
     '  - logos/{팀코드}.png|svg|webp: 구단 로고 (예: logos/LG.png, logos/HH.png, logos/OB.png)',
     '  - portraits/{팀코드}/{선수명}.png 또는 portraits/{선수ID}.png: 선수 프로필 사진',
+    '  - public_portraits/ (또는 kbo/*, ulsan/*, virtual/rookies/*, virtual-team/*): 대용량 통합 프로필 폴더 그대로 압축 지원',
     '  - inauguration/{구단}/01_welcome.webp … 06_gm_office.webp: 단장 취임식 장면 이미지',
     '      (구단 폴더: lg, doosan, hanwha, kia, kiwoom, kt, lotte, nc, samsung, ssg 또는 팀 코드)',
     '      (장면: 01 구단 부임 · 02 공식 발표 · 03 기자회견 · 04 계약 체결 · 05 홈구장 · 06 단장실, png/jpg/webp)',

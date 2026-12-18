@@ -1,5 +1,6 @@
 import { Player, UlsanWhalesPlayer } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { lookupCustomPatchPortraitByPath } from '../utils/customPortraitRegistry';
 
 /**
  * 울산 웨일즈 선수단 프로필 사진 (울산 유니폼 · 투명 배경 360px PNG)
@@ -80,5 +81,8 @@ export function getUlsanOriginPortraitPath(player: Pick<Player, 'id' | 'name' | 
 
 export function resolveUlsanPortraitUrl(player: Pick<UlsanWhalesPlayer, 'id' | 'name'>): string | null {
   const path = getUlsanPortraitPath(player);
-  return path ? resolvePublicAssetUrl(path) : null;
+  if (!path) return null;
+  const patchHit = lookupCustomPatchPortraitByPath(path);
+  if (patchHit) return patchHit;
+  return resolvePublicAssetUrl(path);
 }
