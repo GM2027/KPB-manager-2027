@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   CareerSave,
@@ -100,12 +101,7 @@ export function recordLeagueAcquisitionInPlace(
 }
 
 function hashText(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h;
+  return legacyFnv(str);
 }
 
 /**

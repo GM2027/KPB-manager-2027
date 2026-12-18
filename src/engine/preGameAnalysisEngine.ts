@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { getTeamForeignQuotaLimits, restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
@@ -250,11 +251,7 @@ export interface PreGameAnalysisReport {
 }
 
 function hashSeed(text: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
+  const h = legacyFnv(text);
   return h >>> 0;
 }
 

@@ -33,6 +33,41 @@ interface MilitaryReserveSpec {
 }
 
 export const MILITARY_RESERVE_ADDITIONS: readonly MilitaryReserveSpec[] = [
+  {
+    teamId: '키움', name: '남유웅', group: '투수', position: 'RP', pitchRole: '필승조', throws: 'R', bats: 'R',
+    ability: 74, potential: 81, serviceYears: 2, birthDate: '2000-01-30', school: '서울고-성균관대',
+    draft: { year: 2022, round: 1, label: '2022 1차지명' },
+    enlistDate: '2025-11-03', dischargeDate: '2027-05-02', returnSeason: 2027, returnRound: 27,
+    note: '2025-11-03 현역 입대 · 2027-05-02 전역 예정 (2025-08 팔꿈치 인대 재건 수술)',
+  },
+  {
+    teamId: 'LG', name: '김윤진', group: '포수', position: 'C', throws: 'R', bats: 'R',
+    ability: 58, potential: 76, serviceYears: 1, birthDate: '2004-05-21', school: '경남고',
+    draft: { year: 2023, round: 1, pick: 7, label: '2023 1R 전체 7번' },
+    enlistDate: '2025-10-14', dischargeDate: '2027-04-13', returnSeason: 2027, returnRound: 13,
+    note: '2025-10-14 현역 입대 · 2027-04 전역 예정',
+  },
+  {
+    teamId: 'KT', name: '오형운', group: '투수', position: 'SP', pitchRole: '선발', throws: 'R', bats: 'R',
+    ability: 60, potential: 78, serviceYears: 1, birthYear: 2005, school: '강릉고',
+    draft: { year: 2024, round: 2, pick: 17, label: '2024 2R 전체 17번' },
+    enlistDate: '2025-08-07', dischargeDate: '2027-05-06', returnSeason: 2027, returnRound: 31,
+    note: '2025-08-07 사회복무요원 소집 · 2027-05-06 소집해제 예정',
+  },
+  {
+    teamId: '키움', name: '정영웅', group: '내야수', position: 'SS', throws: 'R',
+    ability: 50, potential: 70, serviceYears: 1, birthYear: 2005, school: '성남고',
+    draft: { year: 2024, round: 2, pick: 16, label: '2024 2R 전체 16번' },
+    enlistDate: '2026-09-28', dischargeDate: '2028-03-27', returnSeason: 2028, returnRound: 0,
+    note: '2026-09-28 현역 입대 · 전역일은 18개월 기준 추정',
+  },
+  {
+    teamId: '키움', name: '주대석', group: '투수', position: 'RP', pitchRole: '중간', throws: 'L', bats: 'L',
+    ability: 52, potential: 70, serviceYears: 1, birthDate: '2005-10-22', school: '전주고',
+    draft: { year: 2024, round: 2, pick: 19, label: '2024 2R 전체 19번' },
+    enlistDate: '2026-09-29', dischargeDate: '2028-03-28', returnSeason: 2028, returnRound: 0,
+    note: '2026-09-29 현역 입대 · 전역일은 18개월 기준 추정',
+  },
 ];
 
 export const militaryReserveAdditionId = (s: { teamId: TeamId; name: string }) => `military2027-${s.teamId}-${s.name}`;

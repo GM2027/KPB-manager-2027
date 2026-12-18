@@ -97,7 +97,7 @@ function testPreDebutTradeKeepsOneClub(): void {
 function testVeteranDoesNotReturnWithoutApproval(): void {
   for (const enterOffseasonFirst of [true, false]) {
     let c = cloneCareerState(base);
-    const oh = Object.values(c.players).find((p) => p.name === '오지환' && p.teamId === 'LG')!;
+    const oh = Object.values(c.players).find((p) => p.name === '황효현' && p.teamId === 'LG')!;
     assert.ok(isLifetimeOneClubFaRetentionPlayer(c, oh, 'LG').isLifetimeAnchor);
     oh.rosterTier = 'FA';
     oh.formerTeamId = 'LG';
@@ -278,9 +278,9 @@ function testEditorNewFields(): void {
 
 function testRealisticSalaries(): void {
   const find = (c: CareerSave, team: string, name: string) => Object.values(c.players).find((p) => p.teamId === team && p.name === name)!;
-  assert.equal(find(base, 'KIA', '김도영').contract.annualSalary, 8);
+  assert.equal(find(base, 'KIA', '김결빈').contract.annualSalary, 8);
   // 기사로 확인한 연봉 + DB에 이미 있던 확정 연봉(다년계약 포함)은 추정으로 덮어쓰지 않음
-  for (const [team, name, v] of [['KT', '안현민', 1.8], ['SSG', '조병현', 2.5], ['LG', '손주영', 2.9], ['KT', '고영표', 26], ['LG', '장현식', 15], ['NC', '손아섭', 0.5]] as const) {
+  for (const [team, name, v] of [['KT', '박강완', 1.8], ['SSG', '이휘현', 2.5], ['LG', '송나혁', 2.9], ['KT', '김재엽', 26], ['LG', '고유현', 15], ['NC', '최강철', 0.5]] as const) {
     assert.equal(find(base, team, name).contract.annualSalary, v, name);
   }
   const top = Object.values(base.players)
@@ -295,27 +295,27 @@ function testRealisticSalaries(): void {
   const old = cloneCareerState(base);
   const est = (p: Player, v: number, note = ESTIMATED_2027_CONTRACT_NOTE) =>
     Object.assign(p.contract, { annualSalary: v, totalValue: v, note });
-  est(find(old, 'KIA', '김도영'), 22.5);
-  est(find(old, 'KT', '안현민'), 11.3, '직접 협상한 계약');
+  est(find(old, 'KIA', '김결빈'), 22.5);
+  est(find(old, 'KT', '박강완'), 11.3, '직접 협상한 계약');
   const loaded = importCareerJson(exportCareerJson(old));
-  assert.equal(find(loaded, 'KIA', '김도영').contract.annualSalary, 8);
-  assert.equal(find(loaded, 'KT', '안현민').contract.annualSalary, 11.3);
+  assert.equal(find(loaded, 'KIA', '김결빈').contract.annualSalary, 8);
+  assert.equal(find(loaded, 'KT', '박강완').contract.annualSalary, 11.3);
   // 이미 개막한 세이브는 연봉을 바꾸지 않음
   const started = cloneCareerState(old);
   started.phase = 'REGULAR_SEASON';
   const played = simulateNextRegularGame(started).nextCareer;
-  assert.equal(find(importCareerJson(exportCareerJson(played)), 'KIA', '김도영').contract.annualSalary, 22.5);
+  assert.equal(find(importCareerJson(exportCareerJson(played)), 'KIA', '김결빈').contract.annualSalary, 22.5);
 }
 
 function testMissingMilitaryPlayers(): void {
-  const id = 'military2027-키움-주승우';
+  const id = 'military2027-키움-남유웅';
   assert.equal(base.players[id].militaryStatus, '복무 중');
   assert.equal(base.players[id].rosterTier, '대기');
   const old = cloneCareerState(base);
   delete old.players[id];
   const c = importCareerJson(exportCareerJson(old));
   assert.ok(c.players[id], '기존 세이브에도 추가');
-  assert.equal(Object.values(importCareerJson(exportCareerJson(c)).players).filter((p) => p.name === '주승우').length, 1);
+  assert.equal(Object.values(importCareerJson(exportCareerJson(c)).players).filter((p) => p.name === '남유웅').length, 1);
   c.gamesPlayed = 26;
   processSangmuDischarges(c, new SeededRng(1));
   assert.equal(c.players[id].rosterTier, '대기');
@@ -327,7 +327,7 @@ function testMissingMilitaryPlayers(): void {
 
 function testPitchMixes(): void {
   const c = cloneCareerState(base);
-  const pit = Object.values(c.players).find((p) => p.name === '이용찬' && p.teamId === '두산')!;
+  const pit = Object.values(c.players).find((p) => p.name === '장나엽' && p.teamId === '두산')!;
   const names = (p: Player) => p.ootpRatings!.pitching!.pitches.map((x) => x.name);
   assert.deepEqual(names(pit), ['포크볼', '포심', '커브']);
   assert.equal(pit.ootpRatings!.pitching!.avgVelocityKmh, 145.7);
@@ -397,14 +397,14 @@ function testDischargeRosterLimitAndSummaries(): void {
 
 function testAnnouncedContracts(): void {
   const of = (t: string, n: string) => Object.values(base.players).find((p) => p.teamId === t && p.name === n)!;
-  assert.equal(of('한화', '박상원').rosterTier, '1군');
-  assert.equal(of('한화', '박상원').contract.totalValue, 27);
-  assert.equal(of('키움', '하영민').contract.endSeason, 2034);
-  assert.equal(of('롯데', '고승민').contract.annualSalary, 1.85);
-  assert.equal(of('KIA', '네일').contract.totalValue, 1_800_000);
+  assert.equal(of('한화', '김상빈').rosterTier, '1군');
+  assert.equal(of('한화', '김상빈').contract.totalValue, 27);
+  assert.equal(of('키움', '서은혁').contract.endSeason, 2034);
+  assert.equal(of('롯데', '장강열').contract.annualSalary, 1.85);
+  assert.equal(of('KIA', '홀리').contract.totalValue, 1_800_000);
   // 예전 '보류권 유지' 계약이 남은 개막 전 세이브도 불러올 때 정정
   const c = cloneCareerState(base);
-  const n = Object.values(c.players).find((p) => p.teamId === 'KIA' && p.name === '네일')!;
+  const n = Object.values(c.players).find((p) => p.teamId === 'KIA' && p.name === '홀리')!;
   n.contract = { ...n.contract, totalValue: 2_000_000, note: '2027 KIA 타이거즈 보류권 유지 (2026 183이닝 13승 ERA 3.49 · 재계약 추진)' };
   assert.equal(importCareerJson(exportCareerJson(c)).players[n.id].contract.totalValue, 1_800_000);
 }
@@ -413,9 +413,9 @@ function testMeasuredPitchData(): void {
   const c = cloneCareerState(base);
   const of = (t: string, n: string) => Object.values(c.players).find((p) => p.teamId === t && p.name === n)!;
   const mix = (p: Player) => p.ootpRatings!.pitching!.pitches.map((x) => `${x.name}${x.usagePct}`).join(' ');
-  assert.equal(of('KT', '고영표').ootpRatings!.pitching!.pitches[0].name, '체인지업');
-  assert.equal(of('키움', '김성민').ootpRatings!.pitching!.avgVelocityKmh, 136);
-  assert.equal(of('KIA', '성영탁').ootpRatings!.pitching!.avgVelocityKmh, 143.9);
+  assert.equal(of('KT', '김재엽').ootpRatings!.pitching!.pitches[0].name, '체인지업');
+  assert.equal(of('키움', '홍호엽').ootpRatings!.pitching!.avgVelocityKmh, 136);
+  assert.equal(of('KIA', '황휘웅').ootpRatings!.pitching!.avgVelocityKmh, 143.9);
   for (const p of active(c)) {
     const it = p.ootpRatings?.pitching?.pitches;
     if (!p.measuredPitchMixApplied || !it) continue;
@@ -424,7 +424,7 @@ function testMeasuredPitchData(): void {
     assert.equal(new Set(it.map((x) => x.name)).size, it.length, p.name);
   }
   // 이전 버전 세이브: 1회 교체, 이후 훈련으로 바뀐 구종은 유지
-  const k = of('KT', '고영표');
+  const k = of('KT', '김재엽');
   const want = mix(k);
   k.measuredPitchMixApplied = undefined;
   k.ootpRatings!.pitching!.pitches = ['투심', '커브', '포심'].map((name, i) => ({ name: name as '투심', cur: 80 - i, pot: 85, usagePct: 33, source: 'estimated' }));
@@ -456,20 +456,7 @@ const tests: [string, () => void][] = [
   ['불펜 능력치 효용', testRelieverAbilityMatters],
   ['신인 성장 보호 기간', testRookieProtection],
 ];
-/** 가상 리그 전환(2026-12-18): 실존 선수 이름·실측 기록을 직접 검사하던 항목은 기본 로스터에 실존 선수가 없어 건너뜀 (함수는 보존 · 실데이터 개인 패치 적용 시 재사용) */
-const VIRTUAL_LEAGUE_SKIP = new Set<string>([
-  '실측 구종·구속',
-  '발표된 계약 반영',
-  '현실 연봉 정정',
-  '군 복무 중 누락 선수',
-  '투수 구종 정정',
-  '재계약하지 않은 노장 무단 복귀 방지',
-]);
 for (const [name, fn] of tests) {
-  if (VIRTUAL_LEAGUE_SKIP.has(name)) {
-    console.log(`[SKIP] ${name} (실존 선수 데이터 전용)`);
-    continue;
-  }
   fn();
   console.log(`[PASS] ${name}`);
 }

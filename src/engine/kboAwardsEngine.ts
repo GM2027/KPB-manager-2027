@@ -100,7 +100,28 @@ export function getSeasonGoldenGloveThresholds(totalRegularGames?: number): {
 /**
  * 실존 KBO 역대 신인왕 기수상자 기준표 (동명이인 오판 방지 위해 출생연도 병기)
  */
-const REAL_PRIOR_KBO_ROOKIE_WINNERS: Record<string, { wonSeason: number; birthYear: number }> = {} as Record<string, { wonSeason: number; birthYear: number }>;
+const REAL_PRIOR_KBO_ROOKIE_WINNERS: Record<string, { wonSeason: number; birthYear: number }> = {
+  안상수: { wonSeason: 2026, birthYear: 2003 },
+  박강완: { wonSeason: 2025, birthYear: 2003 },
+  문범건: { wonSeason: 2024, birthYear: 2005 },
+  이준운: { wonSeason: 2023, birthYear: 2003 },
+  최로찬: { wonSeason: 2022, birthYear: 1999 },
+  박은하: { wonSeason: 2021, birthYear: 2002 },
+  최솔태: { wonSeason: 2020, birthYear: 2001 },
+  배호혁: { wonSeason: 2019, birthYear: 1999 },
+  남정민: { wonSeason: 2018, birthYear: 1999 },
+  문영식: { wonSeason: 2017, birthYear: 1998 },
+  신재영: { wonSeason: 2016, birthYear: 1989 },
+  성태훈: { wonSeason: 2015, birthYear: 1993 },
+  민범영: { wonSeason: 2014, birthYear: 1993 },
+  심훈찬: { wonSeason: 2013, birthYear: 1990 },
+  서용규: { wonSeason: 2012, birthYear: 1989 },
+  박찬재: { wonSeason: 2011, birthYear: 1986 },
+  박찬윤: { wonSeason: 2010, birthYear: 1987 },
+  장나엽: { wonSeason: 2009, birthYear: 1989 },
+  김현환: { wonSeason: 2008, birthYear: 1983 },
+  이효엽: { wonSeason: 2006, birthYear: 1987 },
+};
 
 export interface GoldenGloveEligibilityResult {
   eligible: boolean;
@@ -347,11 +368,15 @@ function resolveKboEntryYear(player: Player, season: number): number {
 /**
  * 군 보류로 2027 명단에 뒤늦게 추가되어 연도별 1군 기록이 비어 있는 실존 선수의 확인된 1군 누적 하한
  * (신인왕 자격 오판 방지 · 언론 보도 기준 최소치, 실제 누적은 이보다 같거나 많음)
- * - (실명 삭제)(키움): 2024 55경기 51⅔이닝 14세이브
- * - (실명 삭제)(KT): 2024 13경기 44⅔이닝
- * - (실명 삭제)(LG): 2023 10경기 27타수 + 2024 4월까지 36타수 → 60타석 초과
+ * - 남유웅(키움): 2024 55경기 51⅔이닝 14세이브
+ * - 오형운(KT): 2024 13경기 44⅔이닝
+ * - 김윤진(LG): 2023 10경기 27타수 + 2024 4월까지 36타수 → 60타석 초과
  */
-const KNOWN_PRIOR_FIRST_TEAM_MINIMUMS: Record<string, { fromSeason: number; outs?: number; pa?: number }> = {} as Record<string, { fromSeason: number; outs?: number; pa?: number }>;
+const KNOWN_PRIOR_FIRST_TEAM_MINIMUMS: Record<string, { fromSeason: number; outs?: number; pa?: number }> = {
+  'military2027-키움-남유웅': { fromSeason: 2025, outs: 155 },
+  'military2027-KT-오형운': { fromSeason: 2025, outs: 134 },
+  'military2027-LG-김윤진': { fromSeason: 2025, pa: 63 },
+};
 
 function computePriorKboFirstTeamTotals(
   player: Player,
@@ -1976,7 +2001,7 @@ export function runOfficialSeasonAwardsCeremonyInPlace(
     });
   }
 
-  // 6. 최동원상 (선발 최우수 투수)
+  // 6. 최우수 선발투수상 (선발 최우수 투수)
   const sortChoiCandidates = (a: Player, b: Player): number => {
     const scoreDiff =
       computeNormalizedPitcherScore(b, seasonRegularGames) -

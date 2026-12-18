@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import { isBattingFocus, isStuffFocus, isTrainingFocusMatched } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
 import { processInSeasonAiClubTradesInPlace } from './aiClubTradeEngine';
@@ -211,11 +212,7 @@ function bumpVersion(version: string): string {
 }
 
 function hashSeasonDiversity(text: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
+  const h = legacyFnv(text);
   return h >>> 0;
 }
 

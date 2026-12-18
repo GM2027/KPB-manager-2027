@@ -235,7 +235,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
     for (const p of Object.values(career.players)) {
       byId.set(p.id, p);
       if (p.permanentId) byId.set(p.permanentId, p);
-      // 동명이인 신인 드래프트·가상 국내 선수가 해외파(예: MLB (실명 삭제)) 카드에 오매칭되지 않도록 해외이적·해외경력 실존 선수만 이름 매핑
+      // 동명이인 신인 드래프트·가상 국내 선수가 해외파(예: MLB 이철훈) 카드에 오매칭되지 않도록 해외이적·해외경력 실존 선수만 이름 매핑
       const isOverseasRosterMatch =
         p.rosterTier === '해외이적' ||
         (!isVirtualOrGeneratedPlayer(p) &&
@@ -500,7 +500,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
             )}
           </div>
 
-          {/* KPB GM NEWS SPORTS PORTAL MASTHEAD & FILTER BAR (§8) */}
+          {/* KBO GM NEWS SPORTS PORTAL MASTHEAD & FILTER BAR (§8) */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
             <div className="px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5">
@@ -508,7 +508,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                   LIVE
                 </span>
                 <span className="text-sm sm:text-base font-black tracking-tight">
-                  KPB GM NEWS
+                  KBO GM NEWS
                 </span>
                 <span className="text-[11px] text-slate-300 hidden sm:inline">
                   {career.season} 프로야구 공식 스포츠 포털 · 기사 {currentSeasonNews.length}건
@@ -909,7 +909,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                   <div className="sticky top-0 z-20 px-4 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="px-2 py-0.5 rounded bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[10px] font-black tracking-wider shrink-0">
-                        KPB GM NEWS
+                        KBO GM NEWS
                       </span>
                       <span className="text-xs font-bold team-accent-text truncate">
                         {vis.badgeLabel}

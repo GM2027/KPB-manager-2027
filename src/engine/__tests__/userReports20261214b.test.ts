@@ -168,18 +168,18 @@ function testPitcherRoleChange() {
 function testYoungPitcherRoles() {
   const rookies = list(base).filter((p) => p.role === '투수' && p.draftYear === 2027);
   const pos = (n: string) => rookies.find((p) => p.name === n)!.position;
-  for (const n of ['하현승', '박근서', '이승원', '이윤성']) assert.equal(pos(n), 'SP', n);
-  for (const n of ['곽병진', '이현민', '김진호', '김규민', '박서진']) assert.equal(pos(n), 'RP', n);
+  for (const n of ['조태범', '박호율', '박규율', '구민호']) assert.equal(pos(n), 'SP', n);
+  for (const n of ['윤경한', '박다원', '최건후', '강로열', '김성건']) assert.equal(pos(n), 'RP', n);
   const sp = rookies.filter((p) => p.position === 'SP').length;
   assert.ok(sp >= 20 && sp <= 36, `신인 선발 ${sp}명`);
 
   const old = cloneCareerState(base);
   old.youngPitcherRoleRevision = undefined;
   const pick = (n: string) => list(old).find((p) => p.name === n && p.draftYear === 2027)!;
-  const p1 = pick('박근서');
+  const p1 = pick('박호율');
   p1.position = 'RP';
   p1.pitchRole = '중간';
-  const locked = pick('이승원');
+  const locked = pick('박규율');
   locked.position = 'RP';
   locked.pitchRole = '셋업맨';
   locked.pitchRoleLockedByUser = true;
@@ -234,15 +234,7 @@ const tests: [string, () => void][] = [
   ['훈련 세분화·특훈 추가', testDetailedTraining],
   ['투수 성장 판정·사유', testPitcherGrowthReason],
 ];
-/** 가상 리그 전환(2026-12-18): 실존 선수 이름·실측 기록을 직접 검사하던 항목은 기본 로스터에 실존 선수가 없어 건너뜀 (함수는 보존 · 실데이터 개인 패치 적용 시 재사용) */
-const VIRTUAL_LEAGUE_SKIP = new Set<string>([
-  '젊은 투수 선발·불펜 구분',
-]);
 for (const [name, fn] of tests) {
-  if (VIRTUAL_LEAGUE_SKIP.has(name)) {
-    console.log(`[SKIP] ${name} (실존 선수 데이터 전용)`);
-    continue;
-  }
   fn();
   console.log(`[PASS] ${name}`);
 }

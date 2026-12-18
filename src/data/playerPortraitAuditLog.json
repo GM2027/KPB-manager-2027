@@ -1,0 +1,5592 @@
+{
+  "generatedAt": "2026-11-26T15:35:55.338Z",
+  "policyComplianceNote": "나무위키 이미지 CDN(i.namu.wiki/robots.txt -> HTTP 403 Forbidden) 및 제한적 이용(KBO·구단·언론사 저작권) 이미지의 무단 자동 수집을 차단하고, 자동 수집·재배포가 공식 허용된 위키미디어 공용(Wikimedia Commons CC BY / CC BY-SA / CC0 / Public Domain) 검증 이미지만 수집했습니다. 사진이 없거나 비자유 저작물인 선수는 기본 구단 유니폼 실루엣을 적용합니다.",
+  "totals": {
+    "totalRealPlayers": 744,
+    "appliedCount": 115,
+    "missingOrFailedCount": 629,
+    "successRatePct": 15.5,
+    "downloadedNew": 2,
+    "reusedExisting": 113,
+    "licenseRejected": 0,
+    "downloadFailed": 0
+  },
+  "byClub": {
+    "LG": {
+      "teamId": "LG",
+      "folder": "public/portraits/kbo/LG",
+      "totalRealPlayers": 75,
+      "appliedCount": 10,
+      "missingOrFailedCount": 65,
+      "successRatePct": 13.3
+    },
+    "한화": {
+      "teamId": "한화",
+      "folder": "public/portraits/kbo/HH",
+      "totalRealPlayers": 77,
+      "appliedCount": 10,
+      "missingOrFailedCount": 67,
+      "successRatePct": 13
+    },
+    "SSG": {
+      "teamId": "SSG",
+      "folder": "public/portraits/kbo/SSG",
+      "totalRealPlayers": 78,
+      "appliedCount": 12,
+      "missingOrFailedCount": 66,
+      "successRatePct": 15.4
+    },
+    "삼성": {
+      "teamId": "삼성",
+      "folder": "public/portraits/kbo/SS",
+      "totalRealPlayers": 75,
+      "appliedCount": 20,
+      "missingOrFailedCount": 55,
+      "successRatePct": 26.7
+    },
+    "NC": {
+      "teamId": "NC",
+      "folder": "public/portraits/kbo/NC",
+      "totalRealPlayers": 73,
+      "appliedCount": 6,
+      "missingOrFailedCount": 67,
+      "successRatePct": 8.2
+    },
+    "KT": {
+      "teamId": "KT",
+      "folder": "public/portraits/kbo/KT",
+      "totalRealPlayers": 73,
+      "appliedCount": 7,
+      "missingOrFailedCount": 66,
+      "successRatePct": 9.6
+    },
+    "롯데": {
+      "teamId": "롯데",
+      "folder": "public/portraits/kbo/LT",
+      "totalRealPlayers": 74,
+      "appliedCount": 13,
+      "missingOrFailedCount": 61,
+      "successRatePct": 17.6
+    },
+    "KIA": {
+      "teamId": "KIA",
+      "folder": "public/portraits/kbo/KIA",
+      "totalRealPlayers": 74,
+      "appliedCount": 13,
+      "missingOrFailedCount": 61,
+      "successRatePct": 17.6
+    },
+    "두산": {
+      "teamId": "두산",
+      "folder": "public/portraits/kbo/OB",
+      "totalRealPlayers": 72,
+      "appliedCount": 15,
+      "missingOrFailedCount": 57,
+      "successRatePct": 20.8
+    },
+    "키움": {
+      "teamId": "키움",
+      "folder": "public/portraits/kbo/WO",
+      "totalRealPlayers": 73,
+      "appliedCount": 9,
+      "missingOrFailedCount": 64,
+      "successRatePct": 12.3
+    }
+  },
+  "failedOrMissingPlayers": [
+    {
+      "permanentId": "KBO-PL-321248",
+      "kboOfficialId": "66112",
+      "name": "이윤후",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-374179",
+      "kboOfficialId": "69238",
+      "name": "성인겸",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-119302",
+      "name": "최호하",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-725863",
+      "kboOfficialId": "52267",
+      "name": "전강훈",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-222583",
+      "name": "배은섭",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-878093",
+      "kboOfficialId": "67246",
+      "name": "조솔민",
+      "teamId": "두산",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-931585",
+      "kboOfficialId": "68200",
+      "name": "김결근",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-214723",
+      "kboOfficialId": "53554",
+      "name": "김태열",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-907050",
+      "kboOfficialId": "65269",
+      "name": "신기수",
+      "teamId": "두산",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-769131",
+      "kboOfficialId": "53262",
+      "name": "이은오",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-579059",
+      "kboOfficialId": "63257",
+      "name": "이규기",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-516600",
+      "kboOfficialId": "68830",
+      "name": "이석하",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-258463",
+      "name": "김율근",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-391538",
+      "name": "박원석",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-734613",
+      "name": "김휘결",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-884546",
+      "name": "신예철",
+      "teamId": "두산",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-371155",
+      "kboOfficialId": "55221",
+      "name": "이형한",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-428576",
+      "kboOfficialId": "68269",
+      "name": "이규재",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-427267",
+      "kboOfficialId": "53204",
+      "name": "유용완",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-723460",
+      "kboOfficialId": "68249",
+      "name": "전겸진",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-575221",
+      "kboOfficialId": "65639",
+      "name": "석대범",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-892394",
+      "name": "민승오",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-103227",
+      "kboOfficialId": "55252",
+      "name": "장상석",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-317482",
+      "name": "차진하",
+      "teamId": "두산",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-381761",
+      "kboOfficialId": "50204",
+      "name": "이훈윤",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-438104",
+      "kboOfficialId": "64646",
+      "name": "김진규",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-428872",
+      "kboOfficialId": "67266",
+      "name": "이영서",
+      "teamId": "두산",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-650769",
+      "kboOfficialId": "56241",
+      "name": "정훈완",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-405082",
+      "name": "박서민",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "unverified_identity_no_birthyear_or_team"
+    },
+    {
+      "permanentId": "KBO-PL-555237",
+      "name": "이로재",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-554908",
+      "name": "이서락",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-531595",
+      "kboOfficialId": "51203",
+      "name": "김혁수",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-633608",
+      "kboOfficialId": "64153",
+      "name": "한재결",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-244787",
+      "kboOfficialId": "55215",
+      "name": "강기혁",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-261570",
+      "name": "신윤성",
+      "teamId": "두산",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-500618",
+      "kboOfficialId": "50208",
+      "name": "허세근",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-540005",
+      "kboOfficialId": "53296",
+      "name": "김동성",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-829058",
+      "kboOfficialId": "52202",
+      "name": "김훈식",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-406713",
+      "name": "박호찬",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-740671",
+      "kboOfficialId": "52204",
+      "name": "김상결",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-346232",
+      "name": "황지형",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-966661",
+      "name": "김주한",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-857972",
+      "kboOfficialId": "66291",
+      "name": "구예오",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-580377",
+      "kboOfficialId": "77211",
+      "name": "장나엽",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-605699",
+      "kboOfficialId": "67207",
+      "name": "임영종",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-854005",
+      "kboOfficialId": "50262",
+      "name": "윤서하",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-858379",
+      "name": "강혁한",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-642334",
+      "kboOfficialId": "54236",
+      "name": "고훈서",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-785678",
+      "kboOfficialId": "54214",
+      "name": "황강운",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-150276",
+      "name": "정용민",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-648627",
+      "name": "윤우완",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-355862",
+      "name": "이강수",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-541691",
+      "kboOfficialId": "50206",
+      "name": "차한현",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-124457",
+      "kboOfficialId": "56215",
+      "name": "진유서",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-909872",
+      "kboOfficialId": "53259",
+      "name": "하도겸",
+      "teamId": "두산",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-738357",
+      "kboOfficialId": "52206",
+      "name": "김윤환",
+      "teamId": "두산",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-906604",
+      "kboOfficialId": "66233",
+      "name": "김솔열",
+      "teamId": "두산",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-866186",
+      "kboOfficialId": "69517",
+      "name": "장강열",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-256993",
+      "kboOfficialId": "65522",
+      "name": "김범열",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-692314",
+      "name": "강로열",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-167752",
+      "kboOfficialId": "52504",
+      "name": "양서율",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-170144",
+      "kboOfficialId": "55502",
+      "name": "오도우",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-545861",
+      "kboOfficialId": "77564",
+      "name": "김결후",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-585984",
+      "kboOfficialId": "76430",
+      "name": "이세환",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-530107",
+      "kboOfficialId": "52514",
+      "name": "김성형",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-111774",
+      "name": "김형석",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-327328",
+      "name": "전휘열",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-133374",
+      "kboOfficialId": "51516",
+      "name": "이기빈",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-224724",
+      "name": "최건후",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-583503",
+      "kboOfficialId": "56595",
+      "name": "정주재",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-150291",
+      "kboOfficialId": "51551",
+      "name": "전경엽",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-806270",
+      "name": "박호율",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-629220",
+      "name": "김성건",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-703524",
+      "kboOfficialId": "64021",
+      "name": "이겸영",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-541047",
+      "kboOfficialId": "66047",
+      "name": "김훈범",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-507069",
+      "kboOfficialId": "62802",
+      "name": "홍형근",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-431894",
+      "kboOfficialId": "60559",
+      "name": "서결호",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-584325",
+      "kboOfficialId": "55563",
+      "name": "김승락",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-693293",
+      "kboOfficialId": "56536",
+      "name": "엄다태",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-205496",
+      "kboOfficialId": "54503",
+      "name": "이용혁",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-234823",
+      "kboOfficialId": "69594",
+      "name": "염도빈",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-323821",
+      "kboOfficialId": "55530",
+      "name": "김준혁",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-721235",
+      "name": "하시수",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-817170",
+      "kboOfficialId": "51528",
+      "name": "이재겸",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-628819",
+      "kboOfficialId": "50150",
+      "name": "정시영",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-850419",
+      "kboOfficialId": "51594",
+      "name": "이나철",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-712666",
+      "kboOfficialId": "56567",
+      "name": "김인오",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-577831",
+      "kboOfficialId": "69508",
+      "name": "정시성",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-972846",
+      "name": "오서엽",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-164060",
+      "kboOfficialId": "61102",
+      "name": "장동결",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-323242",
+      "kboOfficialId": "67588",
+      "name": "방용근",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-399119",
+      "name": "임훈규",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-899004",
+      "kboOfficialId": "52530",
+      "name": "황나기",
+      "teamId": "롯데",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-670450",
+      "kboOfficialId": "56563",
+      "name": "안영엽",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-145488",
+      "kboOfficialId": "55503",
+      "name": "차호엽",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-336380",
+      "kboOfficialId": "56554",
+      "name": "이대열",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-315335",
+      "kboOfficialId": "53562",
+      "name": "김상후",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-205927",
+      "kboOfficialId": "55511",
+      "name": "김나빈",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-383837",
+      "name": "박다원",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "unverified_identity_no_birthyear_or_team"
+    },
+    {
+      "permanentId": "KBO-PL-509713",
+      "kboOfficialId": "54598",
+      "name": "유시락",
+      "teamId": "롯데",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-539468",
+      "name": "김범규",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-449270",
+      "kboOfficialId": "64340",
+      "name": "최윤수",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-426762",
+      "kboOfficialId": "68507",
+      "name": "박종빈",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-468333",
+      "kboOfficialId": "54551",
+      "name": "최겸한",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-395151",
+      "kboOfficialId": "68205",
+      "name": "김태우",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-938695",
+      "name": "손도환",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-613083",
+      "kboOfficialId": "68518",
+      "name": "김주철",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-931419",
+      "kboOfficialId": "68556",
+      "name": "김경민",
+      "teamId": "롯데",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-252994",
+      "kboOfficialId": "54537",
+      "name": "윤민철",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-738449",
+      "kboOfficialId": "52516",
+      "name": "노호환",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-878651",
+      "name": "성수윤",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-937904",
+      "kboOfficialId": "68036",
+      "name": "박세락",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-475626",
+      "kboOfficialId": "50556",
+      "name": "윤준철",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-106713",
+      "kboOfficialId": "62884",
+      "name": "박건",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-807209",
+      "kboOfficialId": "68525",
+      "name": "김효환",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-796929",
+      "kboOfficialId": "52568",
+      "name": "이선범",
+      "teamId": "롯데",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-478021",
+      "kboOfficialId": "68260",
+      "name": "허하윤",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-195326",
+      "kboOfficialId": "50596",
+      "name": "김휘태",
+      "teamId": "롯데",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-533260",
+      "name": "정훈규",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-385900",
+      "kboOfficialId": "54401",
+      "name": "심민수",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-396829",
+      "kboOfficialId": "69442",
+      "name": "엄준하",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-129324",
+      "name": "박인현",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-624533",
+      "name": "황규철",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-818350",
+      "kboOfficialId": "67449",
+      "name": "정태윤",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-824529",
+      "kboOfficialId": "52430",
+      "name": "김서호",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-977522",
+      "name": "박호결",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-120086",
+      "name": "최나진",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-456813",
+      "kboOfficialId": "53400",
+      "name": "최주종",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-953151",
+      "kboOfficialId": "65132",
+      "name": "이경섭",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-188285",
+      "name": "김정훈(타)",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-408371",
+      "name": "김정훈(투)",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-537232",
+      "kboOfficialId": "51463",
+      "name": "이대준",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-290425",
+      "kboOfficialId": "56415",
+      "name": "사쿠노스케",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "아시아쿼터",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-721587",
+      "kboOfficialId": "64468",
+      "name": "황유서",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-205145",
+      "kboOfficialId": "62244",
+      "name": "김은오",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-516571",
+      "name": "최태엽",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-590045",
+      "kboOfficialId": "53411",
+      "name": "김종진",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-430922",
+      "kboOfficialId": "55455",
+      "name": "김윤영",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-194395",
+      "kboOfficialId": "77446",
+      "name": "김정영",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-804606",
+      "name": "김은성",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-527867",
+      "kboOfficialId": "55438",
+      "name": "김원진",
+      "teamId": "삼성",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-453856",
+      "name": "임동우",
+      "teamId": "삼성",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-156423",
+      "kboOfficialId": "69403",
+      "name": "이진식",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-241076",
+      "kboOfficialId": "61268",
+      "name": "방현",
+      "teamId": "삼성",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-607536",
+      "name": "권상한",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-555042",
+      "kboOfficialId": "69428",
+      "name": "김상결",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-862158",
+      "kboOfficialId": "50464",
+      "name": "김주한",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-369524",
+      "name": "김호규",
+      "teamId": "삼성",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-917467",
+      "name": "김호규(우)",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-447970",
+      "name": "김호규(좌)",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-247257",
+      "kboOfficialId": "63492",
+      "name": "박석빈",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-236101",
+      "kboOfficialId": "52415",
+      "name": "조겸교",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-977640",
+      "kboOfficialId": "51460",
+      "name": "전기범",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-789058",
+      "kboOfficialId": "51407",
+      "name": "배강규",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-996728",
+      "name": "유솔건",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-138435",
+      "kboOfficialId": "53455",
+      "name": "이한찬",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-228561",
+      "kboOfficialId": "62754",
+      "name": "안강민",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-912798",
+      "name": "배율윤",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-689222",
+      "kboOfficialId": "63202",
+      "name": "강진식",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-858697",
+      "kboOfficialId": "56460",
+      "name": "윤찬빈",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-105932",
+      "kboOfficialId": "65586",
+      "name": "홍강엽",
+      "teamId": "삼성",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-825106",
+      "kboOfficialId": "54467",
+      "name": "전형호",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-902748",
+      "kboOfficialId": "56469",
+      "name": "임진종",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-595464",
+      "name": "조은기",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-338742",
+      "kboOfficialId": "55435",
+      "name": "이형하",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-562208",
+      "name": "장동태",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-222017",
+      "kboOfficialId": "67421",
+      "name": "권예완",
+      "teamId": "삼성",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-481580",
+      "kboOfficialId": "68501",
+      "name": "이성재",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-646999",
+      "kboOfficialId": "55440",
+      "name": "민율석",
+      "teamId": "삼성",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-362327",
+      "kboOfficialId": "50430",
+      "name": "박석식",
+      "teamId": "삼성",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-851640",
+      "kboOfficialId": "67005",
+      "name": "박성형",
+      "teamId": "삼성",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-826358",
+      "name": "이진성",
+      "teamId": "삼성",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-571774",
+      "name": "우종우",
+      "teamId": "삼성",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-483693",
+      "name": "오나서",
+      "teamId": "키움",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-531838",
+      "kboOfficialId": "53312",
+      "name": "조도교",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-938708",
+      "name": "박건철",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-691089",
+      "name": "김윤준",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-747314",
+      "kboOfficialId": "53164",
+      "name": "박휘우",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-697640",
+      "kboOfficialId": "53344",
+      "name": "이원빈",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-453415",
+      "name": "배한영",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-620168",
+      "name": "이결섭",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-871182",
+      "kboOfficialId": "50304",
+      "name": "김은환",
+      "teamId": "키움",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-872892",
+      "kboOfficialId": "66018",
+      "name": "최도호",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-900193",
+      "kboOfficialId": "51301",
+      "name": "이인오",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-977459",
+      "kboOfficialId": "54368",
+      "name": "송하오",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-744912",
+      "kboOfficialId": "65898",
+      "name": "김석겸",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-832590",
+      "kboOfficialId": "54319",
+      "name": "유범웅",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-400752",
+      "name": "고진근",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-465278",
+      "kboOfficialId": "56326",
+      "name": "민효훈",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-517814",
+      "kboOfficialId": "64984",
+      "name": "한승교",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-311684",
+      "kboOfficialId": "53305",
+      "name": "윤범식",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-286911",
+      "name": "윤건오",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-279006",
+      "kboOfficialId": "52305",
+      "name": "정하섭",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-941182",
+      "kboOfficialId": "53301",
+      "name": "권정철",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-168580",
+      "kboOfficialId": "55394",
+      "name": "김서영",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-780869",
+      "kboOfficialId": "69328",
+      "name": "한건형",
+      "teamId": "키움",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-397276",
+      "kboOfficialId": "50357",
+      "name": "오로윤",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-102236",
+      "kboOfficialId": "56318",
+      "name": "조유섭",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-143568",
+      "kboOfficialId": "56337",
+      "name": "이주태",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-103626",
+      "kboOfficialId": "63512",
+      "name": "김태영",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-289199",
+      "kboOfficialId": "52348",
+      "name": "김결운",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-958858",
+      "kboOfficialId": "56304",
+      "name": "김윤범",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-490261",
+      "kboOfficialId": "51761",
+      "name": "최종영",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-619750",
+      "name": "이규하",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-675430",
+      "kboOfficialId": "54394",
+      "name": "석인엽",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-773016",
+      "kboOfficialId": "68341",
+      "name": "김결재",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-857247",
+      "kboOfficialId": "55370",
+      "name": "노현웅",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-505112",
+      "kboOfficialId": "55392",
+      "name": "허지범",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-431350",
+      "kboOfficialId": "55393",
+      "name": "김결철",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-695458",
+      "kboOfficialId": "55339",
+      "name": "권현형",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-635806",
+      "kboOfficialId": "67116",
+      "name": "박철완",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-807432",
+      "kboOfficialId": "56334",
+      "name": "페냐웰스",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-864284",
+      "name": "양인식",
+      "teamId": "키움",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-633141",
+      "kboOfficialId": "76118",
+      "name": "김재후",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-974397",
+      "kboOfficialId": "52395",
+      "name": "신효락",
+      "teamId": "키움",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-864180",
+      "name": "방경윤",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-242147",
+      "name": "김진엽",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-702378",
+      "kboOfficialId": "55301",
+      "name": "최동웅",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-860681",
+      "kboOfficialId": "56366",
+      "name": "구태락",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-107745",
+      "kboOfficialId": "78135",
+      "name": "박동교",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-188953",
+      "kboOfficialId": "64346",
+      "name": "박율철",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-439213",
+      "kboOfficialId": "55382",
+      "name": "이석호",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-106828",
+      "name": "심담완",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-298932",
+      "kboOfficialId": "54362",
+      "name": "정석한",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-422273",
+      "kboOfficialId": "56345",
+      "name": "허시민",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-667769",
+      "kboOfficialId": "55377",
+      "name": "오현원",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-172094",
+      "kboOfficialId": "68242",
+      "name": "최로찬",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-723123",
+      "kboOfficialId": "55313",
+      "name": "정용민",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-618412",
+      "kboOfficialId": "69360",
+      "name": "정로재",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-749058",
+      "name": "임로우",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-238267",
+      "kboOfficialId": "69332",
+      "name": "윤찬호",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-859667",
+      "name": "강승결",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-760650",
+      "kboOfficialId": "56338",
+      "name": "현윤규",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-282199",
+      "kboOfficialId": "76267",
+      "name": "박우완",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-645768",
+      "kboOfficialId": "68362",
+      "name": "이로윤",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-644062",
+      "kboOfficialId": "64350",
+      "name": "서은혁",
+      "teamId": "키움",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-257947",
+      "name": "조태범",
+      "teamId": "키움",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-265990",
+      "kboOfficialId": "56769",
+      "name": "강동결",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-802990",
+      "kboOfficialId": "55764",
+      "name": "황범기",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-654703",
+      "name": "양겸운",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-315517",
+      "name": "이건철",
+      "teamId": "한화",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-620424",
+      "kboOfficialId": "54705",
+      "name": "조범빈",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-520076",
+      "kboOfficialId": "65764",
+      "name": "백다운",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-596053",
+      "kboOfficialId": "50710",
+      "name": "한재철",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-857759",
+      "kboOfficialId": "53754",
+      "name": "김태하",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-717506",
+      "name": "김한우",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-375926",
+      "kboOfficialId": "63765",
+      "name": "임시준",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-220690",
+      "kboOfficialId": "66704",
+      "name": "배동범",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-307229",
+      "kboOfficialId": "69737",
+      "name": "조유민",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-969429",
+      "kboOfficialId": "53764",
+      "name": "양겸종",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-816805",
+      "name": "정동진",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-243813",
+      "kboOfficialId": "66707",
+      "name": "한승민",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-348664",
+      "kboOfficialId": "67703",
+      "name": "김상빈",
+      "teamId": "한화",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-331312",
+      "kboOfficialId": "53706",
+      "name": "남로종",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-533127",
+      "kboOfficialId": "50709",
+      "name": "손석완",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-162914",
+      "name": "서예찬",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-881737",
+      "name": "전형환",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-431192",
+      "kboOfficialId": "69974",
+      "name": "하기성",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-243788",
+      "kboOfficialId": "55798",
+      "name": "윤솔철",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-245760",
+      "name": "이진락",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-952175",
+      "name": "임지윤",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-256030",
+      "kboOfficialId": "64006",
+      "name": "안민태",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-310398",
+      "name": "백시형",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-122865",
+      "name": "이영기",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-610100",
+      "kboOfficialId": "65056",
+      "name": "정범수",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-888290",
+      "kboOfficialId": "56712",
+      "name": "위트레알",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-757217",
+      "kboOfficialId": "56754",
+      "name": "백나건",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-734000",
+      "kboOfficialId": "54702",
+      "name": "이현재",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-186817",
+      "kboOfficialId": "69766",
+      "name": "이나엽",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-492769",
+      "kboOfficialId": "52765",
+      "name": "이다",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-648167",
+      "kboOfficialId": "69213",
+      "name": "서은건",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-641003",
+      "kboOfficialId": "69205",
+      "name": "천규현",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-145123",
+      "kboOfficialId": "65703",
+      "name": "김원석",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-330720",
+      "kboOfficialId": "65616",
+      "name": "안호환",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-561727",
+      "kboOfficialId": "55710",
+      "name": "송용한",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-666266",
+      "kboOfficialId": "65117",
+      "name": "이우형",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-270990",
+      "name": "박인웅",
+      "teamId": "한화",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-310993",
+      "kboOfficialId": "55712",
+      "name": "김호규",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-894038",
+      "name": "문동기",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-486640",
+      "kboOfficialId": "68700",
+      "name": "김기후",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-476979",
+      "name": "최동웅",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-225207",
+      "name": "배휘훈",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-620631",
+      "kboOfficialId": "66657",
+      "name": "이호규",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-182997",
+      "kboOfficialId": "62951",
+      "name": "박동겸",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-908146",
+      "kboOfficialId": "50704",
+      "name": "정윤호",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-877843",
+      "kboOfficialId": "51762",
+      "name": "신호규",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-291312",
+      "name": "최상오",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-232699",
+      "kboOfficialId": "51764",
+      "name": "박태식",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-137717",
+      "kboOfficialId": "55743",
+      "name": "이은서",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-424889",
+      "name": "김상환",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-104592",
+      "kboOfficialId": "79192",
+      "name": "차시한",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-759382",
+      "name": "백예식",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-938532",
+      "kboOfficialId": "53705",
+      "name": "이휘진",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-747179",
+      "kboOfficialId": "56793",
+      "name": "김훈후",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-120796",
+      "kboOfficialId": "50707",
+      "name": "박시식",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-521171",
+      "kboOfficialId": "54730",
+      "name": "캐스란테",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-373739",
+      "kboOfficialId": "56797",
+      "name": "김지성",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-480993",
+      "name": "이재수",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-338135",
+      "kboOfficialId": "55767",
+      "name": "한규종",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-898701",
+      "kboOfficialId": "69706",
+      "name": "김찬성",
+      "teamId": "한화",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-404638",
+      "kboOfficialId": "52764",
+      "name": "안상수",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-189157",
+      "kboOfficialId": "56724",
+      "name": "세풀번",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-694130",
+      "kboOfficialId": "54795",
+      "name": "김로완",
+      "teamId": "한화",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-328484",
+      "kboOfficialId": "54729",
+      "name": "장휘서",
+      "teamId": "한화",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-982367",
+      "name": "윤경한",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-903115",
+      "kboOfficialId": "66614",
+      "name": "황예운",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-507223",
+      "kboOfficialId": "69620",
+      "name": "노은민",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-720124",
+      "kboOfficialId": "60337",
+      "name": "강현준",
+      "teamId": "KIA",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-880166",
+      "kboOfficialId": "52605",
+      "name": "김결빈",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-925250",
+      "kboOfficialId": "56637",
+      "name": "김결근",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-523422",
+      "kboOfficialId": "65769",
+      "name": "김겸엽",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-683669",
+      "kboOfficialId": "63894",
+      "name": "정우현",
+      "teamId": "KIA",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-179077",
+      "kboOfficialId": "67610",
+      "name": "장기한",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-535963",
+      "kboOfficialId": "78603",
+      "name": "유선건",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-156072",
+      "name": "유선건",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-683908",
+      "kboOfficialId": "68928",
+      "name": "백윤규",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-728744",
+      "name": "전휘열",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-896391",
+      "kboOfficialId": "55646",
+      "name": "전경겸",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-358736",
+      "kboOfficialId": "78122",
+      "name": "유서건",
+      "teamId": "KIA",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-864739",
+      "kboOfficialId": "55610",
+      "name": "정강규",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-915629",
+      "kboOfficialId": "69516",
+      "name": "김유석",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-155090",
+      "name": "김유석",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-325486",
+      "kboOfficialId": "54640",
+      "name": "홀리",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-392125",
+      "name": "홍기현",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-702561",
+      "kboOfficialId": "50657",
+      "name": "박태",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-216193",
+      "kboOfficialId": "52634",
+      "name": "이강형",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-153896",
+      "kboOfficialId": "55636",
+      "name": "조훈수",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-167621",
+      "kboOfficialId": "67609",
+      "name": "김준윤",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-120263",
+      "kboOfficialId": "54610",
+      "name": "황휘웅",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-153951",
+      "name": "홍선한",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-911899",
+      "kboOfficialId": "69636",
+      "name": "전휘결",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-557788",
+      "kboOfficialId": "55633",
+      "name": "손다로브",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-105291",
+      "name": "박용서",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-647123",
+      "kboOfficialId": "50604",
+      "name": "문영규",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-677435",
+      "kboOfficialId": "52667",
+      "name": "강인현",
+      "teamId": "KIA",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-343754",
+      "kboOfficialId": "53613",
+      "name": "손현오",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-120354",
+      "kboOfficialId": "68619",
+      "name": "박시환",
+      "teamId": "KIA",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-612394",
+      "kboOfficialId": "53615",
+      "name": "김동기",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-672719",
+      "kboOfficialId": "55632",
+      "name": "허석호",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-641110",
+      "name": "김나성",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-411799",
+      "kboOfficialId": "51648",
+      "name": "박은하",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-565948",
+      "name": "최건기",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-115499",
+      "kboOfficialId": "65665",
+      "name": "배세락",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-559357",
+      "name": "이찬원",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-598770",
+      "kboOfficialId": "64560",
+      "name": "이겸식",
+      "teamId": "KIA",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-915777",
+      "kboOfficialId": "60768",
+      "name": "구태락",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-593916",
+      "name": "정휘규",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-503584",
+      "kboOfficialId": "55663",
+      "name": "정휘규",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-966204",
+      "kboOfficialId": "68504",
+      "name": "김수기",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-516096",
+      "kboOfficialId": "50641",
+      "name": "최원윤",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-662711",
+      "kboOfficialId": "66609",
+      "name": "박경교",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-225462",
+      "name": "윤현우",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-878706",
+      "kboOfficialId": "50662",
+      "name": "최유기",
+      "teamId": "KIA",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-251911",
+      "kboOfficialId": "53659",
+      "name": "윤수서",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-760342",
+      "kboOfficialId": "55926",
+      "name": "김종서",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-961465",
+      "name": "김철재",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-946243",
+      "kboOfficialId": "65464",
+      "name": "한도우",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-569312",
+      "kboOfficialId": "62700",
+      "name": "강종교",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-474142",
+      "kboOfficialId": "52628",
+      "name": "전휘민",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-591485",
+      "kboOfficialId": "51994",
+      "name": "최준락",
+      "teamId": "KIA",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-277444",
+      "kboOfficialId": "68646",
+      "name": "이수후",
+      "teamId": "KIA",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-215077",
+      "kboOfficialId": "61643",
+      "name": "배다석",
+      "teamId": "KIA",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-699797",
+      "kboOfficialId": "55267",
+      "name": "고로후",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-136662",
+      "kboOfficialId": "65610",
+      "name": "김한서",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-251312",
+      "kboOfficialId": "52641",
+      "name": "박상석",
+      "teamId": "KIA",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-937101",
+      "kboOfficialId": "53006",
+      "name": "김우",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-926889",
+      "kboOfficialId": "69064",
+      "name": "김인완",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-303326",
+      "kboOfficialId": "50066",
+      "name": "문효수",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-258454",
+      "name": "양겸준",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-117041",
+      "kboOfficialId": "51003",
+      "name": "김범태",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-477929",
+      "name": "한승율",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-489261",
+      "name": "김예율",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-176034",
+      "name": "장휘",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-164828",
+      "name": "정주후",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-485100",
+      "kboOfficialId": "55040",
+      "name": "오도우",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-992131",
+      "kboOfficialId": "54097",
+      "name": "김태열",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-589991",
+      "kboOfficialId": "65048",
+      "name": "서영철",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-690207",
+      "kboOfficialId": "64004",
+      "name": "신기수",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-877044",
+      "name": "천동결",
+      "teamId": "KT",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-227325",
+      "kboOfficialId": "79402",
+      "name": "이세환",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-662218",
+      "kboOfficialId": "53029",
+      "name": "도나민",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-755965",
+      "name": "박성현",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-777624",
+      "name": "염담우",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-215143",
+      "kboOfficialId": "53036",
+      "name": "김태근",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-294230",
+      "kboOfficialId": "67419",
+      "name": "김다결",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-624650",
+      "kboOfficialId": "55046",
+      "name": "심규완",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-116199",
+      "kboOfficialId": "52060",
+      "name": "정예현",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-171682",
+      "kboOfficialId": "56066",
+      "name": "이훈윤",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-950790",
+      "kboOfficialId": "64166",
+      "name": "성호오",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-949902",
+      "kboOfficialId": "65516",
+      "name": "김수민",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-148793",
+      "kboOfficialId": "56036",
+      "name": "던라일",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-896079",
+      "kboOfficialId": "50030",
+      "name": "최솔태",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-980747",
+      "kboOfficialId": "69041",
+      "name": "이우훈",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-820976",
+      "kboOfficialId": "56011",
+      "name": "하야하라",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "아시아쿼터",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-699656",
+      "name": "안주엽",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-829629",
+      "kboOfficialId": "50901",
+      "name": "김정완",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-916440",
+      "kboOfficialId": "67006",
+      "name": "송우종",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-430270",
+      "kboOfficialId": "52001",
+      "name": "박강완",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-137611",
+      "kboOfficialId": "55005",
+      "name": "권준윤",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-289341",
+      "kboOfficialId": "50859",
+      "name": "권결오",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-968060",
+      "kboOfficialId": "64504",
+      "name": "이은엽",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-292848",
+      "kboOfficialId": "54063",
+      "name": "유태재",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-981585",
+      "kboOfficialId": "51013",
+      "name": "최상영",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-431934",
+      "kboOfficialId": "56006",
+      "name": "안지결",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-657852",
+      "kboOfficialId": "69054",
+      "name": "최종겸",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-145379",
+      "name": "박규율",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-633043",
+      "name": "표승담",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-814489",
+      "kboOfficialId": "56005",
+      "name": "곽태윤",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-919900",
+      "kboOfficialId": "67807",
+      "name": "변우교",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-722301",
+      "kboOfficialId": "67048",
+      "name": "조경섭",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-786606",
+      "kboOfficialId": "67644",
+      "name": "이은진",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-249687",
+      "name": "노휘우",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-525586",
+      "kboOfficialId": "68896",
+      "name": "송은혁",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-627515",
+      "name": "최규수",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-461074",
+      "kboOfficialId": "69113",
+      "name": "이태후",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-914931",
+      "kboOfficialId": "78548",
+      "name": "정선하",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-675788",
+      "kboOfficialId": "64115",
+      "name": "배호석",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-568356",
+      "kboOfficialId": "66706",
+      "name": "이용영",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-944731",
+      "kboOfficialId": "69047",
+      "name": "이다철",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-649738",
+      "kboOfficialId": "68089",
+      "name": "이영열",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-786284",
+      "name": "염유건",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-225487",
+      "kboOfficialId": "64768",
+      "name": "하겸식",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-885949",
+      "kboOfficialId": "65060",
+      "name": "김유",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-306559",
+      "kboOfficialId": "79140",
+      "name": "박원환",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-802054",
+      "name": "조결규",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-936893",
+      "name": "최겸율",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-704458",
+      "kboOfficialId": "51007",
+      "name": "최혁재",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-166427",
+      "kboOfficialId": "66606",
+      "name": "이휘진",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-413836",
+      "kboOfficialId": "63722",
+      "name": "이시혁",
+      "teamId": "KT",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-160064",
+      "kboOfficialId": "61666",
+      "name": "전영환",
+      "teamId": "KT",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-669729",
+      "kboOfficialId": "51058",
+      "name": "신결원",
+      "teamId": "KT",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-446681",
+      "kboOfficialId": "69100",
+      "name": "고형석",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-274900",
+      "name": "김원재",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-466540",
+      "name": "김겸",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-196621",
+      "name": "김기호",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-572477",
+      "name": "오도우",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-764098",
+      "kboOfficialId": "64793",
+      "name": "서영철",
+      "teamId": "LG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-226721",
+      "name": "김도운",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-748383",
+      "name": "장동락",
+      "teamId": "LG",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-210224",
+      "kboOfficialId": "69105",
+      "name": "이인오",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-117813",
+      "kboOfficialId": "55167",
+      "name": "이종열",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-405250",
+      "kboOfficialId": "64596",
+      "name": "정영율",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-158083",
+      "name": "박다락",
+      "teamId": "LG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-178091",
+      "kboOfficialId": "66162",
+      "name": "허도교",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-708648",
+      "kboOfficialId": "65411",
+      "name": "황혁한",
+      "teamId": "LG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-868736",
+      "kboOfficialId": "62558",
+      "name": "민혁락",
+      "teamId": "LG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-720886",
+      "kboOfficialId": "75867",
+      "name": "안겸형",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-902264",
+      "kboOfficialId": "51154",
+      "name": "박현성",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-359031",
+      "kboOfficialId": "54166",
+      "name": "최결열",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-477833",
+      "kboOfficialId": "69102",
+      "name": "이은혁",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-415975",
+      "kboOfficialId": "68119",
+      "name": "이동기",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-257153",
+      "kboOfficialId": "52121",
+      "name": "김찬현",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-775138",
+      "kboOfficialId": "55164",
+      "name": "차진결",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-425918",
+      "kboOfficialId": "79365",
+      "name": "서현찬",
+      "teamId": "LG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-859083",
+      "kboOfficialId": "53139",
+      "name": "윤승우",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-327672",
+      "kboOfficialId": "55121",
+      "name": "윤재형",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-658700",
+      "name": "전경근",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-397757",
+      "name": "이석진",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-305742",
+      "kboOfficialId": "63145",
+      "name": "신범호",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-800377",
+      "kboOfficialId": "65109",
+      "name": "최대현",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-689714",
+      "name": "윤훈호",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-202293",
+      "kboOfficialId": "68159",
+      "name": "노범석",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-606079",
+      "kboOfficialId": "54156",
+      "name": "황강후",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-857177",
+      "kboOfficialId": "67143",
+      "name": "송나혁",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-664124",
+      "kboOfficialId": "51111",
+      "name": "민찬기",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-446499",
+      "kboOfficialId": "68110",
+      "name": "김훈율",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-494119",
+      "kboOfficialId": "65207",
+      "name": "손호철",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-745365",
+      "kboOfficialId": "56165",
+      "name": "문철서",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-510571",
+      "kboOfficialId": "51526",
+      "name": "김도락",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-118992",
+      "name": "노찬민",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-669487",
+      "kboOfficialId": "55348",
+      "name": "이바라",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "아시아쿼터",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-665353",
+      "kboOfficialId": "50106",
+      "name": "지효운",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-338549",
+      "name": "정영기",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-159520",
+      "name": "김나환",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-100850",
+      "kboOfficialId": "50126",
+      "name": "노규율",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-507582",
+      "kboOfficialId": "51100",
+      "name": "송강훈",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-300968",
+      "kboOfficialId": "61145",
+      "name": "이형현",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-825553",
+      "kboOfficialId": "68106",
+      "name": "곽태윤",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-269506",
+      "kboOfficialId": "69134",
+      "name": "남태완",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-355716",
+      "name": "김예환",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-137876",
+      "kboOfficialId": "52154",
+      "name": "도은근",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-144239",
+      "kboOfficialId": "69108",
+      "name": "김범겸",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-449649",
+      "name": "이경형",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-422006",
+      "kboOfficialId": "61101",
+      "name": "김현재",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-470837",
+      "name": "안담진",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-363907",
+      "kboOfficialId": "63950",
+      "name": "고유현",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-919721",
+      "name": "김솔겸",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-278234",
+      "kboOfficialId": "51163",
+      "name": "김진근",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-104522",
+      "name": "한솔규",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-765496",
+      "kboOfficialId": "52149",
+      "name": "김정오",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-210117",
+      "kboOfficialId": "50054",
+      "name": "진종엽",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-416761",
+      "kboOfficialId": "52103",
+      "name": "이도근",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-626651",
+      "kboOfficialId": "68419",
+      "name": "김민오",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-468055",
+      "name": "김원근",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-912837",
+      "kboOfficialId": "55130",
+      "name": "에스칼턴",
+      "teamId": "LG",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-335188",
+      "kboOfficialId": "50108",
+      "name": "최유식",
+      "teamId": "LG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-625287",
+      "name": "안나엽",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-338692",
+      "kboOfficialId": "54908",
+      "name": "고담엽",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-670018",
+      "kboOfficialId": "56949",
+      "name": "이유결",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-172325",
+      "kboOfficialId": "63963",
+      "name": "권수오",
+      "teamId": "NC",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-226989",
+      "name": "조수섭",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-348764",
+      "kboOfficialId": "56952",
+      "name": "김겸",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-956328",
+      "kboOfficialId": "52995",
+      "name": "고성하",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-243362",
+      "name": "김결근",
+      "teamId": "NC",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-621458",
+      "name": "최한오",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-679091",
+      "name": "박세빈",
+      "teamId": "NC",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-500542",
+      "kboOfficialId": "68900",
+      "name": "이담후",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-768718",
+      "kboOfficialId": "64580",
+      "name": "임철원",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-492982",
+      "kboOfficialId": "51903",
+      "name": "엄유영",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-361507",
+      "kboOfficialId": "51907",
+      "name": "박진서",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-511773",
+      "kboOfficialId": "67954",
+      "name": "최건후",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-516715",
+      "kboOfficialId": "50992",
+      "name": "김재기",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-730443",
+      "kboOfficialId": "55995",
+      "name": "김정훈",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-731851",
+      "kboOfficialId": "50902",
+      "name": "전기철",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-609760",
+      "kboOfficialId": "68912",
+      "name": "김승겸",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-366575",
+      "name": "진종열",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-296943",
+      "kboOfficialId": "51344",
+      "name": "윤진혁",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-570099",
+      "kboOfficialId": "66965",
+      "name": "이석건",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-939902",
+      "kboOfficialId": "55903",
+      "name": "그레이베다",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-898925",
+      "kboOfficialId": "65949",
+      "name": "엄재후",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-988001",
+      "name": "김솔규",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-112711",
+      "kboOfficialId": "53973",
+      "name": "방서우",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-626175",
+      "name": "윤민성",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-690332",
+      "kboOfficialId": "50996",
+      "name": "윤재형",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-132499",
+      "name": "강인건",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-280746",
+      "kboOfficialId": "69994",
+      "name": "김철호",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-162537",
+      "kboOfficialId": "64995",
+      "name": "양건교",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-456314",
+      "name": "김현윤",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-835240",
+      "kboOfficialId": "69995",
+      "name": "정효태",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-814866",
+      "kboOfficialId": "54904",
+      "name": "김도식",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-348644",
+      "name": "원석기",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-554197",
+      "kboOfficialId": "68902",
+      "name": "김시석",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-570010",
+      "kboOfficialId": "53919",
+      "name": "이나율",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-324730",
+      "kboOfficialId": "56909",
+      "name": "이선건",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-580213",
+      "kboOfficialId": "64022",
+      "name": "정형환",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-489044",
+      "kboOfficialId": "68904",
+      "name": "임결현",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-309701",
+      "kboOfficialId": "51991",
+      "name": "진우현",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-567417",
+      "kboOfficialId": "51996",
+      "name": "최경준",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-268358",
+      "name": "김서열",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-926375",
+      "kboOfficialId": "54906",
+      "name": "고강성",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-873841",
+      "kboOfficialId": "50092",
+      "name": "정지열",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-309651",
+      "name": "김나성",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-415200",
+      "kboOfficialId": "60263",
+      "name": "심훈찬",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-853778",
+      "name": "홍찬건",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-420090",
+      "kboOfficialId": "52992",
+      "name": "전유호",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-454323",
+      "kboOfficialId": "56932",
+      "name": "이용엽",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-491541",
+      "kboOfficialId": "63959",
+      "name": "남선오",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-109119",
+      "name": "이철기",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-962239",
+      "kboOfficialId": "52902",
+      "name": "이시오",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-474952",
+      "kboOfficialId": "69969",
+      "name": "홍민후",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-723135",
+      "kboOfficialId": "52903",
+      "name": "한선혁",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-497818",
+      "kboOfficialId": "67905",
+      "name": "한영윤",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-356260",
+      "kboOfficialId": "66920",
+      "name": "김지교",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-795634",
+      "kboOfficialId": "56967",
+      "name": "박원완",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-359847",
+      "kboOfficialId": "54903",
+      "name": "김나섭",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-534182",
+      "kboOfficialId": "69992",
+      "name": "이재근",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-327552",
+      "kboOfficialId": "56966",
+      "name": "엘리웨이",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "외국인",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-709998",
+      "kboOfficialId": "68639",
+      "name": "고상겸",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-229306",
+      "kboOfficialId": "64101",
+      "name": "박예하",
+      "teamId": "NC",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-951601",
+      "kboOfficialId": "50903",
+      "name": "정승훈",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-252763",
+      "kboOfficialId": "56904",
+      "name": "김하",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-113909",
+      "kboOfficialId": "50600",
+      "name": "김다현",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-126472",
+      "name": "곽다후",
+      "teamId": "NC",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-612867",
+      "name": "최은서",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-934445",
+      "kboOfficialId": "51867",
+      "name": "이훈성",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-107928",
+      "name": "강로열",
+      "teamId": "SSG",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-511406",
+      "kboOfficialId": "68043",
+      "name": "최한",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-330045",
+      "kboOfficialId": "62864",
+      "name": "김정범",
+      "teamId": "SSG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-736232",
+      "kboOfficialId": "56840",
+      "name": "이결섭",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-887401",
+      "kboOfficialId": "53893",
+      "name": "이결섭",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-404114",
+      "name": "홍호엽",
+      "teamId": "SSG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-630577",
+      "kboOfficialId": "62934",
+      "name": "안철성",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-977365",
+      "kboOfficialId": "67900",
+      "name": "안윤석",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-164992",
+      "kboOfficialId": "56846",
+      "name": "최철오",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-183934",
+      "kboOfficialId": "69825",
+      "name": "구승종",
+      "teamId": "SSG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-671525",
+      "kboOfficialId": "52803",
+      "name": "임건기",
+      "teamId": "SSG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-255764",
+      "kboOfficialId": "65343",
+      "name": "정민빈",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-154938",
+      "kboOfficialId": "50007",
+      "name": "최선한",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-113800",
+      "kboOfficialId": "62869",
+      "name": "이도성",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-565680",
+      "kboOfficialId": "54802",
+      "name": "김유섭",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-146845",
+      "name": "윤범식",
+      "teamId": "SSG",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-143567",
+      "kboOfficialId": "67893",
+      "name": "이나빈",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-881924",
+      "kboOfficialId": "50812",
+      "name": "강인건",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-931128",
+      "kboOfficialId": "60841",
+      "name": "최주철",
+      "teamId": "SSG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-323992",
+      "kboOfficialId": "54805",
+      "name": "오태종",
+      "teamId": "SSG",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-153782",
+      "name": "김건재",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-568009",
+      "kboOfficialId": "69839",
+      "name": "백결훈",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-647995",
+      "kboOfficialId": "52804",
+      "name": "최기우",
+      "teamId": "SSG",
+      "rosterTier": "FA",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-930277",
+      "kboOfficialId": "53898",
+      "name": "정건엽",
+      "teamId": "SSG",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-532843",
+      "name": "서태영",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-251288",
+      "kboOfficialId": "66662",
+      "name": "이세영",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-703910",
+      "kboOfficialId": "55860",
+      "name": "송영열",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-872496",
+      "name": "김우수",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-289798",
+      "kboOfficialId": "66864",
+      "name": "최진성",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-152942",
+      "kboOfficialId": "60558",
+      "name": "김수현",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-517591",
+      "name": "황혁규",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-882549",
+      "name": "박다혁",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-219455",
+      "name": "허형현",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-179562",
+      "kboOfficialId": "52867",
+      "name": "박승운",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-399100",
+      "kboOfficialId": "64861",
+      "name": "김효근",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-290480",
+      "kboOfficialId": "52868",
+      "name": "김혁완",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-772789",
+      "kboOfficialId": "53892",
+      "name": "강시오",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-383219",
+      "kboOfficialId": "54806",
+      "name": "김주한",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-637931",
+      "name": "이윤석",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-872066",
+      "name": "구민호",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-136544",
+      "kboOfficialId": "55832",
+      "name": "권결교",
+      "teamId": "SSG",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-268949",
+      "kboOfficialId": "52807",
+      "name": "이형율",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-334242",
+      "name": "김태범",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "not_baseball_player"
+    },
+    {
+      "permanentId": "KBO-PL-912607",
+      "name": "서철완",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-359506",
+      "kboOfficialId": "51895",
+      "name": "손효찬",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-518109",
+      "kboOfficialId": "52809",
+      "name": "홍휘완",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-383181",
+      "name": "김철준",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-943946",
+      "kboOfficialId": "66858",
+      "name": "박승혁",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-585716",
+      "kboOfficialId": "54812",
+      "name": "김윤규",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-566473",
+      "kboOfficialId": "51897",
+      "name": "이휘현",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-851465",
+      "kboOfficialId": "51809",
+      "name": "한진규",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-777946",
+      "name": "이찬범",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "unverified_identity_no_birthyear_or_team"
+    },
+    {
+      "permanentId": "KBO-PL-463403",
+      "kboOfficialId": "51865",
+      "name": "최동오",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-754278",
+      "kboOfficialId": "69804",
+      "name": "이다락",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-416161",
+      "name": "김세원",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_wikipedia_article"
+    },
+    {
+      "permanentId": "KBO-PL-141899",
+      "kboOfficialId": "68856",
+      "name": "윤담영",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-123538",
+      "kboOfficialId": "55894",
+      "name": "전진교",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-322761",
+      "kboOfficialId": "68868",
+      "name": "최경찬",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-732157",
+      "kboOfficialId": "50854",
+      "name": "이도엽",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-832003",
+      "name": "김수근",
+      "teamId": "SSG",
+      "rosterTier": "대기",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-629305",
+      "kboOfficialId": "68092",
+      "name": "김주윤",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-866179",
+      "kboOfficialId": "62895",
+      "name": "이서기",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-665516",
+      "kboOfficialId": "50840",
+      "name": "장윤혁",
+      "teamId": "SSG",
+      "rosterTier": "2군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    },
+    {
+      "permanentId": "KBO-PL-225016",
+      "kboOfficialId": "55897",
+      "name": "차대건",
+      "teamId": "SSG",
+      "rosterTier": "1군",
+      "category": "국내",
+      "reason": "no_open_licensed_portrait_on_wiki_or_wikidata"
+    }
+  ]
+}

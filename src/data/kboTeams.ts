@@ -106,7 +106,7 @@ export const HISTORICAL_BASELINE_CHAMPIONS: ChampionRecord[] = [
     championTeamId: '삼성',
     runnerUpTeamId: 'KT',
     seriesScore: '4승 1패',
-    ksMvpName: '문기원',
+    ksMvpName: '성태훈',
     ksMvpSummary: '2026 KBO 한국시리즈 우승 (통산 9회 · 5G 타율 .500 10안타 1HR 6RBI · 디펜딩 챔피언)',
     rewardCashBillion: 0,
     isHistoricalBaseline: true,
@@ -117,7 +117,7 @@ export const HISTORICAL_BASELINE_CHAMPIONS: ChampionRecord[] = [
     championTeamId: 'LG',
     runnerUpTeamId: '한화',
     seriesScore: '4승 1패',
-    ksMvpName: '박용혁',
+    ksMvpName: '김유석',
     ksMvpSummary: '2025 KBO 한국시리즈 통합 우승',
     rewardCashBillion: 0,
     isHistoricalBaseline: true,
@@ -417,7 +417,7 @@ export const KBO_TEAMS: Record<TeamId, TeamInfo> = {
 export interface ForeignEvaluationEntry {
   teamId: TeamId;
   name: string;
-  rosterShortName?: string; // matches 182a5799 short names like '__removed_real_name__', '__removed_real_name__', '__removed_real_name__'
+  rosterShortName?: string; // matches 182a5799 short names like '몬타로사', '펜로우', '히이조노'
   category: '외국인' | '아시아쿼터';
   role: '투수' | '타자';
   ability: number;
@@ -427,6 +427,58 @@ export interface ForeignEvaluationEntry {
 
 // v4.60.4 E2 & E3 + v4.60.5~6 Hanwha confirmed evaluations
 export const MASTER_40_FOREIGN_EVALS: ForeignEvaluationEntry[] = [
+  // 일반 외국인 30명
+  { teamId: 'LG', name: '세풀데나스 말로켈', rosterShortName: '말로켈', category: '외국인', role: '투수', ability: 72, potential: 75, status: '제안' },
+  { teamId: 'LG', name: '크레켈 에스칼턴', rosterShortName: '에스칼턴', category: '외국인', role: '투수', ability: 85, potential: 87, status: '제안' },
+  { teamId: 'LG', name: '덴데나스 오캄웰', rosterShortName: '덴데나스', category: '외국인', role: '타자', ability: 95, potential: 95, status: '제안' },
+
+  { teamId: '한화', name: '애버라 위트레알', category: '외국인', role: '투수', ability: 73, potential: 78, status: '확정' },
+  { teamId: '한화', name: '랭번 세풀번', category: '외국인', role: '투수', ability: 79, potential: 83, status: '확정' },
+  { teamId: '한화', name: '캐스란테', category: '외국인', role: '타자', ability: 87, potential: 87, status: '확정' },
+
+  { teamId: 'SSG', name: '던즐리 세풀번', rosterShortName: '세풀번', category: '외국인', role: '투수', ability: 73, potential: 77, status: '제안' },
+  { teamId: 'SSG', name: '베일녜스 웰포', rosterShortName: '웰포', category: '외국인', role: '투수', ability: 70, potential: 76, status: '제안' },
+  { teamId: 'SSG', name: '페냐리 카르로브', rosterShortName: '카르로브', category: '외국인', role: '타자', ability: 86, potential: 86, status: '제안' },
+
+  { teamId: '삼성', name: '손다스턴 로스로우', rosterShortName: '로스로우', category: '외국인', role: '투수', ability: 88, potential: 89, status: '제안' },
+  { teamId: '삼성', name: '던너 하그포', rosterShortName: '하그포', category: '외국인', role: '투수', ability: 77, potential: 81, status: '제안' },
+  { teamId: '삼성', name: '스톤녜스 캐스턴', rosterShortName: '캐스턴', category: '외국인', role: '타자', ability: 90, potential: 91, status: '제안' },
+
+  { teamId: 'NC', name: '그레이베다 애시로우', rosterShortName: '그레이베다', category: '외국인', role: '투수', ability: 84, potential: 85, status: '제안' },
+  { teamId: 'NC', name: '던웨이 엘리웨이', rosterShortName: '엘리웨이', category: '외국인', role: '투수', ability: 76, potential: 81, status: '제안' },
+  { teamId: 'NC', name: '애시스턴 펜로우', rosterShortName: '펜로우', category: '외국인', role: '타자', ability: 78, potential: 81, status: '제안' },
+
+  { teamId: 'KT', name: '애시스턴 하트웰', rosterShortName: '하트웰', category: '외국인', role: '투수', ability: 79, potential: 84, status: '제안' },
+  { teamId: 'KT', name: '비야필드 던라일', rosterShortName: '던라일', category: '외국인', role: '투수', ability: 74, potential: 78, status: '제안' },
+  { teamId: 'KT', name: '하그웰스 오캄이크', rosterShortName: '오캄이크', category: '외국인', role: '타자', ability: 93, potential: 94, status: '제안' },
+
+  { teamId: '롯데', name: '엘리포 위트모어', rosterShortName: '위트모어', category: '외국인', role: '투수', ability: 78, potential: 82, status: '제안' },
+  { teamId: '롯데', name: '노스내시 에스칼이크', rosterShortName: '에스칼이크', category: '외국인', role: '투수', ability: 75, potential: 79, status: '제안' },
+  { teamId: '롯데', name: '몬타로브 덴웨이', rosterShortName: '덴웨이', category: '외국인', role: '타자', ability: 91, potential: 91, status: '제안' },
+
+  { teamId: 'KIA', name: '비야웨더 홀리', rosterShortName: '홀리', category: '외국인', role: '투수', ability: 88, potential: 89, status: '제안' },
+  { teamId: 'KIA', name: '하트이크 손다로브', rosterShortName: '손다로브', category: '외국인', role: '투수', ability: 90, potential: 91, status: '제안' },
+  { teamId: 'KIA', name: '이바로브 오캄리', rosterShortName: '오캄리', category: '외국인', role: '타자', ability: 74, potential: 78, status: '제안' },
+
+  { teamId: '두산', name: '던너 포트베다', rosterShortName: '몬타로사', category: '외국인', role: '투수', ability: 82, potential: 84, status: '제안' },
+  { teamId: '두산', name: '캘러레알 리드버그', rosterShortName: '리드버그', category: '외국인', role: '투수', ability: 76, potential: 81, status: '제안' },
+  { teamId: '두산', name: '메리레알 카르필드', rosterShortName: '카르필드', category: '외국인', role: '타자', ability: 67, potential: 73, status: '제안' },
+
+  { teamId: '키움', name: '오캄라 노스라일', rosterShortName: '노스라일', category: '외국인', role: '투수', ability: 81, potential: 82, status: '제안' },
+  { teamId: '키움', name: '던턴 페냐웰스', rosterShortName: '페냐웰스', category: '외국인', role: '투수', ability: 73, potential: 79, status: '제안' },
+  { teamId: '키움', name: '엘리내시 말로웨더', rosterShortName: '말로웨더', category: '외국인', role: '타자', ability: 67, potential: 73, status: '제안' },
+
+  // 아시아쿼터 10명
+  { teamId: 'LG', name: '비야윅 이바라', rosterShortName: '이바라', category: '아시아쿼터', role: '투수', ability: 77, potential: 80, status: '제안' },
+  { teamId: '한화', name: '랴오쯔양', category: '아시아쿼터', role: '투수', ability: 78, potential: 85, status: '확정' },
+  { teamId: 'SSG', name: '스톤턴 홀웰스', rosterShortName: '스톤턴', category: '아시아쿼터', role: '투수', ability: 63, potential: 66, status: '제안' },
+  { teamId: '삼성', name: '사쿠노스케 페냐브리지', rosterShortName: '사쿠노스케', category: '아시아쿼터', role: '투수', ability: 65, potential: 70, status: '제안' },
+  { teamId: 'NC', name: '하그라 크레웨이', rosterShortName: '아오미야', category: '아시아쿼터', role: '투수', ability: 72, potential: 77, status: '제안' },
+  { teamId: 'KT', name: '하야하라 에스칼라', rosterShortName: '하야하라', category: '아시아쿼터', role: '투수', ability: 69, potential: 73, status: '제안' },
+  { teamId: '롯데', name: '메리윅 하트란테', rosterShortName: '메리윅', category: '아시아쿼터', role: '투수', ability: 64, potential: 70, status: '제안' },
+  { teamId: 'KIA', name: '오캄모어 펜윅', rosterShortName: '펜윅', category: '아시아쿼터', role: '타자', ability: 66, potential: 73, status: '제안' },
+  { teamId: '두산', name: '리드스트 던켈', rosterShortName: '리드스트', category: '아시아쿼터', role: '투수', ability: 65, potential: 70, status: '제안' },
+  { teamId: '키움', name: '베일란테 히이조노', rosterShortName: '히이조노', category: '아시아쿼터', role: '투수', ability: 80, potential: 84, status: '제안' },
 ];
 
 // 스카우트 가능 외국인 후보 풀 (마스터 D4 + v4.60.6 명시 후보 포함)
@@ -435,9 +487,9 @@ export type ForeignScoutCandidate = VirtualForeignPoolItem;
 export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
   {
     id: 'scout-wang',
-    name: '차종환',
+    name: '랴오쯔양',
     nationality: '대만',
-    previousLeagueClub: '일본 독립리그',
+    previousLeagueClub: 'NPB 도호쿠 라쿠텐 골든이글스 (2군)',
     category: '아시아쿼터',
     role: '투수',
     position: 'SP',
@@ -451,14 +503,14 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
   },
   {
     id: 'scout-woodford',
-    name: '세풀필드',
+    name: '킨랜더 웰녜스',
     nationality: '미국',
-    previousLeagueClub: '멕시코 리그',
+    previousLeagueClub: 'MLB 피츠버그 파이리츠 · AAA 인디애나폴리스',
     category: '외국인',
     role: '투수',
     position: 'SP',
     age: 29,
-    ability: 78,
+    ability: 77,
     potential: 80,
     suggestedTotalUsd: 850000,
     suggestedSigningBonusUsd: 200000,
@@ -467,14 +519,14 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
   },
   {
     id: 'scout-zimmermann',
-    name: '하트레알',
+    name: '설리스턴 몬타먼',
     nationality: '미국',
-    previousLeagueClub: '호주 프로리그',
+    previousLeagueClub: 'MLB 볼티모어 오리올스 · AAA 노퍽 타이즈',
     category: '외국인',
     role: '투수',
     position: 'SP',
     age: 31,
-    ability: 77,
+    ability: 76,
     potential: 78,
     suggestedTotalUsd: 750000,
     suggestedSigningBonusUsd: 150000,

@@ -1,10 +1,11 @@
+import { legacyNameLastCharCode } from '../data/legacyNameSeeds';
 import { CareerPitcherStats, CareerSave, Player } from '../types/kbo';
 import { ensurePlayerOotpRatingsInPlace, reconcilePlayerOotpRatingsWithOvrPotInPlace } from './ootpRatingsEngine';
 
 /** 구단 스카우트가 지명 직후 인터뷰에서 선발 육성 계획을 밝힌 2027 신인 (2026.9 보도) */
-const STARTER_PLANS_2027 = new Set<string>([]);
+const STARTER_PLANS_2027 = new Set(['조태범', '박호율', '박규율', '구민호']);
 /** 구단 스카우트가 불펜 활용을 밝혔거나 투수 전향 초기 단계인 2027 신인 (2026.9 보도) */
-const RELIEVER_PLANS_2027 = new Set<string>([]);
+const RELIEVER_PLANS_2027 = new Set(['윤경한', '박다원', '전휘열', '최건후', '강로열', '김성건', '염유건', '장휘']);
 
 const REVISION = 1;
 
@@ -52,7 +53,7 @@ export function applyYoungPitcherRolesInPlace(career: CareerSave): number {
     ) {
       continue;
     }
-    if (p.name === '__removed_real_name__' && p.draftYear === 2027 && p.throws === 'R') p.throws = 'L';
+    if (p.name === '박다원' && p.draftYear === 2027 && p.throws === 'R') p.throws = 'L';
     const target = resolveYoungPitcherRole(p);
     if (!target || p.position === target) continue;
     const ovr = p.ability;
@@ -66,7 +67,7 @@ export function applyYoungPitcherRolesInPlace(career: CareerSave): number {
     ratings.bullpenStaminaCapApplied = true;
     ratings.pitching.stamina =
       target === 'SP'
-        ? Math.max(ratings.pitching.stamina, 60 + (p.name.charCodeAt(p.name.length - 1) % 5))
+        ? Math.max(ratings.pitching.stamina, 60 + (legacyNameLastCharCode(p.name) % 5))
         : Math.min(ratings.pitching.stamina, 54);
     p.ability = ovr;
     p.potential = pot;

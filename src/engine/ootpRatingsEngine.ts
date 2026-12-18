@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import {
   lookupRealKboPitcherProfile,
   REAL_KBO_BATTER_PROFILES,
@@ -34,11 +35,7 @@ function rInt(v: number, lo = 1, hi = 100): number {
 }
 
 function stableHash(text: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
+  const h = legacyFnv(text);
   return h >>> 0;
 }
 
@@ -170,7 +167,7 @@ export function evaluatePitcherRoleFit(
   else if (pt.stamina <= 52) rawStarterFit = Math.min(rawStarterFit, 56);
   else if (pt.stamina <= 56) rawStarterFit = Math.min(rawStarterFit, 62);
 
-  // 장기 전문 불펜·마무리(예: (실명 삭제)·(실명 삭제)·(실명 삭제) 등) 보직 특화 보정
+  // 장기 전문 불펜·마무리(예: 강성겸·박강엽·최유기 등) 보직 특화 보정
   if (roleCtx) {
     const isStarter =
       roleCtx.position === 'SP' || roleCtx.pitchRole === '선발' || Boolean(roleCtx.isTwoWay);
@@ -1107,8 +1104,8 @@ export function buildOotpRatingsForPlayer(p: Player): OotpPlayerRatings {
     dataSource: realPitch ? 'verified' : 'estimated',
   };
 
-  // (실명 삭제) 등 실존 투타겸업 1라운더 구속·4구종 보정 (고교 최고 153km/h 좌완 선발)
-  if (isTwoWay && (p.id === 'D2027-001' || p.name === '__removed_real_name__')) {
+  // 조태범 등 실존 투타겸업 1라운더 구속·4구종 보정 (고교 최고 153km/h 좌완 선발)
+  if (isTwoWay && (p.id === 'D2027-001' || p.name === '조태범')) {
     pitching.avgVelocityKmh = 147.5;
     pitching.maxVelocityKmh = 153.0;
     pitching.stamina = Math.max(pitching.stamina, 64);
@@ -1371,14 +1368,14 @@ function applyRealKboToolOverridesInPlace(p: Player, o: OotpPlayerRatings): void
   if (ov.minAge !== undefined && p.age < ov.minAge) return;
   if (ov.maxAge !== undefined && p.age > ov.maxAge) return;
 
-  if (ov.position && p.name === '__removed_real_name__' && p.position === '3B' && p.secondaryPositions?.includes('1B')) {
+  if (ov.position && p.name === '김종서' && p.position === '3B' && p.secondaryPositions?.includes('1B')) {
     p.position = ov.position;
     if (ov.secondaryPositions) p.secondaryPositions = [...ov.secondaryPositions];
     if (ov.positionProficiency) {
       p.positionProficiency = { ...(p.positionProficiency ?? {}), ...ov.positionProficiency };
     }
   } else if (ov.position === 'C' && p.position === 'C') {
-    // (실명 삭제)·(실명 삭제) 등 정통 주전 포수는 1루 보조 포지션 자동 배정 차단 (기존 세이브 보정 포함)
+    // 박찬윤·김호혁 등 정통 주전 포수는 1루 보조 포지션 자동 배정 차단 (기존 세이브 보정 포함)
     if (ov.secondaryPositions) {
       p.secondaryPositions = [...ov.secondaryPositions];
     }

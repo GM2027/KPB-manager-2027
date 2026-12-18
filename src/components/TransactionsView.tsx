@@ -2276,8 +2276,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               <div>
                 <div className="text-sm font-extrabold">해외 리그 복귀 선수 시장 (KBO 출신 원소속 복귀)</div>
                 <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                  • <strong>KBO 출신 해외파((실명 삭제)·(실명 삭제)·(실명 삭제)·(실명 삭제) 등)</strong>: 국내 복귀 시 원소속 구단 단독 복귀권이 적용되어 타 구단 FA 이적이 불가합니다.
-                  <br />• <strong>고교 졸업 후 해외 직행 선수((실명 삭제)·(실명 삭제) 등 · KBO 규약 제107조)</strong>: 해외 계약 종료 후 <strong>2년 유예기간</strong>을 거쳐 <strong>KBO 신인 드래프트</strong>로만 입단 가능(최소 {career.season + 2}시즌~)하며, 유예기간 동안 현역·사회복무요원 등으로 <strong>병역 의무 해결</strong>이 필요하므로 자유계약 영입이 불가합니다. (아마추어·해외파 &gt; 국내 복귀·제107조 탭에서 추적)
+                  • <strong>KBO 출신 해외파(김호식·문영식·신종웅·윤주우 등)</strong>: 국내 복귀 시 원소속 구단 단독 복귀권이 적용되어 타 구단 FA 이적이 불가합니다.
+                  <br />• <strong>고교 졸업 후 해외 직행 선수(이철훈·강주준 등 · KBO 규약 제107조)</strong>: 해외 계약 종료 후 <strong>2년 유예기간</strong>을 거쳐 <strong>KBO 신인 드래프트</strong>로만 입단 가능(최소 {career.season + 2}시즌~)하며, 유예기간 동안 현역·사회복무요원 등으로 <strong>병역 의무 해결</strong>이 필요하므로 자유계약 영입이 불가합니다. (아마추어·해외파 &gt; 국내 복귀·제107조 탭에서 추적)
                 </p>
               </div>
               <div className="flex items-center gap-2">

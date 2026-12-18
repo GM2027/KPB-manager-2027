@@ -1,3 +1,4 @@
+import { legacyFnv } from './legacyNameSeeds';
 import {
   CareerSave,
   Player,
@@ -129,11 +130,7 @@ export const REGULAR_FOREIGN_NATIONALITIES: readonly VirtualPortraitNationalityK
 ];
 
 function hashSeedString(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
+  const h = legacyFnv(str);
   return h >>> 0;
 }
 

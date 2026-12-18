@@ -1,0 +1,5623 @@
+{
+  "version": "v25_verified_positions_and_fa_compensation",
+  "generatedAt": "2026-11-25T15:52:59.462Z",
+  "backupFile": "src/data/v24PlayerDataBackupBeforePositionPatch.json",
+  "summary": {
+    "totalPlayers": 732,
+    "hittersAudited": 353,
+    "normalizedKoreanNames": 1,
+    "verifiedRealProfiles": 246,
+    "inferredDepthProfiles": 107,
+    "multiPositionHitters": 305
+  },
+  "changes": [
+    {
+      "id": "2026-LG-62",
+      "name": "서영철",
+      "team": "LG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 81,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0038",
+      "name": "민혁락",
+      "team": "LG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "1B": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-27",
+      "name": "서현찬",
+      "team": "LG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 94,
+      "secondaryProficiencies": {
+        "1B": 60
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-63",
+      "name": "도은근",
+      "team": "LG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-6",
+      "name": "고형석",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS",
+        "2B"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "SS": 88,
+        "2B": 86
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-36",
+      "name": "이인오",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "1B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0043",
+      "name": "박다락",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "SS": 67,
+        "3B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-LG-2",
+      "name": "이은혁",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "1B": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-56",
+      "name": "김찬현",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-15",
+      "name": "황강후",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "2B": 76,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-4",
+      "name": "손호철",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "CF",
+        "SS"
+      ],
+      "primaryProficiency": 93,
+      "secondaryProficiencies": {
+        "CF": 74,
+        "SS": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-23",
+      "name": "덴데나스",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "RF"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "RF": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-10",
+      "name": "황효현",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 95,
+      "secondaryProficiencies": {
+        "2B": 76,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-7",
+      "name": "송강훈",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B",
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "3B": 76,
+        "1B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-53",
+      "name": "진종엽",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "1B",
+        "LF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "3B": 78,
+        "1B": 74,
+        "LF": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0052",
+      "name": "김원근",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "3B": 67
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-LG-5",
+      "name": "허도교",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 82,
+      "secondaryProficiencies": {
+        "RF": 76,
+        "CF": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-66",
+      "name": "최결열",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-8",
+      "name": "이동기",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "RF": 84,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0056",
+      "name": "차진결",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "LF": 76,
+        "CF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-17",
+      "name": "백예섭",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 97,
+      "secondaryProficiencies": {
+        "LF": 86,
+        "RF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0058",
+      "name": "윤훈호",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "LF": 67,
+        "RF": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-LG-55",
+      "name": "김훈율",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "3B",
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "3B": 72,
+        "1B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-52",
+      "name": "곽태윤",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "1B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "RF": 78,
+        "1B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-3",
+      "name": "이도근",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0062",
+      "name": "최유식",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 82,
+      "secondaryProficiencies": {
+        "RF": 76,
+        "CF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LG-51",
+      "name": "박하엽",
+      "team": "LG",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "CF",
+        "LF"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "CF": 82,
+        "LF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-42",
+      "name": "한승민",
+      "team": "HH",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0095",
+      "name": "곽태윤",
+      "team": "HH",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "1B": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-32",
+      "name": "신호규",
+      "team": "HH",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "1B": 64
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-13",
+      "name": "주호근",
+      "team": "HH",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0098",
+      "name": "김찬성",
+      "team": "HH",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-HH-59",
+      "name": "안상수",
+      "team": "HH",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-50",
+      "name": "남정민",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "RF",
+        "C"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "RF": 72,
+        "C": 64
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0101",
+      "name": "양겸운",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "1B": 67
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-HH-8",
+      "name": "조유민",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "1B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-63",
+      "name": "손석완",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS",
+        "2B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "2B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0104",
+      "name": "윤솔철",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "2B": 76,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-7",
+      "name": "안민태",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 94,
+      "secondaryProficiencies": {
+        "2B": 82,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-5",
+      "name": "김원석",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "2B": 84,
+        "3B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0107",
+      "name": "김호규",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B",
+        "2B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "1B": 67,
+        "2B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0108",
+      "name": "박태식",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B",
+        "2B"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "1B": 74,
+        "2B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0109",
+      "name": "차시한",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "RF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "RF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-3",
+      "name": "이휘진",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "1B": 67
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0111",
+      "name": "김훈후",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "2B": 67,
+        "3B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0112",
+      "name": "강종교",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "3B",
+        "2B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "3B": 78,
+        "2B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0113",
+      "name": "한규종",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B",
+        "C"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "3B": 70,
+        "C": 65
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-95",
+      "name": "김로완",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "SS": 82,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-17",
+      "name": "정로한",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B",
+        "RF"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "1B": 74,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-25",
+      "name": "배동범",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "1B",
+        "3B",
+        "LF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 82,
+        "3B": 78,
+        "LF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-51",
+      "name": "양겸종",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "2B",
+        "CF",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "2B": 80,
+        "CF": 76,
+        "3B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0118",
+      "name": "최강철",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-54",
+      "name": "백나건",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "LF": 76,
+        "RF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-33",
+      "name": "이나엽",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-65",
+      "name": "이다",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "RF": 78,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0122",
+      "name": "송용한",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "LF": 67,
+        "CF": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-HH-37",
+      "name": "김기후",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "LF": 82,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-10",
+      "name": "이호규",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "RF": 84,
+        "LF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0125",
+      "name": "정윤호",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-41",
+      "name": "박시식",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "RF": 80,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HH-30",
+      "name": "캐스란테",
+      "team": "HH",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "CF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0158",
+      "name": "강로열",
+      "team": "SSG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0159",
+      "name": "김정범",
+      "team": "SSG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-25",
+      "name": "이세영",
+      "team": "SSG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 64
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0161",
+      "name": "권결교",
+      "team": "SSG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-56",
+      "name": "이훈운",
+      "team": "SSG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "1B": 60
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-20",
+      "name": "최동오",
+      "team": "SSG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-18",
+      "name": "한준식",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "3B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-5",
+      "name": "이결섭",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 82,
+      "secondaryProficiencies": {
+        "SS": 72,
+        "3B": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0166",
+      "name": "최예수",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "SS"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "3B": 82,
+        "SS": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0167",
+      "name": "안윤석",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "1B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-46",
+      "name": "최철오",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 82,
+      "secondaryProficiencies": {
+        "2B": 74,
+        "3B": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0169",
+      "name": "임건기",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "SS"
+      ],
+      "primaryProficiency": 81,
+      "secondaryProficiencies": {
+        "3B": 72,
+        "SS": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-53",
+      "name": "최선한",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "2B": 76,
+        "3B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-2",
+      "name": "이나빈",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 94,
+      "secondaryProficiencies": {
+        "2B": 76,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-52",
+      "name": "최기우",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-10",
+      "name": "최진성",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0174",
+      "name": "김윤규",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "SS": 74,
+        "3B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-65",
+      "name": "전진교",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "SS"
+      ],
+      "primaryProficiency": 82,
+      "secondaryProficiencies": {
+        "2B": 74,
+        "SS": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0176",
+      "name": "이율",
+      "prevName": "최  정",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 96,
+      "secondaryProficiencies": {
+        "1B": 64
+      },
+      "source": "KBO 공식 수비 출장 전수 검증",
+      "note": "KBO 대표 3루수 (원본 공백명 최  정 -> 이율 및 SS->3B 교정)"
+    },
+    {
+      "id": "v15-0177",
+      "name": "장윤혁",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B",
+        "C"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "3B": 68,
+        "C": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-97",
+      "name": "차대건",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "3B": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0179",
+      "name": "안철성",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "RF": 84,
+        "LF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-32",
+      "name": "정인규",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "1B": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0181",
+      "name": "구승종",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "2B",
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "2B": 74,
+        "RF": 76,
+        "CF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-45",
+      "name": "정담식",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "1B"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "RF": 76,
+        "1B": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0183",
+      "name": "오태종",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "SS"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "3B": 76,
+        "SS": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-27",
+      "name": "카르로브",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "CF",
+        "RF"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "CF": 76,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-37",
+      "name": "김수현",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B",
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "1B": 82,
+        "RF": 80,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-9",
+      "name": "김주한",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "LF": 76,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0187",
+      "name": "변우교",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 79,
+      "secondaryProficiencies": {
+        "LF": 69,
+        "RF": 65
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-SSG-63",
+      "name": "이형율",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "LF": 76,
+        "CF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-49",
+      "name": "서철완",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "RF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-SSG-15",
+      "name": "이다락",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0191",
+      "name": "최경찬",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "2B",
+        "RF"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "2B": 72,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-54",
+      "name": "이도엽",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 95,
+      "secondaryProficiencies": {
+        "LF": 84,
+        "RF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0193",
+      "name": "허대재",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SSG-35",
+      "name": "이서기",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "LF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-47",
+      "name": "김호혁",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 93,
+      "secondaryProficiencies": {
+        "1B": 60
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-24",
+      "name": "엄준하",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-2",
+      "name": "이경섭",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "1B": 64
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-52",
+      "name": "김은오",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0229",
+      "name": "김종진",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0230",
+      "name": "김상결",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-46",
+      "name": "강진식",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-SS-30",
+      "name": "김서호",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS",
+        "2B"
+      ],
+      "primaryProficiency": 90,
+      "secondaryProficiencies": {
+        "SS": 82,
+        "2B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-14",
+      "name": "최주종",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-0",
+      "name": "캐스턴",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "RF"
+      ],
+      "primaryProficiency": 93,
+      "secondaryProficiencies": {
+        "RF": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-16",
+      "name": "양승건",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "1B",
+        "SS"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "3B": 88,
+        "1B": 82,
+        "SS": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0236",
+      "name": "김원진",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0237",
+      "name": "이진식",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "SS": 76,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-7",
+      "name": "조겸교",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "3B",
+        "2B"
+      ],
+      "primaryProficiency": 93,
+      "secondaryProficiencies": {
+        "3B": 80,
+        "2B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0239",
+      "name": "배강규",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "3B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-3",
+      "name": "정태한",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-61",
+      "name": "홍강엽",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B",
+        "2B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "1B": 82,
+        "2B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-35",
+      "name": "이형하",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "1B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "FA2027-SS-성태훈",
+      "name": "성태훈",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "1B"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "RF": 86,
+        "1B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-39",
+      "name": "정태윤",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "CF",
+        "LF"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "CF": 88,
+        "LF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-8",
+      "name": "주세섭",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "RF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-SS-58",
+      "name": "박성석",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "2B",
+        "SS",
+        "LF"
+      ],
+      "primaryProficiency": 90,
+      "secondaryProficiencies": {
+        "2B": 84,
+        "SS": 76,
+        "LF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0247",
+      "name": "김정훈(타)",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "LF": 67,
+        "RF": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-SS-32",
+      "name": "이건우",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "RF": 84,
+        "CF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0249",
+      "name": "김율재",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "LF": 70,
+        "RF": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-SS-66",
+      "name": "강솔수",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "RF": 84,
+        "LF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-31",
+      "name": "김유겸",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "1B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0252",
+      "name": "박용윤",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "CF",
+        "1B",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "CF": 82,
+        "1B": 78,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-SS-34",
+      "name": "김현환",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "1B": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0254",
+      "name": "민율석",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 79,
+      "secondaryProficiencies": {
+        "LF": 69,
+        "RF": 65
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-SS-51",
+      "name": "박성형",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "RF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-42",
+      "name": "엄유영",
+      "team": "NC",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-25",
+      "name": "김승겸",
+      "team": "NC",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 93,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0288",
+      "name": "원석기",
+      "team": "NC",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-22",
+      "name": "정형환",
+      "team": "NC",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0290",
+      "name": "이용엽",
+      "team": "NC",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-52",
+      "name": "김겸",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-7",
+      "name": "박진서",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 93,
+      "secondaryProficiencies": {
+        "2B": 80,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-13",
+      "name": "전기철",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "2B": 80,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-44",
+      "name": "윤진혁",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS",
+        "1B",
+        "2B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "SS": 84,
+        "1B": 78,
+        "2B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0295",
+      "name": "펜로우",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-16",
+      "name": "이석건",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B",
+        "2B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "3B": 80,
+        "2B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-2",
+      "name": "민범영",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS"
+      ],
+      "primaryProficiency": 93,
+      "secondaryProficiencies": {
+        "SS": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-5",
+      "name": "정효태",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "1B"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "2B": 80,
+        "1B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-9",
+      "name": "이선건",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "SS": 73,
+        "3B": 69
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-34",
+      "name": "임결현",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-6",
+      "name": "최경준",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "SS": 76,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0302",
+      "name": "정지열",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B",
+        "2B"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "1B": 70,
+        "2B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-14",
+      "name": "이재근",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "CF",
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "CF": 80,
+        "SS": 76,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-35",
+      "name": "정승훈",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B",
+        "LF"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "1B": 74,
+        "LF": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-4",
+      "name": "김하",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-10",
+      "name": "김다현",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "SS"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "3B": 78,
+        "SS": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0307",
+      "name": "고담엽",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "LF": 67,
+        "CF": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-49",
+      "name": "이유결",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "LF": 74,
+        "RF": 70
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-36",
+      "name": "권수오",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "RF": 82,
+        "CF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-37",
+      "name": "심규완",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "CF",
+        "LF"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "CF": 82,
+        "LF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-53",
+      "name": "윤재형",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "CF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0312",
+      "name": "진우현",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "LF": 70,
+        "RF": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-NC-55",
+      "name": "최겸윤",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "1B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "RF": 82,
+        "1B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-23",
+      "name": "한영윤",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 90,
+      "secondaryProficiencies": {
+        "LF": 84,
+        "RF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-NC-33",
+      "name": "박예하",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "LF": 82,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-55",
+      "name": "문효수",
+      "team": "KT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "1B": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0348",
+      "name": "김태열",
+      "team": "KT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-22",
+      "name": "정선하",
+      "team": "KT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-42",
+      "name": "이영열",
+      "team": "KT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-45",
+      "name": "이시혁",
+      "team": "KT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-5",
+      "name": "김인완",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B",
+        "2B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "1B": 76,
+        "2B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-52",
+      "name": "김범태",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "2B": 82,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-97",
+      "name": "김예율",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "SS": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-7",
+      "name": "이세환",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "2B": 88,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-9",
+      "name": "김태근",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "SS": 80,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-24",
+      "name": "이준빈",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B",
+        "LF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "3B": 70,
+        "LF": 68
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0358",
+      "name": "김정완",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "3B": 67
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0359",
+      "name": "권준윤",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "3B": 67
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-4",
+      "name": "이은엽",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "1B",
+        "3B"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "1B": 82,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-6",
+      "name": "안지결",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "3B": 74
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0362",
+      "name": "최규수",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "SS": 67,
+        "3B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-56",
+      "name": "배호석",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "3B",
+        "2B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "3B": 80,
+        "2B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-13",
+      "name": "서지하",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "SS"
+      ],
+      "primaryProficiency": 95,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "SS": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-34",
+      "name": "오캄이크",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "CF",
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "CF": 82,
+        "LF": 84,
+        "RF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-53",
+      "name": "신기수",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "CF",
+        "RF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "CF": 80,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-10",
+      "name": "김유석",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 74,
+        "RF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-27",
+      "name": "성호오",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 95,
+      "secondaryProficiencies": {
+        "LF": 84,
+        "RF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0369",
+      "name": "송우종",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 79,
+      "secondaryProficiencies": {
+        "LF": 69,
+        "RF": 65
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-23",
+      "name": "박강완",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "LF": 82,
+        "CF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-67",
+      "name": "최상영",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0372",
+      "name": "곽태윤",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "LF": 67
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-33",
+      "name": "이은진",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "C",
+        "1B"
+      ],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {
+        "C": 70,
+        "1B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-KT-51",
+      "name": "이용영",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "LF": 84,
+        "RF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0375",
+      "name": "최혁재",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "RF": 67,
+        "CF": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-KT-3",
+      "name": "이휘진",
+      "team": "KT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF",
+        "1B"
+      ],
+      "primaryProficiency": 90,
+      "secondaryProficiencies": {
+        "RF": 86,
+        "LF": 82,
+        "1B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-26",
+      "name": "김승락",
+      "team": "LT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-28",
+      "name": "이재겸",
+      "team": "LT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-27",
+      "name": "장동결",
+      "team": "LT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-32",
+      "name": "손도환",
+      "team": "LT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0413",
+      "name": "김주철",
+      "team": "LT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-2",
+      "name": "장강열",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "1B",
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "1B": 84,
+        "RF": 78,
+        "LF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0415",
+      "name": "김결후",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "1B",
+        "SS"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "2B": 82,
+        "1B": 78,
+        "SS": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-5",
+      "name": "김성형",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-51",
+      "name": "전경엽",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-52",
+      "name": "서훈율",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "3B",
+        "1B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "3B": 82,
+        "1B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-53",
+      "name": "홍형근",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "2B": 84,
+        "3B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-60",
+      "name": "김준혁",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "SS"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "SS": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0421",
+      "name": "안영엽",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "2B": 67,
+        "3B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0422",
+      "name": "김나빈",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "2B": 67,
+        "3B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0423",
+      "name": "유시락",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-13",
+      "name": "김태우",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "2B": 84,
+        "3B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0425",
+      "name": "박건",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "1B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "3B": 78,
+        "1B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-25",
+      "name": "김효환",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 90,
+      "secondaryProficiencies": {
+        "1B": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-6",
+      "name": "이선범",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "SS": 82,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-50",
+      "name": "양서율",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "RF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-64",
+      "name": "오도우",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF"
+      ],
+      "primaryProficiency": 79,
+      "secondaryProficiencies": {
+        "LF": 69
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-LT-95",
+      "name": "정주재",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "LF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-LT-29",
+      "name": "덴웨이",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "LF": 86,
+        "CF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0432",
+      "name": "정시영",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "SS",
+        "LF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "2B": 84,
+        "SS": 78,
+        "LF": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증",
+      "note": "실제 롯데 주전 3루수/내야 멀티 (원본 OF -> 3B 교정)"
+    },
+    {
+      "id": "v15-0433",
+      "name": "정시성",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "LF": 70,
+        "RF": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-LT-91",
+      "name": "최하찬",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "RF": 88,
+        "LF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-7",
+      "name": "박종빈",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 90,
+      "secondaryProficiencies": {
+        "LF": 84,
+        "RF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-8",
+      "name": "이하범",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 78,
+        "RF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-12",
+      "name": "노호환",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-LT-0",
+      "name": "권인범",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "LF": 86,
+        "RF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-42",
+      "name": "유서건",
+      "team": "HT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-22",
+      "name": "정은락",
+      "team": "HT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-25",
+      "name": "이수후",
+      "team": "HT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "1B": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-14",
+      "name": "황예운",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B",
+        "LF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "SS": 84,
+        "3B": 78,
+        "LF": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-5",
+      "name": "김결빈",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "SS": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-3",
+      "name": "유선건",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "SS": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0481",
+      "name": "펜윅",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "2B": 82,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-2",
+      "name": "박태",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS",
+        "2B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "2B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-50",
+      "name": "이강형",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-HT-29",
+      "name": "이태훈",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "3B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-56",
+      "name": "전휘결",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0486",
+      "name": "강인현",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "SS"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "3B": 78,
+        "SS": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-36",
+      "name": "김수기",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "3B": 78,
+        "1B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-12",
+      "name": "김종서",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 75
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-HT-23",
+      "name": "한도우",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-34",
+      "name": "김한서",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "3B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0491",
+      "name": "이나운",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF"
+      ],
+      "primaryProficiency": 81,
+      "secondaryProficiencies": {
+        "RF": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-37",
+      "name": "김결근",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "LF": 74,
+        "RF": 70
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0493",
+      "name": "장기한",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B",
+        "RF"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "1B": 74,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-27",
+      "name": "조담기",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 95,
+      "secondaryProficiencies": {
+        "LF": 86,
+        "RF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-47",
+      "name": "우영엽",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "CF",
+        "LF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "CF": 74,
+        "LF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-15",
+      "name": "조훈수",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-1",
+      "name": "김준윤",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "LF": 82,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-HT-8",
+      "name": "이겸식",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "RF": 80,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0499",
+      "name": "윤수서",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 79,
+      "secondaryProficiencies": {
+        "LF": 69,
+        "RF": 65
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-HT-26",
+      "name": "오캄리",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "2B",
+        "3B",
+        "CF",
+        "RF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "2B": 82,
+        "3B": 78,
+        "CF": 76,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0501",
+      "name": "전휘민",
+      "team": "HT",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "LF": 70,
+        "RF": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-OB-22",
+      "name": "이윤후",
+      "team": "OB",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-67",
+      "name": "추하완",
+      "team": "OB",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-26",
+      "name": "유용완",
+      "team": "OB",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-OB-25",
+      "name": "박찬윤",
+      "team": "OB",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 94,
+      "secondaryProficiencies": {
+        "1B": 62
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-27",
+      "name": "김동성",
+      "team": "OB",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-23",
+      "name": "배유종",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "1B",
+        "3B",
+        "SS"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "1B": 82,
+        "3B": 78,
+        "SS": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-11",
+      "name": "전강훈",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "2B": 67,
+        "3B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0541",
+      "name": "신기수",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0542",
+      "name": "황유서",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "SS": 84,
+        "3B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0543",
+      "name": "장상석",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "SS": 82,
+        "3B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-37",
+      "name": "이훈윤",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "1B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "1B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-7",
+      "name": "김진규",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 95,
+      "secondaryProficiencies": {
+        "2B": 82,
+        "3B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-117",
+      "name": "이서락",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-OB-62",
+      "name": "김혁수",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "3B",
+        "2B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "3B": 82,
+        "2B": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-53",
+      "name": "한재결",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-6",
+      "name": "허세근",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "2B",
+        "SS"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "2B": 82,
+        "SS": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-13",
+      "name": "임영종",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B",
+        "LF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "2B": 86,
+        "3B": 80,
+        "LF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0551",
+      "name": "고훈서",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS",
+        "2B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "SS": 76,
+        "2B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-32",
+      "name": "성인겸",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "RF": 82,
+        "LF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-2",
+      "name": "김태열",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "CF",
+        "RF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "CF": 80,
+        "RF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-33",
+      "name": "이규기",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-66",
+      "name": "김율근",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "RF": 78,
+        "LF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0556",
+      "name": "이로재",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "LF": 67,
+        "RF": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0557",
+      "name": "황강운",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "RF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-31",
+      "name": "정훈식",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 96,
+      "secondaryProficiencies": {
+        "LF": 86,
+        "RF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-OB-51",
+      "name": "정지현",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "CF",
+        "RF"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "CF": 86,
+        "RF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0560",
+      "name": "카르필드",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "CF",
+        "LF"
+      ],
+      "primaryProficiency": 91,
+      "secondaryProficiencies": {
+        "CF": 86,
+        "LF": 84
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0561",
+      "name": "김솔열",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "LF": 70,
+        "RF": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-WO-12",
+      "name": "조도교",
+      "team": "WO",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "1B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-44",
+      "name": "이원빈",
+      "team": "WO",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-32",
+      "name": "이준윤",
+      "team": "WO",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {},
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-56",
+      "name": "윤범식",
+      "team": "WO",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 83,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-WO-23",
+      "name": "김은환",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-10",
+      "name": "김석겸",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0598",
+      "name": "민효훈",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "3B": 70
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-WO-1",
+      "name": "한승교",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "3B",
+        "SS",
+        "LF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "3B": 84,
+        "SS": 80,
+        "LF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0600",
+      "name": "김윤범",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 79,
+      "secondaryProficiencies": {
+        "3B": 69
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0601",
+      "name": "서용규",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "1B",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "1B": 76,
+        "3B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0602",
+      "name": "석인엽",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "2B": 70,
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-WO-9",
+      "name": "김인서",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "1B",
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "1B": 80,
+        "3B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-60",
+      "name": "노현웅",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "3B": 67
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "2026-WO-92",
+      "name": "허지범",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "2B": 80,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-93",
+      "name": "김결철",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "SS",
+        "2B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "2B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-39",
+      "name": "권현형",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "SS": 78,
+        "3B": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-6",
+      "name": "김인찬",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "3B",
+        "2B"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "3B": 84,
+        "2B": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-53",
+      "name": "박우완",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "2B": 78,
+        "3B": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-38",
+      "name": "현윤규",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "3B": 74
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "v15-0611",
+      "name": "정하섭",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 88,
+      "secondaryProficiencies": {
+        "LF": 82,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-57",
+      "name": "오로윤",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "RF": 78,
+        "CF": 74
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-43",
+      "name": "김결운",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "RF": 78,
+        "1B": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0614",
+      "name": "말로웨더",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 80,
+        "RF": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0615",
+      "name": "오하열",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "LF",
+        "RF"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "LF": 84,
+        "RF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-2",
+      "name": "김진엽",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 90,
+      "secondaryProficiencies": {
+        "RF": 84,
+        "LF": 82
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-36",
+      "name": "박동교",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "1B"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "1B": 70
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-17",
+      "name": "박율철",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "CF",
+      "secondaryPositions": [
+        "RF",
+        "LF"
+      ],
+      "primaryProficiency": 89,
+      "secondaryProficiencies": {
+        "RF": 82,
+        "LF": 80
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "v15-0619",
+      "name": "최윤수",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "1B",
+        "RF"
+      ],
+      "primaryProficiency": 85,
+      "secondaryProficiencies": {
+        "1B": 78,
+        "RF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-25",
+      "name": "윤찬호",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 84,
+      "secondaryProficiencies": {
+        "LF": 78,
+        "CF": 72
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "2026-WO-27",
+      "name": "이로윤",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 86,
+      "secondaryProficiencies": {
+        "LF": 80,
+        "CF": 76
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "D2027-001",
+      "name": "조태범",
+      "team": "WO",
+      "prevRawPos": "TWP",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "LF": 66,
+        "1B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-002",
+      "name": "김휘결",
+      "team": "OB",
+      "prevRawPos": "TWP",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "1B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "LF": 67,
+        "1B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-003",
+      "name": "정휘규",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 78,
+      "secondaryProficiencies": {
+        "3B": 68
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-006",
+      "name": "윤민성",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "LF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-011",
+      "name": "강승결",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {
+        "SS": 67,
+        "3B": 63
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-012",
+      "name": "박서민",
+      "team": "OB",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 79,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-014",
+      "name": "하시수",
+      "team": "LT",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "LF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-015",
+      "name": "이세현",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 87,
+      "secondaryProficiencies": {
+        "3B": 60
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "D2027-016",
+      "name": "김서열",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "SS": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-023",
+      "name": "홍기현",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-027",
+      "name": "곽다후",
+      "team": "NC",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "RF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-030",
+      "name": "김기호",
+      "team": "LG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-034",
+      "name": "오서엽",
+      "team": "LT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-035",
+      "name": "조결규",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-036",
+      "name": "안나엽",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "2B": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-037",
+      "name": "박호결",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-040",
+      "name": "김도운",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "2B": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-043",
+      "name": "유선건",
+      "team": "HT",
+      "prevRawPos": "C",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS"
+      ],
+      "primaryProficiency": 92,
+      "secondaryProficiencies": {
+        "SS": 78
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "D2027-044",
+      "name": "김범규",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "SS": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-045",
+      "name": "정주후",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-048",
+      "name": "김태범",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "RF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-050",
+      "name": "김겸",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-051",
+      "name": "이규하",
+      "team": "WO",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-057",
+      "name": "최나진",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-058",
+      "name": "허형현",
+      "team": "SSG",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 80,
+      "secondaryProficiencies": {
+        "2B": 70,
+        "3B": 66
+      },
+      "source": "KBO 공식 수비 출장 전수 검증"
+    },
+    {
+      "id": "D2027-059",
+      "name": "김한우",
+      "team": "HH",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 77,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-062",
+      "name": "민승오",
+      "team": "OB",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-064",
+      "name": "성수윤",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-065",
+      "name": "최겸율",
+      "team": "KT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-071",
+      "name": "임로우",
+      "team": "WO",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "RF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-073",
+      "name": "홍선한",
+      "team": "HT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-077",
+      "name": "권상한",
+      "team": "SS",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-080",
+      "name": "김예환",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "SS": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-082",
+      "name": "박호찬",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "LF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-086",
+      "name": "조수섭",
+      "team": "NC",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-088",
+      "name": "이윤석",
+      "team": "SSG",
+      "prevRawPos": "OF",
+      "primaryPosition": "RF",
+      "secondaryPositions": [
+        "LF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "LF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-092",
+      "name": "박원석",
+      "team": "OB",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "RF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-094",
+      "name": "임훈규",
+      "team": "LT",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-095",
+      "name": "안주엽",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "SS": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-097",
+      "name": "조은기",
+      "team": "SS",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-098",
+      "name": "황혁규",
+      "team": "SSG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-099",
+      "name": "최상오",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "1B",
+      "secondaryPositions": [
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "3B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-100",
+      "name": "김나환",
+      "team": "LG",
+      "prevRawPos": "IF",
+      "primaryPosition": "3B",
+      "secondaryPositions": [
+        "1B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "1B": 66
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-103",
+      "name": "박용서",
+      "team": "HT",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-105",
+      "name": "노휘우",
+      "team": "KT",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "2B": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-106",
+      "name": "진종열",
+      "team": "NC",
+      "prevRawPos": "IF",
+      "primaryPosition": "SS",
+      "secondaryPositions": [
+        "2B",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "2B": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-107",
+      "name": "김은성",
+      "team": "SS",
+      "prevRawPos": "OF",
+      "primaryPosition": "LF",
+      "secondaryPositions": [
+        "RF",
+        "CF"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "RF": 66,
+        "CF": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-109",
+      "name": "이진락",
+      "team": "HH",
+      "prevRawPos": "IF",
+      "primaryPosition": "2B",
+      "secondaryPositions": [
+        "SS",
+        "3B"
+      ],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {
+        "SS": 66,
+        "3B": 62
+      },
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    },
+    {
+      "id": "D2027-110",
+      "name": "김솔겸",
+      "team": "LG",
+      "prevRawPos": "C",
+      "primaryPosition": "C",
+      "secondaryPositions": [],
+      "primaryProficiency": 76,
+      "secondaryProficiencies": {},
+      "source": "KBO 등록 포지션·세부 수비 지표 기반 배정"
+    }
+  ]
+}

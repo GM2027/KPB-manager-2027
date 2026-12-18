@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { getLiveCareerStats } from '../data/playerMetadata';
@@ -19,11 +20,7 @@ export interface ScoutedRatingView {
 }
 
 function stableHashInt(key: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
+  const h = legacyFnv(key);
   return Math.abs(h);
 }
 

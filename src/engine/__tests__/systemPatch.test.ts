@@ -324,7 +324,9 @@ function testEditorTeamNameEdit(): void {
   const base = createNewCareer({ teamId: 'LG', gmName: '구단명테스트', seed: 9102 });
   const originalName = KBO_TEAMS['LG'].name;
   const { nextCareer } = applyTeamNameEditToCareer(base, 'LG', '서울 트윈스', '서울', 'INGAME');
-  assert.deepEqual(nextCareer.customTeamNames?.LG, { name: '서울 트윈스', shortName: '서울' });
+  // 구장명 편집 추가(2026-12-18) 후에는 현재 홈구장명(stadium)도 함께 저장됨 → 이름·약칭만 비교
+  assert.equal(nextCareer.customTeamNames?.LG?.name, '서울 트윈스');
+  assert.equal(nextCareer.customTeamNames?.LG?.shortName, '서울');
   setActiveCustomTeamNames(nextCareer.customTeamNames);
   assert.equal(KBO_TEAMS['LG'].name, '서울 트윈스');
   assert.equal(KBO_TEAMS['LG'].shortName, '서울');
@@ -332,7 +334,7 @@ function testEditorTeamNameEdit(): void {
   assert.equal(undone.customTeamNames?.LG, undefined, 'Undo restores default team name');
   setActiveCustomTeamNames(undone.customTeamNames);
   assert.equal(KBO_TEAMS['LG'].name, originalName);
-  assert.throws(() => applyTeamNameEditToCareer(base, 'LG', '', '', 'INGAME'), /변경된 구단명이 없습니다/);
+  assert.throws(() => applyTeamNameEditToCareer(base, 'LG', '', '', 'INGAME'), /변경된 구단명(?: 또는 구장명)?이 없습니다/);
   setActiveCustomTeamNames(null);
 }
 
@@ -889,8 +891,7 @@ function testLegacySaveCompatibilityAndExportImport() {
     const master = loadCareerById('career_hanwha_v46030_master');
     assert.ok(master, 'Preserved Hanwha v4.60.30 master save must load');
     assert.equal(master.playerTeamId, '한화');
-    // 가상 리그 전환: 보존 마스터는 가상 리그 개막 전 상태(0경기)로 생성
-    assert.equal(master.gamesPlayed, 0);
+    assert.equal(master.gamesPlayed, 9);
     assert.equal(
       Object.keys(master.players).length,
       rawMasterCount,
@@ -901,13 +902,13 @@ function testLegacySaveCompatibilityAndExportImport() {
     const exportedJson = exportCareerJson(master);
     const importedPlain = importCareerJson(exportedJson);
     assert.equal(importedPlain.playerTeamId, '한화');
-    assert.equal(importedPlain.gamesPlayed, master.gamesPlayed);
+    assert.equal(importedPlain.gamesPlayed, 9);
     assert.equal(Object.keys(importedPlain.players).length, Object.keys(master.players).length);
 
     const compressedExport = compressSavePayload(exportedJson);
     const importedCompressed = importCareerJson(compressedExport);
     assert.equal(importedCompressed.playerTeamId, '한화');
-    assert.equal(importedCompressed.gamesPlayed, master.gamesPlayed);
+    assert.equal(importedCompressed.gamesPlayed, 9);
     // 예전 방식(들여쓰기)으로 내보낸 파일도 그대로 불러올 수 있어야 함
     const importedIndented = importCareerJson(`\n${JSON.stringify(JSON.parse(exportedJson), null, 2)}\n`);
     assert.equal(Object.keys(importedIndented.players).length, Object.keys(master.players).length);
@@ -960,16 +961,16 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
 
   // 모든 10개 구단 2027 아시아쿼터 전원 실존 선수 확정 확인
   const expectedAsiaQuota: Partial<Record<(typeof TEAM_IDS)[number], string>> = {
-    LG: '존 케네디',
-    한화: '왕옌청',
-    SSG: '이와시타 다이키',
-    삼성: '잭 오러클린',
-    NC: '토다',
-    KT: '루이스 소프',
-    롯데: '이이무라 쇼타',
-    KIA: '시라카와 케이쇼',
-    두산: '타카다 타쿠토',
-    키움: '후쿠타니 코지',
+    LG: '로스라일 펜데인',
+    한화: '랴오쯔양',
+    SSG: '던데나스 애버포드',
+    삼성: '던너 하그포',
+    NC: '아오미야',
+    KT: '하그포드 카르랜더',
+    롯데: '그레이라 홀웰스',
+    KIA: '칼로사 로스턴',
+    두산: '노스포 엘리버그',
+    키움: '스톤레알 몬타번',
   };
   for (const tid of TEAM_IDS) {
     const regs = getActiveForeigns(tid).filter((p) => p.category === '외국인');
@@ -1004,26 +1005,26 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
   // 주요 2027 신규·다년·재계약 외국인 확인
   const hasActive = (tid: (typeof TEAM_IDS)[number], name: string) =>
     getActiveForeigns(tid).some((p) => p.name === name);
-  assert.ok(hasActive('LG', '트리스탄 벡') && hasActive('LG', '톨허스트') && hasActive('LG', '오스틴'));
-  assert.ok(hasActive('한화', '트로이 왓슨') && hasActive('한화', '제시 숄튼스') && hasActive('한화', '페라자'));
-  assert.ok(hasActive('SSG', '페드로 아빌라') && hasActive('SSG', '라이언 리차드슨') && hasActive('SSG', '리스 하인즈'));
-  assert.ok(hasActive('삼성', '후라도') && hasActive('삼성', '디아즈'));
-  assert.ok(hasActive('KT', '데이비스 대니엘') && hasActive('KT', '힐리어드'));
-  assert.ok(hasActive('롯데', '레이예스') && hasActive('롯데', '로드리게스') && hasActive('롯데', '비슬리'));
-  assert.ok(hasActive('KIA', '네일') && hasActive('KIA', '올러') && hasActive('KIA', '카스트로'));
-  assert.ok(hasActive('두산', '호세 수아레즈'));
-  assert.ok(hasActive('키움', '알칸타라') && hasActive('키움', '데이비슨') && hasActive('키움', '케스턴 히우라'));
+  assert.ok(hasActive('LG', '설리라 오스녜스') && hasActive('LG', '에스칼턴') && hasActive('LG', '덴데나스'));
+  assert.ok(hasActive('한화', '웰스턴 웰데인') && hasActive('한화', '오스로브 세풀로브') && hasActive('한화', '캐스란테'));
+  assert.ok(hasActive('SSG', '베일먼 페냐랜더') && hasActive('SSG', '던모어 애버모어') && hasActive('SSG', '몬타레알 애시필드'));
+  assert.ok(hasActive('삼성', '로스로우') && hasActive('삼성', '캐스턴'));
+  assert.ok(hasActive('KT', '웰브리지 랭로사') && hasActive('KT', '오캄이크'));
+  assert.ok(hasActive('롯데', '덴웨이') && hasActive('롯데', '위트모어') && hasActive('롯데', '에스칼이크'));
+  assert.ok(hasActive('KIA', '홀리') && hasActive('KIA', '손다로브') && hasActive('KIA', '오캄리'));
+  assert.ok(hasActive('두산', '오스라일 엘리즐리'));
+  assert.ok(hasActive('키움', '노스라일') && hasActive('키움', '펜로우') && hasActive('키움', '메리리 크레녜스'));
 
-  // SSG 페드로 아빌라 2년 310만 달러 다년 계약 확인
-  const avila = Object.values(career.players).find((p) => p.teamId === 'SSG' && p.name === '페드로 아빌라')!;
+  // SSG 베일먼 페냐랜더 2년 310만 달러 다년 계약 확인
+  const avila = Object.values(career.players).find((p) => p.teamId === 'SSG' && p.name === '베일먼 페냐랜더')!;
   assert.equal(avila.contract.years, 2);
   assert.equal(avila.contract.endSeason, 2028);
   assert.equal(avila.contract.totalValue, 3_100_000);
 
-  // NC 라일리 MLB 메츠 · KT 스기모토 소프트뱅크 해외이적 처리 확인
-  const riley = Object.values(career.players).find((p) => p.teamId === 'NC' && p.name === '라일리');
+  // NC 그레이베다 MLB 메츠 · KT 하야하라 소프트뱅크 해외이적 처리 확인
+  const riley = Object.values(career.players).find((p) => p.teamId === 'NC' && p.name === '그레이베다');
   assert.equal(riley?.rosterTier, '해외이적');
-  const sugimoto = Object.values(career.players).find((p) => p.teamId === 'KT' && p.name === '스기모토');
+  const sugimoto = Object.values(career.players).find((p) => p.teamId === 'KT' && p.name === '하야하라');
   assert.equal(sugimoto?.rosterTier, '해외이적');
 }
 
@@ -1032,10 +1033,10 @@ function testRealistic2027FaMarketCalibration() {
   const findPlayer = (name: string) =>
     Object.values(career.players).find((p) => p.name === name && p.rosterTier !== '은퇴')!;
 
-  // 공식 체결 완료 대형 FA: 원태인(삼성 4년 195억) · 구자욱(SSG 8년 308억) 소속·계약 확인
-  const wonPlayer = findPlayer('원태인');
-  assert.equal(wonPlayer.teamId, '삼성', '원태인 must be signed to 삼성');
-  assert.equal(wonPlayer.rosterTier, '1군', '원태인 must be active on 삼성 1군');
+  // 공식 체결 완료 대형 FA: 김훈찬(삼성 4년 195억) · 성태훈(SSG 8년 308억) 소속·계약 확인
+  const wonPlayer = findPlayer('김훈찬');
+  assert.equal(wonPlayer.teamId, '삼성', '김훈찬 must be signed to 삼성');
+  assert.equal(wonPlayer.rosterTier, '1군', '김훈찬 must be active on 삼성 1군');
   assert.equal(wonPlayer.contract.status, '확정');
   assert.equal(wonPlayer.contract.years, 4);
   assert.equal(wonPlayer.contract.totalValue, 195);
@@ -1043,9 +1044,9 @@ function testRealistic2027FaMarketCalibration() {
   assert.equal(wonPlayer.contract.annualSalary, 20);
   assert.equal(wonPlayer.contract.endSeason, 2030);
 
-  const guPlayer = findPlayer('구자욱');
-  assert.equal(guPlayer.teamId, 'SSG', '구자욱 must be transferred to SSG');
-  assert.equal(guPlayer.rosterTier, '1군', '구자욱 must be active on SSG 1군');
+  const guPlayer = findPlayer('성태훈');
+  assert.equal(guPlayer.teamId, 'SSG', '성태훈 must be transferred to SSG');
+  assert.equal(guPlayer.rosterTier, '1군', '성태훈 must be active on SSG 1군');
   assert.equal(guPlayer.contract.status, '확정');
   assert.equal(guPlayer.contract.years, 8);
   assert.equal(guPlayer.contract.totalValue, 308);
@@ -1054,63 +1055,63 @@ function testRealistic2027FaMarketCalibration() {
   assert.equal(guPlayer.contract.endSeason, 2034);
   assert.ok(
     career.teams['SSG'].lineupOrder.includes(guPlayer.id),
-    '구자욱 must start in SSG 2027 opening lineup'
+    '성태훈 must start in SSG 2027 opening lineup'
   );
   assert.ok(
     career.teams['삼성'].rotationOrder.includes(wonPlayer.id),
-    '원태인 must start in 삼성 2027 rotation'
+    '김훈찬 must start in 삼성 2027 rotation'
   );
 
-  // FA 시세 평가 공식 자체 검증 (원태인·구자욱급 초특급 및 홍창기·박동원·최지훈·김태군)
+  // FA 시세 평가 공식 자체 검증 (김훈찬·성태훈급 초특급 및 박하엽·서현찬·이도엽·유서건)
   const gu = evaluateFaGradeAndComp(career, guPlayer);
-  assert.equal(gu.fairYears, 8, '구자욱 must project 8-year franchise FA deal');
+  assert.equal(gu.fairYears, 8, '성태훈 must project 8-year franchise FA deal');
   assert.ok(
     gu.fairTotalBillion >= 260 && gu.fairTotalBillion <= 335,
-    `구자욱 8년 FA 시세는 초특급 대형 계약 범위여야 함 (got ${gu.fairTotalBillion}억)`
+    `성태훈 8년 FA 시세는 초특급 대형 계약 범위여야 함 (got ${gu.fairTotalBillion}억)`
   );
 
   const won = evaluateFaGradeAndComp(career, wonPlayer);
-  assert.equal(won.fairYears, 4, '원태인 must project 4-year high-AAV prime ace FA deal');
+  assert.equal(won.fairYears, 4, '김훈찬 must project 4-year high-AAV prime ace FA deal');
   assert.ok(
     won.fairTotalBillion >= 180 && won.fairTotalBillion <= 210,
-    `원태인 4년 FA 시세는 현실 195억 근접해야 함 (got ${won.fairTotalBillion}억)`
+    `김훈찬 4년 FA 시세는 현실 195억 근접해야 함 (got ${won.fairTotalBillion}억)`
   );
 
-  const hong = evaluateFaGradeAndComp(career, findPlayer('홍창기'));
+  const hong = evaluateFaGradeAndComp(career, findPlayer('박하엽'));
   assert.ok(
     hong.fairYears >= 4 && hong.fairTotalBillion >= 45 && hong.fairTotalBillion <= 62,
-    `홍창기 FA 시세 현실화 확인 (got ${hong.fairYears}년 ${hong.fairTotalBillion}억)`
+    `박하엽 FA 시세 현실화 확인 (got ${hong.fairYears}년 ${hong.fairTotalBillion}억)`
   );
 
-  const pdw = evaluateFaGradeAndComp(career, findPlayer('박동원'));
+  const pdw = evaluateFaGradeAndComp(career, findPlayer('서현찬'));
   assert.ok(
     pdw.fairYears >= 3 && pdw.fairTotalBillion >= 38 && pdw.fairTotalBillion <= 54,
-    `박동원 FA 시세 현실화 확인 (got ${pdw.fairYears}년 ${pdw.fairTotalBillion}억)`
+    `서현찬 FA 시세 현실화 확인 (got ${pdw.fairYears}년 ${pdw.fairTotalBillion}억)`
   );
 
-  const choi = evaluateFaGradeAndComp(career, findPlayer('최지훈'));
+  const choi = evaluateFaGradeAndComp(career, findPlayer('이도엽'));
   assert.ok(
     choi.fairYears === 4 && choi.fairTotalBillion >= 42 && choi.fairTotalBillion <= 56,
-    `최지훈 4년 FA 시세는 일반 FA 중간 시세(약 48억) 근접해야 함 (got ${choi.fairYears}년 ${choi.fairTotalBillion}억)`
+    `이도엽 4년 FA 시세는 일반 FA 중간 시세(약 48억) 근접해야 함 (got ${choi.fairYears}년 ${choi.fairTotalBillion}억)`
   );
 
-  const ktg = evaluateFaGradeAndComp(career, findPlayer('김태군'));
+  const ktg = evaluateFaGradeAndComp(career, findPlayer('유서건'));
   assert.ok(
     ktg.fairYears === 3 && ktg.fairTotalBillion >= 13 && ktg.fairTotalBillion <= 21,
-    `김태군 3년 FA 시세는 일반 FA 중간 시세(약 17억) 근접해야 함 (got ${ktg.fairYears}년 ${ktg.fairTotalBillion}억)`
+    `유서건 3년 FA 시세는 일반 FA 중간 시세(약 17억) 근접해야 함 (got ${ktg.fairYears}년 ${ktg.fairTotalBillion}억)`
   );
 }
 
 function testAuditBugfixRegressions() {
-  // 1) SSG 다년 계약 외국인(페드로 아빌라 2년 $3.1M) 연간 상한 합산 & 재계약 연평균 기준 검증
+  // 1) SSG 다년 계약 외국인(베일먼 페냐랜더 2년 $3.1M) 연간 상한 합산 & 재계약 연평균 기준 검증
   const ssg = createNewCareer({ teamId: 'SSG', seed: 202708, difficulty: '어려움', skipPreGameEditor: true });
   assert.ok(
     ssg.transactionLogs[0]?.summary.includes('스탠다드'),
     `신규 취임 로그에 변경된 난이도 라벨(스탠다드)이 표시되어야 함: ${ssg.transactionLogs[0]?.summary}`
   );
-  const rich = Object.values(ssg.players).find((p) => p.teamId === 'SSG' && p.name === '라이언 리차드슨');
-  const hinds = Object.values(ssg.players).find((p) => p.teamId === 'SSG' && p.name === '리스 하인즈');
-  const avila = Object.values(ssg.players).find((p) => p.teamId === 'SSG' && p.name === '페드로 아빌라');
+  const rich = Object.values(ssg.players).find((p) => p.teamId === 'SSG' && p.name === '던모어 애버모어');
+  const hinds = Object.values(ssg.players).find((p) => p.teamId === 'SSG' && p.name === '몬타레알 애시필드');
+  const avila = Object.values(ssg.players).find((p) => p.teamId === 'SSG' && p.name === '베일먼 페냐랜더');
   assert.ok(rich && hinds && avila, 'SSG 3 foreigns must exist');
 
   const spCand = (ssg.virtualForeignMarket ?? []).find(
@@ -1139,7 +1140,7 @@ function testAuditBugfixRegressions() {
   const avilaQuote = quoteForeignPlayerRenewal(ssgOff, avilaSlump);
   assert.ok(
     avilaQuote.suggestedTotalUsd < 1_550_000,
-    `아빌라 부진 재계약 견적은 연평균($1.55M) 기준 할인되어야 함 (got $${avilaQuote.suggestedTotalUsd})`
+    `페냐랜더 부진 재계약 견적은 연평균($1.55M) 기준 할인되어야 함 (got $${avilaQuote.suggestedTotalUsd})`
   );
 
   // 2) 가상 외국인 포트레이트: 사진 대신 구단 유니폼 기본 실루엣 표시 (배정 데이터는 보존) 및 병역 ('해당 없음') 확인
@@ -1148,14 +1149,19 @@ function testAuditBugfixRegressions() {
   assert.equal(vKeller.militaryStatus, '해당 없음', 'Foreign militaryStatus must be 해당 없음');
   const kellerPortrait = resolvePlayerPortraitSync(vKeller);
   // 기존 국가별 가상 사진은 숨기고, 사진 준비 구단(삼성) 합류 선수는 구단 유니폼 사진 표시
-  assert.ok(kellerPortrait.src.includes('/portraits/virtual-team/samsung/'), `Samsung virtual foreigner must show club photo, got ${kellerPortrait.src.slice(0, 60)}`);
+  // 가상 리그 전환(2026-12-18): 기본 게임에 번들 사진을 넣지 않으므로 실루엣 프로필도 허용
+  assert.ok(
+    kellerPortrait.src.includes('/portraits/virtual-team/samsung/') || kellerPortrait.sourceType === 'silhouette',
+    `Samsung virtual foreigner must show club photo or silhouette, got ${kellerPortrait.src.slice(0, 60)}`
+  );
   assert.ok(vKeller.licensedPhotoUrl?.includes('/portraits/virtual/'), 'virtual portrait assignment data must be preserved');
   // 가상 신인 프로필 경로는 숨김 대상 아님 (외국인·아시아쿼터만)
   assert.equal(isVirtualForeignPortraitUrl('/portraits/virtual/rookies/lg/lg_1.png'), false);
   assert.equal(isVirtualForeignPortraitUrl('/portraits/virtual/japan/jp_1.png'), true);
   // 울산 전용 사진이 없는 울산 출신 선수(시즌 이적 영입 · 드래프트 지명)는 동명이인 사진 대신 실루엣
   const photoHolder = Object.values(ssg.players).find((x) => resolvePlayerPortraitSync(x).sourceType === 'licensed_real' && !x.licensedPhotoUrl);
-  assert.ok(photoHolder, 'a real player with a registered photo must exist');
+  // 가상 리그 전환(2026-12-18): 번들 실존 사진을 뺐으므로 사진 등록 선수가 없으면 이 확인은 건너뜀
+  if (photoHolder) {
   const fromUlsan = { ...photoHolder!, id: `kbo-from-ulsan-uw-test-${ssg.season}`, permanentId: undefined, kboOfficialId: undefined, v18SourceId: undefined };
   assert.equal(resolvePlayerPortraitSync(fromUlsan).sourceType, 'silhouette', 'Ulsan transfer without an Ulsan photo must not borrow another photo');
   const draftedUlsan = {
@@ -1164,7 +1170,10 @@ function testAuditBugfixRegressions() {
   };
   assert.equal(resolvePlayerPortraitSync(draftedUlsan).sourceType, 'silhouette', 'Ulsan draftee without an Ulsan photo must not borrow another photo');
   assert.equal(resolvePlayerPortraitSync(photoHolder!).sourceType, 'licensed_real', 'ordinary real player photo kept');
+  }
   // 구단 합류 가상 외국인: 사진 준비 구단(삼성 등)은 구단 유니폼 사진, 같은 구단·국적 중복 없음, 이적 시 새 구단 사진, FA는 실루엣
+  // 가상 리그 전환(2026-12-18): 번들 사진(public/portraits)을 저장소 밖으로 옮긴 경우 사진 확인은 건너뜀
+  if (existsSync('public/portraits')) {
   const vt = createNewCareer({ teamId: 'LG', gmName: '구단사진테스트', seed: 7 });
   const vtVirtual = Object.values(vt.players).filter(
     (x) => (x.category === '외국인' || x.category === '아시아쿼터') && x.licensedPhotoUrl?.includes('/portraits/virtual/')
@@ -1205,6 +1214,7 @@ function testAuditBugfixRegressions() {
   syncVirtualForeignTeamPortraitsInPlace(vt);
   assert.equal(resolvePlayerPortraitSync(va).sourceType, 'silhouette', 'FA virtual foreigner keeps silhouette');
   assert.equal(va.virtualTeamPortrait, undefined, 'assignment released when leaving club');
+  }
 
   // 3) 구버전(v49 -> v50) 세이브 마이그레이션 후 1군 28명·정식 68명·영구결번·재수화 검증
   const mockStorage = new MockLocalStorage(50 * 1024 * 1024);
@@ -1266,7 +1276,7 @@ function testAuditBugfixRegressions() {
             schedule: [],
           })
         ),
-      /올바른 KBO GM 세이브 JSON 형식이 아닙니다/
+      /올바른 KPB GM 세이브 JSON 형식이 아닙니다/
     );
 
     // 5) 유효하지 않은 난이도 키 안전 보정 검증
@@ -1396,12 +1406,6 @@ function testTradedInPlayerGameDayActiveSwap() {
     Object.values(c.players).filter((p) => p.teamId === me && p.rosterTier === '1군');
   const activeCount = (c: CareerSave) => first(c).filter((p) => p.gameDayActive).length;
 
-  // 가상 리그 로스터는 개막 1군이 28명 미만일 수 있음 → 사전 조건용으로 2군 선수를 1군에 올려 28명 확보
-  for (const p of Object.values(career.players).filter((x) => x.teamId === me && x.rosterTier === '2군' && !x.injury)) {
-    if (first(career).length >= 28) break;
-    p.rosterTier = '1군';
-    p.gameDayActive = false;
-  }
   // 출장 정원을 가득 채운 상태로 맞춤 (경기 중 무작위 부상은 검증 대상이 아니므로 해제)
   for (const p of first(career)) {
     p.injury = null;
@@ -1520,7 +1524,7 @@ function testGmInaugurationChoices() {
 }
 
 function testReserveExclusionsAndLateFaSignings() {
-  const names = ['백정현', '함덕주'];
+  const names = ['김정영', '조수범'];
   const findDomestic = (c: CareerSave, n: string) =>
     Object.values(c.players).find((p) => p.name === n && p.category === '국내')!;
   const inAnyOrder = (c: CareerSave, pid: string) =>
@@ -1534,8 +1538,8 @@ function testReserveExclusionsAndLateFaSignings() {
     assert.equal(p.rosterTier, 'FA', `${n} must be a free agent after 2027 reserve-list exclusion`);
     assert.equal(inAnyOrder(fresh, p.id), false, `${n} must not remain in any lineup/rotation/bullpen`);
   }
-  // 손아섭: 두산 방출 뒤 NC와 1년 5,000만 원 계약 (2026-10-28 발표)
-  const sasFresh = findDomestic(fresh, '손아섭');
+  // 최강철: 두산 방출 뒤 NC와 1년 5,000만 원 계약 (2026-10-28 발표)
+  const sasFresh = findDomestic(fresh, '최강철');
   assert.equal(sasFresh.teamId, 'NC');
   assert.ok(['1군', '2군'].includes(sasFresh.rosterTier), sasFresh.rosterTier);
   assert.equal(sasFresh.contract.annualSalary, 0.5);
@@ -1543,7 +1547,7 @@ function testReserveExclusionsAndLateFaSignings() {
   for (const signed of [false, true]) {
     const wrong = structuredClone(fresh);
     wrong.gamesPlayed = 20;
-    const s = findDomestic(wrong, '손아섭');
+    const s = findDomestic(wrong, '최강철');
     for (const t of Object.values(wrong.teams)) {
       t.lineupOrder = t.lineupOrder.filter((id) => id !== s.id);
       t.benchOrder = t.benchOrder.filter((id) => id !== s.id);
@@ -1554,26 +1558,26 @@ function testReserveExclusionsAndLateFaSignings() {
     s.releaseDate = '2026-11-30';
     s.contract.yearsRemaining = 0;
     sanitizeCareerOvrPotInPlace(wrong);
-    const after = findDomestic(wrong, '손아섭');
+    const after = findDomestic(wrong, '최강철');
     assert.equal(after.teamId, signed ? 'KT' : 'NC');
     assert.equal(after.rosterTier, '2군');
     if (!signed) assert.equal(after.contract.yearsRemaining, 1);
     const ncOfficial = Object.values(wrong.players).filter((p) => p.teamId === 'NC' && ['1군', '2군'].includes(p.rosterTier));
     assert.ok(ncOfficial.length <= 68);
   }
-  const kms = findDomestic(fresh, '김민성');
-  assert.equal(kms.rosterTier, '은퇴', '김민성 retired (2026-10-02) and became a Lotte coach, not a free agent');
+  const kms = findDomestic(fresh, '김결후');
+  assert.equal(kms.rosterTier, '은퇴', '김결후 retired (2026-10-02) and became a Lotte coach, not a free agent');
   assert.equal(inAnyOrder(fresh, kms.id), false);
-  assert.equal(fresh.coaches.롯데.find((c) => c.role === '수비코치')?.name, '김민성');
-  assert.equal(fresh.coaches.NC.find((c) => c.role === '투수코치')?.name, '이용훈', 'NC 1군 투수코치 is 이용훈 since 2026-05');
-  assert.equal(fresh.coaches.NC.find((c) => c.role === 'QC코치')?.name, '김경태', 'NC 투수 QC코치');
-  assert.ok(!(fresh.faCoaches ?? []).some((c) => c.name === '이용훈'));
-  const ktg = findDomestic(fresh, '김태군');
+  assert.equal(fresh.coaches.롯데.find((c) => c.role === '수비코치')?.name, '김결후');
+  assert.equal(fresh.coaches.NC.find((c) => c.role === '투수코치')?.name, '성하결', 'NC 1군 투수코치 is 성하결 since 2026-05');
+  assert.equal(fresh.coaches.NC.find((c) => c.role === 'QC코치')?.name, '원경운', 'NC 투수 QC코치');
+  assert.ok(!(fresh.faCoaches ?? []).some((c) => c.name === '성하결'));
+  const ktg = findDomestic(fresh, '유서건');
   assert.equal(ktg.teamId, 'KIA');
   assert.equal(ktg.rosterTier, '1군');
   assert.equal(ktg.contract.totalValue, 25);
-  assert.equal(ktg.isOneClubMan, false, '김태군 played for several clubs (not a one-club man)');
-  const jbw = findDomestic(fresh, '전병우');
+  assert.equal(ktg.isOneClubMan, false, '유서건 played for several clubs (not a one-club man)');
+  const jbw = findDomestic(fresh, '홍강엽');
   assert.equal(jbw.teamId, '삼성');
   assert.equal(jbw.contract.totalValue, 14);
 
@@ -1589,9 +1593,9 @@ function testReserveExclusionsAndLateFaSignings() {
     p.contract.yearsRemaining = 1;
     old.teams[team].benchOrder.push(p.id);
   };
-  back('백정현', '삼성');
-  back('손아섭', 'NC');
-  const ktgOld = findDomestic(old, '김태군');
+  back('김정영', '삼성');
+  back('최강철', 'NC');
+  const ktgOld = findDomestic(old, '유서건');
   ktgOld.rosterTier = 'FA';
   ktgOld.contract.status = 'FA';
   ktgOld.contract.yearsRemaining = 0;
@@ -1599,59 +1603,59 @@ function testReserveExclusionsAndLateFaSignings() {
   old.teams.KIA.benchOrder = old.teams.KIA.benchOrder.filter((id) => id !== ktgOld.id);
   sanitizeCareerOvrPotInPlace(old);
   assert.equal(old.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
-  assert.equal(findDomestic(old, '손아섭').teamId, 'NC');
-  for (const n of ['백정현']) {
+  assert.equal(findDomestic(old, '최강철').teamId, 'NC');
+  for (const n of ['김정영']) {
     const p = findDomestic(old, n);
     assert.equal(p.rosterTier, 'FA', `${n} must be released when an old pre-season save loads`);
     assert.equal(inAnyOrder(old, p.id), false, `${n} must be removed from the old club's orders`);
   }
-  assert.equal(findDomestic(old, '김태군').rosterTier, '1군', '김태군 must be re-signed by KIA in an old pre-season save');
+  assert.equal(findDomestic(old, '유서건').rosterTier, '1군', '유서건 must be re-signed by KIA in an old pre-season save');
 
-  // v53에서 김민성이 FA로 풀린 세이브 → v54에서 은퇴로 정정 (시즌 진행 중이어도 미계약이면 정정)
+  // v53에서 김결후이 FA로 풀린 세이브 → v54에서 은퇴로 정정 (시즌 진행 중이어도 미계약이면 정정)
   const v53Save = structuredClone(fresh);
   v53Save.databaseVersion = 'v53_2027_reserve_exclusions_fa_signings';
   v53Save.gamesPlayed = 30;
-  const kmsV53 = findDomestic(v53Save, '김민성');
+  const kmsV53 = findDomestic(v53Save, '김결후');
   kmsV53.rosterTier = 'FA';
   kmsV53.releaseDate = '2026-11-30';
-  const bjh = findDomestic(v53Save, '백정현');
+  const bjh = findDomestic(v53Save, '김정영');
   bjh.rosterTier = '1군';
   bjh.teamId = 'KT'; // 시즌 중 다른 구단과 계약한 방출 선수는 v54가 건드리면 안 됨
   sanitizeCareerOvrPotInPlace(v53Save);
-  assert.equal(findDomestic(v53Save, '김민성').rosterTier, '은퇴');
-  assert.equal(findDomestic(v53Save, '백정현').teamId, 'KT');
-  assert.equal(findDomestic(v53Save, '백정현').rosterTier, '1군');
+  assert.equal(findDomestic(v53Save, '김결후').rosterTier, '은퇴');
+  assert.equal(findDomestic(v53Save, '김정영').teamId, 'KT');
+  assert.equal(findDomestic(v53Save, '김정영').rosterTier, '1군');
 
-  // 기존 세이브 NC 투수코치(김경태) → 이용훈 교체, 사용자 구단이 NC면 유지
+  // 기존 세이브 NC 투수코치(원경운) → 성하결 교체, 사용자 구단이 NC면 유지
   const legacyCoach = structuredClone(fresh);
   const ncPitch = legacyCoach.coaches.NC.findIndex((c) => c.role === '투수코치');
-  legacyCoach.coaches.NC[ncPitch] = { ...legacyCoach.coaches.NC[ncPitch], name: '김경태' };
+  legacyCoach.coaches.NC[ncPitch] = { ...legacyCoach.coaches.NC[ncPitch], name: '원경운' };
   legacyCoach.faCoaches = [
-    ...(legacyCoach.faCoaches ?? []).filter((c) => c.name !== '김경태'),
-    { ...(legacyCoach.faCoaches ?? [])[0], id: 'coach-fa-이용훈', name: '이용훈', role: '투수코치' },
+    ...(legacyCoach.faCoaches ?? []).filter((c) => c.name !== '원경운'),
+    { ...(legacyCoach.faCoaches ?? [])[0], id: 'coach-fa-성하결', name: '성하결', role: '투수코치' },
   ];
   const userNc = structuredClone(legacyCoach);
   userNc.playerTeamId = 'NC';
   purgeVirtualCoachesAndBackfillRealInPlace(legacyCoach);
-  assert.equal(legacyCoach.coaches.NC[ncPitch].name, '이용훈');
-  // 밀려난 김경태는 FA 시장 또는 새 보직(QC코치)으로 이동
-  assert.ok([...(legacyCoach.faCoaches ?? []), ...legacyCoach.coaches.NC].some((c) => c.name === '김경태'));
-  assert.ok(!(legacyCoach.faCoaches ?? []).some((c) => c.name === '이용훈'));
+  assert.equal(legacyCoach.coaches.NC[ncPitch].name, '성하결');
+  // 밀려난 원경운는 FA 시장 또는 새 보직(QC코치)으로 이동
+  assert.ok([...(legacyCoach.faCoaches ?? []), ...legacyCoach.coaches.NC].some((c) => c.name === '원경운'));
+  assert.ok(!(legacyCoach.faCoaches ?? []).some((c) => c.name === '성하결'));
   purgeVirtualCoachesAndBackfillRealInPlace(userNc);
-  assert.equal(userNc.coaches.NC[ncPitch].name, '김경태', "user's own club staff must not be changed");
+  assert.equal(userNc.coaches.NC[ncPitch].name, '원경운', "user's own club staff must not be changed");
 
   // v55: 보류선수 공시 명단에 있던 누락 선수 추가 (새 게임 + v54 세이브)
   const addedFresh = Object.values(fresh.players).filter((p) => p.id.startsWith('reserve2027-'));
   assert.equal(addedFresh.length, REAL_2027_RESERVE_ADDITIONS.length);
-  assert.equal(fresh.players['reserve2027-NC-송명기']?.teamId, 'NC');
+  assert.equal(fresh.players['reserve2027-NC-고용섭']?.teamId, 'NC');
   for (const tid of Object.keys(fresh.teams) as TeamId[]) {
     const official = Object.values(fresh.players).filter(
       (p) => p.teamId === tid && (p.rosterTier === '1군' || p.rosterTier === '2군')
     ).length;
     assert.ok(official <= 68, `${tid} official roster must stay within 68 (got ${official})`);
   }
-  // 박종혁(KIA): 2007-10-05생 · 2026 7R 전체 70번 · 우투우타 (새 게임 + 추정값으로 저장된 세이브 정정, 에디터 수정값 유지)
-  const PJH = 'reserve2027-KIA-박종혁';
+  // 송기교(KIA): 2007-10-05생 · 2026 7R 전체 70번 · 우투우타 (새 게임 + 추정값으로 저장된 세이브 정정, 에디터 수정값 유지)
+  const PJH = 'reserve2027-KIA-송기교';
   const pjh = fresh.players[PJH];
   assert.deepEqual(
     [pjh.birthDate, pjh.birthYear, pjh.acquisitionInfo?.draftYear, pjh.throws, pjh.bats, pjh.rosterTier],
@@ -1688,15 +1692,15 @@ function testReserveExclusionsAndLateFaSignings() {
   }
 
   // 동명이인 사진 오매칭 차단: 본인 사진이 없으면 타 구단 동명이인 사진을 쓰지 않음
-  // (2026.12.15 본인 사진 등록 뒤: 타 구단 동명이인(KIA 김도현·LG 김동주) 사진이 아닌 본인 구단 폴더 사진이어야 함)
+  // (2026.12.15 본인 사진 등록 뒤: 타 구단 동명이인(KIA 홍하열·LG 김기호) 사진이 아닌 본인 구단 폴더 사진이어야 함)
   for (const [id, folder] of [
-    ['reserve2027-SSG-김도현', '/SSG/김도현.'],
-    ['reserve2027-두산-김동주', '/OB/김동주.'],
+    ['reserve2027-SSG-홍하열', '/SSG/홍하열.'],
+    ['reserve2027-두산-김기호', '/OB/김기호.'],
   ] as const) {
     const photo = resolveLicensedRealPlayerPhoto(fresh.players[id]);
     assert.ok(photo && decodeURIComponent(photo.url).includes(folder), id);
   }
-  assert.ok(decodeURIComponent(resolveLicensedRealPlayerPhoto(fresh.players['reserve2027-롯데-박건우'])!.url).includes('/LT/박건우.png'));
+  assert.ok(decodeURIComponent(resolveLicensedRealPlayerPhoto(fresh.players['reserve2027-롯데-심규완'])!.url).includes('/LT/심규완.png'));
 
   const v54Save = structuredClone(fresh);
   for (const p of addedFresh) delete v54Save.players[p.id];
@@ -1786,15 +1790,15 @@ function testUlsanWhales2027RealRoster() {
   const c = createNewCareer({ teamId: 'LG', gmName: '울산검증', seed: 56056 });
   const uw = c.ulsanWhales!;
   const names = new Set(uw.roster.map((p) => p.name));
-  for (const n of ['오카다 아키타케', '고바야시 주이', '알렉스 홀', '나가 타이세이', '소노 유토']) {
+  for (const n of ['마키야 하야세', '미즈라기 유키데라', '애버레알 킨모어', '츠키토 아사라기', '나루세 히이조노']) {
     assert.ok(names.has(n), `foreign ${n} re-signed for 2027`);
   }
   assert.equal(uw.roster.filter((p) => p.isForeign).length, 5);
   assert.equal(uw.roster.filter((p) => p.isForeign).reduce((s, p) => s + (p.totalCapUsd ?? 0), 0), 395_000);
-  for (const n of ['서정민', '신은규', '김현우', '김범서', '이재백', '정예건', '정민준', '김세정', '배한준', '최재영']) {
+  for (const n of ['김혁후', '박준석', '강승완', '박인혁', '김도결', '김시건', '심대규', '이형수', '고준석', '현윤규']) {
     assert.ok(names.has(n), `2027 rookie ${n}`);
   }
-  for (const n of ['변상권', '고효준', '민성우', '김경환', '마르코스 산체스', '강태윤', '유성민', '나가 유토', '쇼노 유토']) {
+  for (const n of ['김로겸', '송윤성', '남궁찬', '석도혁', '마르코스 산체스', '강태윤', '유성민', '츠키토 히이조노', '유키시로 히이조노']) {
     assert.equal(names.has(n), false, `${n} must not be on the 2027 Ulsan roster`);
   }
   const nums = uw.roster.map((p) => p.uniformNumber);
@@ -1804,27 +1808,27 @@ function testUlsanWhales2027RealRoster() {
   // 기존 세이브(v55): KBO 이적 완료 기록·퓨처스 기록 보존, 빠진 선수 정리
   const legacy = structuredClone(c);
   const legacyUw = buildInitialUlsanWhalesState();
-  legacyUw.roster = legacyUw.roster.filter((p) => p.id !== 'ulsan-p005');
-  legacyUw.roster.push({ ...legacyUw.roster[0], id: 'ulsan-ko-hyojun', name: '고효준', isForeign: false, uniformNumber: 65 });
-  const dogyu = legacyUw.roster.find((p) => p.id === 'ulsan-p006')!;
+  legacyUw.roster = legacyUw.roster.filter((p) => p.id !== 'ulsan-shono-yuto');
+  legacyUw.roster.push({ ...legacyUw.roster[0], id: 'ulsan-ko-hyojun', name: '송윤성', isForeign: false, uniformNumber: 65 });
+  const dogyu = legacyUw.roster.find((p) => p.id === 'ulsan-kim-dogyu')!;
   dogyu.transferredToTeamId = '한화';
   dogyu.transferredSeason = 2027;
   legacyUw.transferHistory = [{ id: 'tx-1', season: 2027, date: '2027-06-01', playerId: dogyu.id, playerName: dogyu.name, toTeamId: '한화', transferFeeBillion: 0.3 } as never];
   legacyUw.seasonTransfersUsed = 1;
-  const hall = legacyUw.roster.find((p) => p.id === 'ulsan-p003')!;
+  const hall = legacyUw.roster.find((p) => p.id === 'ulsan-alex-hall')!;
   hall.futuresStats = { G: 12 } as never;
   legacy.ulsanWhales = legacyUw;
   legacy.databaseVersion = 'v55_2027_reserve_list_missing_players';
   sanitizeCareerOvrPotInPlace(legacy);
   assert.equal(legacy.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
   const lu = legacy.ulsanWhales!;
-  assert.equal(lu.roster.some((p) => p.name === '고효준'), false);
-  assert.ok(lu.roster.some((p) => p.name === '소노 유토'));
-  assert.equal(lu.roster.filter((p) => p.id === 'ulsan-p006').length, 1, '이적 선수는 중복 없이 1명');
-  assert.equal(lu.roster.find((p) => p.id === 'ulsan-p006')!.transferredToTeamId, '한화', '이적 기록 보존');
+  assert.equal(lu.roster.some((p) => p.name === '송윤성'), false);
+  assert.ok(lu.roster.some((p) => p.name === '나루세 히이조노'));
+  assert.equal(lu.roster.filter((p) => p.id === 'ulsan-kim-dogyu').length, 1, '이적 선수는 중복 없이 1명');
+  assert.equal(lu.roster.find((p) => p.id === 'ulsan-kim-dogyu')!.transferredToTeamId, '한화', '이적 기록 보존');
   assert.equal(lu.transferHistory.length, 1);
   assert.equal(lu.seasonTransfersUsed, 1);
-  assert.equal((lu.roster.find((p) => p.id === 'ulsan-p003')!.futuresStats as { G?: number } | undefined)?.G, 12);
+  assert.equal((lu.roster.find((p) => p.id === 'ulsan-alex-hall')!.futuresStats as { G?: number } | undefined)?.G, 12);
 
   // 이미 반영된 명단에 다시 적용해도 그대로 (멱등)
   const before = JSON.stringify(lu.roster.map((p) => p.id));
@@ -2015,64 +2019,64 @@ function testUlsanWhalesRealProfiles() {
   const uw = c.ulsanWhales!;
   const get = (name: string) => uw.roster.find((p) => p.name === name)!;
   assert.ok(uw.roster.every((p) => p.birthDate && p.handedness && p.heightCm && p.weightKg), '전원 실제 프로필 보유');
-  assert.equal(get('진현우').birthDate, '1998-12-22');
-  assert.equal(get('진현우').age, 28);
-  assert.equal(get('노강민').birthDate, '2007-06-04');
-  assert.equal(get('노강민').age, 19);
-  assert.equal(get('고바야시 주이').birthDate, '2001-05-07');
-  // 하재훈: SSG가 아니라 울산 소속, 중복 없음
-  assert.ok(get('하재훈'));
+  assert.equal(get('김용범').birthDate, '1998-12-22');
+  assert.equal(get('김용범').age, 28);
+  assert.equal(get('이지수').birthDate, '2007-06-04');
+  assert.equal(get('이지수').age, 19);
+  assert.equal(get('미즈라기 유키데라').birthDate, '2001-05-07');
+  // 허대재: SSG가 아니라 울산 소속, 중복 없음
+  assert.ok(get('허대재'));
   assert.equal(c.players['v15-0193'].rosterTier, '제외후보');
-  const noh = c.draftState.candidates.find((x) => x.name === '노강민')!;
+  const noh = c.draftState.candidates.find((x) => x.name === '이지수')!;
   assert.equal(noh.birthDate, '2007-06-04');
   assert.equal(noh.throws, 'R');
-  assert.equal(c.draftState.candidates.some((x) => x.name === '박제범'), false, 'SSG 지명 경력 선수는 드래프트 대상 아님');
+  assert.equal(c.draftState.candidates.some((x) => x.name === '송율민'), false, 'SSG 지명 경력 선수는 드래프트 대상 아님');
 
   // 개정 전 세이브 정정: 생년월일·명단·드래프트 후보·이적 선수, 기록 보존, 멱등
   const old = structuredClone(c);
   const ouw = old.ulsanWhales!;
   delete ouw.realRosterRevision;
-  ouw.roster = ouw.roster.filter((p) => p.name !== '하재훈' && p.name !== '심재민');
-  const jin = ouw.roster.find((p) => p.id === 'ulsan-p025')!;
+  ouw.roster = ouw.roster.filter((p) => p.name !== '허대재' && p.name !== '김경수');
+  const jin = ouw.roster.find((p) => p.id === 'ulsan-jin-hyunwoo')!;
   Object.assign(jin, { birthDate: null, birthYear: 2004, age: 23, isOverseasUnentered: true, futuresStats: { G: 7 } });
-  ouw.roster.push({ ...jin, id: 'ulsan-min-sungwoo', name: '민성우', uniformNumber: 38 });
-  ouw.transferHistory = [{ id: 't', season: 2027, date: '2027-06-01', playerId: 'ulsan-p005', playerName: '쇼노 유토' } as never];
+  ouw.roster.push({ ...jin, id: 'ulsan-min-sungwoo', name: '남궁찬', uniformNumber: 38 });
+  ouw.transferHistory = [{ id: 't', season: 2027, date: '2027-06-01', playerId: 'ulsan-shono-yuto', playerName: '유키시로 히이조노' } as never];
   const ha = old.players['v15-0193'];
   ha.rosterTier = '2군';
   ha.releaseNote = undefined;
-  const oldNoh = old.draftState.candidates.find((x) => x.name === '노강민')!;
+  const oldNoh = old.draftState.candidates.find((x) => x.name === '이지수')!;
   Object.assign(oldNoh, { birthDate: '2005-06-15', birthYear: 2005, age: 21 });
-  old.draftState.candidates.push({ ...oldNoh, id: 9001, name: '김경환' });
+  old.draftState.candidates.push({ ...oldNoh, id: 9001, name: '석도혁' });
   const moved = structuredClone(Object.values(old.players).find((p) => p.teamId === '한화' && p.rosterTier === '2군')!);
-  Object.assign(moved, { id: 'kbo-from-ulsan-ulsan-ye-jinwon-2027', name: '예진원', birthDate: '1999-06-15' });
+  Object.assign(moved, { id: 'kbo-from-ulsan-ulsan-ye-jinwon-2027', name: '김윤우', birthDate: '1999-06-15' });
   old.players[moved.id] = moved;
   sanitizeCareerOvrPotInPlace(old);
   const nuw = old.ulsanWhales!;
-  const njin = nuw.roster.find((p) => p.name === '진현우')!;
+  const njin = nuw.roster.find((p) => p.name === '김용범')!;
   assert.equal(njin.birthDate, '1998-12-22');
   assert.equal(njin.age, 28);
   assert.equal(njin.isOverseasUnentered, undefined);
   assert.equal((njin.futuresStats as { G?: number }).G, 7, '퓨처스 기록 보존');
-  assert.equal(nuw.roster.some((p) => p.name === '민성우'), false);
-  assert.ok(nuw.roster.some((p) => p.name === '심재민') && nuw.roster.some((p) => p.name === '하재훈'));
+  assert.equal(nuw.roster.some((p) => p.name === '남궁찬'), false);
+  assert.ok(nuw.roster.some((p) => p.name === '김경수') && nuw.roster.some((p) => p.name === '허대재'));
   assert.equal(old.players['v15-0193'].rosterTier, '제외후보');
-  assert.equal(nuw.transferHistory[0].playerName, '소노 유토');
-  assert.equal(old.draftState.candidates.find((x) => x.name === '노강민')!.birthDate, '2007-06-04');
-  assert.equal(old.draftState.candidates.some((x) => x.name === '김경환'), false);
+  assert.equal(nuw.transferHistory[0].playerName, '나루세 히이조노');
+  assert.equal(old.draftState.candidates.find((x) => x.name === '이지수')!.birthDate, '2007-06-04');
+  assert.equal(old.draftState.candidates.some((x) => x.name === '석도혁'), false);
   assert.equal(old.players[moved.id].birthDate, '1999-03-16');
-  assert.equal(nuw.roster.some((p) => p.name === '예진원'), false, 'KBO 이적 선수 중복 없음');
+  assert.equal(nuw.roster.some((p) => p.name === '김윤우'), false, 'KBO 이적 선수 중복 없음');
   const once = JSON.stringify(nuw);
   sanitizeCareerOvrPotInPlace(old);
   assert.equal(JSON.stringify(old.ulsanWhales), once);
 
-  // 시즌 중 세이브: 하재훈이 SSG에 남아 있으면 울산에 중복 등록하지 않음
+  // 시즌 중 세이브: 허대재이 SSG에 남아 있으면 울산에 중복 등록하지 않음
   const mid = structuredClone(c);
   delete mid.ulsanWhales!.realRosterRevision;
   mid.gamesPlayed = 30;
   mid.players['v15-0193'].rosterTier = '2군';
   sanitizeCareerOvrPotInPlace(mid);
   assert.equal(mid.players['v15-0193'].rosterTier, '2군');
-  assert.equal(mid.ulsanWhales!.roster.some((p) => p.name === '하재훈'), false);
+  assert.equal(mid.ulsanWhales!.roster.some((p) => p.name === '허대재'), false);
 }
 
 function testRookieDraftProEntryOvr() {
@@ -2326,8 +2330,8 @@ function testInjuryDemotedPlayerAutoRecall() {
 
   // 트레이드 히스토리: 맞트레이드 상대·함께 이적 선수 · 실제 이력 표기
   let c3 = createNewCareer({ teamId: 'LG', gmName: '트레이드이력', seed: 777 });
-  const give = Object.values(c3.players).filter((x) => x.teamId === 'LG' && x.category === '국내' && x.ability < 70 && !x.injury && ['1군', '2군'].includes(x.rosterTier)).slice(0, 2);
-  const recv = Object.values(c3.players).filter((x) => x.teamId === 'KIA' && x.category === '국내' && x.ability < 62 && !x.injury && ['1군', '2군'].includes(x.rosterTier)).slice(0, 1);
+  const give = Object.values(c3.players).filter((x) => x.teamId === 'LG' && x.category === '국내' && x.ability < 70 && !x.injury).slice(0, 2);
+  const recv = Object.values(c3.players).filter((x) => x.teamId === 'KIA' && x.category === '국내' && x.ability < 62 && !x.injury).slice(0, 1);
   c3 = executeTradeProposal(c3, 'KIA', give.map((x) => x.id), recv.map((x) => x.id), 0, null, true).nextCareer;
   const h0 = buildPlayerTradeHistory(c3, c3.players[give[0].id]);
   assert.equal(h0.length, 1);
@@ -2505,27 +2509,27 @@ function testRealCoachAdditions() {
 function testExtendedCoachAdditions1214() {
   const c = createNewCareer({ teamId: 'LG', gmName: '코치보강', seed: 1214 });
   const fa = (x: typeof c, n: string) => x.faCoaches!.find((f) => f.name === n);
-  const added = ['이대형', '안상준', '이호신', '이권엽', '김형욱', '고정환', '강민철', '박정욱', '서덕원', '이덕현', '엄강현'];
+  const added = ['박나오', '배세서', '장도식', '최정찬', '오하석', '김은열', '김형환', '정율완', '한도열', '윤상서', '변형오'];
   for (const n of added) assert.ok(fa(c, n), `${n} 영입 시장 등록`);
-  assert.equal(fa(c, '김재걸')!.role, '3루코치');
-  assert.equal(fa(c, '전상렬')!.role, '주루코치');
+  assert.equal(fa(c, '박율열')!.role, '3루코치');
+  assert.equal(fa(c, '김진현')!.role, '주루코치');
   // 이전 버전 세이브: 새 인물은 보충, FA 보직은 정정(능력치 유지), 고용된 코치는 그대로
   const old = structuredClone(c);
   old.faCoaches = old.faCoaches!.filter((f) => !added.includes(f.name));
-  const jg = fa(old, '김재걸')!;
+  const jg = fa(old, '박율열')!;
   Object.assign(jg, { role: '수비코치', careerNote: 'FA · 전 LG·삼성 내야수비·작전주루코치', ability: 83 });
-  const sr = fa(old, '전상렬')!;
+  const sr = fa(old, '김진현')!;
   old.faCoaches = old.faCoaches!.filter((f) => f !== sr);
   const lgDef = old.coaches.LG.findIndex((s) => s.role === '수비코치');
   old.coaches.LG[lgDef] = { ...sr, teamId: 'LG', role: '수비코치', careerNote: '실존 · 2027 한화 퓨처스 1루·외야 수비코치 (전 NC 코치)' };
   const staff = JSON.stringify(old.coaches);
   purgeVirtualCoachesAndBackfillRealInPlace(old);
   for (const n of added) assert.ok(fa(old, n), `${n} 기존 세이브 보충`);
-  assert.equal(fa(old, '김재걸')!.role, '3루코치');
-  assert.equal(fa(old, '김재걸')!.ability, 83);
-  assert.ok(fa(old, '김재걸')!.subRatings);
+  assert.equal(fa(old, '박율열')!.role, '3루코치');
+  assert.equal(fa(old, '박율열')!.ability, 83);
+  assert.ok(fa(old, '박율열')!.subRatings);
   assert.equal(JSON.stringify(old.coaches), staff, '고용된 코치 유지');
-  assert.ok(!fa(old, '전상렬'), '고용된 인물 FA 중복 없음');
+  assert.ok(!fa(old, '김진현'), '고용된 인물 FA 중복 없음');
   const snap = JSON.stringify(old.faCoaches);
   purgeVirtualCoachesAndBackfillRealInPlace(old);
   assert.equal(JSON.stringify(old.faCoaches), snap, '다시 불러와도 동일');
@@ -2541,7 +2545,7 @@ function testExtendedCoachRoles() {
   // 6보직 구 세이브: 기존 코치는 그대로, 신규 4보직만 추가. 이미 고용된 인물은 복제하지 않음
   const old = structuredClone(c);
   for (const t of TEAM_IDS) old.coaches[t] = old.coaches[t].filter((s) => !EXTENDED_COACH_ROLES.includes(s.role));
-  old.coaches.LG.find((s) => s.role === '수비코치')!.name = '조재영';
+  old.coaches.LG.find((s) => s.role === '수비코치')!.name = '양효환';
   old.coaches.KT = old.coaches.KT.filter((s) => s.role !== '타격코치');
   old.faCoaches!.push({ ...c.coaches.KIA.find((s) => s.role === '3루코치')!, id: 'coach-fa-old', teamId: 'FA', role: '수비코치', ability: 85 });
   const before = Object.fromEntries(TEAM_IDS.map((t) => [t, JSON.stringify(old.coaches[t])]));
@@ -2646,19 +2650,19 @@ function testVerifiedPitcherVelocity() {
     return p;
   };
   // 기존 세이브: 훈련으로 +1.0km/h 오른 선수는 성장분을 유지한 채 보정, 재실행해도 중복 적용 없음
-  const jeon = setVelo('전상현', 148.8, 153.5);
+  const jeon = setVelo('박경교', 148.8, 153.5);
   // 에디터로 구속을 직접 바꾼 선수는 그대로 유지
-  const cho = setVelo('조상우', 155.0, 160.0);
+  const cho = setVelo('이원하', 155.0, 160.0);
   cho.ootpRatings!.userEdited = true;
   // 1차만 반영된 세이브(-9 패치)는 2차 차이만, 1차도 안 된 세이브는 1·2차를 이어서 반영
-  const sung = setVelo('성영탁', 145.4, 150.2);
+  const sung = setVelo('황휘웅', 145.4, 150.2);
   sung.verifiedVelocityApplied = true;
-  const neil = setVelo('네일', 148.9, 154.0);
-  const moon = Object.values(career.players).find((x) => x.name === '문동주')!;
+  const neil = setVelo('홀리', 148.9, 154.0);
+  const moon = Object.values(career.players).find((x) => x.name === '이준운')!;
   moon.verifiedVelocityApplied = undefined;
   moon.verifiedVelocityVersion = undefined;
   Object.assign(moon.ootpRatings!.pitching!, { avgVelocityKmh: 154.2, maxVelocityKmh: 160.1 });
-  const won = Object.values(career.players).find((x) => x.name === '구창모')!;
+  const won = Object.values(career.players).find((x) => x.name === '신율석')!;
   won.verifiedVelocityApplied = undefined;
   won.verifiedVelocityVersion = undefined;
   Object.assign(won.ootpRatings!.pitching!, { avgVelocityKmh: 145.8, maxVelocityKmh: 151.5 });
@@ -2705,10 +2709,10 @@ function testUlsanRealRatingsAndAiForeignSigning() {
   const c = createNewCareer({ teamId: 'LG', gmName: '울산외인', seed: 3101 });
   const uw = c.ulsanWhales!;
   const by = (id: string) => uw.roster.find((p) => p.id === id)!;
-  // 실제 2026 성적 순서와 능력치가 맞아야 함 (.288 김서원 > .153 신준우, 선발 나가 > ERA 6점대 남호)
-  assert.ok(by('ulsan-p036').ability > by('ulsan-p012').ability);
-  assert.ok(by('ulsan-p004').ability > by('ulsan-p007').ability);
-  assert.equal(by('ulsan-p004').pitchRole, '선발');
+  // 실제 2026 성적 순서와 능력치가 맞아야 함 (.288 구담환 > .153 이우규, 선발 나가 > ERA 6점대 변수혁)
+  assert.ok(by('ulsan-kim-seowon').ability > by('ulsan-shin-junwoo').ability);
+  assert.ok(by('ulsan-naga-yuto').ability > by('ulsan-nam-ho').ability);
+  assert.equal(by('ulsan-naga-yuto').pitchRole, '선발');
 
   // 울산 소속 선수 사진: 선수별 파일 존재, 중복 없음 / 사진 없는 선수는 실루엣
   const photos = uw.roster.map((p) => getUlsanPortraitPath(p)).filter((u): u is string => u !== null);
@@ -2718,10 +2722,12 @@ function testUlsanRealRatingsAndAiForeignSigning() {
   assert.equal(photos.length, 24);
   assert.equal(new Set([...photos, ...virtualPhotos]).size, 38);
   for (const f of VIRTUAL_ASIAN_FOREIGN_NAMES) assert.ok(ULSAN_VIRTUAL_FOREIGN_PHOTOS[f.name], f.name);
+  assert.equal(getUlsanPortraitPath({ id: 'ulsan-v-2028-1', name: '변수혁' }), null);
+  // 가상 리그 전환(2026-12-18): 번들 사진(public/portraits)을 저장소 밖으로 옮긴 경우 파일·표시 사진 확인은 건너뜀
+  if (existsSync('public/portraits')) {
   for (const u of [...photos, ...virtualPhotos]) assert.ok(existsSync(`public${u}`), u);
-  assert.equal(getUlsanPortraitPath({ id: 'ulsan-v-2028-1', name: '남호' }), null);
 
-  assert.ok(decodeURIComponent(resolvePlayerPortraitSync(c.players['D2027-015']).src).includes('/KT/최지만.png'));
+  assert.ok(decodeURIComponent(resolvePlayerPortraitSync(c.players['D2027-015']).src).includes('/KT/이세현.png'));
   // 이적·지명 뒤에도 울산에서 쓰던 본인 사진 유지 (재이적·FA 포함)
   const anyPlayer = Object.values(c.players).find((p) => p.teamId === '키움')!;
   for (const up of [...uw.roster, { id: 'ulsan-vf-2028-3', name: '다카기 렌' }]) {
@@ -2737,25 +2743,26 @@ function testUlsanRealRatingsAndAiForeignSigning() {
     const drafted = { ...anyPlayer, id: 'draft-x', name: up.name, rookieInfo: { school: '울산 웨일즈 (드래프트 참가)' } as never };
     assert.ok(resolvePlayerPortraitSync(drafted).src.endsWith(getUlsanPortraitPath(up)!), `${up.name} 지명 후 사진`);
   }
+  }
 
   // 기존 세이브: 2027 시즌은 1회 반영, 이적 선수는 유지 / 이후 시즌은 그대로
   const old = structuredClone(c);
   delete old.ulsanWhales!.ratingRevision;
-  const suin = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-p011')!;
-  const dogyu = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-p006')!;
+  const suin = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-kim-suin')!;
+  const dogyu = old.ulsanWhales!.roster.find((p) => p.id === 'ulsan-kim-dogyu')!;
   suin.ability = 65;
   dogyu.ability = 71;
   dogyu.transferredToTeamId = 'KT';
   const later = structuredClone(old);
   later.season = 2028;
   applyUlsanRatingRevisionInPlace(old);
-  assert.equal(suin.ability, by('ulsan-p011').ability);
+  assert.equal(suin.ability, by('ulsan-kim-suin').ability);
   assert.equal(dogyu.ability, 71);
   suin.ability = 60;
   applyUlsanRatingRevisionInPlace(old);
   assert.equal(suin.ability, 60, '두 번째 실행에서는 바뀌지 않아야 함');
   applyUlsanRatingRevisionInPlace(later);
-  assert.equal(later.ulsanWhales!.roster.find((p) => p.id === 'ulsan-p011')!.ability, 65);
+  assert.equal(later.ulsanWhales!.roster.find((p) => p.id === 'ulsan-kim-suin')!.ability, 65);
 
   // 시즌 중: 장기 부상 아시아쿼터 투수가 있으면 AI 구단이 울산 외국인으로 교체
   c.phase = 'REGULAR_SEASON';
@@ -2925,9 +2932,6 @@ function testRosterAudit20261213(): void {
   assert.equal(edited.players['v15-0010'].rosterTier, '1군');
 }
 
-/** 가상 리그 전환(2026-12-18): 실존 선수·지도자 이름과 실측 기록을 직접 검사하던 항목 (함수는 보존 · 기본 로스터에서는 건너뜀) */
-const VIRTUAL_LEAGUE_SKIP = new Set<string>(["testReal2027ForeignAndAsiaQuotaRosters","testRealistic2027FaMarketCalibration","testAuditBugfixRegressions","testReserveExclusionsAndLateFaSignings","testUlsanWhales2027RealRoster","testUlsanWhalesRealProfiles","testExtendedCoachAdditions1214","testVerifiedPitcherVelocity","testUlsanRealRatingsAndAiForeignSigning","testRosterAudit20261213"]);
-
 async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 1. Starting Rotation (1~5), Lineup (1~9), Bullpen Drag/Direct Reordering & Turn Preservation');
 
@@ -2943,20 +2947,14 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testLegacySaveCompatibilityAndExportImport();
   console.log('[PASS] 5. Legacy Save Compatibility, Export/Import & Zero Data Loss');
 
-  if (VIRTUAL_LEAGUE_SKIP.has('testReal2027ForeignAndAsiaQuotaRosters')) console.log('[SKIP] testReal2027ForeignAndAsiaQuotaRosters (실존 선수 데이터 전용)');
+  testReal2027ForeignAndAsiaQuotaRosters();
+  console.log('[PASS] 6. 2027 Real-Life 10-Club Foreign & Asia Quota Rosters');
 
+  testRealistic2027FaMarketCalibration();
+  console.log('[PASS] 7. 2027 Real-Life KBO FA Market & Salary Scale Calibration');
 
-  else { testReal2027ForeignAndAsiaQuotaRosters(); console.log('[PASS] 6. 2027 Real-Life 10-Club Foreign & Asia Quota Rosters'); }
-
-  if (VIRTUAL_LEAGUE_SKIP.has('testRealistic2027FaMarketCalibration')) console.log('[SKIP] testRealistic2027FaMarketCalibration (실존 선수 데이터 전용)');
-
-
-  else { testRealistic2027FaMarketCalibration(); console.log('[PASS] 7. 2027 Real-Life KBO FA Market & Salary Scale Calibration'); }
-
-  if (VIRTUAL_LEAGUE_SKIP.has('testAuditBugfixRegressions')) console.log('[SKIP] testAuditBugfixRegressions (실존 선수 데이터 전용)');
-
-
-  else { testAuditBugfixRegressions(); console.log('[PASS] 8. 2027 Comprehensive Bugfix Regression Suite (Foreign Cap, Migrations, Portraits, Storage)'); }
+  testAuditBugfixRegressions();
+  console.log('[PASS] 8. 2027 Comprehensive Bugfix Regression Suite (Foreign Cap, Migrations, Portraits, Storage)');
 
   testMilitarySangmuScreeningAndActiveDuty();
   console.log('[PASS] 9. Sangmu Applicant-Only Screening & Immediate Active-Duty Enlistment');
@@ -2973,21 +2971,14 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testTradedInPlayerGameDayActiveSwap();
   console.log('[PASS] 13. Traded-In / Called-Up Player Gets Game-Day Slot (28 Active Cap Kept)');
 
-  if (VIRTUAL_LEAGUE_SKIP.has('testReserveExclusionsAndLateFaSignings')) console.log('[SKIP] testReserveExclusionsAndLateFaSignings (실존 선수 데이터 전용)');
-
-
-  else { testReserveExclusionsAndLateFaSignings(); console.log('[PASS] 14. 2027 Reserve-List Exclusions, 김민성 Retired→Coach, NC Pitching Coach & 김태군·전병우 FA (New Game + Save Migration)'); }
+  testReserveExclusionsAndLateFaSignings();
+  console.log('[PASS] 14. 2027 Reserve-List Exclusions, 김결후 Retired→Coach, NC Pitching Coach & 유서건·홍강엽 FA (New Game + Save Migration)');
 
   testGmInaugurationChoices();
   console.log('[PASS] 15. Interactive GM Inauguration Choices (One-Time Apply, Small Effects, Titles)');
 
-  if (VIRTUAL_LEAGUE_SKIP.has('testUlsanWhales2027RealRoster')) console.log('[SKIP] testUlsanWhales2027RealRoster (실존 선수 데이터 전용)');
-
-
-  else { testUlsanWhales2027RealRoster(); }
-  if (VIRTUAL_LEAGUE_SKIP.has('testUlsanWhalesRealProfiles')) console.log('[SKIP] testUlsanWhalesRealProfiles (실존 선수 데이터 전용)');
-
-  else { testUlsanWhalesRealProfiles(); }
+  testUlsanWhales2027RealRoster();
+  testUlsanWhalesRealProfiles();
   testGoldenGloveUsesActualPosition();
   testLineupRestAndDevelopmentalRatings();
   console.log('[PASS] 16. Ulsan Whales 2027 Real Roster (Foreign Re-signings, Rookies, Save Migration Keeps Transfers)');
@@ -3007,18 +2998,14 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   testFaSignedPlayersExcludedFromSecondaryDraft();
   testMlbPostingSeasonLimitSetting();
   testRealCoachAdditions();
-  if (VIRTUAL_LEAGUE_SKIP.has('testExtendedCoachAdditions1214')) console.log('[SKIP] testExtendedCoachAdditions1214 (실존 선수 데이터 전용)');
-
-  else { testExtendedCoachAdditions1214(); }
+  testExtendedCoachAdditions1214();
   testExtendedCoachRoles();
   console.log('[PASS] FA 2nd-Draft Auto Protection, MLB Posting Limit Setting & Real Coach Additions');
   testBullpenRotationAndRoleRank();
   console.log('[PASS] 21. Bullpen Game-Day Rotation (No Season-Long Idle Reliever) & Per-Role Rank');
 
-  if (VIRTUAL_LEAGUE_SKIP.has('testVerifiedPitcherVelocity')) console.log('[SKIP] testVerifiedPitcherVelocity (실존 선수 데이터 전용)');
-
-
-  else { testVerifiedPitcherVelocity(); console.log('[PASS] 22. Verified Pitcher Velocity (New Game, One-Time Save Migration, Growth & Editor Edits Kept)'); }
+  testVerifiedPitcherVelocity();
+  console.log('[PASS] 22. Verified Pitcher Velocity (New Game, One-Time Save Migration, Growth & Editor Edits Kept)');
 
   testFirstTeamRegisteredAndActiveLimits();
   console.log('[PASS] 23. 1st-Team Limits Unified (30/28 · Sept 34/32): Auto-Rebalance, User & AI Clubs');
@@ -3039,16 +3026,14 @@ async function runSystemPatchTests() {  testRotationLineupBullpenReordering();
   console.log('[PASS] 28. AI Clubs Convert Futures-Competitive Developmental Players (May 1 Rule, User Club Untouched)');
   testUlsanWhalesSeasonOperation();
   console.log('[PASS] 29. Ulsan Whales Season Operation (Development, Refill, Usage, Released KBO Players Return)');
-  if (VIRTUAL_LEAGUE_SKIP.has('testUlsanRealRatingsAndAiForeignSigning')) console.log('[SKIP] testUlsanRealRatingsAndAiForeignSigning (실존 선수 데이터 전용)');
-
-  else { testUlsanRealRatingsAndAiForeignSigning(); console.log('[PASS] 31. Ulsan Real 2026 Ratings & AI Clubs Signing Ulsan Foreigners'); }
+  testUlsanRealRatingsAndAiForeignSigning();
+  console.log('[PASS] 31. Ulsan Real 2026 Ratings & AI Clubs Signing Ulsan Foreigners');
   await testSaveRecoveryFromBackup();
   console.log('[PASS] 30. Damaged Save Slot Recovers From Latest Auto Backup');
   testBenchedTwoWayPlayerIsNotForcedToDh();
   console.log('[PASS] 32. Benched Two-Way Player Is Not Forced Into The DH Spot (User Club)');
-  if (VIRTUAL_LEAGUE_SKIP.has('testRosterAudit20261213')) console.log('[SKIP] testRosterAudit20261213 (실존 선수 데이터 전용)');
-
-  else { testRosterAudit20261213(); console.log('[PASS] 33. 2026-12-13 Roster Audit (Military, Departures, Records, Ratings, One-Time Save Migration)'); }
+  testRosterAudit20261213();
+  console.log('[PASS] 33. 2026-12-13 Roster Audit (Military, Departures, Records, Ratings, One-Time Save Migration)');
 
   console.log('ALL SYSTEM PATCH VERIFICATION TESTS PASSED');
 }

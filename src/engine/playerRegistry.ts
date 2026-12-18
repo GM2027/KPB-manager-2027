@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import { getCareerCurrentIsoDate, resolveAgeAtDate } from './ageEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { KBO_TEAMS } from '../data/kboTeams';
@@ -20,11 +21,7 @@ import { calcAVG, calcERA, calcOPS } from './stats';
 // =============================================================================
 
 function stableHashCode(input: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
+  const h = legacyFnv(input);
   return Math.abs(h) % 900000 + 100000;
 }
 

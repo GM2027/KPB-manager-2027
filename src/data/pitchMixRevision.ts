@@ -1,3 +1,4 @@
+import { legacyFnv } from './legacyNameSeeds';
 import { PitchTypeName, Player } from '../types/kbo';
 import { getMeasuredPitchMix } from './measuredPitchData';
 import { lookupRealKboPitcherProfile } from './kboRealMetrics';
@@ -5,11 +6,25 @@ import { buildEstimatedPitchNames } from '../engine/deepFranchise';
 import { ESTIMATED_PITCH_POOLS, pickEstimatedOotpPitchNames, syncPitchSummaryFromOotpInPlace } from '../engine/ootpRatingsEngine';
 
 /** 언론 보도에서 주요 구종이 확인된 투수 (사용 빈도가 높은 순). usage는 비율까지 확인된 경우만 */
-export const VERIFIED_PITCH_TYPES: Readonly<Record<string, { name: string; pitches: PitchTypeName[]; usage?: number[] }>> = {} as Readonly<Record<string, { name: string; pitches: PitchTypeName[]; usage?: number[] }>>;
+export const VERIFIED_PITCH_TYPES: Readonly<Record<string, { name: string; pitches: PitchTypeName[]; usage?: number[] }>> = {
+  'KBO-PL-580377': { name: '장나엽', pitches: ['포심', '포크볼', '커브'] },
+  'KBO-PL-819888': { name: '오상민', pitches: ['포심', '슬라이더', '체인지업'] },
+  'KBO-PL-962239': { name: '이시오', pitches: ['포심', '슬라이더', '포크볼'], usage: [66, 20, 14] },
+  'KBO-PL-315335': { name: '김상후', pitches: ['포심', '포크볼'] },
+  'KBO-PL-251312': { name: '박상석', pitches: ['포심', '슬라이더', '포크볼'] },
+  'KBO-PL-885949': { name: '김유', pitches: ['포심', '체인지업'] },
+  'KBO-PL-944959': { name: '최나빈', pitches: ['포심', '슬라이더', '체인지업'] },
+  'KBO-PL-768718': { name: '임철원', pitches: ['포심', '포크볼', '커브'] },
+  'KBO-PL-103626': { name: '김태영', pitches: ['포심', '포크볼'] },
+  'KBO-PL-851974': { name: '김승윤', pitches: ['슬라이더', '포심', '투심'] },
+  'KBO-PL-829058': { name: '김훈식', pitches: ['포심', '슬라이더', '커브'], usage: [55, 38, 7] },
+  'KBO-PL-420090': { name: '전유호', pitches: ['투심', '스위퍼'] },
+  'KBO-PL-408371': { name: '김정훈(투)', pitches: ['투심', '포심'] },
+  'KBO-PL-564247': { name: '이휘진', pitches: ['포심', '슬라이더', '포크볼'] },
+};
 
 function hash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  const h = legacyFnv(s);
   return h >>> 0;
 }
 

@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
@@ -1120,8 +1121,7 @@ export function trySignUlsanForeignerForAiClubInPlace(
 }
 
 function hashUlsanKey(key: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  const h = legacyFnv(key);
   return h >>> 0;
 }
 

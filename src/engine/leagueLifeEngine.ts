@@ -1,3 +1,4 @@
+import { legacyCharCodeSum, legacyNameFirstCharCode } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { buildCoachSubRatings, isFieldPromotableCoachRole } from '../data/coachesData';
 import { getLiveCareerStats } from '../data/playerMetadata';
@@ -14,7 +15,6 @@ import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   BASELINE_2026_ROOKIE_BONUS_TOP10,
   BASELINE_2027_ROOKIE_BONUS_TOP10,
-  buildBaseline2027RookieBonusTop10,
   buildAnnualClubUniform,
   CLUB_CHAMPIONSHIP_BASELINE_2025,
   findRealPlayerClubProfile,
@@ -601,10 +601,10 @@ export function ensureLeagueLifeStateInPlace(career: CareerSave): void {
   if (!career.rookieBonusRankingsBySeason) {
     career.rookieBonusRankingsBySeason = {
       2026: BASELINE_2026_ROOKIE_BONUS_TOP10.map((e) => ({ ...e })),
-      2027: buildBaseline2027RookieBonusTop10(career.players),
+      2027: BASELINE_2027_ROOKIE_BONUS_TOP10.map((e) => ({ ...e })),
     };
   } else if (!career.rookieBonusRankingsBySeason[2027] && season >= 2027) {
-    career.rookieBonusRankingsBySeason[2027] = buildBaseline2027RookieBonusTop10(career.players);
+    career.rookieBonusRankingsBySeason[2027] = BASELINE_2027_ROOKIE_BONUS_TOP10.map((e) => ({ ...e }));
   }
 
   // 1. 선수별 현실 KBO·MLB 통산 소속팀, 원클럽맨, 전년 연봉 보정 (#1, #9, #11)
@@ -759,8 +759,8 @@ export function ensureLeagueLifeStateInPlace(career: CareerSave): void {
       } else {
         // 선수별 결정론적 직전 연봉 추정 (기존 연봉의 82%~112% 범위)
         const hash =
-          player.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) +
-          player.name.charCodeAt(0);
+          legacyCharCodeSum(player.id) +
+          legacyNameFirstCharCode(player.name);
         const factor = 0.84 + ((hash % 29) * 0.01); // 0.84..1.12
         const prev = Math.max(0.3, Math.round((player.contract.annualSalary / factor) * 100) / 100);
         player.previousAnnualSalary = prev;
@@ -1707,7 +1707,7 @@ export const RETIRED_COACH_ROLE_OPTIONS: CoachRole[] = [
 ];
 
 /**
- * 에디터: 은퇴 선수의 진로 변경 (예: (실명 삭제) 은퇴 → 배터리코치)
+ * 에디터: 은퇴 선수의 진로 변경 (예: 김호혁 은퇴 → 배터리코치)
  * - '프로야구 코치': 지정 보직의 FA 코치로 코치 시장에 등록 (사용자·AI 구단 모두 영입 가능, 자동 영입 없음)
  * - 이미 구단 코치로 재직 중인 선수는 데이터 꼬임 방지를 위해 변경 불가 (코치 관리에서 해임 후 변경)
  * - 코치가 아닌 진로로 바꾸면 아직 FA 상태인 코치 등록만 정리

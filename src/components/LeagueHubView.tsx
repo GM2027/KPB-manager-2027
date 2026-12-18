@@ -1355,7 +1355,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                     울산 웨일즈 (Ulsan Whales · 퓨처스 남부리그 시민프로야구단)
                   </h3>
                   <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {career.ulsanWhales?.coachesSummary ?? '장원진 감독 · 정재복 투수코치 · 김대익 타격코치'} · 홈구장: 울산 문수야구장
+                    {career.ulsanWhales?.coachesSummary ?? '김나웅 감독 · 정재복 투수코치 · 김대익 타격코치'} · 홈구장: 울산 문수야구장
                   </div>
                 </div>
               </div>
@@ -2250,7 +2250,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               </div>
               {selectedRookieSeason === 2027 && (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  ※ 2026년 10월 각 구단 공식 발표 기준 (키움 (실명 삭제) 16.0억 원은 KBO 역대 신인 최고액 신기록 · LG 1R 10순위 (실명 삭제)(인창고)은 구단 계약금 비공개로 집계 제외).
+                  ※ 2026년 10월 각 구단 공식 발표 기준 (키움 조태범 16.0억 원은 KBO 역대 신인 최고액 신기록 · LG 1R 10순위 정영기(인창고)은 구단 계약금 비공개로 집계 제외).
                 </p>
               )}
             </div>

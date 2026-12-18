@@ -1,3 +1,4 @@
+import { legacyReserveNameHash } from './legacyNameSeeds';
 import { Player, Position, TeamId } from '../types/kbo';
 import { KBO_TEAMS } from './kboTeams';
 import { KBO_OFFICIAL_HANDEDNESS } from './kboOfficialHandedness';
@@ -26,6 +27,62 @@ export interface Real2027ReserveAdditionSpec {
 }
 
 export const REAL_2027_RESERVE_ADDITIONS: readonly Real2027ReserveAdditionSpec[] = [
+  { teamId: 'LG', name: '김겸기', group: '투수', exp: true },
+  { teamId: 'LG', name: '김준범', group: '투수', exp: true },
+  { teamId: 'LG', name: '이한범', group: '투수' },
+  { teamId: 'LG', name: '안정현', group: '투수' },
+  { teamId: 'LG', name: '전도우', group: '포수' },
+  { teamId: 'LG', name: '신원교', group: '내야수' },
+  { teamId: '한화', name: '전로환', group: '투수' },
+  { teamId: '한화', name: '노결규', group: '내야수' },
+  { teamId: '한화', name: '이세웅', group: '외야수' },
+  { teamId: 'SSG', name: '홍하열', group: '투수' },
+  { teamId: 'SSG', name: '강지한', group: '투수' },
+  { teamId: 'SSG', name: '최하식', group: '투수' },
+  { teamId: 'SSG', name: '이훈규', group: '투수' },
+  { teamId: 'SSG', name: '이로원', group: '투수' },
+  { teamId: 'SSG', name: '강진철', group: '내야수' },
+  { teamId: 'SSG', name: '김대형', group: '외야수' },
+  { teamId: 'SSG', name: '방율건', group: '외야수' },
+  { teamId: '삼성', name: '이시원', group: '투수' },
+  { teamId: '삼성', name: '홍도후', group: '투수' },
+  { teamId: '삼성', name: '조훈우', group: '내야수' },
+  { teamId: '삼성', name: '권동완', group: '외야수' },
+  { teamId: 'NC', name: '강서영', group: '투수' },
+  { teamId: 'NC', name: '고용섭', group: '투수', exp: true },
+  { teamId: 'NC', name: '박동석', group: '투수', exp: true },
+  { teamId: 'NC', name: '배휘훈', group: '투수' },
+  { teamId: 'NC', name: '이수하', group: '포수' },
+  { teamId: 'NC', name: '김예윤', group: '내야수' },
+  { teamId: 'NC', name: '김윤범', group: '외야수' },
+  { teamId: 'KT', name: '천범찬', group: '투수' },
+  { teamId: 'KT', name: '권용수', group: '투수' },
+  { teamId: 'KT', name: '김현건', group: '내야수' },
+  { teamId: 'KT', name: '심지락', group: '외야수' },
+  { teamId: '롯데', name: '이종호', group: '투수' },
+  { teamId: '롯데', name: '정성서', group: '투수' },
+  { teamId: '롯데', name: '김선하', group: '투수' },
+  { teamId: '롯데', name: '이겸형', group: '투수' },
+  { teamId: '롯데', name: '박주건', group: '투수', exp: true },
+  { teamId: '롯데', name: '심규완', group: '포수' },
+  { teamId: '롯데', name: '송한웅', group: '내야수' },
+  { teamId: '롯데', name: '황태원', group: '외야수' },
+  { teamId: 'KIA', name: '민현서', group: '투수', exp: true },
+  { teamId: 'KIA', name: '김성', group: '투수' },
+  { teamId: 'KIA', name: '김성원', group: '포수' },
+  { teamId: 'KIA', name: '송기교', group: '내야수' },
+  { teamId: 'KIA', name: '이휘완', group: '내야수' },
+  { teamId: '두산', name: '김기호', group: '투수', exp: true },
+  { teamId: '두산', name: '이다성', group: '투수' },
+  { teamId: '두산', name: '김예겸', group: '내야수' },
+  { teamId: '키움', name: '정결태', group: '투수' },
+  { teamId: '키움', name: '하지우', group: '투수', exp: true },
+  { teamId: '키움', name: '김수운', group: '투수' },
+  { teamId: '키움', name: '오도우', group: '포수' },
+  { teamId: '키움', name: '박결교', group: '포수' },
+  { teamId: '키움', name: '이율서', group: '내야수' },
+  { teamId: '키움', name: '박결락', group: '외야수' },
+  { teamId: '키움', name: '권은형', group: '외야수' },
 ];
 
 export const real2027ReserveAdditionId = (spec: Real2027ReserveAdditionSpec) =>
@@ -79,7 +136,7 @@ export function correctVerifiedPlayerBiosInPlace(
 }
 
 export function buildReal2027ReserveAdditionPlayer(spec: Real2027ReserveAdditionSpec, season = 2027): Player {
-  const h = hashName(`${spec.teamId}${spec.name}`);
+  const h = legacyReserveNameHash(spec.teamId, spec.name) ?? hashName(`${spec.teamId}${spec.name}`);
   const isPitcher = spec.group === '투수';
   const position: Position = isPitcher
     ? 'RP'

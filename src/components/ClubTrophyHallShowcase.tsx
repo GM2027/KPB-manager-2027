@@ -269,7 +269,7 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
           id: `cdw-${sa.season}-${sa.choiDongWon.playerId}`,
           season: sa.season,
           kind: 'CLUB',
-          title: `${sa.season} 최동원상`,
+          title: `${sa.season} 최우수 선발투수상`,
           subtitle: sa.choiDongWon.playerName,
           detail: `${sa.choiDongWon.playerName} (${sa.choiDongWon.statSummary})`,
           playerId: sa.choiDongWon.playerId,

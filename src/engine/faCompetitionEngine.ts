@@ -1,3 +1,4 @@
+import { legacyFnv } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
 import { getAiDiscretionaryBudgetBillion } from './seasonBudgetEngine';
@@ -63,10 +64,10 @@ import { calcAVG, calcERA, calcOPS, computeStandings } from './stats';
 
 /**
  * 현실적 FA 최대 계약 기간 산출 (2027 KBO 실전 FA 시장 기준)
- * - 만 38~39세 레전드: 최대 2년 ((실명 삭제) 39세 2년 55억 등)
- * - 만 35~37세 베테랑 주전: 최대 3년 ((실명 삭제) 37세 3년 25억 · (실명 삭제) 37세 2+1년 15억 · (실명 삭제) 35세 3년 11억)
- * - 만 34세 준베테랑: 일반 최대 4년 ((실명 삭제) 34세 4년 14억 · 초특급 최대 6년)
- * - 만 33세 이하 초특급 프랜차이즈 스타: 8~10년 초대형 장기계약 허용 ((실명 삭제) 33세 8년 308억 등)
+ * - 만 38~39세 레전드: 최대 2년 (박찬윤 39세 2년 55억 등)
+ * - 만 35~37세 베테랑 주전: 최대 3년 (유서건 37세 3년 25억 · 이도성 37세 2+1년 15억 · 김수현 35세 3년 11억)
+ * - 만 34세 준베테랑: 일반 최대 4년 (홍강엽 34세 4년 14억 · 초특급 최대 6년)
+ * - 만 33세 이하 초특급 프랜차이즈 스타: 8~10년 초대형 장기계약 허용 (성태훈 33세 8년 308억 등)
  */
 /** 일반(초특급 프랜차이즈 외) FA 시세 배율 — 2027 시세 상향 이전과 이후의 중간 수준 */
 export const FA_GENERAL_MARKET_SCALE = 0.72;
@@ -408,11 +409,7 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 function hashStr(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
+  const h = legacyFnv(str);
   return Math.abs(h);
 }
 
@@ -520,7 +517,7 @@ export function evaluateFaGradeAndComp(
     tierLabel = '백업·유틸';
   }
 
-  // 4) 현실적 계약 기간 (2027 KBO FA 시세: (실명 삭제)급 4년 초고액 AAV · (실명 삭제)급 8년 300억+ · 공식 FA 주전 3~4년 · 베테랑 2~3년)
+  // 4) 현실적 계약 기간 (2027 KBO FA 시세: 김훈찬급 4년 초고액 AAV · 성태훈급 8년 300억+ · 공식 FA 주전 3~4년 · 베테랑 2~3년)
   const maxRealisticYears = getMaxRealisticFaYears(p.age, p.ability, {
     isMegaFranchise,
     franchiseScore,
@@ -564,7 +561,7 @@ export function evaluateFaGradeAndComp(
   const fairYears = clamp(rawFairYears, 1, maxRealisticYears);
 
   // 5) 연속형 연평균 적정가(AAV, 억원) — 2027 실제 KBO FA 시장 시세 반영
-  //    ((실명 삭제)급 4년 ~195억[AAV ~48.8억], (실명 삭제)급 8년 ~308억[AAV ~38.5억], (실명 삭제)·(실명 삭제)·(실명 삭제)급 65~95억, (실명 삭제) 2년 55억, (실명 삭제) 3년 25억, (실명 삭제) 4년 14억, (실명 삭제) 3년 11억)
+  //    (김훈찬급 4년 ~195억[AAV ~48.8억], 성태훈급 8년 ~308억[AAV ~38.5억], 박하엽·서현찬·이도엽급 65~95억, 박찬윤 2년 55억, 유서건 3년 25억, 홍강엽 4년 14억, 김수현 3년 11억)
   let adjustedAnnual: number;
   if (isMegaFranchise) {
     const skillSignal = p.ability * 0.52 + p.potential * 0.28 + compositeScore * 0.2;
@@ -661,7 +658,7 @@ export function evaluateFaGradeAndComp(
   const marketScale = isMegaFranchise ? 1 : FA_GENERAL_MARKET_SCALE;
   adjustedAnnual = adjustedAnnual * marketScale;
 
-  // 고령 일반 선수·백업만 비현실적 폭등 방지 ((실명 삭제) 2년 55억 · (실명 삭제) 3년 65~75억 · (실명 삭제) 3년 25억 · (실명 삭제) 3년 11억 현실 시세 허용)
+  // 고령 일반 선수·백업만 비현실적 폭등 방지 (박찬윤 2년 55억 · 서현찬 3년 65~75억 · 유서건 3년 25억 · 김수현 3년 11억 현실 시세 허용)
   const elderlyOrBackupCapRaw: number | null =
     !isMegaFranchise && p.age >= 38
       ? p.ability >= 80

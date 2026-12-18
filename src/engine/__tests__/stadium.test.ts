@@ -87,7 +87,8 @@ function runStadiumSystemTests(): void {
     const code = TEAM_STADIUM_ASSET_CODE[tid];
     const st = getTeamStadium(career, tid);
     assert.equal(st.stadiumId, INITIAL_TEAM_STADIUM_ID[tid]);
-    for (const file of ['existing.webp', 'new-1.webp', 'new-2.webp', 'new-3.webp']) {
+    // 10개 구단 가상 구장 이미지 교체(2026-12-18) 후 파일 형식은 JPG
+    for (const file of ['existing.jpg', 'new-1.jpg', 'new-2.jpg', 'new-3.jpg']) {
       const fullPath = path.join(rootDir, 'public', 'stadiums', code, file);
       assert.ok(fs.existsSync(fullPath), `구장 이미지 파일 누락: ${fullPath}`);
       const stat = fs.statSync(fullPath);
@@ -156,8 +157,8 @@ function runStadiumSystemTests(): void {
     effectiveCapacity: lgAtt.effectiveCapacity,
     maxCapacity: lgAtt.maxCapacity,
     isSellout: lgAtt.isSellout,
-    firstHitPlayerName: '홍창기',
-    firstHrPlayerName: '오스틴',
+    firstHitPlayerName: '박하엽',
+    firstHrPlayerName: '덴데나스',
   });
   assert.equal(s1.settled, true);
   assert.ok(s1.clubTotalRevenueBillion > 0);

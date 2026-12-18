@@ -992,17 +992,17 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
             </div>
           </div>
 
-          {/* 3. 최동원상 · 올해의 감독상 & 부문별 공식 타이틀 14관왕 */}
+          {/* 3. 최우수 선발투수상 · 올해의 감독상 & 부문별 공식 타이틀 14관왕 */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg p-4 space-y-3">
               <div className="text-sm font-extrabold flex items-center gap-1.5">
                 <Medal className="w-4 h-4 text-amber-500" />
-                <span>특별상 (최동원상 · 올해의 감독상)</span>
+                <span>특별상 (최우수 선발투수상 · 올해의 감독상)</span>
               </div>
               {activeAwards.choiDongWon && (
                 <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 space-y-1 text-xs">
                   <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                    최동원상 (최우수 선발투수)
+                    최우수 선발투수상
                   </div>
                   <div className="flex items-center gap-2.5">
                     {career.players[activeAwards.choiDongWon.playerId] ? (

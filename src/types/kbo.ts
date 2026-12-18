@@ -634,7 +634,7 @@ export interface Player {
   category: PlayerCategory;
   role: PlayerRole;
   position: Position;
-  /** 투타겸업(Two-Way Player) 선수 여부 (예: 키움 (실명 삭제)) */
+  /** 투타겸업(Two-Way Player) 선수 여부 (예: 키움 조태범) */
   isTwoWay?: boolean;
   /** 투타겸업 운용 모드 ('AUTO_DUAL': 오타니식 자동 동시 투타겸업 기본값, 'MANUAL': 수동 단일 역할 전환) */
   twoWayMode?: 'AUTO_DUAL' | 'MANUAL';
@@ -885,7 +885,7 @@ export interface Player {
   releasedAfter2026?: boolean;
   releaseDate?: string;
   releaseNote?: string;
-  /** KBO 공식 홈페이지 선수 고유 ID (예: (실명 삭제) '76715', (실명 삭제) '52605') */
+  /** KBO 공식 홈페이지 선수 고유 ID (예: 이효엽 '76715', 김결빈 '52605') */
   kboOfficialId?: string;
   /** 2026 퓨처스리그 공식 확인 성적 (미확인 선수는 null 유지 · 임의 생성 금지) */
   verifiedFutures2026?: {
@@ -4040,7 +4040,7 @@ export interface CareerSave {
   };
   /** 에디터에서 사용자가 변경한 구단별 커스텀 로고 이미지 URL/Data URL */
   customTeamLogos?: Partial<Record<TeamId, string>>;
-  /** 에디터에서 사용자가 변경한 구단명·약칭 (10개 구단) */
+  /** 에디터에서 사용자가 변경한 구단명·약칭·홈구장명 (10개 구단 + 창단 구단) */
   customTeamNames?: Partial<Record<TeamId, { name: string; shortName: string; stadium?: string }>>;
   /** 시즌 단위 구단 운영 투자 프로그램 (레거시 세이브 미존재 시 투자 없음) */
   clubInvestments?: ClubInvestmentState;

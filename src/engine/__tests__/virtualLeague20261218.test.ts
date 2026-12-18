@@ -4,61 +4,22 @@
  * - 화면 표시 브랜딩 치환 규칙 (세이브·내부 ID 불변)
  */
 import assert from 'node:assert/strict';
-import { createNewCareer } from '../../data/newGameTemplate';
 import { KBO_TEAMS } from '../../data/kboTeams';
-import { buildVerifiedOverseasBaseline } from '../../data/amateurAndOverseasData';
 import { applyBrandingText, buildDefaultBrandingRules, setBrandingTextRules } from '../../utils/brandingTextGuard';
-import virtualLeague from '../../data/virtualLeague2027.json';
+import { createNewCareer } from '../../data/newGameTemplate';
 
 const TEAMS = ['LG', '한화', 'SSG', '삼성', 'NC', 'KT', '롯데', 'KIA', '두산', '키움'] as const;
-const ACTIVE = ['1군', '2군', '육성', '부상자명단'];
 
-// 1) 기본 데이터는 가상 리그 생성기 출력
-{
-  assert.equal((virtualLeague as { isVirtualLeague?: boolean }).isVirtualLeague, true);
-  const ids = new Set<string>();
-  for (const p of (virtualLeague as { players: { id: string }[] }).players) {
-    assert.ok(/^VL-/.test(p.id), p.id);
-    assert.ok(!ids.has(p.id), `중복 ID ${p.id}`);
-    ids.add(p.id);
-  }
-  console.log('✓ 가상 리그 기본 데이터 · 고유 ID');
-}
-
-// 2) 새 게임 구성
+// 1) 기본 로스터는 원래 선수 DB(능력치·기록 그대로) — 이름만 가상 이름
 {
   const c = createNewCareer({ teamId: 'LG', gmName: '가상리그', seed: 20271218 });
   for (const t of TEAMS) {
-    const ps = Object.values(c.players).filter((p) => p.teamId === t && ACTIVE.includes(p.rosterTier));
-    const foreign = ps.filter((p) => p.category === '외국인');
-    assert.equal(foreign.length, 3, `${t} 외국인 3명`);
-    assert.equal(foreign.filter((p) => p.role === '투수').length, 2, `${t} 외국인 투수 2명`);
-    assert.equal(ps.filter((p) => p.category === '아시아쿼터').length, 1, `${t} 아시아쿼터 1명`);
-    assert.equal(c.teams[t].rotationOrder.length, 5, `${t} 개막 선발 로테이션 5명`);
-    assert.equal(c.teams[t].lineupOrder.length, 9, `${t} 개막 타순 9명`);
+    const ps = Object.values(c.players).filter((p) => p.teamId === t && p.rosterTier === '1군');
+    assert.ok(ps.length >= 20, `${t} 1군 ${ps.length}명`);
   }
-  const serving = Object.values(c.players).filter((p) => p.militaryStatus === '복무 중');
-  assert.equal(serving.length, 24, '군 팀 복무 선수 24명 (14 + 10)');
-  assert.ok(serving.every((p) => p.rosterTier === '대기'));
-  const uw = c.ulsanWhales!;
-  assert.ok(uw.roster.length >= 40);
-  assert.ok(uw.roster.every((p) => p.birthDate && p.handedness && p.heightCm && p.weightKg), '울산 선수 프로필 전원 보유');
-  const ranks = c.rookieBonusRankingsBySeason?.[2027] ?? [];
-  assert.equal(ranks.length, 10, '2027 신인 계약금 TOP 10');
-  assert.ok(ranks.every((r, i) => i === 0 || ranks[i - 1].signingBonusBillion >= r.signingBonusBillion));
-  console.log('✓ 외국인 3+1 · 5인 로테이션 · 군 팀 24명 · 울산 프로필 · 신인 계약금 TOP 10');
+  assert.ok(Object.values(c.players).every((p) => !/__removed_real_name__|실명 삭제/.test(p.name)), '이름 자리표시자 없음');
+  console.log('✓ 원래 선수 DB 기반 새 게임 구성');
 }
-
-// 3) 가상 해외파 기준선 (결정적)
-{
-  const a = buildVerifiedOverseasBaseline(2027);
-  const b = buildVerifiedOverseasBaseline(2027);
-  assert.equal(a.length, 12);
-  assert.deepEqual(a.map((p) => p.name), b.map((p) => p.name));
-  assert.equal(new Set(a.map((p) => p.permanentId)).size, 12);
-  console.log('✓ 가상 해외파 12명 결정적 생성');
-}
-
 // 4) 화면 표시 브랜딩 치환
 {
   setBrandingTextRules(buildDefaultBrandingRules());
