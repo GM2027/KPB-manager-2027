@@ -1626,6 +1626,361 @@ export function applyRosterPatchToCareerInPlace(
   };
 }
 
+function dataUrlToBinary(dataUrl: string): { bytes: Uint8Array; ext: string } | null {
+  const m = /^data:image\/([a-z0-9.+-]+)(?:;[^,]*)?;base64,(.+)$/i.exec(dataUrl.trim());
+  if (!m) return null;
+  const subType = m[1].toLowerCase();
+  const ext =
+    subType === 'jpeg' || subType === 'jpg'
+      ? 'jpg'
+      : subType === 'webp'
+        ? 'webp'
+        : subType === 'svg+xml' || subType === 'svg'
+          ? 'svg'
+          : 'png';
+  const b64 = m[2];
+  let bytes: Uint8Array;
+  if (typeof Buffer !== 'undefined') {
+    bytes = new Uint8Array(Buffer.from(b64, 'base64'));
+  } else {
+    const bin = atob(b64);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+  }
+  return { bytes, ext };
+}
+
+const TEAM_ID_TO_EXPORT_SLUG: Record<TeamId, string> = {
+  LG: 'lg',
+  두산: 'doosan',
+  키움: 'kiwoom',
+  한화: 'hanwha',
+  SSG: 'ssg',
+  삼성: 'samsung',
+  NC: 'nc',
+  KT: 'kt',
+  롯데: 'lotte',
+  KIA: 'kia',
+  신생: 'expansion',
+};
+
+const TEAM_ID_TO_LOGO_CODE: Record<TeamId, string> = {
+  LG: 'LG',
+  두산: 'OB',
+  키움: 'WO',
+  한화: 'HH',
+  SSG: 'SSG',
+  삼성: 'SS',
+  NC: 'NC',
+  KT: 'KT',
+  롯데: 'LT',
+  KIA: 'KIA',
+  신생: 'EXP',
+};
+
+const INAUGURATION_SCENE_TO_FILENAME: Record<InaugurationSceneKey, string> = {
+  welcome: '01_welcome',
+  announcement: '02_announcement',
+  press: '03_press_conference',
+  contract: '04_contract',
+  stadium: '05_stadium',
+  office: '06_gm_office',
+};
+
+export interface ExportRosterPatchZipOptions {
+  name?: string;
+  version?: string;
+  author?: string;
+  description?: string;
+  career?: CareerSave | null;
+  preGameEditorStore?: PreGameEditorStore | null;
+  activePatch?: RosterPatchPackage | null;
+  includeCareerRoster?: boolean;
+}
+
+export interface ExportRosterPatchZipResult {
+  bytes: Uint8Array;
+  fileName: string;
+  teamCount: number;
+  playerCount: number;
+  coachCount: number;
+  logoCount: number;
+  stadiumImageCount: number;
+  inaugurationImageCount: number;
+  portraitCount: number;
+  hasEditorStore: boolean;
+}
+
+/**
+ * 현재 게임(세이브·프리게임 에디터·활성 패치)의 구단명·로스터·코치·로고·스타디움·취임식 설정을
+ * 바로 배포·공유·재적용할 수 있는 표준 ZIP 로스터 패치로 내보냅니다.
+ */
+export function exportRosterPatchZipBytes(
+  options: ExportRosterPatchZipOptions
+): ExportRosterPatchZipResult {
+  const { career, preGameEditorStore, activePatch, includeCareerRoster = true } = options;
+  const files: { name: string; data: Uint8Array | string }[] = [];
+
+  const patchName =
+    options.name?.trim() ||
+    activePatch?.meta.name ||
+    (career?.label ? `${career.label} 커스텀 로스터 패치` : 'KPB 2027 커스텀 로스터 패치');
+  const patchVersion = options.version?.trim() || activePatch?.meta.version || '1.0.0';
+  const patchAuthor = options.author?.trim() || activePatch?.meta.author || career?.gmName || 'KPB GM 사용자';
+  const patchDescription =
+    options.description?.trim() ||
+    activePatch?.meta.description ||
+    'KPB GM 2027 게임 내 로스터·구단·에디터 설정에서 내보낸 공유용 ZIP 로스터 패치입니다.';
+
+  // 1) 구단 오버라이드 취합 (activePatch -> preGameEditor -> career)
+  const teams: Partial<Record<TeamId, RosterPatchTeamOverride>> = {};
+  for (const tid of STANDARD_TEAM_IDS) {
+    const patchOv = activePatch?.teams?.[tid];
+    const editorName = preGameEditorStore?.clubNameOverrides?.[tid];
+    const careerName = career?.customTeamNames?.[tid];
+    const stadiumName =
+      careerName?.stadium ??
+      editorName?.stadium ??
+      patchOv?.stadium ??
+      career?.stadiumSystem?.stadiums?.[career.stadiumSystem.teamOps?.[tid]?.currentStadiumId ?? '']?.name;
+
+    const merged: RosterPatchTeamOverride = {
+      name: careerName?.name || editorName?.name || patchOv?.name || KBO_TEAMS[tid].name,
+      shortName: careerName?.shortName || editorName?.shortName || patchOv?.shortName || KBO_TEAMS[tid].shortName,
+      stadium: stadiumName || KBO_TEAMS[tid].stadium,
+      primaryColor: patchOv?.primaryColor || KBO_TEAMS[tid].primaryColor,
+      secondaryColor: patchOv?.secondaryColor || KBO_TEAMS[tid].secondaryColor,
+      ...(patchOv?.englishName ? { englishName: patchOv.englishName } : {}),
+    };
+    teams[tid] = merged;
+  }
+
+  // 2) 선수 로스터 취합
+  const players: RosterPatchPlayerEntry[] = [];
+  if (career && includeCareerRoster) {
+    for (const p of Object.values(career.players)) {
+      if (p.rosterTier === '은퇴') continue;
+      players.push({
+        id: p.id,
+        ...(p.v18SourceId ? { v18SourceId: p.v18SourceId } : {}),
+        ...(p.permanentId ? { permanentId: p.permanentId } : {}),
+        ...(p.kboOfficialId ? { kboOfficialId: p.kboOfficialId } : {}),
+        teamId: p.teamId,
+        name: p.name,
+        role: p.role,
+        position: p.position,
+        ...(p.pitchRole ? { pitchRole: p.pitchRole } : {}),
+        rosterTier: p.rosterTier,
+        ...(p.uniformNumber !== undefined ? { uniformNumber: p.uniformNumber } : {}),
+        age: p.age,
+        ...(p.birthDate ? { birthDate: p.birthDate } : {}),
+        ability: p.ability,
+        potential: p.potential,
+        annualSalary: p.contract?.annualSalary,
+        category: p.category,
+        nationality: p.nationality,
+        ...(p.school ? { school: p.school } : {}),
+        ...(p.throws ? { throws: p.throws } : {}),
+        ...(p.bats ? { bats: p.bats } : {}),
+        militaryStatus: p.militaryStatus,
+        ...(p.licensedPhotoUrl && !p.licensedPhotoUrl.startsWith('data:') && !p.licensedPhotoUrl.startsWith('blob:') && !/\/portraits\//i.test(p.licensedPhotoUrl)
+          ? { licensedPhotoUrl: p.licensedPhotoUrl }
+          : {}),
+      });
+    }
+  } else if (activePatch?.players.length) {
+    players.push(...activePatch.players);
+  }
+
+  // 3) 코칭스태프 취합
+  const coaches: RosterPatchCoachEntry[] = [];
+  if (career && includeCareerRoster) {
+    for (const tid of STANDARD_TEAM_IDS) {
+      for (const c of career.coaches?.[tid] ?? []) {
+        coaches.push({
+          id: c.id,
+          teamId: tid,
+          role: c.role,
+          name: c.name,
+          ability: c.ability,
+          tacticalStyle: c.tacticalStyle,
+        });
+      }
+    }
+  } else if (activePatch?.coaches.length) {
+    coaches.push(...activePatch.coaches);
+  }
+
+  // 4) 구단 로고 취합 (activePatch -> preGameEditor -> career)
+  const mergedLogos: CustomTeamLogoMap = {
+    ...(activePatch?.clubLogos ?? {}),
+    ...(preGameEditorStore?.clubLogoOverrides ?? {}),
+    ...(career?.customTeamLogos ?? {}),
+  };
+  let logoCount = 0;
+  for (const [tidRaw, dataUrl] of Object.entries(mergedLogos)) {
+    if (!dataUrl) continue;
+    const bin = dataUrlToBinary(dataUrl);
+    if (!bin) continue;
+    const code = TEAM_ID_TO_LOGO_CODE[tidRaw as TeamId] ?? tidRaw;
+    files.push({ name: `logos/${code}.${bin.ext}`, data: bin.bytes });
+    logoCount += 1;
+  }
+
+  // 5) 스타디움 이미지 (활성 패치에 포함된 경우)
+  let stadiumImageCount = 0;
+  if (activePatch?.stadiumImages) {
+    for (const [tidRaw, slots] of Object.entries(activePatch.stadiumImages)) {
+      if (!slots) continue;
+      const slug = TEAM_ID_TO_EXPORT_SLUG[tidRaw as TeamId] ?? tidRaw;
+      for (const [slot, dataUrl] of Object.entries(slots)) {
+        if (!dataUrl) continue;
+        const bin = dataUrlToBinary(dataUrl);
+        if (!bin) continue;
+        files.push({ name: `stadiums/${slug}/${slot}.${bin.ext}`, data: bin.bytes });
+        stadiumImageCount += 1;
+      }
+    }
+  }
+
+  // 6) 단장 취임식 이미지 & 설정 (활성 패치에 포함된 경우)
+  let inaugurationImageCount = 0;
+  if (activePatch?.inaugurationImages) {
+    const inaugMeta: Record<string, { focus?: Partial<Record<InaugurationSceneKey, [number, number]>>; stamp?: [number, number] }> = {};
+    for (const [tidRaw, club] of Object.entries(activePatch.inaugurationImages)) {
+      if (!club) continue;
+      const slug = TEAM_ID_TO_EXPORT_SLUG[tidRaw as TeamId] ?? tidRaw;
+      for (const scene of INAUGURATION_SCENE_KEYS) {
+        const dataUrl = club.scenes?.[scene];
+        if (!dataUrl) continue;
+        const bin = dataUrlToBinary(dataUrl);
+        if (!bin) continue;
+        files.push({
+          name: `inauguration/${slug}/${INAUGURATION_SCENE_TO_FILENAME[scene]}.${bin.ext}`,
+          data: bin.bytes,
+        });
+        inaugurationImageCount += 1;
+      }
+      if (club.focus || club.stamp) {
+        inaugMeta[slug] = {
+          ...(club.focus ? { focus: club.focus } : {}),
+          ...(club.stamp ? { stamp: club.stamp } : {}),
+        };
+      }
+    }
+    if (Object.keys(inaugMeta).length > 0) {
+      files.push({ name: 'inauguration.json', data: JSON.stringify(inaugMeta, null, 2) });
+    }
+  }
+
+  // 7) 소규모 Data URL 프로필 사진 (대용량 Blob 팩은 용량 폭증 방지를 위해 별도 보관)
+  let portraitCount = 0;
+  if (activePatch?.portraits) {
+    const exportedPortraitPaths = new Set<string>();
+    for (const [key, dataUrl] of Object.entries(activePatch.portraits)) {
+      if (!dataUrl) continue;
+      const bin = dataUrlToBinary(dataUrl);
+      if (!bin) continue;
+      let filePath: string;
+      if (key.startsWith('path::')) {
+        filePath = `portraits/${key.slice('path::'.length)}.${bin.ext}`;
+      } else if (key.startsWith('name::')) {
+        filePath = `portraits/${key.slice('name::'.length)}.${bin.ext}`;
+      } else if (key.includes('::')) {
+        const [teamPart, stemPart] = key.split('::');
+        const code = TEAM_ID_TO_LOGO_CODE[teamPart as TeamId] ?? teamPart;
+        filePath = `portraits/${code}/${stemPart}.${bin.ext}`;
+      } else {
+        filePath = `portraits/${key}.${bin.ext}`;
+      }
+      if (exportedPortraitPaths.has(filePath)) continue;
+      exportedPortraitPaths.add(filePath);
+      files.push({ name: filePath, data: bin.bytes });
+      portraitCount += 1;
+    }
+  }
+
+  // 8) 프리게임 에디터 수정 내역
+  let hasEditorStore = false;
+  const editorCandidate = preGameEditorStore ?? activePatch?.preGameEditorStore;
+  if (editorCandidate) {
+    const changeCount =
+      Object.keys(editorCandidate.playerPatches ?? {}).length +
+      (editorCandidate.createdPlayers?.length ?? 0) +
+      Object.keys(editorCandidate.overseasPatches ?? {}).length +
+      Object.keys(editorCandidate.overseasReturnedToKbo ?? {}).length +
+      Object.keys(editorCandidate.clubCashOverrides ?? {}).length +
+      Object.keys(editorCandidate.clubBudgetCapOverrides ?? {}).length +
+      Object.keys(editorCandidate.clubFacilityOverrides ?? {}).length +
+      Object.keys(editorCandidate.clubTicketPolicyOverrides ?? {}).length +
+      Object.keys(editorCandidate.clubKrwUnpaidOverrides ?? {}).length +
+      Object.keys(editorCandidate.clubLogoOverrides ?? {}).length +
+      Object.keys(editorCandidate.clubNameOverrides ?? {}).length +
+      Object.keys(editorCandidate.coachPatches ?? {}).length +
+      (editorCandidate.gmDismissalDisabled ? 1 : 0) +
+      ((editorCandidate.maxMlbPostingsPerSeason ?? 1) > 1 ? 1 : 0);
+    if (changeCount > 0) {
+      const cleanEditor = { ...editorCandidate, history: [] };
+      files.push({ name: 'editor_store.json', data: JSON.stringify(cleanEditor, null, 2) });
+      hasEditorStore = true;
+    }
+  }
+
+  // 9) patch.json / teams.json / players.json / coaches.json / README.txt
+  const manifest = {
+    name: patchName,
+    version: patchVersion,
+    author: patchAuthor,
+    description: patchDescription,
+    exportedAt: new Date().toISOString(),
+    ...(activePatch?.disableVirtualBranding !== undefined
+      ? { disableVirtualBranding: activePatch.disableVirtualBranding }
+      : {}),
+    ...(activePatch?.brandingRules?.length ? { brandingRules: activePatch.brandingRules } : {}),
+  };
+  files.unshift({ name: 'patch.json', data: JSON.stringify(manifest, null, 2) });
+  files.push({ name: 'teams.json', data: JSON.stringify(teams, null, 2) });
+  if (players.length > 0) {
+    files.push({ name: 'players.json', data: JSON.stringify(players, null, 2) });
+  }
+  if (coaches.length > 0) {
+    files.push({ name: 'coaches.json', data: JSON.stringify(coaches, null, 2) });
+  }
+
+  const readme = [
+    `=== ${patchName} (v${patchVersion}) ===`,
+    `내보내기 시각: ${manifest.exportedAt}`,
+    '',
+    `- 구단 설정: ${Object.keys(teams).length}개 구단`,
+    `- 선수 로스터: ${players.length}명`,
+    `- 코칭스태프: ${coaches.length}명`,
+    `- 구단 로고: ${logoCount}개`,
+    `- 스타디움 이미지: ${stadiumImageCount}장`,
+    `- 단장 취임식 장면: ${inaugurationImageCount}장`,
+    `- 프로필 사진: ${portraitCount}장`,
+    `- 프리게임 에디터 설정: ${hasEditorStore ? '포함' : '없음'}`,
+    '',
+    '적용 방법: KPB GM 2027 게임 내 [설정] 또는 [환경 설정 · 인게임 에디터]의 "로스터 패치 (.zip)" 영역에 이 ZIP 파일을 넣으세요.',
+  ].join('\n');
+  files.push({ name: 'README.txt', data: readme });
+
+  const safeFileBase = patchName.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').slice(0, 48) || 'KPB_roster_patch';
+  return {
+    bytes: createZipBytes(files),
+    fileName: `${safeFileBase}.zip`,
+    teamCount: Object.keys(teams).length,
+    playerCount: players.length,
+    coachCount: coaches.length,
+    logoCount,
+    stadiumImageCount,
+    inaugurationImageCount,
+    portraitCount,
+    hasEditorStore,
+  };
+}
+
 /**
  * 사용자가 바로 수정해 재압축할 수 있는 샘플 로스터 패치 ZIP 바이트 생성
  */

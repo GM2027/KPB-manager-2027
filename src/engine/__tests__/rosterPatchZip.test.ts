@@ -5,6 +5,7 @@ import { createZipBytes, readZipEntries } from '../../utils/zipArchive';
 import {
   applyRosterPatchToCareerInPlace,
   buildSampleRosterPatchZip,
+  exportRosterPatchZipBytes,
   mergeRosterPatchPackages,
   parseRosterPatchZip,
   readImageSize,
@@ -354,6 +355,51 @@ async function runTests() {
     await clearActiveRosterPatch();
     assert.equal(resolvePlayerPortraitSync(hhAce!).sourceType, 'silhouette');
     console.log('✓ public_portraits structure (kbo, overseas, ulsan, virtual/rookies, virtual-team) + merge + reset');
+  }
+
+  // 6) 현재 세이브·에디터·활성 패치 -> 공유용 ZIP 내보내기 및 재적용 왕복 검증
+  {
+    const baseCareer = createNewCareer({ teamId: 'LG', gmName: '내보내기테스트', seed: 2027222, skipPreGameEditor: true });
+    baseCareer.customTeamNames = {
+      LG: { name: '서울 커스텀 익스포트', shortName: '익스포트', stadium: '서울 익스포트 돔' },
+    };
+    const firstLg = Object.values(baseCareer.players).find((p) => p.teamId === 'LG' && p.rosterTier === '1군')!;
+    firstLg.name = '김내보내기';
+    firstLg.ability = 91;
+    firstLg.potential = 95;
+
+    const stadiumPkg = await parseRosterPatchZip(
+      createZipBytes([
+        { name: 'logos/LG.png', data: TINY_PNG },
+        { name: 'stadiums/lg/existing.jpg', data: TINY_PNG },
+        { name: 'inauguration/lg/01_welcome.png', data: TINY_PNG },
+      ]),
+      'base_visuals.zip'
+    );
+
+    const exported = exportRosterPatchZipBytes({
+      name: '공유용 커스텀 로스터',
+      version: '3.0.0',
+      career: baseCareer,
+      activePatch: stadiumPkg,
+    });
+    assert.equal(exported.teamCount, 10);
+    assert.ok(exported.playerCount >= 800);
+    assert.ok(exported.coachCount >= 10);
+    assert.equal(exported.logoCount, 1);
+    assert.equal(exported.stadiumImageCount, 1);
+    assert.equal(exported.inaugurationImageCount, 1);
+
+    const reimported = await parseRosterPatchZip(exported.bytes, exported.fileName);
+    assert.equal(reimported.meta.name, '공유용 커스텀 로스터');
+    assert.equal(reimported.meta.version, '3.0.0');
+    assert.equal(reimported.teams.LG?.name, '서울 커스텀 익스포트');
+    assert.equal(reimported.teams.LG?.stadium, '서울 익스포트 돔');
+    assert.equal(reimported.meta.logoCount, 1);
+    assert.equal(reimported.meta.stadiumImageCount, 1);
+    assert.equal(reimported.meta.inaugurationImageCount, 1);
+    assert.ok(reimported.players.some((p) => p.id === firstLg.id && p.name === '김내보내기' && p.ability === 91));
+    console.log('✓ Export current career/editor/visual patch to ZIP & round-trip re-import');
   }
 
   console.log('rosterPatchZip.test: ALL PASSED');

@@ -11,10 +11,12 @@ import {
 import {
   applyRosterPatchToCareerInPlace,
   buildSampleRosterPatchZip,
+  exportRosterPatchZipBytes,
   mergeRosterPatchPackages,
   parseRosterPatchZip,
   RosterPatchMeta,
 } from '../engine/rosterPatchEngine';
+import { loadPreGameEditorStore } from '../storage/editorStorage';
 import {
   clearActiveRosterPatch,
   getActiveRosterPatch,
@@ -148,6 +150,35 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
     }
   };
 
+  const handleExportCurrentZip = () => {
+    setErrorMessage(null);
+    try {
+      const result = exportRosterPatchZipBytes({
+        career: career ?? null,
+        preGameEditorStore: loadPreGameEditorStore(),
+        activePatch: getActiveRosterPatch(),
+      });
+      const copy = new Uint8Array(result.bytes.byteLength);
+      copy.set(result.bytes);
+      const blob = new Blob([copy], { type: 'application/zip' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = result.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      const msg = `현재 설정을 [${result.fileName}]로 내보냈습니다. (구단 ${result.teamCount} · 선수 ${result.playerCount} · 코치 ${result.coachCount} · 로고 ${result.logoCount} · 스타디움 ${result.stadiumImageCount} · 취임식 ${result.inaugurationImageCount})`;
+      setStatusMessage(msg);
+      onNotify?.(msg, 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'ZIP 내보내기 중 오류가 발생했습니다.';
+      setErrorMessage(msg);
+      onNotify?.(msg, 'error');
+    }
+  };
+
   const handleDownloadSampleZip = () => {
     const zipBytes = buildSampleRosterPatchZip();
     const copy = new Uint8Array(zipBytes.byteLength);
@@ -192,6 +223,16 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
           >
             <Info className="w-3 h-3" />
             <span>구조 안내</span>
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleExportCurrentZip}
+            title="현재 구단명·로스터·에디터·로고·스타디움 설정을 공유용 .zip 로스터 패치로 내보냅니다"
+            className="px-2.5 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-3 h-3" />
+            <span>내보내기 .zip</span>
           </button>
           <button
             type="button"

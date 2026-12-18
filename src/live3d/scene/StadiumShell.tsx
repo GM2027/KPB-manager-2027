@@ -298,9 +298,22 @@ const SHELLS: Record<string, ShellConfig> = {
         'image_qv', 'Concrete5_day', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
         'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
       ],
-      // 구단 로고: 원본 모델의 옛 로고 텍스처(lotte_giants.png) 대신 가상 구단 부산 타이탄즈 로고
+      // 구단 로고 & 외야/전광판 실제 기업·구단 광고 일괄 가상 브랜드 교체
       ledMaterial: 'videoboard',
-      textureOverrides: { lotte_giants: '/logos/hd/LT.png' },
+      textureOverrides: {
+        lotte_giants: '/logos/hd/LT.png',
+        '53879245_340120503298158_2493539893914344849_n': 'scoreboard_flank_titans.png',
+        CoWon: 'fence_ads/vad_01_haeseong_bank.jpg',
+        Samyang: 'fence_ads/vad_04_hanmaru_food.jpg',
+        OutfieldAd3: 'fence_ads/vad_06_speed_motors.jpg',
+        OutfieldAd4: 'fence_ads/vad_08_bexon_sports.jpg',
+        HTB: 'fence_ads/vad_02_bluewave_mobile.jpg',
+        LG: 'fence_ads/vad_10_nexora_tech.jpg',
+        Hyundai: 'fence_ads/vad_11_velos_mobility.jpg',
+        Oriental_Brewing_company: 'fence_ads/vad_03_cheongun_soda.jpg',
+        KEPCO: 'fence_ads/vad_09_nexora_energy.jpg',
+        SK: 'fence_ads/vad_14_vextron_tech.jpg',
+      },
       // 관중석: 원본 관중 그림 면(Crowd_new_3 경사 · crowd_new_2 평면 — 원본 MTL 은 OOTP 실행 폴더 텍스처를 가리켜 비어 있음) 위에
       //  3D 좌석 배치 (초록 기본 · 2층 내야 주황 · 본부석 파랑/빨강)
       seatSurfaces: { slope: ['Crowd_new_3'], flat: ['crowd_new_2'] },
