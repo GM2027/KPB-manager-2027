@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Award } from 'lucide-react';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
-/** 실제 KBO 골든글러브 트로피 디자인 기반 투명 배경 이미지 (골든글러브 전용) */
-export const KBO_GOLDEN_GLOVE_PNG_URL = '/logos/kbo_golden_glove.png';
+/** KPB 골든글러브 트로피 투명 배경 이미지 (골든글러브 전용) */
+export const KBO_GOLDEN_GLOVE_PNG_URL = '/logos/kbo_golden_glove.png?v=3';
 
 interface GoldenGloveIconProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';

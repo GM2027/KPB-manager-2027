@@ -5,8 +5,8 @@ import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { TeamLogo } from './TeamLogo';
 import { ChampionshipBadge } from './ChampionshipBadge';
 
-/** 가상 리그 우승 트로피 이미지 (투명 배경) */
-export const KBO_OFFICIAL_TROPHY_PNG_URL = '/logos/kbo_korean_series_trophy.png?v=2';
+/** KPB 공식 우승 트로피 이미지 (투명 배경) */
+export const KBO_OFFICIAL_TROPHY_PNG_URL = '/logos/kbo_korean_series_trophy.png?v=3';
 
 interface KoreanSeriesTrophyLogoProps {
   teamId?: TeamId | null;

@@ -8,8 +8,8 @@ import {
 } from '../utils/expansionClubRegistry';
 import { getClubTitleCount } from './leagueLifeEngine';
 
-/** 기존 프로젝트에 등록된 실제 KBO 한국시리즈 공식 우승 트로피 PNG (교체·변색 금지) */
-export const OFFICIAL_KS_TROPHY_ASSET_PATH = '/logos/kbo_korean_series_trophy.png?v=2';
+/** KPB 공식 우승 트로피 PNG */
+export const OFFICIAL_KS_TROPHY_ASSET_PATH = '/logos/kbo_korean_series_trophy.png?v=3';
 
 const TEAM_DEFAULT_STADIUM_IMAGES: Record<TeamId, string> = {
   LG: '/stadiums/lg/existing.webp',

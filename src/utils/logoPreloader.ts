@@ -17,8 +17,10 @@ export function preloadAllKboTeamLogos(): void {
     '/logos/KPB.png',
     '/logos/SM.png',
     '/logos/UL.png',
-    '/logos/kbo_korean_series_trophy.png',
-    '/logos/kbo_golden_glove.png',
+    '/logos/kbo_korean_series_trophy.png?v=3',
+    '/logos/kbo_mvp_trophy.png?v=3',
+    '/logos/kbo_roy_trophy.png?v=3',
+    '/logos/kbo_golden_glove.png?v=3',
   ];
   for (const tid of TEAM_IDS) {
     const primary = KBO_TEAMS[tid]?.logoUrls?.[0];

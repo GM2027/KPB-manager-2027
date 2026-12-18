@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { Crown, Shield, Star, Trophy } from 'lucide-react';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
-/** 실제 KBO 정규시즌 MVP 트로피(스타일러스 디자인 계열) 기반 투명 배경 아이콘 이미지 */
-export const KBO_MVP_TROPHY_PNG_URL = '/logos/kbo_mvp_trophy.png';
+/** KPB 정규시즌 MVP 트로피 투명 배경 아이콘 이미지 */
+export const KBO_MVP_TROPHY_PNG_URL = '/logos/kbo_mvp_trophy.png?v=3';
 
-/** 실제 KBO 신인상(신인왕) 트로피(스타일러스 디자인 계열) 기반 투명 배경 아이콘 이미지 */
-export const KBO_ROY_TROPHY_PNG_URL = '/logos/kbo_roy_trophy.png';
+/** KPB 신인왕 트로피 투명 배경 아이콘 이미지 */
+export const KBO_ROY_TROPHY_PNG_URL = '/logos/kbo_roy_trophy.png?v=3';
 
 /** KBO 올스타 배지 로고 (투명 배경) */
 export const KBO_ALLSTAR_BADGE_PNG_URL = '/logos/kbo_allstar_badge.png';
@@ -60,10 +60,10 @@ interface AwardTrophyIconProps {
 }
 
 const TROPHY_SIZE_CLASSES: Record<'xs' | 'sm' | 'md' | 'lg', string> = {
-  xs: 'w-4 h-5',
-  sm: 'w-5 h-6',
-  md: 'w-7 h-9',
-  lg: 'w-14 h-20',
+  xs: 'w-4 h-4',
+  sm: 'w-5 h-5',
+  md: 'w-7 h-7',
+  lg: 'w-20 h-20',
 };
 
 export const KboMvpTrophyIcon: React.FC<AwardTrophyIconProps> = ({

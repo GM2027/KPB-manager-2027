@@ -506,13 +506,13 @@ function detectTrophyAsset(
     eventType === 'CHAMPIONSHIP_CELEBRATION' ||
     /(한국시리즈\s*우승|통합\s*우승|한국시리즈\s*챔피언|V\d+\s*달성)/.test(text)
   ) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_korean_series_trophy.png'), label: 'CHAMPION' };
+    return { url: resolvePublicAssetUrl('/logos/kbo_korean_series_trophy.png?v=3'), label: 'CHAMPION' };
   }
   if (eventType === 'GOLDEN_GLOVE' || /골든글러브/.test(text)) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_golden_glove.png'), label: 'GOLDEN GLOVE' };
+    return { url: resolvePublicAssetUrl('/logos/kbo_golden_glove.png?v=3'), label: 'GOLDEN GLOVE' };
   }
   if (eventType === 'ROOKIE_OF_THE_YEAR' || /(신인왕|신인상)/.test(text)) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_roy_trophy.png'), label: 'ROOKIE OF YEAR' };
+    return { url: resolvePublicAssetUrl('/logos/kbo_roy_trophy.png?v=3'), label: 'ROOKIE OF YEAR' };
   }
   if (
     eventType === 'MVP_AWARD' ||
@@ -524,7 +524,7 @@ function detectTrophyAsset(
       text
     )
   ) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_mvp_trophy.png'), label: 'AWARDS' };
+    return { url: resolvePublicAssetUrl('/logos/kbo_mvp_trophy.png?v=3'), label: 'AWARDS' };
   }
   return null;
 }
