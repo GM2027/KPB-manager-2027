@@ -12,16 +12,16 @@ import { getClubTitleCount } from './leagueLifeEngine';
 export const OFFICIAL_KS_TROPHY_ASSET_PATH = '/logos/kbo_korean_series_trophy.png?v=3';
 
 const TEAM_DEFAULT_STADIUM_IMAGES: Record<TeamId, string> = {
-  LG: '/stadiums/lg/existing.webp',
-  두산: '/stadiums/doosan/existing.webp',
-  한화: '/stadiums/hanwha/existing.webp',
-  삼성: '/stadiums/samsung/existing.webp',
-  KIA: '/stadiums/kia/existing.webp',
-  SSG: '/stadiums/ssg/existing.webp',
-  KT: '/stadiums/kt/existing.webp',
-  롯데: '/stadiums/lotte/existing.webp',
-  NC: '/stadiums/nc/existing.webp',
-  키움: '/stadiums/kiwoom/existing.webp',
+  LG: '/stadiums/lg/existing.jpg',
+  두산: '/stadiums/doosan/existing.jpg',
+  한화: '/stadiums/hanwha/existing.jpg',
+  삼성: '/stadiums/samsung/existing.jpg',
+  KIA: '/stadiums/kia/existing.jpg',
+  SSG: '/stadiums/ssg/existing.jpg',
+  KT: '/stadiums/kt/existing.jpg',
+  롯데: '/stadiums/lotte/existing.jpg',
+  NC: '/stadiums/nc/existing.jpg',
+  키움: '/stadiums/kiwoom/existing.jpg',
   신생: '/stadiums/expansion/existing.webp',
 };
 

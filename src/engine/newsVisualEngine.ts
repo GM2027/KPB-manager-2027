@@ -92,16 +92,16 @@ export const NEWS_BACKDROP_PATHS: Record<NewsImageTheme, string> = {
 };
 
 const TEAM_DEFAULT_STADIUM_PATH: Record<TeamId, string> = {
-  LG: '/stadiums/lg/existing.webp',
-  두산: '/stadiums/doosan/existing.webp',
-  한화: '/stadiums/hanwha/existing.webp',
-  삼성: '/stadiums/samsung/existing.webp',
-  KIA: '/stadiums/kia/existing.webp',
-  SSG: '/stadiums/ssg/existing.webp',
-  KT: '/stadiums/kt/existing.webp',
-  롯데: '/stadiums/lotte/existing.webp',
-  NC: '/stadiums/nc/existing.webp',
-  키움: '/stadiums/kiwoom/existing.webp',
+  LG: '/stadiums/lg/existing.jpg',
+  두산: '/stadiums/doosan/existing.jpg',
+  한화: '/stadiums/hanwha/existing.jpg',
+  삼성: '/stadiums/samsung/existing.jpg',
+  KIA: '/stadiums/kia/existing.jpg',
+  SSG: '/stadiums/ssg/existing.jpg',
+  KT: '/stadiums/kt/existing.jpg',
+  롯데: '/stadiums/lotte/existing.jpg',
+  NC: '/stadiums/nc/existing.jpg',
+  키움: '/stadiums/kiwoom/existing.jpg',
   신생: '/stadiums/expansion/base-1.webp',
 };
 

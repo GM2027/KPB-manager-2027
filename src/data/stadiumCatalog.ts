@@ -860,7 +860,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 68,
       fanSatisfaction: 74,
       annualMaintenanceBillion: 4.8,
-      imagePath: '/stadiums/lg/existing.webp',
+      imagePath: '/stadiums/lg/existing.jpg',
       facilities: makeFacilities(62, 66, {
         ground: { grade: 76, condition: 78 },
         seating: { grade: 56, condition: 60 },
@@ -904,7 +904,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 8,
       fanSatisfaction: 92,
       annualMaintenanceBillion: 4.4,
-      imagePath: '/stadiums/hanwha/existing.webp',
+      imagePath: '/stadiums/hanwha/existing.jpg',
       facilities: makeFacilities(90, 95, {
         ground: { grade: 93, condition: 96 },
         scoreboard: { grade: 94, condition: 97 },
@@ -947,7 +947,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 28,
       fanSatisfaction: 86,
       annualMaintenanceBillion: 4.2,
-      imagePath: '/stadiums/samsung/existing.webp',
+      imagePath: '/stadiums/samsung/existing.jpg',
       facilities: makeFacilities(83, 82, {
         seating: { grade: 86, condition: 84 },
         scoreboard: { grade: 85, condition: 84 },
@@ -988,7 +988,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 32,
       fanSatisfaction: 84,
       annualMaintenanceBillion: 3.9,
-      imagePath: '/stadiums/kia/existing.webp',
+      imagePath: '/stadiums/kia/existing.jpg',
       facilities: makeFacilities(80, 80, {
         ground: { grade: 84, condition: 82 },
         seating: { grade: 82, condition: 81 },
@@ -1028,7 +1028,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 48,
       fanSatisfaction: 82,
       annualMaintenanceBillion: 4.1,
-      imagePath: '/stadiums/ssg/existing.webp',
+      imagePath: '/stadiums/ssg/existing.jpg',
       facilities: makeFacilities(76, 75, {
         scoreboard: { grade: 90, condition: 88 },
         concessions: { grade: 85, condition: 84 },
@@ -1070,7 +1070,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 38,
       fanSatisfaction: 82,
       annualMaintenanceBillion: 3.6,
-      imagePath: '/stadiums/kt/existing.webp',
+      imagePath: '/stadiums/kt/existing.jpg',
       facilities: makeFacilities(78, 79, {
         concessions: { grade: 84, condition: 84 },
         amenities: { grade: 81, condition: 80 },
@@ -1109,7 +1109,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 65,
       fanSatisfaction: 77,
       annualMaintenanceBillion: 4.3,
-      imagePath: '/stadiums/lotte/existing.webp',
+      imagePath: '/stadiums/lotte/existing.jpg',
       facilities: makeFacilities(63, 65, {
         ground: { grade: 74, condition: 75 },
         seating: { grade: 58, condition: 60 },
@@ -1152,7 +1152,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 18,
       fanSatisfaction: 89,
       annualMaintenanceBillion: 3.8,
-      imagePath: '/stadiums/nc/existing.webp',
+      imagePath: '/stadiums/nc/existing.jpg',
       facilities: makeFacilities(88, 90, {
         amenities: { grade: 91, condition: 92 },
         seating: { grade: 90, condition: 91 },
@@ -1192,7 +1192,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
       aging: 26,
       fanSatisfaction: 81,
       annualMaintenanceBillion: 5.1,
-      imagePath: '/stadiums/kiwoom/existing.webp',
+      imagePath: '/stadiums/kiwoom/existing.jpg',
       facilities: makeFacilities(82, 83, {
         hvac: { grade: 91, condition: 90 },
         lighting: { grade: 88, condition: 88 },
@@ -1265,8 +1265,8 @@ const TEAM_NEW_STADIUM_NAMES: Record<TeamId, [string, string, string]> = {
   신생: ['퓨처리스틱 웨이브 아레나', '프리미엄 시그니처 볼파크', '그랜드 스카이 돔'],
 };
 
-/** 디자인 C(new-3.webp)가 실제 돔·개폐식돔 외관인 구단 */
-const DOME_VISUAL_THIRD_TEAMS = new Set<TeamId>(['두산', '한화', '삼성', 'SSG', '키움', '신생']);
+/** 디자인 C(new-3)가 실제 돔·개폐식돔 외관인 구단 (전 구단 개폐식 돔/돔구장 에셋 적용) */
+const DOME_VISUAL_THIRD_TEAMS = new Set<TeamId>(ALL_TEAM_IDS);
 
 /**
  * 10개 구단 × 3종 고유 신구장 디자인 카탈로그 (사용자 제작 정적 WebP 에셋과 designId로 1:1 매핑)
@@ -1306,6 +1306,7 @@ export function buildStadiumDesignCatalog(): StadiumDesignCatalogEntry[] {
     };
 
     const isExpansionTeam = tid === '신생';
+    const stadiumImgExt = isExpansionTeam ? 'webp' : 'jpg';
     const firstType: StadiumType = isKiwoom || isExpansionTeam ? '부분지붕형' : '개방형';
     const firstSubtitle = isExpansionTeam
       ? '곡선 글래스 캐노피 & 미래지향 파사드 랜드마크 신축 구장'
@@ -1335,7 +1336,7 @@ export function buildStadiumDesignCatalog(): StadiumDesignCatalogEntry[] {
         name: openName,
         subtitle: firstSubtitle,
         stadiumType: firstType,
-        imagePath: `/stadiums/${code}/new-1.webp`,
+        imagePath: `/stadiums/${code}/new-1.${stadiumImgExt}`,
         baseCapacity: 25000,
         minCapacity: 20000,
         maxCapacity: 32000,
@@ -1359,7 +1360,7 @@ export function buildStadiumDesignCatalog(): StadiumDesignCatalogEntry[] {
         name: premiumName,
         subtitle: secondSubtitle,
         stadiumType: '부분지붕형',
-        imagePath: `/stadiums/${code}/new-2.webp`,
+        imagePath: `/stadiums/${code}/new-2.${stadiumImgExt}`,
         baseCapacity: 28500,
         minCapacity: 22000,
         maxCapacity: 35000,
@@ -1381,7 +1382,7 @@ export function buildStadiumDesignCatalog(): StadiumDesignCatalogEntry[] {
         name: flagshipName,
         subtitle: thirdSubtitle,
         stadiumType: thirdType,
-        imagePath: `/stadiums/${code}/new-3.webp`,
+        imagePath: `/stadiums/${code}/new-3.${stadiumImgExt}`,
         baseCapacity: 30000,
         minCapacity: 23000,
         maxCapacity: 38000,

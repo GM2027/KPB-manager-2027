@@ -37,7 +37,8 @@ export function teamEnglishName(teamId: TeamId): string {
 /** 구단 홈구장 사진 (기존 구장 에셋) */
 export function teamStadiumImage(teamId: TeamId): string {
   const code = TEAM_STADIUM_ASSET_CODE[teamId] ?? 'lg';
-  return resolvePublicAssetUrl(`/stadiums/${code}/existing.webp`);
+  const ext = code === 'expansion' ? 'webp' : 'jpg';
+  return resolvePublicAssetUrl(`/stadiums/${code}/existing.${ext}`);
 }
 
 /** 홈구장 영문명 (구장 이름으로 판별 · 모르는 구장은 빈 문자열 → 표시 안 함) */

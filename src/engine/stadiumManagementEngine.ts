@@ -213,6 +213,14 @@ export function ensureStadiumSystemInPlace(career: CareerSave): StadiumSystemSta
         ? `design-${career.expansion.profile.stadiumPresetId}`
         : 'design-expansion-base-1';
     }
+    // 구버전 세이브의 10개 구단 .webp 경로를 신규 가상 스타디움 .jpg 경로로 자동 마이그레이션
+    const legacyStadiumWebpRe =
+      /^(\/stadiums\/(?:lg|doosan|hanwha|samsung|kia|ssg|kt|lotte|nc|kiwoom)\/(?:existing|new-[123]))\.webp(\?.*)?$/i;
+    for (const st of Object.values(career.stadiumSystem.stadiums ?? {})) {
+      if (st?.imagePath && legacyStadiumWebpRe.test(st.imagePath)) {
+        st.imagePath = st.imagePath.replace(legacyStadiumWebpRe, '$1.jpg$2');
+      }
+    }
     return career.stadiumSystem;
   }
 

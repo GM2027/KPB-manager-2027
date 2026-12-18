@@ -7,6 +7,17 @@ import { resolvePublicAssetUrl } from '../utils/assetUrl';
 const loadedStadiumImageUrls = new Set<string>();
 const failedStadiumImageUrls = new Set<string>();
 
+/** 기존 세이브에 저장된 구형 10개 구단 .webp 경로를 신규 가상 스타디움 .jpg 경로로 자동 보정 */
+const LEGACY_CLUB_STADIUM_WEBP_RE =
+  /^(\/stadiums\/(?:lg|doosan|hanwha|samsung|kia|ssg|kt|lotte|nc|kiwoom)\/(?:existing|new-[123]))\.webp(\?.*)?$/i;
+
+export function normalizeStadiumImagePath(rawPath: string): string {
+  const trimmed = rawPath.trim();
+  const m = trimmed.match(LEGACY_CLUB_STADIUM_WEBP_RE);
+  if (m) return `${m[1]}.jpg${m[2] ?? ''}`;
+  return trimmed;
+}
+
 export interface StadiumImageProps {
   imagePath?: string | null;
   stadiumName: string;
@@ -33,10 +44,16 @@ export const StadiumImage: React.FC<StadiumImageProps> = React.memo(
     aspectClassName = 'h-52 sm:h-64',
     priority = false,
   }) => {
-    const resolvedUrl = useMemo(() => {
+    const normalizedPath = useMemo(() => {
       if (!imagePath || !imagePath.trim()) return '';
-      return resolvePublicAssetUrl(imagePath.trim());
+      return normalizeStadiumImagePath(imagePath);
     }, [imagePath]);
+
+    const resolvedUrl = useMemo(() => {
+      if (!normalizedPath) return '';
+      return resolvePublicAssetUrl(normalizedPath);
+    }, [normalizedPath]);
+    const isFullBleedPhoto = /\.jpe?g(\?.*)?$/i.test(normalizedPath);
 
     const [failed, setFailed] = useState<boolean>(
       () => !resolvedUrl || failedStadiumImageUrls.has(resolvedUrl)
@@ -115,7 +132,11 @@ export const StadiumImage: React.FC<StadiumImageProps> = React.memo(
             failedStadiumImageUrls.add(resolvedUrl);
             setFailed(true);
           }}
-          className={`w-full h-full object-contain p-2 drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] transition-opacity duration-300 ${
+          className={`w-full h-full ${
+            isFullBleedPhoto
+              ? 'object-cover object-center'
+              : 'object-contain p-2 drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)]'
+          } transition-opacity duration-300 ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
