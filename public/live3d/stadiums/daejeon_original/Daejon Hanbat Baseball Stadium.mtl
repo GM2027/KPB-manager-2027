@@ -1,0 +1,390 @@
+# Alias Wavefront MTL File Exported from SketchUp
+# with OBJexporter (c) 2010/2011 TIG
+# Made for 'Daejon Hanbat Baseball Stadium.obj'
+
+newmtl Default_Material
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl batterseye
+Ka 0.000000 0.000000 0.000000
+Kd 0.372549 0.474510 0.462745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/batterseye.png
+
+newmtl luxury_box_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.282353 0.305882 0.313725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/luxury_box_2.png
+
+newmtl Concrete5_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.658824 0.658824 0.658824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Concrete5_day.png
+
+newmtl Concrete9_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.690196 0.623529
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Concrete9_day.png
+
+newmtl crowd_new_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.286275 0.349020 0.274510
+Ks 0.000000 0.000000 0.000000
+Level 1: 
+
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity1.jpg
+
+newmtl Crowd_new_3
+Ka 0.000000 0.000000 0.000000
+Kd 0.364706 0.376471 0.352941
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity3.jpg
+
+newmtl crowd_new_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.321569 0.360784 0.309804
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity2.jpg
+
+newmtl wall_padding
+Ka 0.000000 0.000000 0.000000
+Kd 0.301961 0.341176 0.305882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/wall_padding.png
+
+newmtl wall_padding2
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.325490 0.298039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/wall_padding2.png
+
+newmtl Metal_Truss
+Ka 0.000000 0.000000 0.000000
+Kd 0.090196 0.109804 0.117647
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Metal_Truss.png
+
+newmtl Foul_Pole_Yellow
+Ka 0.000000 0.000000 0.000000
+Kd 0.988235 0.894118 0.149020
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Foul_Pole_Yellow.jpg
+
+newmtl WallPadding6
+Ka 0.000000 0.000000 0.000000
+Kd 0.400000 0.415686 0.419608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/WallPadding6.jpg
+
+newmtl Baseball_grass
+Ka 0.000000 0.000000 0.000000
+Kd 0.254902 0.529412 0.274510
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Baseball_grass.JPG
+
+newmtl MetalPanel4_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.854902 0.854902 0.843137
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/MetalPanel4_day.png
+
+newmtl first_base_entrance
+Ka 0.000000 0.000000 0.000000
+Kd 0.501961 0.415686 0.388235
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/first_base_entrance.jpg
+
+newmtl MetalAluminumAnodized_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/MetalAluminumAnodized_day.png
+
+newmtl OriolePark_UpperBrace12
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.352941 0.368627
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/OriolePark_UpperBrace12.png
+
+newmtl road2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.509804 0.490196 0.454902
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/road2_day.png
+
+newmtl road1_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.411765 0.415686 0.431373
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/road1_day.png
+
+newmtl FloorMasonry2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.686275 0.639216 0.572549
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/FloorMasonry2_day.png
+
+newmtl parkinglot_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.470588 0.494118 0.501961
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/parkinglot_day.png
+
+newmtl Groundcover_Sand_Smooth1
+Ka 0.000000 0.000000 0.000000
+Kd 0.713725 0.580392 0.396078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Groundcover_Sand_Smooth1.jpg
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295.png
+
+newmtl pitchingrubber
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/pitchingrubber.png
+
+newmtl image_qv
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/image_qv.png
+
+newmtl home_plate1
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/home_plate1.png
+
+newmtl Material18
+Ka 0.000000 0.000000 0.000000
+Kd 0.274510 0.360784 0.498039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Material18.png
+
+newmtl color1
+Ka 0.000000 0.000000 0.000000
+Kd 0.145098 0.137255 0.137255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/color1.png
+
+newmtl banner1
+Ka 0.000000 0.000000 0.000000
+Kd 0.066667 0.031373 0.007843
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/banner1.png
+
+newmtl videoboard
+Ka 0.000000 0.000000 0.000000
+Kd 0.607843 0.556863 0.525490
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/videoboard.png
+
+newmtl Home_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.117647 0.074510 0.027451
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Home_Dugout.png
+
+newmtl Away_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.227451 0.188235 0.160784
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Away_Dugout.png
+
+newmtl hanwha_eagles
+Ka 0.000000 0.000000 0.000000
+Kd 0.180392 0.133333 0.101961
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/hanwha_eagles.png
+
+newmtl KEPCO
+Ka 0.000000 0.000000 0.000000
+Kd 0.909804 0.858824 0.929412
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/KEPCO.png
+
+newmtl KoreanTobaccoGinseng
+Ka 0.000000 0.000000 0.000000
+Kd 0.854902 0.917647 0.980392
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/KoreanTobaccoGinseng.png
+
+newmtl HiteJinro
+Ka 0.000000 0.000000 0.000000
+Kd 0.890196 0.933333 0.964706
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/HiteJinro.png
+
+newmtl Oriental_Brewing_company
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.874510 0.917647
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Oriental_Brewing_company.png
+
+newmtl AsianaAirlines
+Ka 0.000000 0.000000 0.000000
+Kd 0.972549 0.949020 0.952941
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/AsianaAirlines.png
+
+newmtl Hyundai
+Ka 0.000000 0.000000 0.000000
+Kd 0.909804 0.925490 0.941176
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Hyundai.png
+
+newmtl grass_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.443137 0.584314 0.196078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/grass_day.png
+
+newmtl facade13_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.666667 0.686275 0.670588
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/facade13_day.png
+
+newmtl Brick4_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.803922 0.768627 0.741176
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Brick4_day.png
+
+newmtl Concrete2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.854902 0.854902 0.854902
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Concrete2_day.png
+
+newmtl F9145201FFE404ABCC01758018A50EDlogo
+Ka 0.000000 0.000000 0.000000
+Kd 0.992157 0.945098 0.921569
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/F9145201FFE404ABCC01758018A50EDlogo.png
+
+newmtl Samsung
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.780392 0.882353
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Samsung.png
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1.png
+
+newmtl pitchingrubber1
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/pitchingrubber1.png
+
+newmtl home_plate2
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/home_plate2.png
+
+newmtl LG
+Ka 0.000000 0.000000 0.000000
+Kd 0.878431 0.741176 0.803922
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/LG.png
+
+newmtl scoreboard
+Ka 0.000000 0.000000 0.000000
+Kd 0.200000 0.243137 0.227451
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/scoreboard.jpg
+
+newmtl skyline_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.145098 0.125490 0.113725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/skyline_day.png
+
+newmtl Metal_Aluminum_Anodized1
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/Metal_Aluminum_Anodized1.jpg
+
+newmtl lights_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.682353 0.682353 0.698039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Daejon Hanbat Baseball Stadium_Textures/lights_day.png
+
+#EOF

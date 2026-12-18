@@ -11,7 +11,7 @@ import { getPlayerSeasonBatterStats, getPlayerSeasonPitcherStats } from '../engi
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import {
-  HANWHA_BALLPARK_DIMENSIONS,
+  HANBAT_STADIUM_DIMENSIONS,
   JAMSIL_ALT_2027_DIMENSIONS,
   JAMSIL_DIMENSIONS,
   KIA_CHAMPIONS_FIELD_DIMENSIONS,
@@ -148,7 +148,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
       ? JAMSIL_ALT_2027_DIMENSIONS
       : JAMSIL_DIMENSIONS
     : realBallpark
-    ? HANWHA_BALLPARK_DIMENSIONS
+    ? HANBAT_STADIUM_DIMENSIONS
     : lionsPark
       ? SAMSUNG_LIONS_PARK_DIMENSIONS
       : wizPark

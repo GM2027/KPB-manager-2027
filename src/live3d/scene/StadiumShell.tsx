@@ -133,13 +133,59 @@ const SHELLS: Record<string, ShellConfig> = {
   lg: { file: 'lg', plate: [0.018, 0.284], rotDeg: 0 },
   doosan: JAMSIL_DOOSAN_ORIGINAL,
   kiwoom: { file: 'kiwoom', plate: [0.19, 0.634], rotDeg: 1.3, rayY: 0.1 },
-  // 대전 한화생명 볼파크: Blender 절차 모델 (blender/hanwha_ballpark/generate_hanwha_ballpark.py)
+  // 대전 호크스 스타디움(대전 한밭야구장): 사용자 제공 원본 모델 'Daejon Hanbat Baseball Stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+  //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
   hanwha: {
-    file: 'hanwha',
-    plate: [-0.001, 0.581],
+    file: 'daejeon_original',
+    plate: [0, 0],
     rotDeg: 0,
-    groundFit: true,
-    native: { lodFiles: ['hanwha_ballpark', 'hanwha_ballpark_lod1', 'hanwha_ballpark_lod2'] },
+    native: { lodFiles: ['daejeon_original', 'daejeon_original', 'daejeon_original'] },
+    originalObj: {
+      dir: 'daejeon_original',
+      obj: 'Daejon Hanbat Baseball Stadium.obj',
+      mtl: 'Daejon Hanbat Baseball Stadium.mtl',
+      rotYDeg: 45,
+      hideMaterials: [
+        'Baseball_grass', 'Groundcover_Sand_Smooth1', 'home_plate1', 'home_plate2', 'pitchingrubber', 'pitchingrubber1',
+        'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+        'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
+      ],
+      ledMaterial: 'videoboard',
+      textureOverrides: {
+        hanwha_eagles: '/logos/hd/HH.png',
+        Home_Dugout: 'Daejon Hanbat Baseball Stadium_Textures/Home_Dugout.png',
+        Away_Dugout: 'Daejon Hanbat Baseball Stadium_Textures/Away_Dugout.png',
+        banner1: 'Daejon Hanbat Baseball Stadium_Textures/banner1.png',
+        scoreboard: 'Daejon Hanbat Baseball Stadium_Textures/scoreboard.jpg',
+        F9145201FFE404ABCC01758018A50EDlogo: 'Daejon Hanbat Baseball Stadium_Textures/F9145201FFE404ABCC01758018A50EDlogo.png',
+        Samsung: 'Daejon Hanbat Baseball Stadium_Textures/Samsung.png',
+        LG: 'Daejon Hanbat Baseball Stadium_Textures/LG.png',
+        KEPCO: 'Daejon Hanbat Baseball Stadium_Textures/KEPCO.png',
+        KoreanTobaccoGinseng: 'Daejon Hanbat Baseball Stadium_Textures/KoreanTobaccoGinseng.png',
+        HiteJinro: 'Daejon Hanbat Baseball Stadium_Textures/HiteJinro.png',
+        Oriental_Brewing_company: 'Daejon Hanbat Baseball Stadium_Textures/Oriental_Brewing_company.png',
+      },
+      cutoutMaterials: ['Material18', 'Metal_Truss', 'OriolePark_UpperBrace12'],
+      invisibleMaterials: ['skyline_day'],
+      seatSurfaces: {
+        slope: ['crowd_new_1', 'crowd_new_2', 'Crowd_new_3'],
+        flat: [],
+        palette: { upper: '#b84d12', behindHome: '#24201e', infieldSide: '#d95c16', main: '#2f753e' },
+      },
+      fenceAds: {
+        wallMaterial: 'wall_padding',
+        backstopMaterial: 'wall_padding2',
+        hideMaterials: ['AsianaAirlines', 'Hyundai'],
+        dir: '/live3d/stadiums/sajik_original/fence_ads/',
+        panelY0: 0.45,
+        panelH: 2.3,
+        ads: [
+          'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+          'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+          'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+        ],
+      },
+    },
   },
   // 창원 랩터스 스타디움(랩터스 파크): 사용자 제공 원본 모델 'Changwon NC Park.obj' 를 그대로 직접 로드 (변환·재제작 없음)
   //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z

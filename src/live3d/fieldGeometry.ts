@@ -150,6 +150,16 @@ export const SAJIK_STADIUM_DIMENSIONS: FieldDimensions = {
   grassLift: 0.1, // 사용자 요청: 잔디 조금 밝게
 };
 
+/** 대전 호크스 스타디움(한밭야구장 원본 모델 실측 규격 · 좌 99.5 · 좌중 114 · 중앙 119.5 · 우중 113.5 · 우 101 · 담장 3.21m) */
+export const HANBAT_STADIUM_DIMENSIONS: FieldDimensions = {
+  leftM: 99.5,
+  leftCenterM: 114,
+  centerM: 119.5,
+  rightCenterM: 113.5,
+  rightM: 101,
+  fenceHeightM: 3.21,
+};
+
 /** 잠실 돔구장 공사 기간(2027~2031 시즌): LG·두산은 잠실 올림픽주경기장 대체 구장 사용 (보도 기준, 돔 개장 2032 목표) */
 export function isJamsilAltParkSeason(season: number | undefined): boolean {
   return typeof season === 'number' && season >= 2027 && season <= 2031;
