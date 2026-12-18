@@ -52,7 +52,11 @@ interface ShellConfig {
      * 관중석 면 재질 (원본은 관중 그림을 입힌 경사면) → 그 위에 3D 좌석을 줄지어 배치 (스타디움 형상은 그대로)
      * slope = 경사 관중석 · flat = 평평한 관중석 (홈 방향으로 좌석 배치)
      */
-    seatSurfaces?: { slope: string[]; flat: string[] };
+    seatSurfaces?: {
+      slope: string[];
+      flat: string[];
+      palette?: { upper: string; behindHome: string; infieldSide: string; main: string };
+    };
     /** 더그아웃 지붕 띠 (재질 이름) → 검정 바탕 · 흰 글씨 · 최신 구단 로고로 다시 그림 (원본 파일은 그대로) */
     dugoutBanner?: { material: string; text: string };
     /** 전광판 위 빨간 조명 간판(구단명·로고·시계) + 철탑 꼭대기 빨간 항공등 */
@@ -64,7 +68,7 @@ interface ShellConfig {
     /** 재질 사진 교체 (형상·UV 그대로, 사진 반복 배율·위치만 지정) */
     retexture?: { material: string; file: string; repeat: [number, number]; offset?: [number, number] }[];
     /** 외야 담장 광고: 담장 안쪽 면을 따라 광고 이미지를 이어 붙임 (모델 형상은 그대로, 앞에 얇게 덧댐) */
-    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number] };
+    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number]; panelY0?: number; panelH?: number };
     /** 재질 이름 → 교체 텍스처 경로 (원본 파일은 그대로 두고 불러온 뒤 재질의 텍스처만 교체) */
     textureOverrides?: Record<string, string>;
   };
@@ -90,7 +94,53 @@ const SHELLS: Record<string, ShellConfig> = {
     groundFit: true,
     native: { lodFiles: ['hanwha_ballpark', 'hanwha_ballpark_lod1', 'hanwha_ballpark_lod2'] },
   },
-  nc: { file: 'nc', plate: [-0.033, 0.36], rotDeg: 0 },
+  // 창원 랩터스 스타디움(랩터스 파크): 사용자 제공 원본 모델 'Changwon NC Park.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+  //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
+  nc: {
+    file: 'changwon_original',
+    plate: [0, 0],
+    rotDeg: 0,
+    native: { lodFiles: ['changwon_original', 'changwon_original', 'changwon_original'] },
+    originalObj: {
+      dir: 'changwon_original',
+      obj: 'Changwon NC Park.obj',
+      mtl: 'Changwon NC Park.mtl',
+      rotYDeg: 45,
+      hideMaterials: [
+        'artificialturf1', 'Groundcover_Sand_Smooth1', 'home_plate1', 'home_plate2', 'pitchingrubber', 'pitchingrubber1', 'Material18',
+        'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+        'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
+      ],
+      ledMaterial: 'videoboard',
+      textureOverrides: {
+        nc_dinos: '/logos/hd/NC.png',
+        Outfield_Sign: 'Changwon NC Park_Textures/Outfield_Sign.png',
+        videoboard2: 'Changwon NC Park_Textures/videoboard2.png',
+        Home_Dugout: 'Changwon NC Park_Textures/Home_Dugout.png',
+        Away_Dugout: 'Changwon NC Park_Textures/Away_Dugout.png',
+        banner1: 'Changwon NC Park_Textures/banner1.png',
+      },
+      invisibleMaterials: ['skyline_day'],
+      seatSurfaces: {
+        slope: ['Crowd_new_3'],
+        flat: ['crowd_new_2'],
+        palette: { upper: '#24467c', behindHome: '#17305c', infieldSide: '#b8944a', main: '#2d5a3b' },
+      },
+      fenceAds: {
+        wallMaterial: 'wall_padding',
+        backstopMaterial: 'wall_padding2',
+        hideMaterials: ['OutfieldAd1', 'OutfieldAd2', 'OutfieldAd3', 'CoWon', 'KEPCO2', 'AsianaAirlines'],
+        dir: '/live3d/stadiums/sajik_original/fence_ads/',
+        panelY0: 0.35,
+        panelH: 1.9,
+        ads: [
+          'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+          'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+          'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+        ],
+      },
+    },
+  },
   // 부산 사직야구장: 사용자 제공 원본 모델 'Busan Sajik Baseball Stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
   //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
   lotte: {
@@ -283,6 +333,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
   const mtlUrl = base + encodeURIComponent(o.mtl);
   return new Promise<THREE.Group>((res, rej) => {
     const mtl = new MTLLoader();
+    mtl.setMaterialOptions({ wrap: THREE.RepeatWrapping });
     mtl.setPath(base);
     mtl.setResourcePath(base);
     mtl.load(
@@ -417,7 +468,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
               });
             }
             if (o.fenceAds) {
-              const fa = buildFenceAds(model, o.fenceAds, base, o.fenceAds.wallMaterial, 85, 135, true, 0.9, 2.4);
+              const fa = buildFenceAds(model, o.fenceAds, base, o.fenceAds.wallMaterial, 85, 135, true, o.fenceAds.panelY0 ?? 0.9, o.fenceAds.panelH ?? 2.4);
               if (fa) model.add(fa);
               if (o.fenceAds.backstopMaterial) {
                 const bs = buildFenceAds(model, o.fenceAds, base, o.fenceAds.backstopMaterial, 15, 32, false, 0.2, 1.6);
@@ -439,7 +490,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
               });
             }
             const root = new THREE.Group();
-            root.name = 'Sajik_Original_OBJ';
+            root.name = `${o.dir}_OBJ`;
             // OBJ UV 는 아래쪽이 v=0 (캔버스 텍스처 그대로 사용 · GLB 처럼 상하 반전하지 않음)
             root.userData.ledUvBottomUp = true;
             if (o.ledMaterial) {
@@ -453,7 +504,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
             if (o.seatSurfaces) {
               const seats = buildSeatRows(model, o.seatSurfaces, THREE.MathUtils.degToRad(o.rotYDeg));
               if (seats) model.add(seats);
-              console.info('[live3d] 사직 관중석 좌석 배치', { seats: seats?.count ?? 0 });
+              console.info('[live3d] 원본 구장 관중석 좌석 배치', { dir: o.dir, seats: seats?.count ?? 0 });
             }
             const clips = (model as THREE.Object3D & { animations?: THREE.AnimationClip[] }).animations ?? [];
             console.info('[live3d] 원본 구장 모델 로드 성공', {
@@ -577,7 +628,10 @@ function buildFenceAds(
 
   const loader = new THREE.TextureLoader();
   const load = (f: string) => {
-    const tx = loader.load(base + cfg.dir + encodeURIComponent(f));
+    const url = cfg.dir.startsWith('/')
+      ? resolvePublicAssetUrl(cfg.dir + encodeURIComponent(f))
+      : base + cfg.dir + encodeURIComponent(f);
+    const tx = loader.load(url);
     tx.colorSpace = THREE.SRGBColorSpace;
     tx.anisotropy = 8;
     return tx;
@@ -838,6 +892,7 @@ function buildScoreboardCrown(model: THREE.Object3D, led: THREE.Mesh, text: stri
 /** 원본 그라운드 재질 → 게임 그라운드와 같은 잔디·흙 사진 (사진 한 장이 덮는 실제 크기 = 게임 그라운드와 동일) */
 const GROUND_MATCH: Record<string, { url: string; tileM: number }> = {
   Baseball_grass: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
+  artificialturf1: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
   Groundcover_Sand_Smooth1: { url: GRASS_TEXTURE_URLS.dirt, tileM: 3 },
 };
 const groundTexCache = new Map<string, THREE.Texture>();
@@ -884,7 +939,11 @@ function seatGeometry(): THREE.BufferGeometry {
  *  2층(높이 15.5m 이상) 내야 = 주황 · 1층 본부석(포수 뒤) = 파랑, 그 양옆 = 빨강 · 나머지 = 초록
  * 관중 그림 면(원본 텍스처 파일 없음)은 회색 콘크리트 바닥으로 표시
  */
-function buildSeatRows(model: THREE.Object3D, surf: { slope: string[]; flat: string[] }, rotY: number): THREE.InstancedMesh | null {
+function buildSeatRows(
+  model: THREE.Object3D,
+  surf: { slope: string[]; flat: string[]; palette?: { upper: string; behindHome: string; infieldSide: string; main: string } },
+  rotY: number
+): THREE.InstancedMesh | null {
   model.updateMatrixWorld(true);
   const slope = new Set(surf.slope);
   const flat = new Set(surf.flat);
@@ -969,10 +1028,10 @@ function buildSeatRows(model: THREE.Object3D, surf: { slope: string[]; flat: str
   const s = new THREE.Vector3(1, 1, 1);
   const m4 = new THREE.Matrix4();
   const col = new THREE.Color();
-  const GREEN = new THREE.Color('#4f8f2c');
-  const ORANGE = new THREE.Color('#c9742a');
-  const BLUE = new THREE.Color('#2e5ea6');
-  const RED = new THREE.Color('#a8392b');
+  const GREEN = new THREE.Color(surf.palette?.main ?? '#4f8f2c');
+  const ORANGE = new THREE.Color(surf.palette?.upper ?? '#c9742a');
+  const BLUE = new THREE.Color(surf.palette?.behindHome ?? '#2e5ea6');
+  const RED = new THREE.Color(surf.palette?.infieldSide ?? '#a8392b');
   const cr = Math.cos(rotY);
   const sr = Math.sin(rotY);
   pts.forEach(({ p, yaw, bx, bz }, i) => {

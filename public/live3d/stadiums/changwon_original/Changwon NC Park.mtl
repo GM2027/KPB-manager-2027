@@ -1,0 +1,337 @@
+# Alias Wavefront MTL File Exported from SketchUp
+# with OBJexporter (c) 2010/2011 TIG
+# Made for 'Changwon NC Park.obj'
+
+newmtl Default_Material
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl parkinglot_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.470588 0.494118 0.501961
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/parkinglot_day.png
+
+newmtl grass_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.443137 0.584314 0.196078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/grass_day.png
+
+newmtl Concrete5_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.658824 0.658824 0.658824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Concrete5_day.png
+
+newmtl Concrete9_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.690196 0.623529
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Concrete9_day.png
+
+newmtl Concrete3_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.850980
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Concrete3_day.png
+
+newmtl Glasswindows_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.517647 0.623529 0.721569
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Glasswindows_day.png
+
+newmtl MetalPanel4_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.854902 0.854902 0.843137
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/MetalPanel4_day.png
+
+newmtl color1
+Ka 0.000000 0.000000 0.000000
+Kd 0.145098 0.137255 0.137255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/color1.png
+
+newmtl luxury_box_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.282353 0.305882 0.313725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/luxury_box_2.png
+
+newmtl crowd_new_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.321569 0.360784 0.309804
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity2.jpg
+
+newmtl Crowd_new_3
+Ka 0.000000 0.000000 0.000000
+Kd 0.364706 0.376471 0.352941
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity3.jpg
+
+newmtl wall_padding
+Ka 0.000000 0.000000 0.000000
+Kd 0.301961 0.341176 0.305882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/wall_padding.png
+
+newmtl Foul_Pole_Yellow
+Ka 0.000000 0.000000 0.000000
+Kd 0.988235 0.894118 0.149020
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Foul_Pole_Yellow.jpg
+
+newmtl wall_padding2
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.325490 0.298039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/wall_padding2.png
+
+newmtl WallPadding6
+Ka 0.000000 0.000000 0.000000
+Kd 0.400000 0.415686 0.419608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/WallPadding6.jpg
+
+newmtl Groundcover_Sand_Smooth1
+Ka 0.000000 0.000000 0.000000
+Kd 0.713725 0.580392 0.396078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Groundcover_Sand_Smooth1.jpg
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295.png
+
+newmtl pitchingrubber
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/pitchingrubber.png
+
+newmtl image_qv
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/image_qv.png
+
+newmtl home_plate1
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/home_plate1.png
+
+newmtl artificialturf1
+Ka 0.000000 0.000000 0.000000
+Kd 0.380392 0.580392 0.282353
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/artificialturf1.png
+
+newmtl Material18
+Ka 0.000000 0.000000 0.000000
+Kd 0.274510 0.360784 0.498039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Material18.png
+
+newmtl MetalAluminumAnodized_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/MetalAluminumAnodized_day.png
+
+newmtl lights_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.682353 0.682353 0.698039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/lights_day.png
+
+newmtl newtex
+Ka 0.000000 0.000000 0.000000
+Kd 0.894118 0.905882 0.905882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/newtex.png
+
+newmtl banner1
+Ka 0.000000 0.000000 0.000000
+Kd 0.137255 0.286275 0.482353
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/banner1.png
+
+newmtl Home_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.200000 0.321569 0.490196
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Home_Dugout.png
+
+newmtl Away_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.223529 0.329412 0.482353
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Away_Dugout.png
+
+newmtl videoboard
+Ka 0.000000 0.000000 0.000000
+Kd 0.494118 0.501961 0.466667
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/videoboard.png
+
+newmtl videoboard2
+Ka 0.000000 0.000000 0.000000
+Kd 0.400000 0.407843 0.439216
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/videoboard2.png
+
+newmtl nc_dinos
+Ka 0.000000 0.000000 0.000000
+Kd 0.231373 0.227451 0.235294
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/nc_dinos.png
+
+newmtl OutfieldAd1
+Ka 0.000000 0.000000 0.000000
+Kd 0.603922 0.815686 0.862745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/OutfieldAd1.png
+
+newmtl OutfieldAd2
+Ka 0.000000 0.000000 0.000000
+Kd 0.866667 0.898039 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/OutfieldAd2.png
+
+newmtl OutfieldAd3
+Ka 0.000000 0.000000 0.000000
+Kd 0.933333 0.866667 0.886275
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/OutfieldAd3.png
+
+newmtl CoWon
+Ka 0.000000 0.000000 0.000000
+Kd 0.807843 0.807843 0.807843
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/CoWon.png
+
+newmtl KEPCO2
+Ka 0.000000 0.000000 0.000000
+Kd 0.937255 0.839216 0.870588
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/KEPCO2.png
+
+newmtl AsianaAirlines
+Ka 0.000000 0.000000 0.000000
+Kd 0.972549 0.949020 0.952941
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/AsianaAirlines.png
+
+newmtl Outfield_Sign
+Ka 0.000000 0.000000 0.000000
+Kd 0.168627 0.305882 0.490196
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Outfield_Sign.png
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1.png
+
+newmtl pitchingrubber1
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/pitchingrubber1.png
+
+newmtl home_plate2
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/home_plate2.png
+
+newmtl Windows1_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.407843 0.517647 0.756863
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Windows1_day.png
+
+newmtl Glasswindows_day1
+Ka 0.000000 0.000000 0.000000
+Kd 0.517647 0.623529 0.721569
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Glasswindows_day1.png
+
+newmtl Fencing_Chain_Link
+Ka 0.000000 0.000000 0.000000
+Kd 0.901961 0.898039 0.898039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Fencing_Chain_Link.png
+
+newmtl skyline_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.105882 0.113725 0.125490
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/skyline_day.png
+
+newmtl Metal_Aluminum_Anodized1
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Changwon NC Park_Textures/Metal_Aluminum_Anodized1.jpg
+
+#EOF
