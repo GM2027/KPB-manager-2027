@@ -15,6 +15,12 @@ import {
 import type { BrandingTextRule } from '../utils/brandingTextGuard';
 import { CustomTeamLogoMap } from '../utils/customTeamLogoRegistry';
 import { CustomTeamNameMap } from '../utils/customTeamNameRegistry';
+import {
+  countCustomStadiumImages,
+  CustomStadiumImageMap,
+  isStadiumAssetPath,
+  resolveStadiumImageSlot,
+} from '../utils/customStadiumImageRegistry';
 import { createZipBytes, decodeZipText, readZipEntries } from '../utils/zipArchive';
 import { applyPreGameEditorStoreToNewCareerInPlace } from './editorEngine';
 import { optimizeBattingLineup } from './lineupOptimizer';
@@ -93,6 +99,8 @@ export interface RosterPatchMeta {
   portraitCount: number;
   hasPreGameEditorPayload: boolean;
   disableVirtualBranding?: boolean;
+  /** 스타디움 이미지 수 (구 버전 패치에는 없음) */
+  stadiumImageCount?: number;
 }
 
 export interface RosterPatchPackage {
@@ -104,6 +112,8 @@ export interface RosterPatchPackage {
   clubLogos: CustomTeamLogoMap;
   /** key: playerId / permanentId / `${teamId}::${playerName}` / `name::${playerName}` -> Data URL */
   portraits: Record<string, string>;
+  /** 스타디움 이미지 (구단별 · 슬롯별 Data URL, 구 버전 패치에는 없음) */
+  stadiumImages?: CustomStadiumImageMap;
   brandingRules?: BrandingTextRule[];
   disableVirtualBranding?: boolean;
   preGameEditorStore?: Partial<PreGameEditorStore>;
@@ -203,6 +213,8 @@ const TEAM_ALIAS_MAP: Record<string, TeamId> = {
   '광주 팬서스': 'KIA',
   팬서스: 'KIA',
   신생: '신생',
+  expansion: '신생',
+  신생구단: '신생',
 };
 
 const VALID_POSITIONS = new Set<Position>(['SP', 'RP', 'CL', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH']);
@@ -656,11 +668,39 @@ export async function parseRosterPatchZip(
   const coaches: RosterPatchCoachEntry[] = [];
   const clubLogos: CustomTeamLogoMap = {};
   const portraits: Record<string, string> = {};
+  const stadiumImages: CustomStadiumImageMap = {};
   let preGameEditorStore: Partial<PreGameEditorStore> | undefined;
 
   for (const entry of entries) {
     const lowerPath = entry.path.toLowerCase();
     const baseName = lowerPath.split('/').pop() ?? '';
+
+    // 0) 이미지 에셋: 스타디움 이미지
+    //   - stadiums/{구단}/{existing|new-1|new-2|new-3|base-1..3}.{jpg|png|webp}
+    //   - stadiums/{구단}.{jpg|png|webp} (구단당 1장 단축형 -> existing 슬롯)
+    if (isStadiumAssetPath(entry.path) || isStadiumAssetPath(entry.rawPath)) {
+      const mime = detectImageMime(entry.path);
+      if (mime && mime !== 'image/svg+xml') {
+        const parts = entry.path.split('/');
+        const fileStem = (parts[parts.length - 1] ?? '').replace(/\.[^.]+$/, '');
+        const parentName = parts.length >= 2 ? parts[parts.length - 2] : '';
+        const folderTeam = resolvePatchTeamId(parentName);
+        if (folderTeam) {
+          const slot = resolveStadiumImageSlot(fileStem);
+          if (slot) {
+            const club = (stadiumImages[folderTeam] ??= {});
+            club[slot] = bytesToImageDataUrl(entry.data, mime);
+          }
+        } else {
+          const fileTeam = resolvePatchTeamId(fileStem);
+          if (fileTeam) {
+            const club = (stadiumImages[fileTeam] ??= {});
+            club.existing = bytesToImageDataUrl(entry.data, mime);
+          }
+        }
+        continue;
+      }
+    }
 
     // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg)
     if (lowerPath.startsWith('logos/') || lowerPath.includes('/logos/')) {
@@ -794,7 +834,9 @@ export async function parseRosterPatchZip(
   const teamOverrideCount = Object.keys(teams).length;
   const logoCount = Object.keys(clubLogos).length;
   const portraitCount = Object.keys(portraits).length;
+  const stadiumImageCount = countCustomStadiumImages(stadiumImages);
   const hasAnyContent =
+    stadiumImageCount > 0 ||
     teamOverrideCount > 0 ||
     players.length > 0 ||
     coaches.length > 0 ||
@@ -806,7 +848,7 @@ export async function parseRosterPatchZip(
 
   if (!hasAnyContent) {
     throw new Error(
-      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json, players.csv, coaches.json, logos/*, portraits/* 중 하나 이상이 필요합니다)'
+      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json, players.csv, coaches.json, logos/*, portraits/*, stadiums/* 중 하나 이상이 필요합니다)'
     );
   }
 
@@ -827,12 +869,14 @@ export async function parseRosterPatchZip(
       portraitCount,
       hasPreGameEditorPayload: Boolean(preGameEditorStore),
       disableVirtualBranding,
+      ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
     },
     teams,
     players,
     coaches,
     clubLogos,
     portraits,
+    ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
     brandingRules,
     disableVirtualBranding,
     preGameEditorStore,
@@ -1265,6 +1309,9 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     '  - coaches.json: 구단별 감독/코치 이름 및 능력치 수정',
     '  - logos/{팀코드}.png|svg|webp: 구단 로고 (예: logos/LG.png, logos/HH.png, logos/OB.png)',
     '  - portraits/{팀코드}/{선수명}.png 또는 portraits/{선수ID}.png: 선수 프로필 사진',
+    '  - stadiums/{구단}/{existing|new-1|new-2|new-3}.{jpg|png|webp}: 구단별 스타디움 이미지 교체',
+    '      (예: stadiums/lg/existing.jpg, stadiums/lotte/new-1.jpg, 또는 stadiums/LG.jpg 1장 단축형)',
+    '      (상위 폴더 이름에 "구장" 또는 "스타디움"이 들어가도 자동 인식 · 신생 구단은 expansion/base-1~3, new-1~3)',
     '',
     '2. 팀 코드 안내',
     '  LG / 두산(OB) / 키움(WO) / 한화(HH) / SSG(SK) / 삼성(SS) / NC / KT / 롯데(LT) / KIA(HT)',

@@ -8,6 +8,7 @@ import {
   parseRosterPatchZip,
 } from '../rosterPatchEngine';
 import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
+import { getCustomStadiumImageOverride } from '../../utils/customStadiumImageRegistry';
 import {
   clearActiveRosterPatch,
   getActiveRosterPatch,
@@ -157,6 +158,54 @@ async function runTests() {
     assert.equal(KBO_TEAMS.LG.name, origLgName);
     assert.equal(KBO_TEAMS.LG.stadium, origLgStadium);
     console.log('✓ Full ZIP roster patch apply, new-game auto-apply, portrait resolve, and clean reset');
+  }
+
+  // 4) 스타디움 이미지 패치: 구단별 기존/신구장 슬롯 · 구단 단축형 파일명 · 신생 구단 · 잠실 teamId 우선 매칭 · 폴더 단독 압축 · 해제 원복
+  {
+    const zip = createZipBytes([
+      { name: 'stadiums/lg/existing.jpg', data: TINY_PNG },
+      { name: 'stadiums/doosan/existing.png', data: TINY_PNG },
+      { name: 'stadiums/lotte/new-1.webp', data: TINY_PNG },
+      { name: 'stadiums/한화/신구장3.jpg', data: TINY_PNG },
+      { name: 'stadiums/KT.png', data: TINY_PNG },
+      { name: 'stadiums/expansion/base-1.webp', data: TINY_PNG },
+      { name: 'stadiums/unknown/existing.jpg', data: TINY_PNG },
+    ]);
+    const pkg = await parseRosterPatchZip(zip, 'stadiums_patch.zip');
+    assert.equal(pkg.meta.stadiumImageCount, 6);
+    assert.ok(pkg.stadiumImages?.LG?.existing?.startsWith('data:image/jpeg;base64,'));
+    assert.ok(pkg.stadiumImages?.['두산']?.existing?.startsWith('data:image/png;base64,'));
+    assert.ok(pkg.stadiumImages?.['롯데']?.['new-1']?.startsWith('data:image/webp;base64,'));
+    assert.ok(pkg.stadiumImages?.['한화']?.['new-3']?.startsWith('data:image/jpeg;base64,'));
+    assert.ok(pkg.stadiumImages?.KT?.existing?.startsWith('data:image/png;base64,'));
+    assert.ok(pkg.stadiumImages?.['신생']?.['base-1']?.startsWith('data:image/webp;base64,'));
+
+    await saveActiveRosterPatch(pkg);
+    assert.equal(getCustomStadiumImageOverride('/stadiums/lg/existing.jpg', '두산'), pkg.stadiumImages?.['두산']?.existing);
+    assert.equal(getCustomStadiumImageOverride('/stadiums/lg/existing.jpg', 'LG'), pkg.stadiumImages?.LG?.existing);
+    assert.equal(getCustomStadiumImageOverride('/stadiums/lotte/new-1.jpg', '롯데'), pkg.stadiumImages?.['롯데']?.['new-1']);
+    assert.equal(getCustomStadiumImageOverride('/stadiums/kt/existing.jpg', 'KT'), pkg.stadiumImages?.KT?.existing);
+    assert.equal(getCustomStadiumImageOverride('/stadiums/expansion/base-1.webp', '신생'), pkg.stadiumImages?.['신생']?.['base-1']);
+    assert.equal(getCustomStadiumImageOverride('/stadiums/nc/existing.jpg', 'NC'), null);
+
+    const folderOnly = await parseRosterPatchZip(
+      createZipBytes([
+        { name: '가상_스타디움/samsung/existing.jpg', data: TINY_PNG },
+        { name: '가상_스타디움/kia/new-2.png', data: TINY_PNG },
+      ]),
+      'stadium_folder_only.zip'
+    );
+    assert.equal(folderOnly.meta.stadiumImageCount, 2);
+    assert.ok(folderOnly.stadiumImages?.['삼성']?.existing);
+    assert.ok(folderOnly.stadiumImages?.KIA?.['new-2']);
+
+    const legacy = await parseRosterPatchZip(createZipBytes([{ name: 'logos/LG.png', data: TINY_PNG }]), 'legacy.zip');
+    assert.equal(legacy.stadiumImages, undefined);
+    assert.equal(legacy.meta.stadiumImageCount, undefined);
+
+    await clearActiveRosterPatch();
+    assert.equal(getCustomStadiumImageOverride('/stadiums/lg/existing.jpg', 'LG'), null, 'patch reset clears stadium images');
+    console.log('✓ Stadium images via ZIP roster patch (club/slot, flat file, shared Jamsil teamId priority, folder-only, reset)');
   }
 
   console.log('rosterPatchZip.test: ALL PASSED');

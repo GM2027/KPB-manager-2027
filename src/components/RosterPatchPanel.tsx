@@ -278,6 +278,12 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                 <span>로고 {meta.logoCount}</span>
                 <span>·</span>
                 <span>프로필 {meta.portraitCount}</span>
+                {(meta.stadiumImageCount ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>스타디움 {meta.stadiumImageCount}</span>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -329,6 +335,10 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code> 등: 구단 로고 일괄 교체</li>
             <li><code>portraits/LG/선수명.png</code> 또는 <code>portraits/선수ID.png</code>: 선수 프로필 사진 적용</li>
+            <li>
+              <code>stadiums/lg/existing.jpg</code>, <code>stadiums/lg/new-1.jpg</code>~<code>new-3.jpg</code> 또는{' '}
+              <code>stadiums/LG.jpg</code>: 구단별 스타디움 이미지 교체 (상위 폴더 이름에 "구장"·"스타디움"이 들어가도 자동 인식 · 신생 구단은 <code>expansion/base-1~3</code>·<code>new-1~3</code>)
+            </li>
           </ul>
           <p className="text-[10px] text-slate-500 dark:text-slate-400">
             패치는 브라우저 IndexedDB에 별도 저장되며, 기존 세이브 파일과 완전히 분리되어 언제든 해제·원복할 수 있습니다.

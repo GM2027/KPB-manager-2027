@@ -10,6 +10,7 @@ import {
   RosterPatchPackage,
 } from '../engine/rosterPatchEngine';
 import { setActiveCustomPatchPortraits } from '../engine/playerPortraitEngine';
+import { setActiveCustomStadiumImages } from '../utils/customStadiumImageRegistry';
 import { TeamId } from '../types/kbo';
 import {
   buildDefaultBrandingRules,
@@ -175,6 +176,7 @@ export function applyActiveRosterPatchVisuals(patch: RosterPatchPackage | null):
   setActiveCustomTeamNames(patch ? extractPatchTeamNameMap(patch) : null);
   setActiveCustomTeamLogos(patch?.clubLogos ?? null);
   setActiveCustomPatchPortraits(patch?.portraits ?? null);
+  setActiveCustomStadiumImages(patch?.stadiumImages ?? null);
 
   if (patch?.brandingRules && patch.brandingRules.length > 0) {
     refreshBrandingTextGuard(patch.brandingRules);

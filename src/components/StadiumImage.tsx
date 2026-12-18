@@ -3,6 +3,10 @@ import { Building2 } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import {
+  getCustomStadiumImageOverride,
+  subscribeCustomStadiumImages,
+} from '../utils/customStadiumImageRegistry';
 
 const loadedStadiumImageUrls = new Set<string>();
 const failedStadiumImageUrls = new Set<string>();
@@ -44,16 +48,26 @@ export const StadiumImage: React.FC<StadiumImageProps> = React.memo(
     aspectClassName = 'h-52 sm:h-64',
     priority = false,
   }) => {
+    const [patchRevision, setPatchRevision] = useState(0);
+    useEffect(() => subscribeCustomStadiumImages(() => setPatchRevision((v) => v + 1)), []);
+
     const normalizedPath = useMemo(() => {
       if (!imagePath || !imagePath.trim()) return '';
       return normalizeStadiumImagePath(imagePath);
     }, [imagePath]);
 
+    const customOverrideUrl = useMemo(
+      () => getCustomStadiumImageOverride(normalizedPath, teamId),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [normalizedPath, teamId, patchRevision]
+    );
+
     const resolvedUrl = useMemo(() => {
+      if (customOverrideUrl) return customOverrideUrl;
       if (!normalizedPath) return '';
       return resolvePublicAssetUrl(normalizedPath);
-    }, [normalizedPath]);
-    const isFullBleedPhoto = /\.jpe?g(\?.*)?$/i.test(normalizedPath);
+    }, [customOverrideUrl, normalizedPath]);
+    const isFullBleedPhoto = Boolean(customOverrideUrl) || /\.jpe?g(\?.*)?$/i.test(normalizedPath);
 
     const [failed, setFailed] = useState<boolean>(
       () => !resolvedUrl || failedStadiumImageUrls.has(resolvedUrl)
