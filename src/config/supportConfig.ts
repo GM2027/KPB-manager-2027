@@ -43,15 +43,15 @@ function readEnvString(key: string): string {
 
 /**
  * 기본 Fairy 후원 설정값.
- * 현재는 준비 중 상태이며 실제 결제/외부 후원 링크 연결은 비활성화되어 있습니다.
+ * 공식 Fairy 후원 페이지가 연동되어 있으며, `enabled` 플래그로 언제든 켜거나 끌 수 있습니다.
  */
 const DEFAULT_FAIRY_SUPPORT_CONFIG: FairySupportConfig = {
   providerName: 'Fairy',
-  enabled: false,
-  supportUrl: '',
+  enabled: true,
+  supportUrl: 'https://fairy.hada.io/@kpbgm2027',
   comingSoonNotice: 'Fairy 후원 페이지를 준비 중입니다. 정식 오픈 후 이 메뉴에서 바로 이동하실 수 있습니다.',
   description:
-    'KPB GM 2027은 무료로 즐길 수 있는 가상 프로야구 단장 시뮬레이터입니다. 향후 Fairy 후원 연동을 통해 지속적인 업데이트와 신규 기능 개발을 응원하실 수 있습니다.',
+    'KPB GM 2027은 무료로 즐길 수 있는 가상 프로야구 단장 시뮬레이터입니다. Fairy 후원을 통해 지속적인 업데이트와 신규 기능 개발을 응원하실 수 있습니다.',
 };
 
 const envEnabledRaw = readEnvString('VITE_FAIRY_SUPPORT_ENABLED').toLowerCase();
