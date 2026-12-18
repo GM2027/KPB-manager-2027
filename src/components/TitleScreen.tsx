@@ -39,7 +39,7 @@ import { KoreanSeriesTrophyLogo } from './KoreanSeriesTrophyLogo';
 import { VIRTUAL_LEAGUE_NOTICE } from '../data/virtualLeagueNotice';
 import { SoundSettingsPanel } from './SoundSettingsPanel';
 import { RosterPatchPanel } from './RosterPatchPanel';
-import { FairySupportFooterMenu, FairySupportModal } from './FairySupportSection';
+import { FairySupportFeaturedBanner, FairySupportHeaderButton, FairySupportModal } from './FairySupportSection';
 import stadiumHeroImg from '../assets/images/title_kbo_stadium_hero_1795524143792.jpg';
 
 interface TitleScreenProps {
@@ -295,7 +295,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
           </div>
 
-          {/* 우측 통합 글래스 커맨드 필 */}
+          {/* 우측: 개발자 후원 버튼 + 통합 글래스 커맨드 필 */}
+          <div className="inline-flex items-center gap-2">
+          <FairySupportHeaderButton isMobileUi={isMobileUi} onOpenModal={() => setActiveModal('support')} />
           <div className="inline-flex items-center p-1 rounded-full bg-white/80 dark:bg-slate-950/65 border border-slate-200/85 dark:border-white/12 backdrop-blur-xl shadow-lg">
             {onOpenPreGameEditor && (
               <button
@@ -361,6 +363,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             >
               {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-700" />}
             </button>
+          </div>
           </div>
         </div>
       </header>
@@ -606,6 +609,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </div>
             </motion.div>
 
+            {/* 개발자 후원(Fairy): 메인 메뉴 바로 아래에 크게 표시 */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <FairySupportFeaturedBanner isMobileUi={isMobileUi} onOpenModal={() => setActiveModal('support')} />
+            </motion.div>
+
             {/* 3. 인터랙티브 10개 구단 엠블럼 독 (호버 시 구장 스포트라이트 컬러 실시간 반응) */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -748,11 +760,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               : 'max-w-5xl mx-auto px-4 sm:px-6 pt-1 pb-4 space-y-3'
           }
         >
-          <FairySupportFooterMenu
-            isMobileUi={isMobileUi}
-            onOpenModal={() => setActiveModal('support')}
-          />
-
           <div
             className={
               isMobileUi
@@ -760,7 +767,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 : 'flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400/80 px-1'
             }
           >
-            <span>KPB GM 2027 · Virtual Front Office Simulation</span>
+            <span>
+              KPB GM 2027 · Virtual Front Office Simulation ·{' '}
+              <button
+                type="button"
+                onClick={() => setActiveModal('support')}
+                className="font-bold text-violet-600 dark:text-violet-300 hover:underline cursor-pointer"
+              >
+                ♥ 개발자 후원
+              </button>
+            </span>
             <span className="font-mono-stats">로컬 자동 저장 · JSON 백업 지원</span>
           </div>
         </div>

@@ -101,6 +101,139 @@ export const FairySupportFooterMenu: React.FC<FairySupportFooterMenuProps> = ({
   );
 };
 
+interface FairySupportHeaderButtonProps {
+  isMobileUi: boolean;
+  onOpenModal: () => void;
+  config?: FairySupportConfig;
+}
+
+/**
+ * 메인 화면 상단 바의 눈에 띄는 '후원하기' 버튼.
+ * 후원 페이지가 연동되어 있으면 바로 외부 Fairy 페이지를 새 탭으로 열고, 아니면 안내 모달을 엽니다.
+ */
+export const FairySupportHeaderButton: React.FC<FairySupportHeaderButtonProps> = ({
+  isMobileUi,
+  onOpenModal,
+  config = FAIRY_SUPPORT_CONFIG,
+}) => {
+  const support = getFairySupportState(config);
+  const className = `relative inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 text-white text-xs font-extrabold shadow-[0_6px_18px_-6px_rgba(168,85,247,0.85)] hover:brightness-110 hover:-translate-y-px transition-all cursor-pointer whitespace-nowrap ${
+    isMobileUi ? 'px-3 py-2' : 'px-3.5 py-2'
+  }`;
+  const inner = (
+    <>
+      <span aria-hidden="true" className="absolute inset-0 rounded-full ring-2 ring-fuchsia-400/60 animate-pulse" />
+      <Heart className="relative h-3.5 w-3.5 fill-white/40" />
+      <span className="relative">후원하기</span>
+    </>
+  );
+  if (support.canOpenExternal && support.safeSupportUrl) {
+    return (
+      <a
+        href={support.safeSupportUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`${support.providerName}에서 KPB GM 2027 개발 후원하기 (새 탭)`}
+        aria-label={`${support.providerName}에서 개발자 후원하기 (새 탭에서 열림)`}
+        className={className}
+      >
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={onOpenModal} title="개발자 후원 안내" className={className}>
+      {inner}
+    </button>
+  );
+};
+
+interface FairySupportFeaturedBannerProps {
+  isMobileUi: boolean;
+  onOpenModal: () => void;
+  config?: FairySupportConfig;
+}
+
+/**
+ * 메인 메뉴 바로 아래에 크게 보이는 개발자 후원 배너.
+ * 바로 후원 페이지로 가는 버튼과 후원 안내(모달) 버튼을 함께 제공합니다.
+ */
+export const FairySupportFeaturedBanner: React.FC<FairySupportFeaturedBannerProps> = ({
+  isMobileUi,
+  onOpenModal,
+  config = FAIRY_SUPPORT_CONFIG,
+}) => {
+  const support = getFairySupportState(config);
+  const displayUrl = support.safeSupportUrl?.replace(/^https:\/\//, '').replace(/\/$/, '') ?? null;
+
+  return (
+    <div className="relative overflow-clip rounded-2xl border border-fuchsia-400/50 bg-gradient-to-br from-violet-700 via-purple-700 to-fuchsia-600 text-white shadow-[0_16px_40px_-14px_rgba(147,51,234,0.75)]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-fuchsia-300/30 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-10 -bottom-14 h-36 w-36 rounded-full bg-violet-300/20 blur-2xl"
+      />
+
+      <div className={`relative z-10 flex gap-3 ${isMobileUi ? 'flex-col p-3.5' : 'flex-col sm:flex-row sm:items-center p-4'}`}>
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30">
+            <Heart className="h-5 w-5 fill-white/40 animate-pulse" />
+            <Sparkles className="absolute -right-1 -top-1 h-3.5 w-3.5 text-fuchsia-100" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-black tracking-tight">개발자 후원</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/18 px-2 py-px text-[10px] font-extrabold">
+                <Sparkles className="h-2.5 w-2.5" />
+                {support.providerName}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11.5px] leading-snug text-white/85">
+              {support.canOpenExternal
+                ? 'KPB GM 2027은 무료 게임입니다. 후원은 업데이트와 새 기능 개발에 큰 힘이 됩니다.'
+                : `향후 ${support.providerName} 후원 서비스 연동 예정 · 현재 준비 중`}
+            </p>
+            {displayUrl && (
+              <p className="mt-0.5 truncate font-mono-stats text-[10.5px] text-fuchsia-100/90">{displayUrl}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {support.canOpenExternal && support.safeSupportUrl ? (
+            <a
+              href={support.safeSupportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${support.providerName}에서 후원하기 (새 탭에서 열림)`}
+              className={`inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-white text-violet-700 text-xs font-black shadow-md hover:bg-fuchsia-50 hover:-translate-y-px transition-all ${
+                isMobileUi ? 'px-4 py-2.5' : 'px-4 py-2'
+              }`}
+            >
+              <Heart className="h-3.5 w-3.5 fill-violet-500/30" />
+              후원하기
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
+          <button
+            type="button"
+            onClick={onOpenModal}
+            className={`inline-flex items-center justify-center gap-1 rounded-xl border border-white/40 bg-white/10 text-white text-xs font-bold hover:bg-white/20 transition-colors cursor-pointer ${
+              isMobileUi ? 'px-3 py-2.5' : 'px-3 py-2'
+            }`}
+          >
+            안내
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 interface FairySupportModalProps {
   open: boolean;
   onClose: () => void;
