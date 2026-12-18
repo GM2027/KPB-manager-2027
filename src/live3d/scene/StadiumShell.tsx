@@ -202,12 +202,58 @@ const SHELLS: Record<string, ShellConfig> = {
     rotDeg: 8.5,
     native: { lodFiles: ['kia_champions_field', 'kia_champions_field_lod1', 'kia_champions_field_lod2'] },
   },
-  // 수원 KT 위즈 파크: Blender 절차 모델 (blender/kt_wiz_park/generate_kt_wiz_park.py)
+  // 수원 소서러스 스타디움(소서러스 필드): 사용자 제공 원본 모델 'Suwon Baseball Stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+  //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
   kt: {
-    file: 'kt',
-    plate: [-0.07, 0.222],
-    rotDeg: 16.5,
-    native: { lodFiles: ['kt_wiz_park', 'kt_wiz_park_lod1', 'kt_wiz_park_lod2'] },
+    file: 'suwon_original',
+    plate: [0, 0],
+    rotDeg: 0,
+    native: { lodFiles: ['suwon_original', 'suwon_original', 'suwon_original'] },
+    originalObj: {
+      dir: 'suwon_original',
+      obj: 'Suwon Baseball Stadium.obj',
+      mtl: 'Suwon Baseball Stadium.mtl',
+      rotYDeg: 45,
+      hideMaterials: [
+        'Baseball_grass', 'artificialturf3', 'Groundcover_Sand_Smooth1', 'home_plate1', 'home_plate2', 'pitchingrubber', 'pitchingrubber1',
+        'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+        'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
+      ],
+      ledMaterial: 'videoboard',
+      textureOverrides: {
+        kt_whiz: '/logos/hd/KT.png',
+        Home_Dugout: 'Suwon Baseball Stadium_Textures/Home_Dugout.png',
+        Away_Dugout: 'Suwon Baseball Stadium_Textures/Away_Dugout.png',
+        banner1: 'Suwon Baseball Stadium_Textures/banner1.png',
+        banner2: 'Suwon Baseball Stadium_Textures/banner2.png',
+        Outfield_Sign: 'Suwon Baseball Stadium_Textures/Outfield_Sign.png',
+        outfieldsign_day: 'Suwon Baseball Stadium_Textures/outfieldsign_day.png',
+        HTB: 'Suwon Baseball Stadium_Textures/HTB.png',
+        Hyundai: 'Suwon Baseball Stadium_Textures/Hyundai.png',
+        Samsung: 'Suwon Baseball Stadium_Textures/Samsung.png',
+        Oriental_Brewing_company: 'Suwon Baseball Stadium_Textures/Oriental_Brewing_company.png',
+        Nongheim: 'Suwon Baseball Stadium_Textures/Nongheim.png',
+      },
+      cutoutMaterials: ['skyline_day', 'outfieldsign_day', 'Material18'],
+      seatSurfaces: {
+        slope: ['Crowd_new_3'],
+        flat: ['crowd_new_2'],
+        palette: { upper: '#53298c', behindHome: '#252630', infieldSide: '#6d35b5', main: '#3a4252' },
+      },
+      fenceAds: {
+        wallMaterial: 'wall_padding',
+        backstopMaterial: 'wall_padding2',
+        hideMaterials: ['AsianaAirlines', 'LG', 'Samick'],
+        dir: '/live3d/stadiums/sajik_original/fence_ads/',
+        panelY0: 0.35,
+        panelH: 1.9,
+        ads: [
+          'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+          'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+          'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+        ],
+      },
+    },
   },
   // 대구 레오스 스타디움(레오스 파크): 사용자 제공 원본 모델 'Daegu Samsung Lions Park.obj' 를 그대로 직접 로드 (변환·재제작 없음)
   //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
@@ -954,6 +1000,7 @@ function buildScoreboardCrown(model: THREE.Object3D, led: THREE.Mesh, text: stri
 const GROUND_MATCH: Record<string, { url: string; tileM: number }> = {
   Baseball_grass: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
   artificialturf1: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
+  artificialturf3: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
   Groundcover_Sand_Smooth1: { url: GRASS_TEXTURE_URLS.dirt, tileM: 3 },
 };
 const groundTexCache = new Map<string, THREE.Texture>();
