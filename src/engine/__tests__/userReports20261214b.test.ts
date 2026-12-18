@@ -168,18 +168,18 @@ function testPitcherRoleChange() {
 function testYoungPitcherRoles() {
   const rookies = list(base).filter((p) => p.role === '투수' && p.draftYear === 2027);
   const pos = (n: string) => rookies.find((p) => p.name === n)!.position;
-  for (const n of ['조태범', '박호율', '박규율', '구민호']) assert.equal(pos(n), 'SP', n);
-  for (const n of ['윤경한', '박다원', '최건후', '강로열', '김성건']) assert.equal(pos(n), 'RP', n);
+  for (const n of ['하현성', '박근수', '이승완', '이윤승']) assert.equal(pos(n), 'SP', n);
+  for (const n of ['곽병준', '이현문', '김진후', '김규문', '박서준']) assert.equal(pos(n), 'RP', n);
   const sp = rookies.filter((p) => p.position === 'SP').length;
   assert.ok(sp >= 20 && sp <= 36, `신인 선발 ${sp}명`);
 
   const old = cloneCareerState(base);
   old.youngPitcherRoleRevision = undefined;
   const pick = (n: string) => list(old).find((p) => p.name === n && p.draftYear === 2027)!;
-  const p1 = pick('박호율');
+  const p1 = pick('박근수');
   p1.position = 'RP';
   p1.pitchRole = '중간';
-  const locked = pick('박규율');
+  const locked = pick('이승완');
   locked.position = 'RP';
   locked.pitchRole = '셋업맨';
   locked.pitchRoleLockedByUser = true;

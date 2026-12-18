@@ -157,8 +157,8 @@ function runStadiumSystemTests(): void {
     effectiveCapacity: lgAtt.effectiveCapacity,
     maxCapacity: lgAtt.maxCapacity,
     isSellout: lgAtt.isSellout,
-    firstHitPlayerName: '박하엽',
-    firstHrPlayerName: '덴데나스',
+    firstHitPlayerName: '홍창규',
+    firstHrPlayerName: '오스턴',
   });
   assert.equal(s1.settled, true);
   assert.ok(s1.clubTotalRevenueBillion > 0);

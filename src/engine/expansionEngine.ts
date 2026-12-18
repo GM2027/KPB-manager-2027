@@ -956,7 +956,7 @@ export function isReleasedOrUncontractedDomestic(p: Player): boolean {
   return (
     p.category === '국내' &&
     !isMilitaryServing(p.militaryStatus) &&
-    !(p.releaseNote ?? '').includes('울산 웨일즈 입단') && // 울산 웨일즈 선수단에 이미 등록된 선수 (허대재)
+    !(p.releaseNote ?? '').includes('울산 웨일즈 입단') && // 울산 웨일즈 선수단에 이미 등록된 선수 (하재현)
     (p.rosterTier === '제외후보' || (p.rosterTier === 'FA' && Boolean(p.releasedAfter2026)))
   );
 }
@@ -1426,7 +1426,7 @@ export function createExpansionVirtualFreeAgent(
   const next = cloneCareerState(career);
   const rng = new SeededRng((next.rngState || next.seed) + Object.keys(next.players).length * 37);
   const existingNames = new Set(Object.values(next.players).map((p) => p.name));
-  let name = '서영철';
+  let name = '김민민';
   for (let i = 0; i < 60; i++) {
     const s = VIRTUAL_SURNAMES[rng.int(0, VIRTUAL_SURNAMES.length - 1)];
     const g1 = VIRTUAL_GIVEN_1[rng.int(0, VIRTUAL_GIVEN_1.length - 1)];

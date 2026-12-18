@@ -32,7 +32,7 @@
     {
       "id": "v15-0568",
       "team": "WO",
-      "name": "최결윤",
+      "name": "김재용",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -49,7 +49,7 @@
     {
       "id": "v15-0014",
       "team": "LG",
-      "name": "최대현",
+      "name": "백승훈",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -66,7 +66,7 @@
     {
       "id": "v15-0025",
       "team": "LG",
-      "name": "남태완",
+      "name": "이정영",
       "role": "투수",
       "position": "RP",
       "age": 30,
@@ -83,7 +83,7 @@
     {
       "id": "v15-0078",
       "team": "HH",
-      "name": "정범수",
+      "name": "엄상빈",
       "role": "투수",
       "position": "SP",
       "age": 30,
@@ -100,7 +100,7 @@
     {
       "id": "2026-SSG-43",
       "team": "SSG",
-      "name": "정민빈",
+      "name": "김택현",
       "role": "투수",
       "position": "RP",
       "age": 30,
@@ -117,7 +117,7 @@
     {
       "id": "2026-LG-18",
       "team": "LG",
-      "name": "배호혁",
+      "name": "정우용",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -134,7 +134,7 @@
     {
       "id": "2026-SS-2",
       "team": "SS",
-      "name": "이경섭",
+      "name": "김재선",
       "role": "타자",
       "position": "C",
       "age": 30,
@@ -151,7 +151,7 @@
     {
       "id": "2026-LG-25",
       "team": "LG",
-      "name": "신범호",
+      "name": "배재진",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -168,7 +168,7 @@
     {
       "id": "v15-0206",
       "team": "SS",
-      "name": "방현",
+      "name": "양훈",
       "role": "투수",
       "position": "RP",
       "age": 34,
@@ -185,7 +185,7 @@
     {
       "id": "v15-0323",
       "team": "KT",
-      "name": "김다결",
+      "name": "문용일",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -202,7 +202,7 @@
     {
       "id": "v15-0441",
       "team": "HT",
-      "name": "노은민",
+      "name": "김기현",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -219,7 +219,7 @@
     {
       "id": "v15-0442",
       "team": "HT",
-      "name": "강현준",
+      "name": "김대윤",
       "role": "투수",
       "position": "RP",
       "age": 35,
@@ -236,7 +236,7 @@
     {
       "id": "v15-0503",
       "team": "OB",
-      "name": "조솔민",
+      "name": "김명선",
       "role": "투수",
       "position": "RP",
       "age": 33,
@@ -253,7 +253,7 @@
     {
       "id": "v15-0139",
       "team": "SSG",
-      "name": "백결훈",
+      "name": "백승근",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -270,7 +270,7 @@
     {
       "id": "v15-0140",
       "team": "SSG",
-      "name": "윤원규",
+      "name": "서진영",
       "role": "투수",
       "position": "RP",
       "age": 34,
@@ -287,7 +287,7 @@
     {
       "id": "v15-0147",
       "team": "SSG",
-      "name": "손효찬",
+      "name": "장지호",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -304,7 +304,7 @@
     {
       "id": "2026-NC-29",
       "team": "NC",
-      "name": "고상겸",
+      "name": "하준용",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -321,7 +321,7 @@
     {
       "id": "2026-HH-55",
       "team": "HH",
-      "name": "김승윤",
+      "name": "강재문",
       "role": "투수",
       "position": "RP",
       "age": 29,
@@ -338,7 +338,7 @@
     {
       "id": "2026-LG-11",
       "team": "LG",
-      "name": "조수범",
+      "name": "함덕준",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -355,7 +355,7 @@
     {
       "id": "v15-0263",
       "team": "NC",
-      "name": "엄재후",
+      "name": "류진우",
       "role": "투수",
       "position": "RP",
       "age": 30,
@@ -372,7 +372,7 @@
     {
       "id": "v15-0386",
       "team": "LT",
-      "name": "서결호",
+      "name": "박시용",
       "role": "투수",
       "position": "RP",
       "age": 37,
@@ -389,7 +389,7 @@
     {
       "id": "v15-0463",
       "team": "HH",
-      "name": "박동겸",
+      "name": "이형빈",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -406,7 +406,7 @@
     {
       "id": "2026-KT-37",
       "team": "KT",
-      "name": "최종겸",
+      "name": "이상도",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -423,7 +423,7 @@
     {
       "id": "2026-HT-49",
       "team": "HT",
-      "name": "김겸엽",
+      "name": "김범승",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -440,7 +440,7 @@
     {
       "id": "v15-0446",
       "team": "HT",
-      "name": "백윤규",
+      "name": "김시현",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -457,7 +457,7 @@
     {
       "id": "2026-SS-38",
       "team": "SS",
-      "name": "안강민",
+      "name": "임기용",
       "role": "투수",
       "position": "RP",
       "age": 33,
@@ -474,7 +474,7 @@
     {
       "id": "v15-0221",
       "team": "SS",
-      "name": "권예완",
+      "name": "최지건",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -491,7 +491,7 @@
     {
       "id": "v15-0399",
       "team": "WO",
-      "name": "최로찬",
+      "name": "정철완",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -508,7 +508,7 @@
     {
       "id": "2026-HT-8",
       "team": "HT",
-      "name": "이겸식",
+      "name": "이창준",
       "role": "타자",
       "position": "LF",
       "age": 35,
@@ -525,7 +525,7 @@
     {
       "id": "v15-0531",
       "team": "OB",
-      "name": "김윤환",
+      "name": "최지경",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -542,7 +542,7 @@
     {
       "id": "v15-0512",
       "team": "OB",
-      "name": "석대범",
+      "name": "박정서",
       "role": "투수",
       "position": "RP",
       "age": 30,
@@ -559,7 +559,7 @@
     {
       "id": "2026-KT-38",
       "team": "KT",
-      "name": "김유",
+      "name": "주건",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -576,7 +576,7 @@
     {
       "id": "2026-HT-19",
       "team": "HT",
-      "name": "박시환",
+      "name": "윤중훈",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -593,7 +593,7 @@
     {
       "id": "2026-HH-66",
       "team": "HH",
-      "name": "최나빈",
+      "name": "주현성",
       "role": "투수",
       "position": "RP",
       "age": 34,
@@ -610,7 +610,7 @@
     {
       "id": "2026-SS-29",
       "team": "SS",
-      "name": "김정영",
+      "name": "백정훈",
       "role": "투수",
       "position": "RP",
       "age": 39,
@@ -627,7 +627,7 @@
     {
       "id": "2026-SS-31",
       "team": "SS",
-      "name": "김유겸",
+      "name": "윤정범",
       "role": "타자",
       "position": "RF",
       "age": 27,
@@ -644,7 +644,7 @@
     {
       "id": "v15-0258",
       "team": "NC",
-      "name": "이담후",
+      "name": "김영균",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -661,7 +661,7 @@
     {
       "id": "v15-0260",
       "team": "NC",
-      "name": "최건후",
+      "name": "김진후",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -678,7 +678,7 @@
     {
       "id": "2026-KT-26",
       "team": "KT",
-      "name": "서영철",
+      "name": "김민민",
       "role": "투수",
       "position": "RP",
       "age": 34,
@@ -693,9 +693,9 @@
       "reason": "단일 시즌 부진 과도 반영 완화 · 과거 핵심 활약(2022시즌) 기준 바닥 보호"
     },
     {
-      "id": "FA2027-KT-전영환",
+      "id": "FA2027-KT-한승현",
       "team": "KT",
-      "name": "전영환",
+      "name": "한승현",
       "role": "투수",
       "position": "RP",
       "age": 33,
@@ -712,7 +712,7 @@
     {
       "id": "v15-0378",
       "team": "LT",
-      "name": "김범열",
+      "name": "김강훈",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -729,7 +729,7 @@
     {
       "id": "2026-LT-60",
       "team": "LT",
-      "name": "김준혁",
+      "name": "박찬훈",
       "role": "타자",
       "position": "3B",
       "age": 24,
@@ -746,7 +746,7 @@
     {
       "id": "v15-0449",
       "team": "HT",
-      "name": "김유석",
+      "name": "김현서",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -763,7 +763,7 @@
     {
       "id": "2026-HT-39",
       "team": "HT",
-      "name": "손은운",
+      "name": "최지빈",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -780,7 +780,7 @@
     {
       "id": "v15-0472",
       "team": "HT",
-      "name": "배다석",
+      "name": "홍건휘",
       "role": "투수",
       "position": "RP",
       "age": 34,
@@ -797,7 +797,7 @@
     {
       "id": "v15-0491",
       "team": "HT",
-      "name": "이나운",
+      "name": "고종우",
       "role": "타자",
       "position": "LF",
       "age": 37,
@@ -814,7 +814,7 @@
     {
       "id": "v15-0578",
       "team": "WO",
-      "name": "박철완",
+      "name": "오석준",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -831,7 +831,7 @@
     {
       "id": "2026-HH-38",
       "team": "HH",
-      "name": "임시준",
+      "name": "김종서",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -848,7 +848,7 @@
     {
       "id": "2026-LG-21",
       "team": "LG",
-      "name": "이형현",
+      "name": "이우철",
       "role": "투수",
       "position": "RP",
       "age": 34,
@@ -865,7 +865,7 @@
     {
       "id": "2026-SSG-16",
       "team": "SSG",
-      "name": "김효근",
+      "name": "이건우",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -882,7 +882,7 @@
     {
       "id": "v15-0212",
       "team": "SS",
-      "name": "박석빈",
+      "name": "이재일",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -899,7 +899,7 @@
     {
       "id": "2026-LT-54",
       "team": "LT",
-      "name": "이대열",
+      "name": "이준선",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -916,7 +916,7 @@
     {
       "id": "2026-HT-48",
       "team": "HT",
-      "name": "박은하",
+      "name": "이의린",
       "role": "투수",
       "position": "RP",
       "age": 24,
@@ -933,7 +933,7 @@
     {
       "id": "v15-0517",
       "team": "HH",
-      "name": "천규현",
+      "name": "이교현",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -950,7 +950,7 @@
     {
       "id": "v15-0138",
       "team": "SSG",
-      "name": "최주철",
+      "name": "박종환",
       "role": "투수",
       "position": "SP",
       "age": 35,
@@ -967,7 +967,7 @@
     {
       "id": "2026-OB-16",
       "team": "OB",
-      "name": "이석하",
+      "name": "김정욱",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -984,7 +984,7 @@
     {
       "id": "v15-0561",
       "team": "OB",
-      "name": "김솔열",
+      "name": "홍성후",
       "role": "타자",
       "position": "CF",
       "age": 29,
@@ -1001,7 +1001,7 @@
     {
       "id": "2026-LG-19",
       "team": "LG",
-      "name": "이유서",
+      "name": "고우식",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -1018,7 +1018,7 @@
     {
       "id": "2026-LG-37",
       "team": "LG",
-      "name": "김한건",
+      "name": "김강륜",
       "role": "투수",
       "position": "RP",
       "age": 38,
@@ -1035,7 +1035,7 @@
     {
       "id": "2026-LG-58",
       "team": "LG",
-      "name": "윤재형",
+      "name": "박시완",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -1052,7 +1052,7 @@
     {
       "id": "v15-0159",
       "team": "SSG",
-      "name": "김정범",
+      "name": "김민신",
       "role": "타자",
       "position": "C",
       "age": 37,
@@ -1069,7 +1069,7 @@
     {
       "id": "2026-SS-52",
       "team": "SS",
-      "name": "김은오",
+      "name": "박세현",
       "role": "타자",
       "position": "C",
       "age": 36,
@@ -1086,7 +1086,7 @@
     {
       "id": "2026-NC-30",
       "team": "NC",
-      "name": "남선오",
+      "name": "임정후",
       "role": "투수",
       "position": "RP",
       "age": 36,
@@ -1103,7 +1103,7 @@
     {
       "id": "v15-0432",
       "team": "LT",
-      "name": "정시영",
+      "name": "손호용",
       "role": "타자",
       "position": "3B",
       "age": 32,
@@ -1120,7 +1120,7 @@
     {
       "id": "2026-LT-8",
       "team": "LT",
-      "name": "이하범",
+      "name": "전준욱",
       "role": "타자",
       "position": "LF",
       "age": 40,
@@ -1137,7 +1137,7 @@
     {
       "id": "2026-HT-65",
       "team": "HT",
-      "name": "황휘웅",
+      "name": "성영태",
       "role": "투수",
       "position": "CL",
       "age": 22,
@@ -1154,7 +1154,7 @@
     {
       "id": "v15-0511",
       "team": "OB",
-      "name": "전겸진",
+      "name": "박신진",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -1171,7 +1171,7 @@
     {
       "id": "2026-OB-45",
       "team": "OB",
-      "name": "장나엽",
+      "name": "이용철",
       "role": "투수",
       "position": "RP",
       "age": 37,
@@ -1188,7 +1188,7 @@
     {
       "id": "2026-WO-8",
       "team": "WO",
-      "name": "홍호엽",
+      "name": "김성문",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -1205,7 +1205,7 @@
     {
       "id": "2026-KT-16",
       "team": "KT",
-      "name": "박원환",
+      "name": "최동훈",
       "role": "투수",
       "position": "RP",
       "age": 37,
@@ -1222,7 +1222,7 @@
     {
       "id": "2026-HT-62",
       "team": "HT",
-      "name": "최유기",
+      "name": "정해용",
       "role": "투수",
       "position": "CL",
       "age": 25,
@@ -1239,7 +1239,7 @@
     {
       "id": "v15-0532",
       "team": "OB",
-      "name": "키리하라",
+      "name": "타무로",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -1256,7 +1256,7 @@
     {
       "id": "v15-0006",
       "team": "LG",
-      "name": "정영율",
+      "name": "김유용",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -1273,7 +1273,7 @@
     {
       "id": "2026-LG-51",
       "team": "LG",
-      "name": "박하엽",
+      "name": "홍창규",
       "role": "타자",
       "position": "RF",
       "age": 33,
@@ -1290,7 +1290,7 @@
     {
       "id": "v15-0201",
       "team": "SS",
-      "name": "사쿠노스케",
+      "name": "미야진",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -1307,7 +1307,7 @@
     {
       "id": "v15-0223",
       "team": "SS",
-      "name": "박석식",
+      "name": "홍원필",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -1324,7 +1324,7 @@
     {
       "id": "v15-0261",
       "team": "NC",
-      "name": "김재기",
+      "name": "김태강",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -1341,7 +1341,7 @@
     {
       "id": "2026-KT-12",
       "team": "KT",
-      "name": "이현원",
+      "name": "우규문",
       "role": "투수",
       "position": "RP",
       "age": 41,
@@ -1358,7 +1358,7 @@
     {
       "id": "v15-0340",
       "team": "KT",
-      "name": "이태후",
+      "name": "임준현",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -1375,7 +1375,7 @@
     {
       "id": "2026-KT-27",
       "team": "KT",
-      "name": "성호오",
+      "name": "배정도",
       "role": "타자",
       "position": "CF",
       "age": 31,
@@ -1392,7 +1392,7 @@
     {
       "id": "2026-LT-22",
       "team": "LT",
-      "name": "김세환",
+      "name": "구승문",
       "role": "투수",
       "position": "RP",
       "age": 36,
@@ -1409,7 +1409,7 @@
     {
       "id": "v15-0397",
       "team": "LT",
-      "name": "김상후",
+      "name": "이진한",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -1426,7 +1426,7 @@
     {
       "id": "2026-HT-0",
       "team": "HT",
-      "name": "박종웅",
+      "name": "곽도균",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -1443,7 +1443,7 @@
     {
       "id": "2026-HT-44",
       "team": "HT",
-      "name": "구태락",
+      "name": "이태준",
       "role": "투수",
       "position": "RP",
       "age": 36,
@@ -1460,7 +1460,7 @@
     {
       "id": "2026-OB-63",
       "team": "OB",
-      "name": "문범건",
+      "name": "김택윤",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -1477,7 +1477,7 @@
     {
       "id": "v15-0533",
       "team": "OB",
-      "name": "리드버그",
+      "name": "플렉슨",
       "role": "투수",
       "position": "SP",
       "age": 32,
@@ -1494,7 +1494,7 @@
     {
       "id": "2026-LG-12",
       "team": "LG",
-      "name": "김인우",
+      "name": "김대훈",
       "role": "투수",
       "position": "RP",
       "age": 29,
@@ -1511,7 +1511,7 @@
     {
       "id": "v15-0068",
       "team": "HH",
-      "name": "백다운",
+      "name": "김민욱",
       "role": "투수",
       "position": "SP",
       "age": 31,
@@ -1528,7 +1528,7 @@
     {
       "id": "2026-SSG-57",
       "team": "SSG",
-      "name": "강인건",
+      "name": "박시호",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -1545,7 +1545,7 @@
     {
       "id": "2026-SSG-19",
       "team": "SSG",
-      "name": "이휘현",
+      "name": "조병훈",
       "role": "투수",
       "position": "CL",
       "age": 24,
@@ -1562,7 +1562,7 @@
     {
       "id": "v15-0425",
       "team": "LT",
-      "name": "박건",
+      "name": "최한",
       "role": "타자",
       "position": "2B",
       "age": 32,
@@ -1579,7 +1579,7 @@
     {
       "id": "2026-HT-29",
       "team": "HT",
-      "name": "이태훈",
+      "name": "변우현",
       "role": "타자",
       "position": "1B",
       "age": 26,
@@ -1596,7 +1596,7 @@
     {
       "id": "2026-HT-1",
       "team": "HT",
-      "name": "김준윤",
+      "name": "박정운",
       "role": "타자",
       "position": "CF",
       "age": 28,
@@ -1613,7 +1613,7 @@
     {
       "id": "2026-OB-1",
       "team": "OB",
-      "name": "이영서",
+      "name": "박치군",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -1630,7 +1630,7 @@
     {
       "id": "v15-0614",
       "team": "WO",
-      "name": "말로웨더",
+      "name": "브룩즈",
       "role": "타자",
       "position": "LF",
       "age": 31,
@@ -1647,7 +1647,7 @@
     {
       "id": "v15-0008",
       "team": "LG",
-      "name": "안겸형",
+      "name": "김진승",
       "role": "투수",
       "position": "RP",
       "age": 41,
@@ -1664,7 +1664,7 @@
     {
       "id": "2026-LG-50",
       "team": "LG",
-      "name": "고유현",
+      "name": "장현성",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -1681,7 +1681,7 @@
     {
       "id": "2026-HH-44",
       "team": "HH",
-      "name": "김태하",
+      "name": "김서훈",
       "role": "투수",
       "position": "CL",
       "age": 22,
@@ -1698,7 +1698,7 @@
     {
       "id": "2026-HH-61",
       "team": "HH",
-      "name": "이은서",
+      "name": "정우준",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -1715,7 +1715,7 @@
     {
       "id": "v15-0118",
       "team": "NC",
-      "name": "최강철",
+      "name": "손아석",
       "role": "타자",
       "position": "RF",
       "age": 38,
@@ -1732,7 +1732,7 @@
     {
       "id": "v15-0136",
       "team": "SSG",
-      "name": "김유섭",
+      "name": "박기후",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -1749,7 +1749,7 @@
     {
       "id": "v15-0156",
       "team": "SSG",
-      "name": "웰포",
+      "name": "베니지아누",
       "role": "투수",
       "position": "SP",
       "age": 29,
@@ -1766,7 +1766,7 @@
     {
       "id": "v15-0157",
       "team": "SSG",
-      "name": "세풀번",
+      "name": "화이토",
       "role": "투수",
       "position": "SP",
       "age": 32,
@@ -1783,7 +1783,7 @@
     {
       "id": "2026-SS-28",
       "team": "SS",
-      "name": "김주한",
+      "name": "이승문",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -1800,7 +1800,7 @@
     {
       "id": "2026-SS-75",
       "team": "SS",
-      "name": "로스로우",
+      "name": "후라드",
       "role": "투수",
       "position": "SP",
       "age": 30,
@@ -1817,7 +1817,7 @@
     {
       "id": "2026-SS-32",
       "team": "SS",
-      "name": "이건우",
+      "name": "김헌준",
       "role": "타자",
       "position": "LF",
       "age": 38,
@@ -1834,7 +1834,7 @@
     {
       "id": "v15-0281",
       "team": "NC",
-      "name": "김나섭",
+      "name": "최우식",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -1851,7 +1851,7 @@
     {
       "id": "2026-NC-6",
       "team": "NC",
-      "name": "최경준",
+      "name": "오태훈",
       "role": "타자",
       "position": "2B",
       "age": 24,
@@ -1868,7 +1868,7 @@
     {
       "id": "2026-KT-19",
       "team": "KT",
-      "name": "김수민",
+      "name": "배제승",
       "role": "투수",
       "position": "SP",
       "age": 30,
@@ -1885,7 +1885,7 @@
     {
       "id": "2026-LT-38",
       "team": "LT",
-      "name": "김휘태",
+      "name": "홍민건",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -1902,7 +1902,7 @@
     {
       "id": "2026-LT-52",
       "team": "LT",
-      "name": "서훈율",
+      "name": "노진현",
       "role": "타자",
       "position": "SS",
       "age": 37,
@@ -1919,7 +1919,7 @@
     {
       "id": "v15-0507",
       "team": "OB",
-      "name": "신예철",
+      "name": "김지연",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -1936,7 +1936,7 @@
     {
       "id": "2026-WO-49",
       "team": "WO",
-      "name": "최도호",
+      "name": "김선규",
       "role": "투수",
       "position": "RP",
       "age": 35,
@@ -1953,7 +1953,7 @@
     {
       "id": "v15-0034",
       "team": "LG",
-      "name": "말로켈",
+      "name": "치리노즈",
       "role": "투수",
       "position": "SP",
       "age": 33,
@@ -1970,7 +1970,7 @@
     {
       "id": "v15-0083",
       "team": "HH",
-      "name": "서은건",
+      "name": "윤산준",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -1987,7 +1987,7 @@
     {
       "id": "2026-SSG-92",
       "team": "SSG",
-      "name": "강시오",
+      "name": "이로우",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -2004,7 +2004,7 @@
     {
       "id": "2026-SSG-54",
       "team": "SSG",
-      "name": "이도엽",
+      "name": "최지현",
       "role": "타자",
       "position": "CF",
       "age": 29,
@@ -2021,7 +2021,7 @@
     {
       "id": "v15-0200",
       "team": "SS",
-      "name": "피츠포",
+      "name": "매눙",
       "role": "투수",
       "position": "SP",
       "age": 28,
@@ -2038,7 +2038,7 @@
     {
       "id": "2026-SS-17",
       "team": "SS",
-      "name": "전기범",
+      "name": "이재휘",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -2055,7 +2055,7 @@
     {
       "id": "2026-NC-59",
       "team": "NC",
-      "name": "신율석",
+      "name": "구창준",
       "role": "투수",
       "position": "SP",
       "age": 29,
@@ -2072,7 +2072,7 @@
     {
       "id": "v15-0316",
       "team": "KT",
-      "name": "김우",
+      "name": "강근",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -2089,7 +2089,7 @@
     {
       "id": "2026-KT-61",
       "team": "KT",
-      "name": "도나민",
+      "name": "김정원",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -2106,7 +2106,7 @@
     {
       "id": "2026-KT-34",
       "team": "KT",
-      "name": "오캄이크",
+      "name": "힐리어도",
       "role": "타자",
       "position": "1B",
       "age": 32,
@@ -2123,7 +2123,7 @@
     {
       "id": "2026-KT-53",
       "team": "KT",
-      "name": "신기수",
+      "name": "김민현",
       "role": "타자",
       "position": "LF",
       "age": 31,
@@ -2140,7 +2140,7 @@
     {
       "id": "v15-0369",
       "team": "KT",
-      "name": "송우종",
+      "name": "안치용",
       "role": "타자",
       "position": "CF",
       "age": 28,
@@ -2157,7 +2157,7 @@
     {
       "id": "2026-HT-50",
       "team": "HT",
-      "name": "이강형",
+      "name": "박상진",
       "role": "타자",
       "position": "1B",
       "age": 25,
@@ -2174,7 +2174,7 @@
     {
       "id": "v15-0576",
       "team": "WO",
-      "name": "김결재",
+      "name": "안우준",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -2191,7 +2191,7 @@
     {
       "id": "v15-0017",
       "team": "LG",
-      "name": "민찬기",
+      "name": "송승규",
       "role": "투수",
       "position": "SP",
       "age": 24,
@@ -2208,7 +2208,7 @@
     {
       "id": "2026-LG-36",
       "team": "LG",
-      "name": "이인오",
+      "name": "김성재",
       "role": "타자",
       "position": "3B",
       "age": 26,
@@ -2225,7 +2225,7 @@
     {
       "id": "2026-LG-15",
       "team": "LG",
-      "name": "황강후",
+      "name": "손용진",
       "role": "타자",
       "position": "SS",
       "age": 26,
@@ -2242,7 +2242,7 @@
     {
       "id": "2026-LG-4",
       "team": "LG",
-      "name": "손호철",
+      "name": "신민제",
       "role": "타자",
       "position": "2B",
       "age": 30,
@@ -2259,7 +2259,7 @@
     {
       "id": "2026-LG-10",
       "team": "LG",
-      "name": "황효현",
+      "name": "오지훈",
       "role": "타자",
       "position": "SS",
       "age": 36,
@@ -2276,7 +2276,7 @@
     {
       "id": "v15-0079",
       "team": "HH",
-      "name": "위트레알",
+      "name": "에르난데즈",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -2293,7 +2293,7 @@
     {
       "id": "2026-HH-32",
       "team": "HH",
-      "name": "신호규",
+      "name": "장규훈",
       "role": "타자",
       "position": "C",
       "age": 24,
@@ -2310,7 +2310,7 @@
     {
       "id": "2026-HH-33",
       "team": "HH",
-      "name": "이나엽",
+      "name": "유로겸",
       "role": "타자",
       "position": "CF",
       "age": 26,
@@ -2327,7 +2327,7 @@
     {
       "id": "v15-0134",
       "team": "SSG",
-      "name": "정율태",
+      "name": "노경윤",
       "role": "투수",
       "position": "RP",
       "age": 42,
@@ -2344,7 +2344,7 @@
     {
       "id": "2026-SSG-27",
       "team": "SSG",
-      "name": "카르로브",
+      "name": "에레디오",
       "role": "타자",
       "position": "LF",
       "age": 35,
@@ -2361,7 +2361,7 @@
     {
       "id": "2026-SS-61",
       "team": "SS",
-      "name": "홍강엽",
+      "name": "전병욱",
       "role": "타자",
       "position": "3B",
       "age": 34,
@@ -2378,7 +2378,7 @@
     {
       "id": "v15-0328",
       "team": "KT",
-      "name": "던라일",
+      "name": "보쉴린",
       "role": "투수",
       "position": "SP",
       "age": 33,
@@ -2395,7 +2395,7 @@
     {
       "id": "v15-0341",
       "team": "KT",
-      "name": "이다철",
+      "name": "전용준",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -2412,7 +2412,7 @@
     {
       "id": "2026-KT-2",
       "team": "KT",
-      "name": "신결원",
+      "name": "한차훈",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -2429,7 +2429,7 @@
     {
       "id": "2026-KT-9",
       "team": "KT",
-      "name": "김태근",
+      "name": "류현일",
       "role": "타자",
       "position": "2B",
       "age": 26,
@@ -2446,7 +2446,7 @@
     {
       "id": "2026-KT-51",
       "team": "KT",
-      "name": "이용영",
+      "name": "장진현",
       "role": "타자",
       "position": "CF",
       "age": 33,
@@ -2463,7 +2463,7 @@
     {
       "id": "2026-LT-34",
       "team": "LT",
-      "name": "강성겸",
+      "name": "김원종",
       "role": "투수",
       "position": "RP",
       "age": 33,
@@ -2480,7 +2480,7 @@
     {
       "id": "2026-LT-21",
       "team": "LT",
-      "name": "이겸영",
+      "name": "박세용",
       "role": "투수",
       "position": "SP",
       "age": 31,
@@ -2497,7 +2497,7 @@
     {
       "id": "v15-0415",
       "team": "LT",
-      "name": "김결후",
+      "name": "김민승",
       "role": "타자",
       "position": "3B",
       "age": 38,
@@ -2514,7 +2514,7 @@
     {
       "id": "2026-LT-25",
       "team": "LT",
-      "name": "김효환",
+      "name": "한동휘",
       "role": "타자",
       "position": "3B",
       "age": 27,
@@ -2531,7 +2531,7 @@
     {
       "id": "v15-0451",
       "team": "HT",
-      "name": "홀리",
+      "name": "네이르",
       "role": "투수",
       "position": "SP",
       "age": 33,
@@ -2548,7 +2548,7 @@
     {
       "id": "v15-0456",
       "team": "HT",
-      "name": "손현오",
+      "name": "윤영찬",
       "role": "투수",
       "position": "SP",
       "age": 22,
@@ -2565,7 +2565,7 @@
     {
       "id": "2026-HT-11",
       "team": "HT",
-      "name": "이원하",
+      "name": "조상욱",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -2582,7 +2582,7 @@
     {
       "id": "2026-HT-36",
       "team": "HT",
-      "name": "김수기",
+      "name": "이호윤",
       "role": "타자",
       "position": "2B",
       "age": 31,
@@ -2599,7 +2599,7 @@
     {
       "id": "2026-OB-50",
       "team": "OB",
-      "name": "구예오",
+      "name": "이영한",
       "role": "투수",
       "position": "CL",
       "age": 29,
@@ -2616,7 +2616,7 @@
     {
       "id": "2026-OB-39",
       "team": "OB",
-      "name": "몬타로사",
+      "name": "잭로고",
       "role": "투수",
       "position": "SP",
       "age": 30,
@@ -2633,7 +2633,7 @@
     {
       "id": "v15-0527",
       "team": "OB",
-      "name": "이휘진",
+      "name": "최원진",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -2650,7 +2650,7 @@
     {
       "id": "v15-0528",
       "team": "OB",
-      "name": "차한현",
+      "name": "최종일",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -2667,7 +2667,7 @@
     {
       "id": "2026-OB-25",
       "team": "OB",
-      "name": "박찬윤",
+      "name": "양의진",
       "role": "타자",
       "position": "C",
       "age": 39,
@@ -2684,7 +2684,7 @@
     {
       "id": "2026-OB-7",
       "team": "OB",
-      "name": "김진규",
+      "name": "박찬후",
       "role": "타자",
       "position": "SS",
       "age": 31,
@@ -2701,7 +2701,7 @@
     {
       "id": "2026-OB-31",
       "team": "OB",
-      "name": "정훈식",
+      "name": "정수범",
       "role": "타자",
       "position": "CF",
       "age": 36,
@@ -2718,7 +2718,7 @@
     {
       "id": "2026-OB-51",
       "team": "OB",
-      "name": "정지현",
+      "name": "조수현",
       "role": "타자",
       "position": "LF",
       "age": 33,
@@ -2735,7 +2735,7 @@
     {
       "id": "v15-0580",
       "team": "WO",
-      "name": "김재후",
+      "name": "원종환",
       "role": "투수",
       "position": "RP",
       "age": 39,
@@ -2752,7 +2752,7 @@
     {
       "id": "v15-0581",
       "team": "WO",
-      "name": "히이조노",
+      "name": "유트",
       "role": "투수",
       "position": "CL",
       "age": 27,
@@ -2769,7 +2769,7 @@
     {
       "id": "2026-WO-1",
       "team": "WO",
-      "name": "한승교",
+      "name": "김태준",
       "role": "타자",
       "position": "2B",
       "age": 31,
@@ -2786,7 +2786,7 @@
     {
       "id": "2026-WO-9",
       "team": "WO",
-      "name": "김인서",
+      "name": "안치호",
       "role": "타자",
       "position": "2B",
       "age": 36,
@@ -2803,7 +2803,7 @@
     {
       "id": "2026-LG-67",
       "team": "LG",
-      "name": "이종열",
+      "name": "김영욱",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -2820,7 +2820,7 @@
     {
       "id": "v15-0021",
       "team": "LG",
-      "name": "이바라",
+      "name": "웰즈",
       "role": "투수",
       "position": "SP",
       "age": 29,
@@ -2837,7 +2837,7 @@
     {
       "id": "2026-LG-23",
       "team": "LG",
-      "name": "덴데나스",
+      "name": "오스턴",
       "role": "타자",
       "position": "1B",
       "age": 33,
@@ -2854,7 +2854,7 @@
     {
       "id": "2026-LG-55",
       "team": "LG",
-      "name": "김훈율",
+      "name": "송찬준",
       "role": "타자",
       "position": "RF",
       "age": 27,
@@ -2871,7 +2871,7 @@
     {
       "id": "v15-0112",
       "team": "HT",
-      "name": "강종교",
+      "name": "하주식",
       "role": "타자",
       "position": "SS",
       "age": 32,
@@ -2888,7 +2888,7 @@
     {
       "id": "2026-SSG-40",
       "team": "SSG",
-      "name": "이결섭",
+      "name": "김민종",
       "role": "투수",
       "position": "SP",
       "age": 20,
@@ -2905,7 +2905,7 @@
     {
       "id": "v15-0155",
       "team": "SSG",
-      "name": "하야쿠라",
+      "name": "타케도",
       "role": "투수",
       "position": "SP",
       "age": 33,
@@ -2922,7 +2922,7 @@
     {
       "id": "v15-0169",
       "team": "SSG",
-      "name": "임건기",
+      "name": "김태유",
       "role": "타자",
       "position": "2B",
       "age": 23,
@@ -2939,7 +2939,7 @@
     {
       "id": "2026-SSG-52",
       "team": "SSG",
-      "name": "최기우",
+      "name": "석정욱",
       "role": "타자",
       "position": "SS",
       "age": 27,
@@ -2956,7 +2956,7 @@
     {
       "id": "2026-SSG-37",
       "team": "SSG",
-      "name": "김수현",
+      "name": "오태준",
       "role": "타자",
       "position": "LF",
       "age": 35,
@@ -2973,7 +2973,7 @@
     {
       "id": "2026-SS-42",
       "team": "SS",
-      "name": "오상민",
+      "name": "양창석",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -2990,7 +2990,7 @@
     {
       "id": "2026-NC-21",
       "team": "NC",
-      "name": "임철원",
+      "name": "김재연",
       "role": "투수",
       "position": "RP",
       "age": 30,
@@ -3007,7 +3007,7 @@
     {
       "id": "v15-0268",
       "team": "NC",
-      "name": "김시석",
+      "name": "신민현",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -3024,7 +3024,7 @@
     {
       "id": "2026-NC-67",
       "team": "NC",
-      "name": "박원완",
+      "name": "최요하",
       "role": "투수",
       "position": "RP",
       "age": 19,
@@ -3041,7 +3041,7 @@
     {
       "id": "2026-KT-60",
       "team": "KT",
-      "name": "정예현",
+      "name": "박영훈",
       "role": "투수",
       "position": "CL",
       "age": 23,
@@ -3058,7 +3058,7 @@
     {
       "id": "2026-KT-11",
       "team": "KT",
-      "name": "하야하라",
+      "name": "스기모트",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -3075,7 +3075,7 @@
     {
       "id": "2026-KT-6",
       "team": "KT",
-      "name": "안지결",
+      "name": "이강문",
       "role": "타자",
       "position": "1B",
       "age": 19,
@@ -3092,7 +3092,7 @@
     {
       "id": "v15-0382",
       "team": "LT",
-      "name": "이기빈",
+      "name": "김진우",
       "role": "투수",
       "position": "SP",
       "age": 24,
@@ -3109,7 +3109,7 @@
     {
       "id": "v15-0405",
       "team": "LT",
-      "name": "츠키미야",
+      "name": "쿄야머",
       "role": "투수",
       "position": "SP",
       "age": 28,
@@ -3126,7 +3126,7 @@
     {
       "id": "v15-0406",
       "team": "LT",
-      "name": "김다서",
+      "name": "한현휘",
       "role": "투수",
       "position": "RP",
       "age": 33,
@@ -3143,7 +3143,7 @@
     {
       "id": "v15-0413",
       "team": "LT",
-      "name": "김주철",
+      "name": "정보건",
       "role": "타자",
       "position": "C",
       "age": 27,
@@ -3160,7 +3160,7 @@
     {
       "id": "2026-LT-0",
       "team": "LT",
-      "name": "권인범",
+      "name": "황성범",
       "role": "타자",
       "position": "CF",
       "age": 29,
@@ -3177,7 +3177,7 @@
     {
       "id": "v15-0486",
       "team": "HT",
-      "name": "강인현",
+      "name": "윤도훈",
       "role": "타자",
       "position": "2B",
       "age": 23,
@@ -3194,7 +3194,7 @@
     {
       "id": "2026-HT-12",
       "team": "HT",
-      "name": "김종서",
+      "name": "정현찬",
       "role": "타자",
       "position": "3B",
       "age": 20,
@@ -3211,7 +3211,7 @@
     {
       "id": "2026-HT-37",
       "team": "HT",
-      "name": "김결근",
+      "name": "김민균",
       "role": "타자",
       "position": "CF",
       "age": 19,
@@ -3228,7 +3228,7 @@
     {
       "id": "2026-OB-29",
       "team": "OB",
-      "name": "김상결",
+      "name": "이병현",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -3245,7 +3245,7 @@
     {
       "id": "2026-OB-68",
       "team": "OB",
-      "name": "박시교",
+      "name": "최민식",
       "role": "투수",
       "position": "SP",
       "age": 20,
@@ -3262,7 +3262,7 @@
     {
       "id": "2026-WO-21",
       "team": "WO",
-      "name": "이인오",
+      "name": "김성재",
       "role": "투수",
       "position": "RP",
       "age": 29,
@@ -3279,7 +3279,7 @@
     {
       "id": "2026-WO-43",
       "team": "WO",
-      "name": "김결운",
+      "name": "박찬현",
       "role": "타자",
       "position": "LF",
       "age": 23,
@@ -3296,7 +3296,7 @@
     {
       "id": "2026-LG-27",
       "team": "LG",
-      "name": "서현찬",
+      "name": "박동완",
       "role": "타자",
       "position": "C",
       "age": 36,
@@ -3313,7 +3313,7 @@
     {
       "id": "v15-0056",
       "team": "LG",
-      "name": "차진결",
+      "name": "박관욱",
       "role": "타자",
       "position": "RF",
       "age": 20,
@@ -3330,7 +3330,7 @@
     {
       "id": "2026-LG-3",
       "team": "LG",
-      "name": "이도근",
+      "name": "최원용",
       "role": "타자",
       "position": "CF",
       "age": 23,
@@ -3347,7 +3347,7 @@
     {
       "id": "v15-0072",
       "team": "HH",
-      "name": "이효엽",
+      "name": "류현준",
       "role": "투수",
       "position": "SP",
       "age": 39,
@@ -3362,9 +3362,9 @@
       "reason": "2024~2026 성적·통산 경력·표본 신뢰도 종합 재평가 (OVR 82→84, POT 82→84)"
     },
     {
-      "id": "FA2027-HH-김상빈",
+      "id": "FA2027-HH-박상완",
       "team": "HH",
-      "name": "김상빈",
+      "name": "박상완",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -3381,7 +3381,7 @@
     {
       "id": "2026-HH-27",
       "team": "HH",
-      "name": "안호환",
+      "name": "이민욱",
       "role": "투수",
       "position": "RP",
       "age": 33,
@@ -3398,7 +3398,7 @@
     {
       "id": "2026-HH-13",
       "team": "HH",
-      "name": "주호근",
+      "name": "최재현",
       "role": "타자",
       "position": "C",
       "age": 37,
@@ -3415,7 +3415,7 @@
     {
       "id": "2026-HH-50",
       "team": "HH",
-      "name": "남정민",
+      "name": "강백후",
       "role": "타자",
       "position": "1B",
       "age": 27,
@@ -3432,7 +3432,7 @@
     {
       "id": "2026-HH-7",
       "team": "HH",
-      "name": "안민태",
+      "name": "심우진",
       "role": "타자",
       "position": "SS",
       "age": 31,
@@ -3449,7 +3449,7 @@
     {
       "id": "v15-0113",
       "team": "HH",
-      "name": "한규종",
+      "name": "한지연",
       "role": "타자",
       "position": "1B",
       "age": 20,
@@ -3466,7 +3466,7 @@
     {
       "id": "2026-HH-65",
       "team": "HH",
-      "name": "이다",
+      "name": "유문",
       "role": "타자",
       "position": "LF",
       "age": 23,
@@ -3483,7 +3483,7 @@
     {
       "id": "2026-HH-37",
       "team": "HH",
-      "name": "김기후",
+      "name": "이원식",
       "role": "타자",
       "position": "CF",
       "age": 27,
@@ -3500,7 +3500,7 @@
     {
       "id": "v15-0130",
       "team": "SSG",
-      "name": "최한",
+      "name": "김문",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -3517,7 +3517,7 @@
     {
       "id": "v15-0144",
       "team": "SSG",
-      "name": "김혁완",
+      "name": "이기선",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -3534,7 +3534,7 @@
     {
       "id": "2026-SSG-20",
       "team": "SSG",
-      "name": "최동오",
+      "name": "조형욱",
       "role": "타자",
       "position": "C",
       "age": 24,
@@ -3551,7 +3551,7 @@
     {
       "id": "v15-0177",
       "team": "SSG",
-      "name": "장윤혁",
+      "name": "현원휘",
       "role": "타자",
       "position": "1B",
       "age": 25,
@@ -3568,7 +3568,7 @@
     {
       "id": "2026-SSG-35",
       "team": "SSG",
-      "name": "이서기",
+      "name": "한유준",
       "role": "타자",
       "position": "RF",
       "age": 37,
@@ -3585,7 +3585,7 @@
     {
       "id": "2026-SS-62",
       "team": "SS",
-      "name": "박강엽",
+      "name": "김재유",
       "role": "투수",
       "position": "CL",
       "age": 36,
@@ -3602,7 +3602,7 @@
     {
       "id": "2026-SS-60",
       "team": "SS",
-      "name": "윤찬빈",
+      "name": "장찬휘",
       "role": "투수",
       "position": "RP",
       "age": 19,
@@ -3619,7 +3619,7 @@
     {
       "id": "2026-SS-47",
       "team": "SS",
-      "name": "김호혁",
+      "name": "강민후",
       "role": "타자",
       "position": "C",
       "age": 41,
@@ -3636,7 +3636,7 @@
     {
       "id": "2026-SS-24",
       "team": "SS",
-      "name": "엄준하",
+      "name": "김도호",
       "role": "타자",
       "position": "C",
       "age": 26,
@@ -3653,7 +3653,7 @@
     {
       "id": "v15-0252",
       "team": "SS",
-      "name": "박용윤",
+      "name": "이성균",
       "role": "타자",
       "position": "RF",
       "age": 33,
@@ -3670,7 +3670,7 @@
     {
       "id": "2026-NC-61",
       "team": "NC",
-      "name": "양건교",
+      "name": "배재훈",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -3687,7 +3687,7 @@
     {
       "id": "v15-0270",
       "team": "NC",
-      "name": "고강성",
+      "name": "원종하",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -3704,7 +3704,7 @@
     {
       "id": "v15-0283",
       "team": "NC",
-      "name": "그레이베다",
+      "name": "라일린",
       "role": "투수",
       "position": "SP",
       "age": 30,
@@ -3721,7 +3721,7 @@
     {
       "id": "2026-NC-22",
       "team": "NC",
-      "name": "정형환",
+      "name": "안중연",
       "role": "타자",
       "position": "C",
       "age": 31,
@@ -3738,7 +3738,7 @@
     {
       "id": "2026-NC-5",
       "team": "NC",
-      "name": "정효태",
+      "name": "서호찬",
       "role": "타자",
       "position": "3B",
       "age": 30,
@@ -3755,7 +3755,7 @@
     {
       "id": "2026-NC-34",
       "team": "NC",
-      "name": "임결현",
+      "name": "오영서",
       "role": "타자",
       "position": "1B",
       "age": 26,
@@ -3772,7 +3772,7 @@
     {
       "id": "v15-0329",
       "team": "KT",
-      "name": "하트웰",
+      "name": "사우아",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -3789,7 +3789,7 @@
     {
       "id": "2026-KT-45",
       "team": "KT",
-      "name": "이시혁",
+      "name": "한승태",
       "role": "타자",
       "position": "C",
       "age": 32,
@@ -3806,7 +3806,7 @@
     {
       "id": "2026-KT-5",
       "team": "KT",
-      "name": "김인완",
+      "name": "강민승",
       "role": "타자",
       "position": "3B",
       "age": 27,
@@ -3823,7 +3823,7 @@
     {
       "id": "2026-KT-23",
       "team": "KT",
-      "name": "박강완",
+      "name": "안현문",
       "role": "타자",
       "position": "RF",
       "age": 23,
@@ -3840,7 +3840,7 @@
     {
       "id": "2026-KT-3",
       "team": "KT",
-      "name": "이휘진",
+      "name": "최원진",
       "role": "타자",
       "position": "CF",
       "age": 29,
@@ -3857,7 +3857,7 @@
     {
       "id": "2026-LT-36",
       "team": "LT",
-      "name": "엄다태",
+      "name": "박정문",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -3874,7 +3874,7 @@
     {
       "id": "2026-LT-58",
       "team": "LT",
-      "name": "이용혁",
+      "name": "박준욱",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -3891,7 +3891,7 @@
     {
       "id": "v15-0400",
       "team": "LT",
-      "name": "윤민철",
+      "name": "정현서",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -3908,7 +3908,7 @@
     {
       "id": "2026-LT-27",
       "team": "LT",
-      "name": "장동결",
+      "name": "유강민",
       "role": "타자",
       "position": "C",
       "age": 34,
@@ -3925,7 +3925,7 @@
     {
       "id": "2026-LT-53",
       "team": "LT",
-      "name": "홍형근",
+      "name": "박승우",
       "role": "타자",
       "position": "SS",
       "age": 34,
@@ -3942,7 +3942,7 @@
     {
       "id": "v15-0423",
       "team": "LT",
-      "name": "유시락",
+      "name": "이호진",
       "role": "타자",
       "position": "SS",
       "age": 22,
@@ -3959,7 +3959,7 @@
     {
       "id": "v15-0443",
       "team": "HT",
-      "name": "홍하열",
+      "name": "김도훈",
       "role": "투수",
       "position": "SP",
       "age": 26,
@@ -3976,7 +3976,7 @@
     {
       "id": "2026-HT-51",
       "team": "HT",
-      "name": "박경교",
+      "name": "전상훈",
       "role": "투수",
       "position": "RP",
       "age": 30,
@@ -3993,7 +3993,7 @@
     {
       "id": "2026-HT-55",
       "team": "HT",
-      "name": "최준락",
+      "name": "한재성",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -4010,7 +4010,7 @@
     {
       "id": "2026-HT-3",
       "team": "HT",
-      "name": "유선건",
+      "name": "김선범",
       "role": "타자",
       "position": "2B",
       "age": 37,
@@ -4027,7 +4027,7 @@
     {
       "id": "2026-OB-47",
       "team": "OB",
-      "name": "최솔",
+      "name": "곽범",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -4044,7 +4044,7 @@
     {
       "id": "v15-0505",
       "team": "OB",
-      "name": "이은오",
+      "name": "김유승",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -4061,7 +4061,7 @@
     {
       "id": "v15-0515",
       "team": "OB",
-      "name": "강기혁",
+      "name": "양재현",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -4078,7 +4078,7 @@
     {
       "id": "2026-OB-22",
       "team": "OB",
-      "name": "이윤후",
+      "name": "김기윤",
       "role": "타자",
       "position": "C",
       "age": 29,
@@ -4095,7 +4095,7 @@
     {
       "id": "v15-0542",
       "team": "SS",
-      "name": "황유서",
+      "name": "박계빈",
       "role": "타자",
       "position": "2B",
       "age": 30,
@@ -4112,7 +4112,7 @@
     {
       "id": "2026-OB-37",
       "team": "OB",
-      "name": "이훈윤",
+      "name": "박지혁",
       "role": "타자",
       "position": "3B",
       "age": 26,
@@ -4129,7 +4129,7 @@
     {
       "id": "2026-OB-2",
       "team": "OB",
-      "name": "김태열",
+      "name": "김민섭",
       "role": "타자",
       "position": "LF",
       "age": 22,
@@ -4146,7 +4146,7 @@
     {
       "id": "v15-0569",
       "team": "WO",
-      "name": "권정철",
+      "name": "박윤승",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -4163,7 +4163,7 @@
     {
       "id": "v15-0577",
       "team": "WO",
-      "name": "노스라일",
+      "name": "알칸타로",
       "role": "투수",
       "position": "SP",
       "age": 34,
@@ -4180,7 +4180,7 @@
     {
       "id": "v15-0579",
       "team": "WO",
-      "name": "페냐웰스",
+      "name": "와일즈",
       "role": "투수",
       "position": "SP",
       "age": 28,
@@ -4197,7 +4197,7 @@
     {
       "id": "2026-WO-45",
       "team": "WO",
-      "name": "허시민",
+      "name": "정다현",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -4214,7 +4214,7 @@
     {
       "id": "2026-WO-32",
       "team": "WO",
-      "name": "이준윤",
+      "name": "김재형",
       "role": "타자",
       "position": "C",
       "age": 33,
@@ -4231,7 +4231,7 @@
     {
       "id": "2026-WO-93",
       "team": "WO",
-      "name": "김결철",
+      "name": "여동우",
       "role": "타자",
       "position": "3B",
       "age": 21,
@@ -4248,7 +4248,7 @@
     {
       "id": "2026-WO-38",
       "team": "WO",
-      "name": "현윤규",
+      "name": "최재용",
       "role": "타자",
       "position": "1B",
       "age": 19,
@@ -4265,7 +4265,7 @@
     {
       "id": "2026-WO-57",
       "team": "WO",
-      "name": "오로윤",
+      "name": "박주호",
       "role": "타자",
       "position": "LF",
       "age": 25,
@@ -4282,7 +4282,7 @@
     {
       "id": "2026-WO-17",
       "team": "WO",
-      "name": "박율철",
+      "name": "임병우",
       "role": "타자",
       "position": "CF",
       "age": 31,
@@ -4299,7 +4299,7 @@
     {
       "id": "v15-0619",
       "team": "LT",
-      "name": "최윤수",
+      "name": "임지연",
       "role": "타자",
       "position": "LF",
       "age": 31,
@@ -4316,7 +4316,7 @@
     {
       "id": "2026-SSG-47",
       "team": "SSG",
-      "name": "김철준",
+      "name": "전의선",
       "role": "타자",
       "position": "1B",
       "age": 26,
@@ -4333,7 +4333,7 @@
     {
       "id": "v26-LT-JMR",
       "team": "LT",
-      "name": "최겸한",
+      "name": "전미준",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -4350,7 +4350,7 @@
     {
       "id": "2026-LG-29",
       "team": "LG",
-      "name": "송나혁",
+      "name": "손주용",
       "role": "투수",
       "position": "CL",
       "age": 28,
@@ -4367,7 +4367,7 @@
     {
       "id": "2026-LG-20",
       "team": "LG",
-      "name": "김도락",
+      "name": "우강현",
       "role": "투수",
       "position": "RP",
       "age": 24,
@@ -4384,7 +4384,7 @@
     {
       "id": "2026-LG-6",
       "team": "LG",
-      "name": "고형석",
+      "name": "구본현",
       "role": "타자",
       "position": "3B",
       "age": 29,
@@ -4401,7 +4401,7 @@
     {
       "id": "2026-LG-8",
       "team": "LG",
-      "name": "이동기",
+      "name": "문성준",
       "role": "타자",
       "position": "LF",
       "age": 29,
@@ -4418,7 +4418,7 @@
     {
       "id": "2026-LG-52",
       "team": "LG",
-      "name": "곽태윤",
+      "name": "이재완",
       "role": "타자",
       "position": "LF",
       "age": 27,
@@ -4435,7 +4435,7 @@
     {
       "id": "v15-0073",
       "team": "HH",
-      "name": "이준운",
+      "name": "문동준",
       "role": "투수",
       "position": "SP",
       "age": 23,
@@ -4452,7 +4452,7 @@
     {
       "id": "2026-HH-57",
       "team": "HH",
-      "name": "서석식",
+      "name": "조동우",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -4469,7 +4469,7 @@
     {
       "id": "2026-HH-42",
       "team": "HH",
-      "name": "한승민",
+      "name": "박상연",
       "role": "타자",
       "position": "C",
       "age": 29,
@@ -4486,7 +4486,7 @@
     {
       "id": "2026-HH-63",
       "team": "HH",
-      "name": "손석완",
+      "name": "박정혁",
       "role": "타자",
       "position": "3B",
       "age": 25,
@@ -4503,7 +4503,7 @@
     {
       "id": "2026-HH-25",
       "team": "HH",
-      "name": "배동범",
+      "name": "김태영",
       "role": "타자",
       "position": "RF",
       "age": 29,
@@ -4520,7 +4520,7 @@
     {
       "id": "2026-HH-51",
       "team": "HH",
-      "name": "양겸종",
+      "name": "문현범",
       "role": "타자",
       "position": "LF",
       "age": 22,
@@ -4537,7 +4537,7 @@
     {
       "id": "2026-HH-10",
       "team": "HH",
-      "name": "이호규",
+      "name": "이진윤",
       "role": "타자",
       "position": "CF",
       "age": 29,
@@ -4554,7 +4554,7 @@
     {
       "id": "2026-HH-41",
       "team": "HH",
-      "name": "박시식",
+      "name": "최인후",
       "role": "타자",
       "position": "LF",
       "age": 26,
@@ -4571,7 +4571,7 @@
     {
       "id": "v15-0129",
       "team": "SSG",
-      "name": "김호빈",
+      "name": "김광훈",
       "role": "투수",
       "position": "SP",
       "age": 38,
@@ -4588,7 +4588,7 @@
     {
       "id": "2026-SSG-18",
       "team": "SSG",
-      "name": "한준식",
+      "name": "고명진",
       "role": "타자",
       "position": "1B",
       "age": 24,
@@ -4605,7 +4605,7 @@
     {
       "id": "2026-SSG-2",
       "team": "SSG",
-      "name": "이나빈",
+      "name": "박성하",
       "role": "타자",
       "position": "SS",
       "age": 28,
@@ -4622,7 +4622,7 @@
     {
       "id": "2026-SSG-10",
       "team": "SSG",
-      "name": "최진성",
+      "name": "안상훈",
       "role": "타자",
       "position": "2B",
       "age": 29,
@@ -4639,7 +4639,7 @@
     {
       "id": "v15-0179",
       "team": "SSG",
-      "name": "안철성",
+      "name": "김성용",
       "role": "타자",
       "position": "CF",
       "age": 33,
@@ -4656,7 +4656,7 @@
     {
       "id": "2026-SSG-15",
       "team": "SSG",
-      "name": "이다락",
+      "name": "채현욱",
       "role": "타자",
       "position": "CF",
       "age": 31,
@@ -4673,7 +4673,7 @@
     {
       "id": "v15-0193",
       "team": "SSG",
-      "name": "허대재",
+      "name": "하재현",
       "role": "타자",
       "position": "RF",
       "age": 36,
@@ -4690,7 +4690,7 @@
     {
       "id": "v15-0220",
       "team": "SS",
-      "name": "김규원",
+      "name": "최원탁",
       "role": "투수",
       "position": "SP",
       "age": 29,
@@ -4707,7 +4707,7 @@
     {
       "id": "2026-SS-46",
       "team": "SS",
-      "name": "강진식",
+      "name": "장승훈",
       "role": "타자",
       "position": "C",
       "age": 32,
@@ -4724,7 +4724,7 @@
     {
       "id": "2026-SS-16",
       "team": "SS",
-      "name": "양승건",
+      "name": "류지훈",
       "role": "타자",
       "position": "2B",
       "age": 32,
@@ -4739,9 +4739,9 @@
       "reason": "과거 활약(2026시즌) 기반 반등 포텐셜(+3) 부여"
     },
     {
-      "id": "FA2027-SS-성태훈",
+      "id": "FA2027-SS-구자우",
       "team": "SS",
-      "name": "성태훈",
+      "name": "구자우",
       "role": "타자",
       "position": "LF",
       "age": 33,
@@ -4758,7 +4758,7 @@
     {
       "id": "2026-SS-39",
       "team": "SS",
-      "name": "정태윤",
+      "name": "김성연",
       "role": "타자",
       "position": "RF",
       "age": 27,
@@ -4775,7 +4775,7 @@
     {
       "id": "v15-0257",
       "team": "NC",
-      "name": "고성하",
+      "name": "김녹완",
       "role": "투수",
       "position": "SP",
       "age": 23,
@@ -4792,7 +4792,7 @@
     {
       "id": "2026-NC-57",
       "team": "NC",
-      "name": "홍민후",
+      "name": "전사문",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -4809,7 +4809,7 @@
     {
       "id": "2026-NC-47",
       "team": "NC",
-      "name": "한선혁",
+      "name": "조민식",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -4826,7 +4826,7 @@
     {
       "id": "v15-0279",
       "team": "NC",
-      "name": "김지교",
+      "name": "최성용",
       "role": "투수",
       "position": "RP",
       "age": 29,
@@ -4843,7 +4843,7 @@
     {
       "id": "2026-NC-44",
       "team": "NC",
-      "name": "윤진혁",
+      "name": "김휘진",
       "role": "타자",
       "position": "3B",
       "age": 25,
@@ -4860,7 +4860,7 @@
     {
       "id": "2026-NC-16",
       "team": "NC",
-      "name": "이석건",
+      "name": "도태현",
       "role": "타자",
       "position": "1B",
       "age": 33,
@@ -4877,7 +4877,7 @@
     {
       "id": "2026-NC-53",
       "team": "NC",
-      "name": "윤재형",
+      "name": "박시완",
       "role": "타자",
       "position": "RF",
       "age": 25,
@@ -4894,7 +4894,7 @@
     {
       "id": "2026-NC-55",
       "team": "NC",
-      "name": "최겸윤",
+      "name": "이우승",
       "role": "타자",
       "position": "LF",
       "age": 32,
@@ -4911,7 +4911,7 @@
     {
       "id": "2026-NC-23",
       "team": "NC",
-      "name": "한영윤",
+      "name": "천재훈",
       "role": "타자",
       "position": "CF",
       "age": 32,
@@ -4928,7 +4928,7 @@
     {
       "id": "v15-0335",
       "team": "KT",
-      "name": "유태재",
+      "name": "원상훈",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -4945,7 +4945,7 @@
     {
       "id": "v15-0342",
       "team": "KT",
-      "name": "하겸식",
+      "name": "조이훈",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -4962,7 +4962,7 @@
     {
       "id": "2026-KT-52",
       "team": "KT",
-      "name": "김범태",
+      "name": "권동준",
       "role": "타자",
       "position": "SS",
       "age": 28,
@@ -4979,7 +4979,7 @@
     {
       "id": "v15-0383",
       "team": "LT",
-      "name": "박세교",
+      "name": "나균완",
       "role": "투수",
       "position": "SP",
       "age": 28,
@@ -4996,7 +4996,7 @@
     {
       "id": "v15-0401",
       "team": "LT",
-      "name": "에스칼이크",
+      "name": "비슬린",
       "role": "투수",
       "position": "SP",
       "age": 31,
@@ -5013,7 +5013,7 @@
     {
       "id": "v15-0402",
       "team": "LT",
-      "name": "박세락",
+      "name": "최이진",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -5030,7 +5030,7 @@
     {
       "id": "v15-0404",
       "team": "LT",
-      "name": "구기하",
+      "name": "최충윤",
       "role": "투수",
       "position": "RP",
       "age": 29,
@@ -5047,7 +5047,7 @@
     {
       "id": "2026-LT-29",
       "team": "LT",
-      "name": "덴웨이",
+      "name": "레이예즈",
       "role": "타자",
       "position": "RF",
       "age": 32,
@@ -5064,7 +5064,7 @@
     {
       "id": "2026-LT-91",
       "team": "LT",
-      "name": "최하찬",
+      "name": "윤동휘",
       "role": "타자",
       "position": "CF",
       "age": 23,
@@ -5081,7 +5081,7 @@
     {
       "id": "2026-LT-7",
       "team": "LT",
-      "name": "박종빈",
+      "name": "장두승",
       "role": "타자",
       "position": "CF",
       "age": 27,
@@ -5098,7 +5098,7 @@
     {
       "id": "2026-LT-12",
       "team": "LT",
-      "name": "노호환",
+      "name": "조세준",
       "role": "타자",
       "position": "RF",
       "age": 23,
@@ -5115,7 +5115,7 @@
     {
       "id": "2026-HT-66",
       "team": "HT",
-      "name": "김동기",
+      "name": "이도환",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -5132,7 +5132,7 @@
     {
       "id": "2026-HT-14",
       "team": "HT",
-      "name": "황예운",
+      "name": "김규승",
       "role": "타자",
       "position": "2B",
       "age": 29,
@@ -5149,7 +5149,7 @@
     {
       "id": "2026-HT-5",
       "team": "HT",
-      "name": "김결빈",
+      "name": "김도용",
       "role": "타자",
       "position": "3B",
       "age": 23,
@@ -5166,7 +5166,7 @@
     {
       "id": "2026-HT-2",
       "team": "HT",
-      "name": "박태",
+      "name": "박문",
       "role": "타자",
       "position": "3B",
       "age": 25,
@@ -5183,7 +5183,7 @@
     {
       "id": "2026-HT-56",
       "team": "HT",
-      "name": "전휘결",
+      "name": "오선욱",
       "role": "타자",
       "position": "1B",
       "age": 30,
@@ -5200,7 +5200,7 @@
     {
       "id": "2026-HT-27",
       "team": "HT",
-      "name": "조담기",
+      "name": "김호훈",
       "role": "타자",
       "position": "CF",
       "age": 34,
@@ -5217,7 +5217,7 @@
     {
       "id": "2026-HT-15",
       "team": "HT",
-      "name": "조훈수",
+      "name": "박재훈",
       "role": "타자",
       "position": "CF",
       "age": 20,
@@ -5234,7 +5234,7 @@
     {
       "id": "v15-0504",
       "team": "OB",
-      "name": "김결근",
+      "name": "김민균",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -5251,7 +5251,7 @@
     {
       "id": "2026-OB-56",
       "team": "OB",
-      "name": "이규재",
+      "name": "김호진",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -5268,7 +5268,7 @@
     {
       "id": "v15-0551",
       "team": "OB",
-      "name": "고훈서",
+      "name": "임종승",
       "role": "타자",
       "position": "3B",
       "age": 21,
@@ -5285,7 +5285,7 @@
     {
       "id": "2026-OB-32",
       "team": "OB",
-      "name": "성인겸",
+      "name": "김대하",
       "role": "타자",
       "position": "CF",
       "age": 26,
@@ -5302,7 +5302,7 @@
     {
       "id": "2026-OB-33",
       "team": "OB",
-      "name": "이규기",
+      "name": "김인탁",
       "role": "타자",
       "position": "RF",
       "age": 32,
@@ -5319,7 +5319,7 @@
     {
       "id": "2026-WO-19",
       "team": "WO",
-      "name": "유범웅",
+      "name": "김윤한",
       "role": "투수",
       "position": "SP",
       "age": 21,
@@ -5336,7 +5336,7 @@
     {
       "id": "2026-WO-18",
       "team": "WO",
-      "name": "조유섭",
+      "name": "박준훈",
       "role": "투수",
       "position": "SP",
       "age": 19,
@@ -5353,7 +5353,7 @@
     {
       "id": "v15-0611",
       "team": "WO",
-      "name": "정하섭",
+      "name": "박수중",
       "role": "타자",
       "position": "CF",
       "age": 27,
@@ -5370,7 +5370,7 @@
     {
       "id": "2026-WO-27",
       "team": "WO",
-      "name": "이로윤",
+      "name": "추재훈",
       "role": "타자",
       "position": "RF",
       "age": 27,
@@ -5387,7 +5387,7 @@
     {
       "id": "2026-HH-43",
       "team": "HH",
-      "name": "방윤환",
+      "name": "정은완",
       "role": "타자",
       "position": "2B",
       "age": 26,
@@ -5404,7 +5404,7 @@
     {
       "id": "v15-0026",
       "team": "LG",
-      "name": "김범겸",
+      "name": "이지경",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -5421,7 +5421,7 @@
     {
       "id": "v15-0033",
       "team": "LG",
-      "name": "김민오",
+      "name": "최지무",
       "role": "투수",
       "position": "SP",
       "age": 31,
@@ -5438,7 +5438,7 @@
     {
       "id": "2026-LG-30",
       "team": "LG",
-      "name": "에스칼턴",
+      "name": "톨허스토",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -5455,7 +5455,7 @@
     {
       "id": "2026-LG-56",
       "team": "LG",
-      "name": "김찬현",
+      "name": "문정범",
       "role": "타자",
       "position": "1B",
       "age": 23,
@@ -5472,7 +5472,7 @@
     {
       "id": "2026-LG-53",
       "team": "LG",
-      "name": "진종엽",
+      "name": "천성후",
       "role": "타자",
       "position": "2B",
       "age": 29,
@@ -5489,7 +5489,7 @@
     {
       "id": "2026-LG-17",
       "team": "LG",
-      "name": "백예섭",
+      "name": "박해문",
       "role": "타자",
       "position": "CF",
       "age": 36,
@@ -5506,7 +5506,7 @@
     {
       "id": "2026-HH-69",
       "team": "HH",
-      "name": "강동결",
+      "name": "강건욱",
       "role": "투수",
       "position": "RP",
       "age": 19,
@@ -5523,7 +5523,7 @@
     {
       "id": "2026-HH-40",
       "team": "HH",
-      "name": "한재철",
+      "name": "김범진",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -5540,7 +5540,7 @@
     {
       "id": "v15-0075",
       "team": "HH",
-      "name": "남로종",
+      "name": "박재균",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -5557,7 +5557,7 @@
     {
       "id": "v15-0087",
       "team": "HH",
-      "name": "김상환",
+      "name": "정이환",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -5574,7 +5574,7 @@
     {
       "id": "2026-HH-29",
       "team": "HH",
-      "name": "장휘서",
+      "name": "황준수",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -5591,7 +5591,7 @@
     {
       "id": "2026-HH-59",
       "team": "HH",
-      "name": "안상수",
+      "name": "허인수",
       "role": "타자",
       "position": "C",
       "age": 23,
@@ -5608,7 +5608,7 @@
     {
       "id": "2026-HH-8",
       "team": "HH",
-      "name": "조유민",
+      "name": "노시훈",
       "role": "타자",
       "position": "3B",
       "age": 26,
@@ -5625,7 +5625,7 @@
     {
       "id": "2026-HH-54",
       "team": "HH",
-      "name": "백나건",
+      "name": "오재완",
       "role": "타자",
       "position": "CF",
       "age": 19,
@@ -5642,7 +5642,7 @@
     {
       "id": "v15-0125",
       "team": "HH",
-      "name": "정윤호",
+      "name": "임종철",
       "role": "타자",
       "position": "RF",
       "age": 25,
@@ -5659,7 +5659,7 @@
     {
       "id": "v15-0128",
       "team": "SSG",
-      "name": "이훈성",
+      "name": "김건욱",
       "role": "투수",
       "position": "SP",
       "age": 24,
@@ -5676,7 +5676,7 @@
     {
       "id": "v15-0132",
       "team": "SSG",
-      "name": "홍호엽",
+      "name": "김성문",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -5693,7 +5693,7 @@
     {
       "id": "2026-SSG-42",
       "team": "SSG",
-      "name": "이도성",
+      "name": "문승완",
       "role": "투수",
       "position": "RP",
       "age": 37,
@@ -5710,7 +5710,7 @@
     {
       "id": "v15-0142",
       "team": "SSG",
-      "name": "정건엽",
+      "name": "송영준",
       "role": "투수",
       "position": "SP",
       "age": 22,
@@ -5727,7 +5727,7 @@
     {
       "id": "v15-0151",
       "team": "SSG",
-      "name": "한진규",
+      "name": "조요하",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -5744,7 +5744,7 @@
     {
       "id": "2026-SSG-34",
       "team": "SSG",
-      "name": "김주윤",
+      "name": "한두산",
       "role": "투수",
       "position": "RP",
       "age": 29,
@@ -5761,7 +5761,7 @@
     {
       "id": "2026-SSG-25",
       "team": "SSG",
-      "name": "이세영",
+      "name": "신범서",
       "role": "타자",
       "position": "C",
       "age": 28,
@@ -5778,7 +5778,7 @@
     {
       "id": "v15-0174",
       "team": "SSG",
-      "name": "김윤규",
+      "name": "정준제",
       "role": "타자",
       "position": "2B",
       "age": 23,
@@ -5795,7 +5795,7 @@
     {
       "id": "v15-0176",
       "team": "SSG",
-      "name": "이율",
+      "name": "최진",
       "role": "타자",
       "position": "3B",
       "age": 39,
@@ -5812,7 +5812,7 @@
     {
       "id": "v15-0181",
       "team": "SSG",
-      "name": "구승종",
+      "name": "김창표",
       "role": "타자",
       "position": "LF",
       "age": 26,
@@ -5829,7 +5829,7 @@
     {
       "id": "v15-0183",
       "team": "SSG",
-      "name": "오태종",
+      "name": "박지현",
       "role": "타자",
       "position": "2B",
       "age": 21,
@@ -5846,7 +5846,7 @@
     {
       "id": "2026-SS-18",
       "team": "SS",
-      "name": "김훈찬",
+      "name": "원태일",
       "role": "투수",
       "position": "SP",
       "age": 26,
@@ -5863,7 +5863,7 @@
     {
       "id": "v15-0210",
       "team": "SS",
-      "name": "김호규(우)",
+      "name": "이승환(우)",
       "role": "투수",
       "position": "RP",
       "age": 35,
@@ -5880,7 +5880,7 @@
     {
       "id": "2026-SS-14",
       "team": "SS",
-      "name": "최주종",
+      "name": "김재승",
       "role": "타자",
       "position": "2B",
       "age": 22,
@@ -5897,7 +5897,7 @@
     {
       "id": "v15-0237",
       "team": "SS",
-      "name": "이진식",
+      "name": "양우훈",
       "role": "타자",
       "position": "2B",
       "age": 26,
@@ -5914,7 +5914,7 @@
     {
       "id": "v15-0239",
       "team": "SS",
-      "name": "배강규",
+      "name": "이창영",
       "role": "타자",
       "position": "1B",
       "age": 27,
@@ -5931,7 +5931,7 @@
     {
       "id": "2026-SS-3",
       "team": "SS",
-      "name": "정태한",
+      "name": "이해성",
       "role": "타자",
       "position": "SS",
       "age": 26,
@@ -5948,7 +5948,7 @@
     {
       "id": "2026-SS-58",
       "team": "SS",
-      "name": "박성석",
+      "name": "김지철",
       "role": "타자",
       "position": "CF",
       "age": 25,
@@ -5965,7 +5965,7 @@
     {
       "id": "2026-SS-66",
       "team": "SS",
-      "name": "강솔수",
+      "name": "박승균",
       "role": "타자",
       "position": "CF",
       "age": 26,
@@ -5982,7 +5982,7 @@
     {
       "id": "2026-SS-51",
       "team": "SS",
-      "name": "박성형",
+      "name": "홍현범",
       "role": "타자",
       "position": "CF",
       "age": 29,
@@ -5999,7 +5999,7 @@
     {
       "id": "2026-NC-69",
       "team": "NC",
-      "name": "김정훈",
+      "name": "김태환",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -6016,7 +6016,7 @@
     {
       "id": "2026-NC-56",
       "team": "NC",
-      "name": "김철호",
+      "name": "박지하",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -6033,7 +6033,7 @@
     {
       "id": "2026-NC-51",
       "team": "NC",
-      "name": "심훈찬",
+      "name": "이재한",
       "role": "투수",
       "position": "SP",
       "age": 36,
@@ -6050,7 +6050,7 @@
     {
       "id": "v15-0295",
       "team": "WO",
-      "name": "펜로우",
+      "name": "데이비센",
       "role": "타자",
       "position": "1B",
       "age": 35,
@@ -6067,7 +6067,7 @@
     {
       "id": "2026-NC-9",
       "team": "NC",
-      "name": "이선건",
+      "name": "신재일",
       "role": "타자",
       "position": "2B",
       "age": 19,
@@ -6084,7 +6084,7 @@
     {
       "id": "2026-NC-14",
       "team": "NC",
-      "name": "이재근",
+      "name": "최정완",
       "role": "타자",
       "position": "2B",
       "age": 26,
@@ -6101,7 +6101,7 @@
     {
       "id": "2026-NC-35",
       "team": "NC",
-      "name": "정승훈",
+      "name": "한재훈",
       "role": "타자",
       "position": "3B",
       "age": 25,
@@ -6118,7 +6118,7 @@
     {
       "id": "2026-NC-10",
       "team": "NC",
-      "name": "김다현",
+      "name": "홍종필",
       "role": "타자",
       "position": "2B",
       "age": 26,
@@ -6135,7 +6135,7 @@
     {
       "id": "2026-NC-36",
       "team": "NC",
-      "name": "권수오",
+      "name": "권희도",
       "role": "타자",
       "position": "LF",
       "age": 36,
@@ -6152,7 +6152,7 @@
     {
       "id": "2026-NC-37",
       "team": "NC",
-      "name": "심규완",
+      "name": "박건욱",
       "role": "타자",
       "position": "RF",
       "age": 36,
@@ -6169,7 +6169,7 @@
     {
       "id": "v15-0312",
       "team": "NC",
-      "name": "진우현",
+      "name": "오장하",
       "role": "타자",
       "position": "CF",
       "age": 24,
@@ -6186,7 +6186,7 @@
     {
       "id": "2026-NC-33",
       "team": "NC",
-      "name": "박예하",
+      "name": "한석훈",
       "role": "타자",
       "position": "CF",
       "age": 32,
@@ -6203,7 +6203,7 @@
     {
       "id": "v15-0331",
       "team": "KT",
-      "name": "이우훈",
+      "name": "손동훈",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -6220,7 +6220,7 @@
     {
       "id": "v15-0339",
       "team": "KT",
-      "name": "송은혁",
+      "name": "이채후",
       "role": "투수",
       "position": "RP",
       "age": 28,
@@ -6237,7 +6237,7 @@
     {
       "id": "2026-KT-22",
       "team": "KT",
-      "name": "정선하",
+      "name": "장성욱",
       "role": "타자",
       "position": "C",
       "age": 36,
@@ -6254,7 +6254,7 @@
     {
       "id": "2026-KT-7",
       "team": "KT",
-      "name": "이세환",
+      "name": "김상서",
       "role": "타자",
       "position": "SS",
       "age": 36,
@@ -6271,7 +6271,7 @@
     {
       "id": "2026-KT-4",
       "team": "KT",
-      "name": "이은엽",
+      "name": "오윤식",
       "role": "타자",
       "position": "2B",
       "age": 34,
@@ -6288,7 +6288,7 @@
     {
       "id": "2026-KT-56",
       "team": "KT",
-      "name": "배호석",
+      "name": "장준완",
       "role": "타자",
       "position": "SS",
       "age": 31,
@@ -6305,7 +6305,7 @@
     {
       "id": "2026-KT-13",
       "team": "KT",
-      "name": "서지하",
+      "name": "허경문",
       "role": "타자",
       "position": "3B",
       "age": 36,
@@ -6322,7 +6322,7 @@
     {
       "id": "2026-KT-10",
       "team": "KT",
-      "name": "김유석",
+      "name": "김현서",
       "role": "타자",
       "position": "LF",
       "age": 38,
@@ -6339,7 +6339,7 @@
     {
       "id": "2026-KT-67",
       "team": "KT",
-      "name": "최상영",
+      "name": "유준균",
       "role": "타자",
       "position": "CF",
       "age": 24,
@@ -6356,7 +6356,7 @@
     {
       "id": "v15-0394",
       "team": "LT",
-      "name": "황나기",
+      "name": "이민식",
       "role": "투수",
       "position": "SP",
       "age": 23,
@@ -6373,7 +6373,7 @@
     {
       "id": "v15-0398",
       "team": "LT",
-      "name": "김경민",
+      "name": "정성중",
       "role": "투수",
       "position": "RP",
       "age": 31,
@@ -6390,7 +6390,7 @@
     {
       "id": "2026-LT-28",
       "team": "LT",
-      "name": "이재겸",
+      "name": "손성범",
       "role": "타자",
       "position": "C",
       "age": 24,
@@ -6407,7 +6407,7 @@
     {
       "id": "2026-LT-2",
       "team": "LT",
-      "name": "장강열",
+      "name": "고승문",
       "role": "타자",
       "position": "2B",
       "age": 26,
@@ -6424,7 +6424,7 @@
     {
       "id": "2026-LT-51",
       "team": "LT",
-      "name": "전경엽",
+      "name": "나승열",
       "role": "타자",
       "position": "1B",
       "age": 24,
@@ -6441,7 +6441,7 @@
     {
       "id": "2026-LT-50",
       "team": "LT",
-      "name": "양서율",
+      "name": "김동형",
       "role": "타자",
       "position": "CF",
       "age": 26,
@@ -6458,7 +6458,7 @@
     {
       "id": "v15-0433",
       "team": "LT",
-      "name": "정시성",
+      "name": "신윤호",
       "role": "타자",
       "position": "CF",
       "age": 30,
@@ -6475,7 +6475,7 @@
     {
       "id": "2026-HT-54",
       "team": "HT",
-      "name": "노현웅",
+      "name": "양현중",
       "role": "투수",
       "position": "SP",
       "age": 38,
@@ -6492,7 +6492,7 @@
     {
       "id": "2026-HT-33",
       "team": "HT",
-      "name": "손다로브",
+      "name": "올렌",
       "role": "투수",
       "position": "SP",
       "age": 32,
@@ -6509,7 +6509,7 @@
     {
       "id": "v15-0455",
       "team": "HT",
-      "name": "문영규",
+      "name": "유지승",
       "role": "투수",
       "position": "RP",
       "age": 26,
@@ -6526,7 +6526,7 @@
     {
       "id": "v15-0461",
       "team": "HT",
-      "name": "배세락",
+      "name": "이준용",
       "role": "투수",
       "position": "RP",
       "age": 34,
@@ -6543,7 +6543,7 @@
     {
       "id": "v15-0464",
       "team": "HT",
-      "name": "정휘규",
+      "name": "이호문",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -6560,7 +6560,7 @@
     {
       "id": "2026-HT-67",
       "team": "HT",
-      "name": "고로후",
+      "name": "홍민균",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -6577,7 +6577,7 @@
     {
       "id": "2026-HT-41",
       "team": "HT",
-      "name": "박상석",
+      "name": "황동한",
       "role": "투수",
       "position": "SP",
       "age": 24,
@@ -6594,7 +6594,7 @@
     {
       "id": "2026-HT-34",
       "team": "HT",
-      "name": "김한서",
+      "name": "황대일",
       "role": "타자",
       "position": "1B",
       "age": 30,
@@ -6611,7 +6611,7 @@
     {
       "id": "2026-HT-26",
       "team": "HT",
-      "name": "오캄리",
+      "name": "카스트라",
       "role": "타자",
       "position": "LF",
       "age": 33,
@@ -6628,7 +6628,7 @@
     {
       "id": "2026-OB-65",
       "team": "OB",
-      "name": "김훈식",
+      "name": "윤태후",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -6645,7 +6645,7 @@
     {
       "id": "2026-OB-28",
       "team": "OB",
-      "name": "성경종",
+      "name": "최승영",
       "role": "투수",
       "position": "SP",
       "age": 25,
@@ -6662,7 +6662,7 @@
     {
       "id": "2026-OB-27",
       "team": "OB",
-      "name": "김동성",
+      "name": "윤준후",
       "role": "타자",
       "position": "C",
       "age": 26,
@@ -6679,7 +6679,7 @@
     {
       "id": "2026-OB-23",
       "team": "OB",
-      "name": "배유종",
+      "name": "강승후",
       "role": "타자",
       "position": "2B",
       "age": 32,
@@ -6696,7 +6696,7 @@
     {
       "id": "2026-OB-11",
       "team": "OB",
-      "name": "전강훈",
+      "name": "김동재",
       "role": "타자",
       "position": "SS",
       "age": 24,
@@ -6713,7 +6713,7 @@
     {
       "id": "v15-0541",
       "team": "OB",
-      "name": "신기수",
+      "name": "김민현",
       "role": "타자",
       "position": "1B",
       "age": 30,
@@ -6730,7 +6730,7 @@
     {
       "id": "2026-OB-6",
       "team": "OB",
-      "name": "허세근",
+      "name": "오명준",
       "role": "타자",
       "position": "3B",
       "age": 25,
@@ -6747,7 +6747,7 @@
     {
       "id": "2026-WO-94",
       "team": "WO",
-      "name": "김서영",
+      "name": "박정후",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -6764,7 +6764,7 @@
     {
       "id": "v15-0571",
       "team": "WO",
-      "name": "한건형",
+      "name": "박주승",
       "role": "투수",
       "position": "SP",
       "age": 26,
@@ -6781,7 +6781,7 @@
     {
       "id": "2026-WO-37",
       "team": "WO",
-      "name": "이주태",
+      "name": "박지승",
       "role": "투수",
       "position": "RP",
       "age": 19,
@@ -6798,7 +6798,7 @@
     {
       "id": "2026-WO-40",
       "team": "WO",
-      "name": "김태영",
+      "name": "박진현",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -6815,7 +6815,7 @@
     {
       "id": "v15-0575",
       "team": "WO",
-      "name": "최종영",
+      "name": "배동훈",
       "role": "투수",
       "position": "SP",
       "age": 28,
@@ -6832,7 +6832,7 @@
     {
       "id": "v15-0591",
       "team": "WO",
-      "name": "서은혁",
+      "name": "하영문",
       "role": "투수",
       "position": "SP",
       "age": 31,
@@ -6849,7 +6849,7 @@
     {
       "id": "2026-WO-12",
       "team": "WO",
-      "name": "조도교",
+      "name": "김건현",
       "role": "타자",
       "position": "C",
       "age": 22,
@@ -6866,7 +6866,7 @@
     {
       "id": "2026-WO-23",
       "team": "WO",
-      "name": "김은환",
+      "name": "김병훈",
       "role": "타자",
       "position": "SS",
       "age": 25,
@@ -6883,7 +6883,7 @@
     {
       "id": "2026-WO-10",
       "team": "WO",
-      "name": "김석겸",
+      "name": "김웅범",
       "role": "타자",
       "position": "3B",
       "age": 30,
@@ -6900,7 +6900,7 @@
     {
       "id": "v15-0601",
       "team": "WO",
-      "name": "서용규",
+      "name": "서건찬",
       "role": "타자",
       "position": "2B",
       "age": 37,
@@ -6917,7 +6917,7 @@
     {
       "id": "2026-WO-25",
       "team": "WO",
-      "name": "윤찬호",
+      "name": "주성완",
       "role": "타자",
       "position": "RF",
       "age": 26,
@@ -6934,7 +6934,7 @@
     {
       "id": "v26-SS-KHJ",
       "team": "SS",
-      "name": "이대준",
+      "name": "김현진",
       "role": "타자",
       "position": "CF",
       "age": 24,
@@ -6951,7 +6951,7 @@
     {
       "id": "v26-WO-JJY",
       "team": "WO",
-      "name": "심담완",
+      "name": "장재용",
       "role": "타자",
       "position": "CF",
       "age": 24,
@@ -6968,7 +6968,7 @@
     {
       "id": "v15-0010",
       "team": "LG",
-      "name": "윤승우",
+      "name": "박명건",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -6985,7 +6985,7 @@
     {
       "id": "v15-0022",
       "team": "LG",
-      "name": "지효운",
+      "name": "유영철",
       "role": "투수",
       "position": "CL",
       "age": 29,
@@ -7002,7 +7002,7 @@
     {
       "id": "2026-LG-1",
       "team": "LG",
-      "name": "김현재",
+      "name": "임찬균",
       "role": "투수",
       "position": "SP",
       "age": 34,
@@ -7019,7 +7019,7 @@
     {
       "id": "2026-LG-38",
       "team": "LG",
-      "name": "김정오",
+      "name": "조원탁",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -7036,7 +7036,7 @@
     {
       "id": "2026-LG-63",
       "team": "LG",
-      "name": "도은근",
+      "name": "이주현",
       "role": "타자",
       "position": "C",
       "age": 23,
@@ -7053,7 +7053,7 @@
     {
       "id": "2026-LG-2",
       "team": "LG",
-      "name": "이은혁",
+      "name": "문보강",
       "role": "타자",
       "position": "3B",
       "age": 26,
@@ -7070,7 +7070,7 @@
     {
       "id": "2026-LG-7",
       "team": "LG",
-      "name": "송강훈",
+      "name": "이영범",
       "role": "타자",
       "position": "SS",
       "age": 24,
@@ -7087,7 +7087,7 @@
     {
       "id": "v15-0062",
       "team": "LG",
-      "name": "최유식",
+      "name": "함창근",
       "role": "타자",
       "position": "LF",
       "age": 25,
@@ -7104,7 +7104,7 @@
     {
       "id": "v15-0066",
       "team": "HH",
-      "name": "황범기",
+      "name": "권민균",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -7121,7 +7121,7 @@
     {
       "id": "2026-HH-18",
       "team": "HH",
-      "name": "이우형",
+      "name": "이상균",
       "role": "투수",
       "position": "RP",
       "age": 30,
@@ -7138,7 +7138,7 @@
     {
       "id": "2026-HH-24",
       "team": "HH",
-      "name": "세풀번",
+      "name": "화이토",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -7155,7 +7155,7 @@
     {
       "id": "2026-HH-5",
       "team": "HH",
-      "name": "김원석",
+      "name": "이도연",
       "role": "타자",
       "position": "SS",
       "age": 30,
@@ -7172,7 +7172,7 @@
     {
       "id": "v15-0109",
       "team": "HH",
-      "name": "차시한",
+      "name": "채은승",
       "role": "타자",
       "position": "1B",
       "age": 36,
@@ -7189,7 +7189,7 @@
     {
       "id": "2026-HH-95",
       "team": "HH",
-      "name": "김로완",
+      "name": "황영준",
       "role": "타자",
       "position": "2B",
       "age": 27,
@@ -7206,7 +7206,7 @@
     {
       "id": "2026-HH-17",
       "team": "HH",
-      "name": "정로한",
+      "name": "권광문",
       "role": "타자",
       "position": "LF",
       "age": 29,
@@ -7223,7 +7223,7 @@
     {
       "id": "2026-SSG-28",
       "team": "SSG",
-      "name": "홍휘완",
+      "name": "전영진",
       "role": "투수",
       "position": "RP",
       "age": 24,
@@ -7240,7 +7240,7 @@
     {
       "id": "v15-0149",
       "team": "SSG",
-      "name": "박승혁",
+      "name": "정동연",
       "role": "투수",
       "position": "RP",
       "age": 29,
@@ -7257,7 +7257,7 @@
     {
       "id": "2026-SSG-30",
       "team": "SSG",
-      "name": "윤담영",
+      "name": "최민진",
       "role": "투수",
       "position": "SP",
       "age": 27,
@@ -7274,7 +7274,7 @@
     {
       "id": "2026-SSG-56",
       "team": "SSG",
-      "name": "이훈운",
+      "name": "이지용",
       "role": "타자",
       "position": "C",
       "age": 40,
@@ -7291,7 +7291,7 @@
     {
       "id": "2026-SSG-53",
       "team": "SSG",
-      "name": "최선한",
+      "name": "문상진",
       "role": "타자",
       "position": "SS",
       "age": 25,
@@ -7308,7 +7308,7 @@
     {
       "id": "2026-SSG-97",
       "team": "SSG",
-      "name": "차대건",
+      "name": "홍대일",
       "role": "타자",
       "position": "1B",
       "age": 25,
@@ -7325,7 +7325,7 @@
     {
       "id": "v15-0187",
       "team": "KT",
-      "name": "변우교",
+      "name": "이정빈",
       "role": "타자",
       "position": "CF",
       "age": 28,
@@ -7342,7 +7342,7 @@
     {
       "id": "v15-0196",
       "team": "SS",
-      "name": "이동호",
+      "name": "김무선",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -7359,7 +7359,7 @@
     {
       "id": "2026-SS-55",
       "team": "SS",
-      "name": "김윤영",
+      "name": "배찬성",
       "role": "투수",
       "position": "RP",
       "age": 21,
@@ -7376,7 +7376,7 @@
     {
       "id": "v15-0222",
       "team": "SS",
-      "name": "이성재",
+      "name": "최하준",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -7393,7 +7393,7 @@
     {
       "id": "v15-0230",
       "team": "SS",
-      "name": "김상결",
+      "name": "이병현",
       "role": "타자",
       "position": "C",
       "age": 27,
@@ -7410,7 +7410,7 @@
     {
       "id": "2026-SS-30",
       "team": "SS",
-      "name": "김서호",
+      "name": "김영용",
       "role": "타자",
       "position": "3B",
       "age": 23,
@@ -7427,7 +7427,7 @@
     {
       "id": "2026-SS-0",
       "team": "SS",
-      "name": "캐스턴",
+      "name": "디아스",
       "role": "타자",
       "position": "1B",
       "age": 30,
@@ -7444,7 +7444,7 @@
     {
       "id": "v15-0236",
       "team": "SS",
-      "name": "김원진",
+      "name": "심재현",
       "role": "타자",
       "position": "2B",
       "age": 20,
@@ -7461,7 +7461,7 @@
     {
       "id": "2026-SS-8",
       "team": "SS",
-      "name": "주세섭",
+      "name": "김재훈",
       "role": "타자",
       "position": "LF",
       "age": 27,
@@ -7478,7 +7478,7 @@
     {
       "id": "v15-0249",
       "team": "OB",
-      "name": "김율재",
+      "name": "류승문",
       "role": "타자",
       "position": "CF",
       "age": 22,
@@ -7495,7 +7495,7 @@
     {
       "id": "v15-0264",
       "team": "NC",
-      "name": "방서우",
+      "name": "목지현",
       "role": "투수",
       "position": "SP",
       "age": 22,
@@ -7512,7 +7512,7 @@
     {
       "id": "2026-NC-43",
       "team": "NC",
-      "name": "이나율",
+      "name": "신영욱",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -7529,7 +7529,7 @@
     {
       "id": "v15-0275",
       "team": "NC",
-      "name": "이시오",
+      "name": "임지문",
       "role": "투수",
       "position": "RP",
       "age": 23,
@@ -7546,7 +7546,7 @@
     {
       "id": "2026-NC-11",
       "team": "NC",
-      "name": "아오미야",
+      "name": "토도",
       "role": "투수",
       "position": "SP",
       "age": 26,
@@ -7563,7 +7563,7 @@
     {
       "id": "2026-NC-25",
       "team": "NC",
-      "name": "김승겸",
+      "name": "김형진",
       "role": "타자",
       "position": "C",
       "age": 27,
@@ -7580,7 +7580,7 @@
     {
       "id": "2026-NC-13",
       "team": "NC",
-      "name": "전기철",
+      "name": "김한준",
       "role": "타자",
       "position": "SS",
       "age": 25,
@@ -7597,7 +7597,7 @@
     {
       "id": "v15-0302",
       "team": "NC",
-      "name": "정지열",
+      "name": "윤준현",
       "role": "타자",
       "position": "3B",
       "age": 25,
@@ -7614,7 +7614,7 @@
     {
       "id": "2026-KT-1",
       "team": "KT",
-      "name": "김재엽",
+      "name": "고영필",
       "role": "투수",
       "position": "SP",
       "age": 35,
@@ -7631,7 +7631,7 @@
     {
       "id": "2026-KT-30",
       "team": "KT",
-      "name": "최솔태",
+      "name": "소형진",
       "role": "투수",
       "position": "SP",
       "age": 25,
@@ -7648,7 +7648,7 @@
     {
       "id": "2026-KT-47",
       "team": "KT",
-      "name": "권결오",
+      "name": "오원식",
       "role": "투수",
       "position": "SP",
       "age": 25,
@@ -7665,7 +7665,7 @@
     {
       "id": "2026-KT-55",
       "team": "KT",
-      "name": "문효수",
+      "name": "강현욱",
       "role": "타자",
       "position": "C",
       "age": 25,
@@ -7682,7 +7682,7 @@
     {
       "id": "2026-KT-42",
       "team": "KT",
-      "name": "이영열",
+      "name": "조대훈",
       "role": "타자",
       "position": "C",
       "age": 27,
@@ -7699,7 +7699,7 @@
     {
       "id": "v15-0379",
       "team": "LT",
-      "name": "이세환",
+      "name": "김상서",
       "role": "투수",
       "position": "RP",
       "age": 38,
@@ -7716,7 +7716,7 @@
     {
       "id": "2026-LT-59",
       "team": "LT",
-      "name": "이나철",
+      "name": "송재용",
       "role": "투수",
       "position": "RP",
       "age": 24,
@@ -7733,7 +7733,7 @@
     {
       "id": "v15-0392",
       "team": "LT",
-      "name": "위트모어",
+      "name": "로드리게즈",
       "role": "투수",
       "position": "SP",
       "age": 28,
@@ -7750,7 +7750,7 @@
     {
       "id": "v15-0393",
       "team": "LT",
-      "name": "방용근",
+      "name": "윤성범",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -7767,7 +7767,7 @@
     {
       "id": "2026-LT-40",
       "team": "LT",
-      "name": "차호엽",
+      "name": "이영제",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -7784,7 +7784,7 @@
     {
       "id": "2026-LT-56",
       "team": "LT",
-      "name": "윤준철",
+      "name": "최준영",
       "role": "투수",
       "position": "CL",
       "age": 25,
@@ -7801,7 +7801,7 @@
     {
       "id": "2026-LT-17",
       "team": "LT",
-      "name": "허하윤",
+      "name": "현도현",
       "role": "투수",
       "position": "RP",
       "age": 33,
@@ -7818,7 +7818,7 @@
     {
       "id": "2026-LT-5",
       "team": "LT",
-      "name": "김성형",
+      "name": "김세문",
       "role": "타자",
       "position": "SS",
       "age": 23,
@@ -7835,7 +7835,7 @@
     {
       "id": "2026-LT-13",
       "team": "LT",
-      "name": "김태우",
+      "name": "전민제",
       "role": "타자",
       "position": "SS",
       "age": 27,
@@ -7852,7 +7852,7 @@
     {
       "id": "2026-LT-6",
       "team": "LT",
-      "name": "이선범",
+      "name": "한태준",
       "role": "타자",
       "position": "2B",
       "age": 23,
@@ -7869,7 +7869,7 @@
     {
       "id": "v15-0440",
       "team": "HT",
-      "name": "강철식",
+      "name": "김건군",
       "role": "투수",
       "position": "RP",
       "age": 38,
@@ -7886,7 +7886,7 @@
     {
       "id": "2026-HT-21",
       "team": "HT",
-      "name": "정우현",
+      "name": "김사연",
       "role": "투수",
       "position": "RP",
       "age": 32,
@@ -7903,7 +7903,7 @@
     {
       "id": "v15-0465",
       "team": "HT",
-      "name": "최원윤",
+      "name": "장재현",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -7920,7 +7920,7 @@
     {
       "id": "2026-HT-42",
       "team": "HT",
-      "name": "유서건",
+      "name": "김태국",
       "role": "타자",
       "position": "C",
       "age": 37,
@@ -7937,7 +7937,7 @@
     {
       "id": "2026-HT-22",
       "team": "HT",
-      "name": "정은락",
+      "name": "주효성",
       "role": "타자",
       "position": "C",
       "age": 29,
@@ -7954,7 +7954,7 @@
     {
       "id": "2026-HT-25",
       "team": "HT",
-      "name": "이수후",
+      "name": "한준서",
       "role": "타자",
       "position": "C",
       "age": 27,
@@ -7971,7 +7971,7 @@
     {
       "id": "2026-HT-23",
       "team": "HT",
-      "name": "한도우",
+      "name": "최정영",
       "role": "타자",
       "position": "2B",
       "age": 30,
@@ -7988,7 +7988,7 @@
     {
       "id": "v15-0493",
       "team": "HT",
-      "name": "장기한",
+      "name": "김석훈",
       "role": "타자",
       "position": "LF",
       "age": 27,
@@ -8005,7 +8005,7 @@
     {
       "id": "v15-0543",
       "team": "OB",
-      "name": "장상석",
+      "name": "박준선",
       "role": "타자",
       "position": "2B",
       "age": 20,
@@ -8022,7 +8022,7 @@
     {
       "id": "2026-OB-62",
       "team": "OB",
-      "name": "김혁수",
+      "name": "안재식",
       "role": "타자",
       "position": "SS",
       "age": 24,
@@ -8039,7 +8039,7 @@
     {
       "id": "2026-OB-13",
       "team": "OB",
-      "name": "임영종",
+      "name": "이유철",
       "role": "타자",
       "position": "SS",
       "age": 28,
@@ -8056,7 +8056,7 @@
     {
       "id": "v15-0557",
       "team": "OB",
-      "name": "황강운",
+      "name": "전다문",
       "role": "타자",
       "position": "CF",
       "age": 25,
@@ -8073,7 +8073,7 @@
     {
       "id": "v15-0562",
       "team": "WO",
-      "name": "박휘우",
+      "name": "김동균",
       "role": "투수",
       "position": "RP",
       "age": 22,
@@ -8090,7 +8090,7 @@
     {
       "id": "v15-0566",
       "team": "WO",
-      "name": "송하오",
+      "name": "김연준",
       "role": "투수",
       "position": "SP",
       "age": 22,
@@ -8107,7 +8107,7 @@
     {
       "id": "2026-WO-42",
       "team": "WO",
-      "name": "최동웅",
+      "name": "이준욱",
       "role": "투수",
       "position": "RP",
       "age": 25,
@@ -8124,7 +8124,7 @@
     {
       "id": "2026-WO-64",
       "team": "WO",
-      "name": "오현원",
+      "name": "정세용",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -8141,7 +8141,7 @@
     {
       "id": "v15-0589",
       "team": "WO",
-      "name": "정용민",
+      "name": "정현욱",
       "role": "투수",
       "position": "RP",
       "age": 20,
@@ -8158,7 +8158,7 @@
     {
       "id": "2026-WO-20",
       "team": "WO",
-      "name": "정로재",
+      "name": "조영근",
       "role": "투수",
       "position": "RP",
       "age": 27,
@@ -8175,7 +8175,7 @@
     {
       "id": "2026-WO-44",
       "team": "WO",
-      "name": "이원빈",
+      "name": "김동훈",
       "role": "타자",
       "position": "C",
       "age": 22,
@@ -8192,7 +8192,7 @@
     {
       "id": "2026-WO-53",
       "team": "WO",
-      "name": "박우완",
+      "name": "최주훈",
       "role": "타자",
       "position": "1B",
       "age": 38,

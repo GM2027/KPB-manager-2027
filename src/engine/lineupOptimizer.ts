@@ -899,7 +899,7 @@ export function optimizeBattingLineup(
             : effPos === 'C'
               ? -5.5
               : 0;
-      // 주전 포수(박찬윤·김호혁 등)가 나이 보너스로 DH에 밀려 백업 포수가 C를 차지하는 왜곡 방지
+      // 주전 포수(양의진·강민후 등)가 나이 보너스로 DH에 밀려 백업 포수가 C를 차지하는 왜곡 방지
       const vetDhBonus = p.age >= 35 && effPos !== 'C' ? 3.5 : 0;
       return batVal * 1.06 + defWeight + vetDhBonus;
     }

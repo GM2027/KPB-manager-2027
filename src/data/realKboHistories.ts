@@ -3,7 +3,7 @@ import { ClubUniformEdition, PlayerTeamHistoryEntry, RookieBonusRankEntry, TeamI
 export interface RealPlayerClubProfile {
   /** 매칭 대상 선수명 */
   name: string;
-  /** 로스터 축약명·별칭 (예: '덴데나스', '덴웨이', '몬타로사') */
+  /** 로스터 축약명·별칭 (예: '오스턴', '레이예즈', '잭로고') */
   aliases?: string[];
   /** 원클럽맨 여부 (해외 진출 후 친정 복귀 포함, 타 KBO 구단 소속 이력이 없는 경우 true) */
   isOneClubMan: boolean;
@@ -25,7 +25,7 @@ export interface RealPlayerClubProfile {
 export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
   // ===================== SSG 랜더스 =====================
   {
-    name: '이율',
+    name: '최진',
     expectedTeamId: 'SSG',
     isOneClubMan: true,
     clubTenure2026: 22,
@@ -35,7 +35,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김호빈',
+    name: '김광훈',
     expectedTeamId: 'SSG',
     isOneClubMan: true,
     clubTenure2026: 18,
@@ -47,7 +47,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이서기',
+    name: '한유준',
     expectedTeamId: 'SSG',
     isOneClubMan: true,
     clubTenure2026: 15,
@@ -57,7 +57,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이나빈',
+    name: '박성하',
     expectedTeamId: 'SSG',
     isOneClubMan: true,
     clubTenure2026: 10,
@@ -67,7 +67,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이도엽',
+    name: '최지현',
     expectedTeamId: 'SSG',
     isOneClubMan: true,
     clubTenure2026: 7,
@@ -77,7 +77,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정율태',
+    name: '노경윤',
     expectedTeamId: 'SSG',
     isOneClubMan: false,
     clubTenure2026: 5,
@@ -89,7 +89,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이훈운',
+    name: '이지용',
     expectedTeamId: 'SSG',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -103,7 +103,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== KIA 타이거즈 =====================
   {
-    name: '노현웅',
+    name: '양현중',
     expectedTeamId: 'KIA',
     isOneClubMan: true,
     clubTenure2026: 19,
@@ -115,7 +115,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김현환',
+    name: '최형욱',
     expectedTeamId: '삼성',
     isOneClubMan: false,
     clubTenure2026: 16,
@@ -127,7 +127,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '유선건',
+    name: '김선범',
     expectedTeamId: 'KIA',
     isOneClubMan: true,
     clubTenure2026: 19,
@@ -137,7 +137,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '우영엽',
+    name: '나성빈',
     expectedTeamId: 'KIA',
     isOneClubMan: false,
     clubTenure2026: 5,
@@ -148,7 +148,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김결빈',
+    name: '김도용',
     expectedTeamId: 'KIA',
     isOneClubMan: true,
     clubTenure2026: 5,
@@ -158,7 +158,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '최유기',
+    name: '정해용',
     expectedTeamId: 'KIA',
     isOneClubMan: true,
     clubTenure2026: 7,
@@ -168,7 +168,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김진규',
+    name: '박찬후',
     expectedTeamId: '두산',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -179,7 +179,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '박은하',
+    name: '이의린',
     expectedTeamId: 'KIA',
     isOneClubMan: true,
     clubTenure2026: 6,
@@ -189,7 +189,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이원하',
+    name: '조상욱',
     isOneClubMan: false,
     clubTenure2026: 2,
     franchiseIconBonus: 2,
@@ -201,7 +201,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== 한화 이글스 =====================
   {
-    name: '이효엽',
+    name: '류현준',
     expectedTeamId: '한화',
     isOneClubMan: true,
     clubTenure2026: 10,
@@ -214,7 +214,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '조유민',
+    name: '노시훈',
     expectedTeamId: '한화',
     isOneClubMan: true,
     clubTenure2026: 8,
@@ -224,7 +224,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이준운',
+    name: '문동준',
     expectedTeamId: '한화',
     isOneClubMan: true,
     clubTenure2026: 5,
@@ -234,7 +234,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김태하',
+    name: '김서훈',
     expectedTeamId: '한화',
     isOneClubMan: true,
     clubTenure2026: 4,
@@ -244,7 +244,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '양겸종',
+    name: '문현범',
     expectedTeamId: '한화',
     isOneClubMan: true,
     clubTenure2026: 4,
@@ -254,7 +254,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '차시한',
+    name: '채은승',
     expectedTeamId: '한화',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -265,7 +265,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김인서',
+    name: '안치호',
     expectedTeamId: '키움',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -278,7 +278,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '최강철',
+    name: '손아석',
     expectedTeamId: 'NC',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -292,7 +292,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '주호근',
+    name: '최재현',
     expectedTeamId: '한화',
     isOneClubMan: false,
     clubTenure2026: 10,
@@ -303,7 +303,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정범수',
+    name: '엄상빈',
     expectedTeamId: '한화',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -314,7 +314,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '안민태',
+    name: '심우진',
     expectedTeamId: '한화',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -325,7 +325,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '최나빈',
+    name: '주현성',
     expectedTeamId: '한화',
     isOneClubMan: true,
     clubTenure2026: 12,
@@ -337,7 +337,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== LG 트윈스 =====================
   {
-    name: '황효현',
+    name: '오지훈',
     expectedTeamId: 'LG',
     isOneClubMan: true,
     clubTenure2026: 18,
@@ -347,7 +347,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김현재',
+    name: '임찬균',
     expectedTeamId: 'LG',
     isOneClubMan: true,
     clubTenure2026: 16,
@@ -357,7 +357,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '박하엽',
+    name: '홍창규',
     expectedTeamId: 'LG',
     isOneClubMan: true,
     clubTenure2026: 11,
@@ -367,7 +367,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이은혁',
+    name: '문보강',
     expectedTeamId: 'LG',
     isOneClubMan: true,
     clubTenure2026: 8,
@@ -377,7 +377,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김유석',
+    name: '김현서',
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -391,7 +391,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '백예섭',
+    name: '박해문',
     expectedTeamId: 'LG',
     isOneClubMan: false,
     clubTenure2026: 5,
@@ -402,7 +402,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '서현찬',
+    name: '박동완',
     expectedTeamId: 'LG',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -414,7 +414,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '손호철',
+    name: '신민제',
     expectedTeamId: 'LG',
     isOneClubMan: false,
     clubTenure2026: 9,
@@ -425,7 +425,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '송나혁',
+    name: '손주용',
     expectedTeamId: 'LG',
     isOneClubMan: true,
     clubTenure2026: 10,
@@ -435,7 +435,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '지효운',
+    name: '유영철',
     expectedTeamId: 'LG',
     isOneClubMan: true,
     clubTenure2026: 7,
@@ -445,7 +445,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '고유현',
+    name: '장현성',
     expectedTeamId: 'LG',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -459,7 +459,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== 삼성 라이온즈 =====================
   {
-    name: '성태훈',
+    name: '구자우',
     expectedTeamId: '삼성',
     isOneClubMan: true,
     clubTenure2026: 15,
@@ -469,7 +469,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김훈찬',
+    name: '원태일',
     expectedTeamId: '삼성',
     isOneClubMan: true,
     clubTenure2026: 8,
@@ -479,7 +479,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김호혁',
+    name: '강민후',
     expectedTeamId: '삼성',
     isOneClubMan: false,
     clubTenure2026: 9,
@@ -490,7 +490,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정민식',
+    name: '박병후',
     expectedTeamId: '삼성',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -505,7 +505,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '박성석',
+    name: '김지철',
     expectedTeamId: '삼성',
     isOneClubMan: true,
     clubTenure2026: 7,
@@ -515,7 +515,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김서호',
+    name: '김영용',
     expectedTeamId: '삼성',
     isOneClubMan: true,
     clubTenure2026: 5,
@@ -525,7 +525,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '조겸교',
+    name: '이재훈',
     expectedTeamId: '삼성',
     isOneClubMan: true,
     clubTenure2026: 5,
@@ -535,7 +535,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김정영',
+    name: '백정훈',
     expectedTeamId: '삼성',
     isOneClubMan: true,
     clubTenure2026: 20,
@@ -545,7 +545,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '박강엽',
+    name: '김재유',
     expectedTeamId: '삼성',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -558,7 +558,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== 두산 베어스 =====================
   {
-    name: '박찬윤',
+    name: '양의진',
     expectedTeamId: '두산',
     isOneClubMan: false,
     clubTenure2026: 17,
@@ -570,7 +570,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정훈식',
+    name: '정수범',
     expectedTeamId: '두산',
     isOneClubMan: true,
     clubTenure2026: 18,
@@ -580,7 +580,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정인규',
+    name: '김재우',
     expectedTeamId: 'SSG',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -591,7 +591,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '최솔',
+    name: '곽범',
     expectedTeamId: '두산',
     isOneClubMan: true,
     clubTenure2026: 9,
@@ -601,7 +601,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '문범건',
+    name: '김택윤',
     expectedTeamId: '두산',
     isOneClubMan: true,
     clubTenure2026: 3,
@@ -611,7 +611,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '한재결',
+    name: '양석훈',
     expectedTeamId: '두산',
     isOneClubMan: false,
     clubTenure2026: 6,
@@ -622,7 +622,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '배다석',
+    name: '홍건휘',
     expectedTeamId: 'KIA',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -636,7 +636,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== KT 위즈 =====================
   {
-    name: '김재엽',
+    name: '고영필',
     expectedTeamId: 'KT',
     isOneClubMan: true,
     clubTenure2026: 13,
@@ -646,7 +646,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '남정민',
+    name: '강백후',
     expectedTeamId: '한화',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -657,7 +657,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '최솔태',
+    name: '소형진',
     expectedTeamId: 'KT',
     isOneClubMan: true,
     clubTenure2026: 7,
@@ -667,7 +667,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정예현',
+    name: '박영훈',
     expectedTeamId: 'KT',
     isOneClubMan: true,
     clubTenure2026: 5,
@@ -677,7 +677,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이우훈',
+    name: '손동훈',
     expectedTeamId: 'KT',
     isOneClubMan: true,
     clubTenure2026: 8,
@@ -687,7 +687,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '서지하',
+    name: '허경문',
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -698,7 +698,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '진동겸',
+    name: '황재규',
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 9,
@@ -711,7 +711,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정선하',
+    name: '장성욱',
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 12,
@@ -722,7 +722,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이세환',
+    name: '김상서',
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -733,7 +733,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '권결오',
+    name: '오원식',
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -746,7 +746,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== 롯데 자이언츠 =====================
   {
-    name: '이하범',
+    name: '전준욱',
     expectedTeamId: '롯데',
     isOneClubMan: true,
     clubTenure2026: 19,
@@ -756,7 +756,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '강성겸',
+    name: '김원종',
     expectedTeamId: '롯데',
     isOneClubMan: true,
     clubTenure2026: 15,
@@ -766,7 +766,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이겸영',
+    name: '박세용',
     expectedTeamId: '롯데',
     isOneClubMan: false,
     clubTenure2026: 12,
@@ -777,7 +777,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김세환',
+    name: '구승문',
     expectedTeamId: '롯데',
     isOneClubMan: true,
     clubTenure2026: 14,
@@ -787,7 +787,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '최하찬',
+    name: '윤동휘',
     expectedTeamId: '롯데',
     isOneClubMan: true,
     clubTenure2026: 5,
@@ -797,7 +797,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '전경엽',
+    name: '나승열',
     expectedTeamId: '롯데',
     isOneClubMan: true,
     clubTenure2026: 6,
@@ -807,7 +807,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '장동결',
+    name: '유강민',
     expectedTeamId: '롯데',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -818,7 +818,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '서훈율',
+    name: '노진현',
     expectedTeamId: '롯데',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -829,7 +829,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '정시영',
+    name: '손호용',
     expectedTeamId: '롯데',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -842,7 +842,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== NC 다이노스 =====================
   {
-    name: '민범영',
+    name: '박민욱',
     expectedTeamId: 'NC',
     isOneClubMan: true,
     clubTenure2026: 15,
@@ -852,7 +852,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '심규완',
+    name: '박건욱',
     expectedTeamId: 'NC',
     isOneClubMan: false,
     clubTenure2026: 5,
@@ -863,7 +863,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '권수오',
+    name: '권희도',
     expectedTeamId: 'NC',
     isOneClubMan: true,
     clubTenure2026: 14,
@@ -873,7 +873,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '신율석',
+    name: '구창준',
     expectedTeamId: 'NC',
     isOneClubMan: true,
     clubTenure2026: 12,
@@ -883,7 +883,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '박진서',
+    name: '김주완',
     expectedTeamId: 'NC',
     isOneClubMan: true,
     clubTenure2026: 6,
@@ -893,7 +893,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김승겸',
+    name: '김형진',
     expectedTeamId: 'NC',
     isOneClubMan: true,
     clubTenure2026: 9,
@@ -903,7 +903,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '장나엽',
+    name: '이용철',
     expectedTeamId: '두산',
     isOneClubMan: false,
     clubTenure2026: 14,
@@ -917,7 +917,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== 키움 히어로즈 =====================
   {
-    name: '윤주우',
+    name: '송성민',
     expectedTeamId: '키움',
     isOneClubMan: true,
     clubTenure2026: 12,
@@ -927,7 +927,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김결재',
+    name: '안우준',
     expectedTeamId: '키움',
     isOneClubMan: true,
     clubTenure2026: 9,
@@ -937,7 +937,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '서은혁',
+    name: '하영문',
     expectedTeamId: '키움',
     isOneClubMan: true,
     clubTenure2026: 13,
@@ -947,7 +947,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김진엽',
+    name: '이주훈',
     expectedTeamId: '키움',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -958,7 +958,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '박우완',
+    name: '최주훈',
     expectedTeamId: '키움',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -970,7 +970,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '오하열',
+    name: '이용균',
     expectedTeamId: '키움',
     isOneClubMan: false,
     clubTenure2026: 6,
@@ -985,7 +985,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== MLB 경력 한국인 해외파 · 레전드 (복귀/조회 시 자동 반영) =====================
   {
-    name: '이민완',
+    name: '오승훈',
     expectedTeamId: '삼성',
     isOneClubMan: true,
     clubTenure2026: 16,
@@ -1000,7 +1000,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '문영식',
+    name: '이정휘',
     expectedTeamId: '키움',
     isOneClubMan: true,
     clubTenure2026: 7,
@@ -1011,7 +1011,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '김호식',
+    name: '김하승',
     expectedTeamId: '키움',
     isOneClubMan: true,
     clubTenure2026: 7,
@@ -1025,7 +1025,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '신종웅',
+    name: '김혜승',
     expectedTeamId: '키움',
     isOneClubMan: true,
     clubTenure2026: 8,
@@ -1036,7 +1036,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이유서',
+    name: '고우식',
     expectedTeamId: 'LG',
     isOneClubMan: true,
     clubTenure2026: 8,
@@ -1050,7 +1050,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이철훈',
+    name: '배지훈',
     isOneClubMan: false,
     clubTenure2026: 0,
     franchiseIconBonus: 2,
@@ -1061,7 +1061,7 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '강주준',
+    name: '박효진',
     isOneClubMan: false,
     clubTenure2026: 0,
     franchiseIconBonus: 2,
@@ -1073,8 +1073,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
 
   // ===================== MLB 경력 2026 KBO 외국인 선수 =====================
   {
-    name: '세풀데나스 말로켈',
-    aliases: ['말로켈'],
+    name: '요닌 치리노즈',
+    aliases: ['치리노즈'],
     expectedTeamId: 'LG',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -1087,8 +1087,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '덴데나스 오캄웰',
-    aliases: ['덴데나스'],
+    name: '오스턴 둔',
+    aliases: ['오스턴'],
     expectedTeamId: 'LG',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -1101,8 +1101,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '랭번 세풀번',
-    aliases: ['세풀번'],
+    name: '오안 화이토',
+    aliases: ['화이토'],
     expectedTeamId: '한화',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1114,8 +1114,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '던즐리 세풀번',
-    aliases: ['세풀번'],
+    name: '미친 화이토',
+    aliases: ['화이토'],
     expectedTeamId: 'SSG',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -1129,8 +1129,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '베일녜스 웰포',
-    aliases: ['웰포'],
+    name: '앤서닌 베니지아누',
+    aliases: ['베니지아누'],
     expectedTeamId: 'SSG',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1142,8 +1142,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '페냐리 카르로브',
-    aliases: ['카르로브'],
+    name: '기예르무 에레디오',
+    aliases: ['에레디오'],
     expectedTeamId: 'SSG',
     isOneClubMan: false,
     clubTenure2026: 4,
@@ -1158,8 +1158,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '손다스턴 로스로우',
-    aliases: ['로스로우'],
+    name: '아리알 후라드',
+    aliases: ['후라드'],
     expectedTeamId: '삼성',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -1172,8 +1172,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '던너 하그포',
-    aliases: ['하그포'],
+    name: '젝 오러클룬',
+    aliases: ['오러클룬'],
     expectedTeamId: '삼성',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1184,8 +1184,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '스톤녜스 캐스턴',
-    aliases: ['캐스턴'],
+    name: '르안 디아스',
+    aliases: ['디아스'],
     expectedTeamId: '삼성',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -1196,8 +1196,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '애시스턴 펜로우',
-    aliases: ['펜로우'],
+    name: '멧 데이비센',
+    aliases: ['데이비센'],
     expectedTeamId: '키움',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1214,8 +1214,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '애시스턴 하트웰',
-    aliases: ['하트웰'],
+    name: '멧 사우아',
+    aliases: ['사우아'],
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1227,8 +1227,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '비야필드 던라일',
-    aliases: ['던라일'],
+    name: '케일랍 보쉴린',
+    aliases: ['보쉴린'],
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1241,8 +1241,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '하그웰스 오캄이크',
-    aliases: ['오캄이크'],
+    name: '셈 힐리어도',
+    aliases: ['힐리어도'],
     expectedTeamId: 'KT',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1255,8 +1255,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '엘리포 위트모어',
-    aliases: ['위트모어'],
+    name: '엘분 로드리게즈',
+    aliases: ['로드리게즈'],
     expectedTeamId: '롯데',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1270,8 +1270,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '노스내시 에스칼이크',
-    aliases: ['에스칼이크'],
+    name: '제러민 비슬린',
+    aliases: ['비슬린'],
     expectedTeamId: '롯데',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1284,8 +1284,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '몬타로브 덴웨이',
-    aliases: ['덴웨이'],
+    name: '빅텐 레이예즈',
+    aliases: ['레이예즈'],
     expectedTeamId: '롯데',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -1296,8 +1296,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '비야웨더 홀리',
-    aliases: ['홀리'],
+    name: '제임즈 네이르',
+    aliases: ['네이르'],
     expectedTeamId: 'KIA',
     isOneClubMan: false,
     clubTenure2026: 3,
@@ -1308,8 +1308,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '하트이크 손다로브',
-    aliases: ['손다로브'],
+    name: '애담 올렌',
+    aliases: ['올렌'],
     expectedTeamId: 'KIA',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -1321,8 +1321,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '이바로브 오캄리',
-    aliases: ['오캄리'],
+    name: '해럴도 카스트라',
+    aliases: ['카스트라'],
     expectedTeamId: 'KIA',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1334,8 +1334,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '던너 포트베다',
-    aliases: ['몬타로사'],
+    name: '젝 로고',
+    aliases: ['잭로고'],
     expectedTeamId: '두산',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -1349,8 +1349,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '캘러레알 리드버그',
-    aliases: ['리드버그'],
+    name: '크리즈 플렉슨',
+    aliases: ['플렉슨'],
     expectedTeamId: '두산',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -1366,8 +1366,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '메리레알 카르필드',
-    aliases: ['카르필드'],
+    name: '다스 카메룬',
+    aliases: ['카메룬'],
     expectedTeamId: '두산',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1380,8 +1380,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '오캄라 노스라일',
-    aliases: ['노스라일'],
+    name: '라올 알칸타로',
+    aliases: ['알칸타로'],
     expectedTeamId: '키움',
     isOneClubMan: false,
     clubTenure2026: 2,
@@ -1396,8 +1396,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '엘리내시 말로웨더',
-    aliases: ['말로웨더'],
+    name: '트렌틴 브룩즈',
+    aliases: ['브룩즈'],
     expectedTeamId: '키움',
     isOneClubMan: false,
     clubTenure2026: 1,
@@ -1409,8 +1409,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '킨랜더 웰녜스',
-    aliases: ['웰녜스'],
+    name: '제이준 우드포도',
+    aliases: ['우드포도'],
     isOneClubMan: false,
     clubTenure2026: 0,
     franchiseIconBonus: 0,
@@ -1421,8 +1421,8 @@ export const REAL_KBO_CAREER_HISTORIES: RealPlayerClubProfile[] = [
     ],
   },
   {
-    name: '설리스턴 몬타먼',
-    aliases: ['몬타먼'],
+    name: '브루즈 짐머멘',
+    aliases: ['짐머멘'],
     isOneClubMan: false,
     clubTenure2026: 0,
     franchiseIconBonus: 0,
@@ -1448,7 +1448,7 @@ export function findRealPlayerClubProfile(
     const pid = playerHint.id ?? '';
     if (
       ((pid.startsWith('D2027-') || (playerHint.draftYear !== undefined && playerHint.draftYear >= 2027)) &&
-        playerName !== '이세현') ||
+        playerName !== '최지문') ||
       pid.includes('-신인-') ||
       pid.startsWith('draft-')
     ) {
@@ -1459,7 +1459,7 @@ export function findRealPlayerClubProfile(
     entry.name === playerName || Boolean(entry.aliases?.includes(playerName));
   const isAgeCompatible = (entry: RealPlayerClubProfile) => {
     if (!playerHint || typeof playerHint.age !== 'number') return true;
-    // 최근 이적한 베테랑(clubTenure2026=1~3이지만 통산 경력 10~20년, 예: 김유석)의 이력이 젊은 동명이인에 오매칭되는 것을 원천 차단
+    // 최근 이적한 베테랑(clubTenure2026=1~3이지만 통산 경력 10~20년, 예: 김현서)의 이력이 젊은 동명이인에 오매칭되는 것을 원천 차단
     const firstSeason =
       entry.history.length > 0
         ? Math.min(...entry.history.map((h) => h.fromSeason))
@@ -1952,56 +1952,56 @@ export function buildAnnualClubUniform(
  * 2026 신인 계약금 TOP 10 기준 데이터 (신규 시즌 드래프트 완료 시 매 시즌 자동 갱신)
  */
 export const BASELINE_2026_ROOKIE_BONUS_TOP10: RookieBonusRankEntry[] = [
-  { rank: 1, season: 2026, playerName: '조유섭', teamId: '키움', pickNotation: '1R 1순위', position: 'SP', school: '북일고', signingBonusBillion: 7.0, ability: 66, potential: 92 },
-  { rank: 2, season: 2026, playerName: '이선건', teamId: 'NC', pickNotation: '1R 2순위', position: '3B', school: '유신고', signingBonusBillion: 3.5, ability: 64, potential: 88 },
-  { rank: 3, season: 2026, playerName: '백나건', teamId: '한화', pickNotation: '1R 3순위', position: 'CF', school: '유신고', signingBonusBillion: 3.0, ability: 64, potential: 87 },
-  { rank: 4, season: 2026, playerName: '김인오', teamId: '롯데', pickNotation: '1R 4순위', position: 'SP', school: '동산고', signingBonusBillion: 2.7, ability: 63, potential: 86 },
-  { rank: 5, season: 2026, playerName: '이결섭', teamId: 'SSG', pickNotation: '1R 5순위', position: 'SP', school: '대구고', signingBonusBillion: 2.7, ability: 63, potential: 85 },
-  { rank: 6, season: 2026, playerName: '이훈윤', teamId: 'KT', pickNotation: '1R 6순위', position: 'SP', school: '전주고', signingBonusBillion: 2.6, ability: 62, potential: 86 },
-  { rank: 7, season: 2026, playerName: '김율근', teamId: '두산', pickNotation: '1R 7순위', position: 'RF', school: '마산용마고', signingBonusBillion: 2.5, ability: 62, potential: 85 },
-  { rank: 8, season: 2026, playerName: '문철서', teamId: 'LG', pickNotation: '1R 8순위', position: 'SP', school: '경기항공고', signingBonusBillion: 2.5, ability: 62, potential: 85 },
-  { rank: 9, season: 2026, playerName: '유솔건', teamId: '삼성', pickNotation: '1R 9순위', position: 'SP', school: '서울고', signingBonusBillion: 2.5, ability: 62, potential: 84 },
-  { rank: 10, season: 2026, playerName: '김유석', teamId: 'KIA', pickNotation: '2R 10순위', position: 'SP', school: '광남고BC', signingBonusBillion: 2.0, ability: 60, potential: 83 },
+  { rank: 1, season: 2026, playerName: '박준훈', teamId: '키움', pickNotation: '1R 1순위', position: 'SP', school: '북일고', signingBonusBillion: 7.0, ability: 66, potential: 92 },
+  { rank: 2, season: 2026, playerName: '신재일', teamId: 'NC', pickNotation: '1R 2순위', position: '3B', school: '유신고', signingBonusBillion: 3.5, ability: 64, potential: 88 },
+  { rank: 3, season: 2026, playerName: '오재완', teamId: '한화', pickNotation: '1R 3순위', position: 'CF', school: '유신고', signingBonusBillion: 3.0, ability: 64, potential: 87 },
+  { rank: 4, season: 2026, playerName: '신동근', teamId: '롯데', pickNotation: '1R 4순위', position: 'SP', school: '동산고', signingBonusBillion: 2.7, ability: 63, potential: 86 },
+  { rank: 5, season: 2026, playerName: '김민종', teamId: 'SSG', pickNotation: '1R 5순위', position: 'SP', school: '대구고', signingBonusBillion: 2.7, ability: 63, potential: 85 },
+  { rank: 6, season: 2026, playerName: '박지혁', teamId: 'KT', pickNotation: '1R 6순위', position: 'SP', school: '전주고', signingBonusBillion: 2.6, ability: 62, potential: 86 },
+  { rank: 7, season: 2026, playerName: '김주호', teamId: '두산', pickNotation: '1R 7순위', position: 'RF', school: '마산용마고', signingBonusBillion: 2.5, ability: 62, potential: 85 },
+  { rank: 8, season: 2026, playerName: '양우준', teamId: 'LG', pickNotation: '1R 8순위', position: 'SP', school: '경기항공고', signingBonusBillion: 2.5, ability: 62, potential: 85 },
+  { rank: 9, season: 2026, playerName: '이호빈', teamId: '삼성', pickNotation: '1R 9순위', position: 'SP', school: '서울고', signingBonusBillion: 2.5, ability: 62, potential: 84 },
+  { rank: 10, season: 2026, playerName: '김현서', teamId: 'KIA', pickNotation: '2R 10순위', position: 'SP', school: '광남고BC', signingBonusBillion: 2.0, ability: 60, potential: 83 },
 ];
 
 /**
  * 2027 KBO 신인 드래프트 공식 확인 계약금 TOP 10 (2026년 10월 구단별 공식 발표 기준)
- * - 조태범(키움 1R 1순위): 16.0억 원 (KBO 역대 신인 계약금 최고 신기록 · 2006 한기주 10억 경신)
- * - 김휘결(두산 1R 2순위): 5.0억 원 (역대 야수 신인 계약금 타이)
- * - 윤민성(NC 1R 6순위): 기본 계약금 2.5억 원 (+옵션 0.5억, 최대 3.0억)
- * - LG 1R 10순위 정영기(인창고)은 구단 공식 계약금 비공개(미확인)로 TOP 10 집계 제외
+ * - 하현성(키움 1R 1순위): 16.0억 원 (KBO 역대 신인 계약금 최고 신기록 · 2006 한기주 10억 경신)
+ * - 김지욱(두산 1R 2순위): 5.0억 원 (역대 야수 신인 계약금 타이)
+ * - 박보성(NC 1R 6순위): 기본 계약금 2.5억 원 (+옵션 0.5억, 최대 3.0억)
+ * - LG 1R 10순위 윤예승(인창고)은 구단 공식 계약금 비공개(미확인)로 TOP 10 집계 제외
  */
 export const BASELINE_2027_ROOKIE_BONUS_TOP10: RookieBonusRankEntry[] = [
-  { rank: 1, season: 2027, playerName: '조태범', teamId: '키움', pickNotation: '1R 1순위', position: 'SP', school: '부산고', signingBonusBillion: 16.0, ability: 55, potential: 90, note: '역대 최고 신기록' },
-  { rank: 2, season: 2027, playerName: '김휘결', teamId: '두산', pickNotation: '1R 2순위', position: 'SS', school: '서울고', signingBonusBillion: 5.0, ability: 54, potential: 87, note: '역대 야수 타이' },
-  { rank: 3, season: 2027, playerName: '정휘규', teamId: 'KIA', pickNotation: '1R 3순위', position: '3B', school: '경남고', signingBonusBillion: 3.5, ability: 53, potential: 85 },
-  { rank: 4, season: 2027, playerName: '박호율', teamId: '롯데', pickNotation: '1R 4순위', position: 'SP', school: '서울디자인고', signingBonusBillion: 3.0, ability: 53, potential: 84 },
-  { rank: 5, season: 2027, playerName: '박규율', teamId: 'KT', pickNotation: '1R 5순위', position: 'SP', school: '유신고', signingBonusBillion: 2.5, ability: 52, potential: 83 },
-  { rank: 6, season: 2027, playerName: '윤민성', teamId: 'NC', pickNotation: '1R 6순위', position: 'CF', school: '경남고', signingBonusBillion: 2.5, ability: 52, potential: 82, note: '옵션 0.5억 별도' },
-  { rank: 7, season: 2027, playerName: '박인현', teamId: '삼성', pickNotation: '1R 7순위', position: 'SP', school: '광주진흥고', signingBonusBillion: 2.5, ability: 51, potential: 82 },
-  { rank: 8, season: 2027, playerName: '구민호', teamId: 'SSG', pickNotation: '1R 8순위', position: 'SP', school: '마산고', signingBonusBillion: 2.5, ability: 51, potential: 81 },
-  { rank: 9, season: 2027, playerName: '정동진', teamId: '한화', pickNotation: '1R 9순위', position: 'SP', school: '설악고', signingBonusBillion: 2.5, ability: 51, potential: 81 },
-  { rank: 10, season: 2027, playerName: '강승결', teamId: '키움', pickNotation: '2R 11순위', position: 'SS', school: '경북고', signingBonusBillion: 1.7, ability: 50, potential: 79, note: '두산 박서민(1.7억) 동률' },
+  { rank: 1, season: 2027, playerName: '하현성', teamId: '키움', pickNotation: '1R 1순위', position: 'SP', school: '부산고', signingBonusBillion: 16.0, ability: 55, potential: 90, note: '역대 최고 신기록' },
+  { rank: 2, season: 2027, playerName: '김지욱', teamId: '두산', pickNotation: '1R 2순위', position: 'SS', school: '서울고', signingBonusBillion: 5.0, ability: 54, potential: 87, note: '역대 야수 타이' },
+  { rank: 3, season: 2027, playerName: '이호문', teamId: 'KIA', pickNotation: '1R 3순위', position: '3B', school: '경남고', signingBonusBillion: 3.5, ability: 53, potential: 85 },
+  { rank: 4, season: 2027, playerName: '박근수', teamId: '롯데', pickNotation: '1R 4순위', position: 'SP', school: '서울디자인고', signingBonusBillion: 3.0, ability: 53, potential: 84 },
+  { rank: 5, season: 2027, playerName: '이승완', teamId: 'KT', pickNotation: '1R 5순위', position: 'SP', school: '유신고', signingBonusBillion: 2.5, ability: 52, potential: 83 },
+  { rank: 6, season: 2027, playerName: '박보성', teamId: 'NC', pickNotation: '1R 6순위', position: 'CF', school: '경남고', signingBonusBillion: 2.5, ability: 52, potential: 82, note: '옵션 0.5억 별도' },
+  { rank: 7, season: 2027, playerName: '김민환', teamId: '삼성', pickNotation: '1R 7순위', position: 'SP', school: '광주진흥고', signingBonusBillion: 2.5, ability: 51, potential: 82 },
+  { rank: 8, season: 2027, playerName: '이윤승', teamId: 'SSG', pickNotation: '1R 8순위', position: 'SP', school: '마산고', signingBonusBillion: 2.5, ability: 51, potential: 81 },
+  { rank: 9, season: 2027, playerName: '민주호', teamId: '한화', pickNotation: '1R 9순위', position: 'SP', school: '설악고', signingBonusBillion: 2.5, ability: 51, potential: 81 },
+  { rank: 10, season: 2027, playerName: '최우진', teamId: '키움', pickNotation: '2R 11순위', position: 'SS', school: '경북고', signingBonusBillion: 1.7, ability: 50, potential: 79, note: '두산 설재문(1.7억) 동률' },
 ];
 
 /**
  * 2027 신인 드래프트 공식 확인 개별 계약금 (억 원 · 고유 ID 기준)
  */
 export const VERIFIED_2027_ROOKIE_BONUSES_BY_ID: Record<string, number> = {
-  'D2027-001': 16.0, // 조태범 (키움 1R 1순위)
-  'D2027-002': 5.0,  // 김휘결 (두산 1R 2순위)
-  'D2027-003': 3.5,  // 정휘규 (KIA 1R 3순위)
-  'D2027-004': 3.0,  // 박호율 (롯데 1R 4순위)
-  'D2027-005': 2.5,  // 박규율 (KT 1R 5순위)
-  'D2027-006': 2.5,  // 윤민성 (NC 1R 6순위 · 기본 계약금)
-  'D2027-007': 2.5,  // 박인현 (삼성 1R 7순위)
-  'D2027-008': 2.5,  // 구민호 (SSG 1R 8순위)
-  'D2027-009': 2.5,  // 정동진 (한화 1R 9순위)
-  'D2027-011': 1.7,  // 강승결 (키움 2R 11순위)
-  'D2027-012': 1.7,  // 박서민 (두산 2R 12순위)
-  'D2027-013': 1.6,  // 윤경한 (KIA 2R 13순위)
-  'D2027-015': 0.0,  // 이세현 (KT 2R 15순위 · 해외 진출 선수 규정상 계약금 없음)
-  'D2027-019': 1.5,  // 최동웅 (한화 2R 19순위)
+  'D2027-001': 16.0, // 하현성 (키움 1R 1순위)
+  'D2027-002': 5.0,  // 김지욱 (두산 1R 2순위)
+  'D2027-003': 3.5,  // 이호문 (KIA 1R 3순위)
+  'D2027-004': 3.0,  // 박근수 (롯데 1R 4순위)
+  'D2027-005': 2.5,  // 이승완 (KT 1R 5순위)
+  'D2027-006': 2.5,  // 박보성 (NC 1R 6순위 · 기본 계약금)
+  'D2027-007': 2.5,  // 김민환 (삼성 1R 7순위)
+  'D2027-008': 2.5,  // 이윤승 (SSG 1R 8순위)
+  'D2027-009': 2.5,  // 민주호 (한화 1R 9순위)
+  'D2027-011': 1.7,  // 최우진 (키움 2R 11순위)
+  'D2027-012': 1.7,  // 설재문 (두산 2R 12순위)
+  'D2027-013': 1.6,  // 곽병준 (KIA 2R 13순위)
+  'D2027-015': 0.0,  // 최지문 (KT 2R 15순위 · 해외 진출 선수 규정상 계약금 없음)
+  'D2027-019': 1.5,  // 이준욱 (한화 2R 19순위)
 };
 
 /**
@@ -2011,15 +2011,15 @@ export const REAL_OVERSEAS_MILITARY_STATUS: Record<
   string,
   { status: '미필' | '군필' | '면제' | '복무중'; note: string }
 > = {
-  문영식: { status: '면제', note: '2018 자카르타-팔렘방 아시안게임 금메달 병역특례' },
-  김호식: { status: '면제', note: '2018 자카르타-팔렘방 아시안게임 금메달 병역특례' },
-  신종웅: { status: '면제', note: '2022 항저우 아시안게임 금메달 병역특례' },
-  이유서: { status: '면제', note: '2022 항저우 아시안게임 금메달 병역특례' },
-  이철훈: { status: '미필', note: '병역 미필 (국외여행허가 체류 · 국제대회 입상 시 특례 가능)' },
-  강주준: { status: '미필', note: '병역 미필 (국외여행허가 체류)' },
-  김민겸: { status: '면제', note: '2022 항저우 아시안게임 금메달 병역특례' },
-  김호찬: { status: '미필', note: '병역 미필 (유망주 · 국제대회 병역특례 도전 가능)' },
-  박건열: { status: '미필', note: '병역 미필' },
+  이정휘: { status: '면제', note: '2018 자카르타-팔렘방 아시안게임 금메달 병역특례' },
+  김하승: { status: '면제', note: '2018 자카르타-팔렘방 아시안게임 금메달 병역특례' },
+  김혜승: { status: '면제', note: '2022 항저우 아시안게임 금메달 병역특례' },
+  고우식: { status: '면제', note: '2022 항저우 아시안게임 금메달 병역특례' },
+  배지훈: { status: '미필', note: '병역 미필 (국외여행허가 체류 · 국제대회 입상 시 특례 가능)' },
+  박효진: { status: '미필', note: '병역 미필 (국외여행허가 체류)' },
+  장현섭: { status: '면제', note: '2022 항저우 아시안게임 금메달 병역특례' },
+  심준식: { status: '미필', note: '병역 미필 (유망주 · 국제대회 병역특례 도전 가능)' },
+  엄형철: { status: '미필', note: '병역 미필' },
   최현일: { status: '미필', note: '병역 미필' },
   조원빈: { status: '미필', note: '병역 미필' },
   이찬솔: { status: '미필', note: '병역 미필' },

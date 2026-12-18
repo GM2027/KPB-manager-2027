@@ -13,7 +13,7 @@
   "changes": [
     {
       "id": "2026-LG-62",
-      "name": "서영철",
+      "name": "김민민",
       "team": "LG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -24,7 +24,7 @@
     },
     {
       "id": "v15-0038",
-      "name": "민혁락",
+      "name": "김준탁",
       "team": "LG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -39,7 +39,7 @@
     },
     {
       "id": "2026-LG-27",
-      "name": "서현찬",
+      "name": "박동완",
       "team": "LG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -54,7 +54,7 @@
     },
     {
       "id": "2026-LG-63",
-      "name": "도은근",
+      "name": "이주현",
       "team": "LG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -65,7 +65,7 @@
     },
     {
       "id": "2026-LG-6",
-      "name": "고형석",
+      "name": "구본현",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -82,7 +82,7 @@
     },
     {
       "id": "2026-LG-36",
-      "name": "이인오",
+      "name": "김성재",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -97,7 +97,7 @@
     },
     {
       "id": "v15-0043",
-      "name": "박다락",
+      "name": "김정윤",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -114,7 +114,7 @@
     },
     {
       "id": "2026-LG-2",
-      "name": "이은혁",
+      "name": "문보강",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -129,7 +129,7 @@
     },
     {
       "id": "2026-LG-56",
-      "name": "김찬현",
+      "name": "문정범",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -144,7 +144,7 @@
     },
     {
       "id": "2026-LG-15",
-      "name": "황강후",
+      "name": "손용진",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -161,7 +161,7 @@
     },
     {
       "id": "2026-LG-4",
-      "name": "손호철",
+      "name": "신민제",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -178,7 +178,7 @@
     },
     {
       "id": "2026-LG-23",
-      "name": "덴데나스",
+      "name": "오스턴",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -193,7 +193,7 @@
     },
     {
       "id": "2026-LG-10",
-      "name": "황효현",
+      "name": "오지훈",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -210,7 +210,7 @@
     },
     {
       "id": "2026-LG-7",
-      "name": "송강훈",
+      "name": "이영범",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -229,7 +229,7 @@
     },
     {
       "id": "2026-LG-53",
-      "name": "진종엽",
+      "name": "천성후",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -248,7 +248,7 @@
     },
     {
       "id": "v15-0052",
-      "name": "김원근",
+      "name": "추세훈",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -263,7 +263,7 @@
     },
     {
       "id": "2026-LG-5",
-      "name": "허도교",
+      "name": "김주승",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -280,7 +280,7 @@
     },
     {
       "id": "2026-LG-66",
-      "name": "최결열",
+      "name": "김현중",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -297,7 +297,7 @@
     },
     {
       "id": "2026-LG-8",
-      "name": "이동기",
+      "name": "문성준",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -314,7 +314,7 @@
     },
     {
       "id": "v15-0056",
-      "name": "차진결",
+      "name": "박관욱",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -331,7 +331,7 @@
     },
     {
       "id": "2026-LG-17",
-      "name": "백예섭",
+      "name": "박해문",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -348,7 +348,7 @@
     },
     {
       "id": "v15-0058",
-      "name": "윤훈호",
+      "name": "서영진",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -365,7 +365,7 @@
     },
     {
       "id": "2026-LG-55",
-      "name": "김훈율",
+      "name": "송찬준",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -384,7 +384,7 @@
     },
     {
       "id": "2026-LG-52",
-      "name": "곽태윤",
+      "name": "이재완",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -401,7 +401,7 @@
     },
     {
       "id": "2026-LG-3",
-      "name": "이도근",
+      "name": "최원용",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -418,7 +418,7 @@
     },
     {
       "id": "v15-0062",
-      "name": "최유식",
+      "name": "함창근",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -435,7 +435,7 @@
     },
     {
       "id": "2026-LG-51",
-      "name": "박하엽",
+      "name": "홍창규",
       "team": "LG",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -452,7 +452,7 @@
     },
     {
       "id": "2026-HH-42",
-      "name": "한승민",
+      "name": "박상연",
       "team": "HH",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -463,7 +463,7 @@
     },
     {
       "id": "v15-0095",
-      "name": "곽태윤",
+      "name": "이재완",
       "team": "HH",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -478,7 +478,7 @@
     },
     {
       "id": "2026-HH-32",
-      "name": "신호규",
+      "name": "장규훈",
       "team": "HH",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -493,7 +493,7 @@
     },
     {
       "id": "2026-HH-13",
-      "name": "주호근",
+      "name": "최재현",
       "team": "HH",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -504,7 +504,7 @@
     },
     {
       "id": "v15-0098",
-      "name": "김찬성",
+      "name": "허관휘",
       "team": "HH",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -515,7 +515,7 @@
     },
     {
       "id": "2026-HH-59",
-      "name": "안상수",
+      "name": "허인수",
       "team": "HH",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -526,7 +526,7 @@
     },
     {
       "id": "2026-HH-50",
-      "name": "남정민",
+      "name": "강백후",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -543,7 +543,7 @@
     },
     {
       "id": "v15-0101",
-      "name": "양겸운",
+      "name": "권현균",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -558,7 +558,7 @@
     },
     {
       "id": "2026-HH-8",
-      "name": "조유민",
+      "name": "노시훈",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -573,7 +573,7 @@
     },
     {
       "id": "2026-HH-63",
-      "name": "손석완",
+      "name": "박정혁",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -590,7 +590,7 @@
     },
     {
       "id": "v15-0104",
-      "name": "윤솔철",
+      "name": "배승서",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -607,7 +607,7 @@
     },
     {
       "id": "2026-HH-7",
-      "name": "안민태",
+      "name": "심우진",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -624,7 +624,7 @@
     },
     {
       "id": "2026-HH-5",
-      "name": "김원석",
+      "name": "이도연",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -641,7 +641,7 @@
     },
     {
       "id": "v15-0107",
-      "name": "김호규",
+      "name": "이승환",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -658,7 +658,7 @@
     },
     {
       "id": "v15-0108",
-      "name": "박태식",
+      "name": "정민균",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -675,7 +675,7 @@
     },
     {
       "id": "v15-0109",
-      "name": "차시한",
+      "name": "채은승",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -690,7 +690,7 @@
     },
     {
       "id": "2026-HH-3",
-      "name": "이휘진",
+      "name": "최원진",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -705,7 +705,7 @@
     },
     {
       "id": "v15-0111",
-      "name": "김훈후",
+      "name": "최유범",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -722,7 +722,7 @@
     },
     {
       "id": "v15-0112",
-      "name": "강종교",
+      "name": "하주식",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -739,7 +739,7 @@
     },
     {
       "id": "v15-0113",
-      "name": "한규종",
+      "name": "한지연",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -756,7 +756,7 @@
     },
     {
       "id": "2026-HH-95",
-      "name": "김로완",
+      "name": "황영준",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -773,7 +773,7 @@
     },
     {
       "id": "2026-HH-17",
-      "name": "정로한",
+      "name": "권광문",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -790,7 +790,7 @@
     },
     {
       "id": "2026-HH-25",
-      "name": "배동범",
+      "name": "김태영",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -809,7 +809,7 @@
     },
     {
       "id": "2026-HH-51",
-      "name": "양겸종",
+      "name": "문현범",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -828,7 +828,7 @@
     },
     {
       "id": "v15-0118",
-      "name": "최강철",
+      "name": "손아석",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -843,7 +843,7 @@
     },
     {
       "id": "2026-HH-54",
-      "name": "백나건",
+      "name": "오재완",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -860,7 +860,7 @@
     },
     {
       "id": "2026-HH-33",
-      "name": "이나엽",
+      "name": "유로겸",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -877,7 +877,7 @@
     },
     {
       "id": "2026-HH-65",
-      "name": "이다",
+      "name": "유문",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -894,7 +894,7 @@
     },
     {
       "id": "v15-0122",
-      "name": "송용한",
+      "name": "이민제",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -911,7 +911,7 @@
     },
     {
       "id": "2026-HH-37",
-      "name": "김기후",
+      "name": "이원식",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -928,7 +928,7 @@
     },
     {
       "id": "2026-HH-10",
-      "name": "이호규",
+      "name": "이진윤",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -945,7 +945,7 @@
     },
     {
       "id": "v15-0125",
-      "name": "정윤호",
+      "name": "임종철",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -962,7 +962,7 @@
     },
     {
       "id": "2026-HH-41",
-      "name": "박시식",
+      "name": "최인후",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -979,7 +979,7 @@
     },
     {
       "id": "2026-HH-30",
-      "name": "캐스란테",
+      "name": "페라저",
       "team": "HH",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -996,7 +996,7 @@
     },
     {
       "id": "v15-0158",
-      "name": "강로열",
+      "name": "김규문",
       "team": "SSG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1007,7 +1007,7 @@
     },
     {
       "id": "v15-0159",
-      "name": "김정범",
+      "name": "김민신",
       "team": "SSG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1018,7 +1018,7 @@
     },
     {
       "id": "2026-SSG-25",
-      "name": "이세영",
+      "name": "신범서",
       "team": "SSG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1033,7 +1033,7 @@
     },
     {
       "id": "v15-0161",
-      "name": "권결교",
+      "name": "이율연",
       "team": "SSG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1044,7 +1044,7 @@
     },
     {
       "id": "2026-SSG-56",
-      "name": "이훈운",
+      "name": "이지용",
       "team": "SSG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1059,7 +1059,7 @@
     },
     {
       "id": "2026-SSG-20",
-      "name": "최동오",
+      "name": "조형욱",
       "team": "SSG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1070,7 +1070,7 @@
     },
     {
       "id": "2026-SSG-18",
-      "name": "한준식",
+      "name": "고명진",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -1085,7 +1085,7 @@
     },
     {
       "id": "2026-SSG-5",
-      "name": "이결섭",
+      "name": "김민종",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1102,7 +1102,7 @@
     },
     {
       "id": "v15-0166",
-      "name": "최예수",
+      "name": "김성훈",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1119,7 +1119,7 @@
     },
     {
       "id": "v15-0167",
-      "name": "안윤석",
+      "name": "김수연",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -1134,7 +1134,7 @@
     },
     {
       "id": "2026-SSG-46",
-      "name": "최철오",
+      "name": "김요준",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -1151,7 +1151,7 @@
     },
     {
       "id": "v15-0169",
-      "name": "임건기",
+      "name": "김태유",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1168,7 +1168,7 @@
     },
     {
       "id": "2026-SSG-53",
-      "name": "최선한",
+      "name": "문상진",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -1185,7 +1185,7 @@
     },
     {
       "id": "2026-SSG-2",
-      "name": "이나빈",
+      "name": "박성하",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -1202,7 +1202,7 @@
     },
     {
       "id": "2026-SSG-52",
-      "name": "최기우",
+      "name": "석정욱",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -1219,7 +1219,7 @@
     },
     {
       "id": "2026-SSG-10",
-      "name": "최진성",
+      "name": "안상훈",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1236,7 +1236,7 @@
     },
     {
       "id": "v15-0174",
-      "name": "김윤규",
+      "name": "정준제",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1253,7 +1253,7 @@
     },
     {
       "id": "2026-SSG-65",
-      "name": "전진교",
+      "name": "최윤식",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -1270,7 +1270,7 @@
     },
     {
       "id": "v15-0176",
-      "name": "이율",
+      "name": "최진",
       "prevName": "최  정",
       "team": "SSG",
       "prevRawPos": "IF",
@@ -1283,11 +1283,11 @@
         "1B": 64
       },
       "source": "KBO 공식 수비 출장 전수 검증",
-      "note": "KBO 대표 3루수 (원본 공백명 최  정 -> 이율 및 SS->3B 교정)"
+      "note": "KBO 대표 3루수 (원본 공백명 최  정 -> 최진 및 SS->3B 교정)"
     },
     {
       "id": "v15-0177",
-      "name": "장윤혁",
+      "name": "현원휘",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -1304,7 +1304,7 @@
     },
     {
       "id": "2026-SSG-97",
-      "name": "차대건",
+      "name": "홍대일",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -1319,7 +1319,7 @@
     },
     {
       "id": "v15-0179",
-      "name": "안철성",
+      "name": "김성용",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1336,7 +1336,7 @@
     },
     {
       "id": "2026-SSG-32",
-      "name": "정인규",
+      "name": "김재우",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1351,7 +1351,7 @@
     },
     {
       "id": "v15-0181",
-      "name": "구승종",
+      "name": "김창표",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1370,7 +1370,7 @@
     },
     {
       "id": "2026-SSG-45",
-      "name": "정담식",
+      "name": "류효성",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1387,7 +1387,7 @@
     },
     {
       "id": "v15-0183",
-      "name": "오태종",
+      "name": "박지현",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "2B",
@@ -1404,7 +1404,7 @@
     },
     {
       "id": "2026-SSG-27",
-      "name": "카르로브",
+      "name": "에레디오",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1421,7 +1421,7 @@
     },
     {
       "id": "2026-SSG-37",
-      "name": "김수현",
+      "name": "오태준",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1440,7 +1440,7 @@
     },
     {
       "id": "2026-SSG-9",
-      "name": "김주한",
+      "name": "이승문",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1457,7 +1457,7 @@
     },
     {
       "id": "v15-0187",
-      "name": "변우교",
+      "name": "이정빈",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1474,7 +1474,7 @@
     },
     {
       "id": "2026-SSG-63",
-      "name": "이형율",
+      "name": "임근욱",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -1491,7 +1491,7 @@
     },
     {
       "id": "2026-SSG-49",
-      "name": "서철완",
+      "name": "장재윤",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1508,7 +1508,7 @@
     },
     {
       "id": "2026-SSG-15",
-      "name": "이다락",
+      "name": "채현욱",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1525,7 +1525,7 @@
     },
     {
       "id": "v15-0191",
-      "name": "최경찬",
+      "name": "최준욱",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1542,7 +1542,7 @@
     },
     {
       "id": "2026-SSG-54",
-      "name": "이도엽",
+      "name": "최지현",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1559,7 +1559,7 @@
     },
     {
       "id": "v15-0193",
-      "name": "허대재",
+      "name": "하재현",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -1576,7 +1576,7 @@
     },
     {
       "id": "2026-SSG-35",
-      "name": "이서기",
+      "name": "한유준",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -1591,7 +1591,7 @@
     },
     {
       "id": "2026-SS-47",
-      "name": "김호혁",
+      "name": "강민후",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1606,7 +1606,7 @@
     },
     {
       "id": "2026-SS-24",
-      "name": "엄준하",
+      "name": "김도호",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1617,7 +1617,7 @@
     },
     {
       "id": "2026-SS-2",
-      "name": "이경섭",
+      "name": "김재선",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1632,7 +1632,7 @@
     },
     {
       "id": "2026-SS-52",
-      "name": "김은오",
+      "name": "박세현",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1643,7 +1643,7 @@
     },
     {
       "id": "v15-0229",
-      "name": "김종진",
+      "name": "박진욱",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1654,7 +1654,7 @@
     },
     {
       "id": "v15-0230",
-      "name": "김상결",
+      "name": "이병현",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1665,7 +1665,7 @@
     },
     {
       "id": "2026-SS-46",
-      "name": "강진식",
+      "name": "장승훈",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -1676,7 +1676,7 @@
     },
     {
       "id": "2026-SS-30",
-      "name": "김서호",
+      "name": "김영용",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -1693,7 +1693,7 @@
     },
     {
       "id": "2026-SS-14",
-      "name": "최주종",
+      "name": "김재승",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1710,7 +1710,7 @@
     },
     {
       "id": "2026-SS-0",
-      "name": "캐스턴",
+      "name": "디아스",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -1725,7 +1725,7 @@
     },
     {
       "id": "2026-SS-16",
-      "name": "양승건",
+      "name": "류지훈",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1744,7 +1744,7 @@
     },
     {
       "id": "v15-0236",
-      "name": "김원진",
+      "name": "심재현",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1761,7 +1761,7 @@
     },
     {
       "id": "v15-0237",
-      "name": "이진식",
+      "name": "양우훈",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -1778,7 +1778,7 @@
     },
     {
       "id": "2026-SS-7",
-      "name": "조겸교",
+      "name": "이재훈",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -1795,7 +1795,7 @@
     },
     {
       "id": "v15-0239",
-      "name": "배강규",
+      "name": "이창영",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -1810,7 +1810,7 @@
     },
     {
       "id": "2026-SS-3",
-      "name": "정태한",
+      "name": "이해성",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -1827,7 +1827,7 @@
     },
     {
       "id": "2026-SS-61",
-      "name": "홍강엽",
+      "name": "전병욱",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -1844,7 +1844,7 @@
     },
     {
       "id": "2026-SS-35",
-      "name": "이형하",
+      "name": "차승진",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -1858,8 +1858,8 @@
       "source": "KBO 공식 수비 출장 전수 검증"
     },
     {
-      "id": "FA2027-SS-성태훈",
-      "name": "성태훈",
+      "id": "FA2027-SS-구자우",
+      "name": "구자우",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1876,7 +1876,7 @@
     },
     {
       "id": "2026-SS-39",
-      "name": "정태윤",
+      "name": "김성연",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -1893,7 +1893,7 @@
     },
     {
       "id": "2026-SS-8",
-      "name": "주세섭",
+      "name": "김재훈",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1910,7 +1910,7 @@
     },
     {
       "id": "2026-SS-58",
-      "name": "박성석",
+      "name": "김지철",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1929,7 +1929,7 @@
     },
     {
       "id": "v15-0247",
-      "name": "김정훈(타)",
+      "name": "김태환(타)",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1946,7 +1946,7 @@
     },
     {
       "id": "2026-SS-32",
-      "name": "이건우",
+      "name": "김헌준",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -1963,7 +1963,7 @@
     },
     {
       "id": "v15-0249",
-      "name": "김율재",
+      "name": "류승문",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1980,7 +1980,7 @@
     },
     {
       "id": "2026-SS-66",
-      "name": "강솔수",
+      "name": "박승균",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -1997,7 +1997,7 @@
     },
     {
       "id": "2026-SS-31",
-      "name": "김유겸",
+      "name": "윤정범",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -2014,7 +2014,7 @@
     },
     {
       "id": "v15-0252",
-      "name": "박용윤",
+      "name": "이성균",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -2033,7 +2033,7 @@
     },
     {
       "id": "2026-SS-34",
-      "name": "김현환",
+      "name": "최형욱",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -2048,7 +2048,7 @@
     },
     {
       "id": "v15-0254",
-      "name": "민율석",
+      "name": "함수후",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2065,7 +2065,7 @@
     },
     {
       "id": "2026-SS-51",
-      "name": "박성형",
+      "name": "홍현범",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2082,7 +2082,7 @@
     },
     {
       "id": "2026-NC-42",
-      "name": "엄유영",
+      "name": "김정후",
       "team": "NC",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2093,7 +2093,7 @@
     },
     {
       "id": "2026-NC-25",
-      "name": "김승겸",
+      "name": "김형진",
       "team": "NC",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2104,7 +2104,7 @@
     },
     {
       "id": "v15-0288",
-      "name": "원석기",
+      "name": "신민욱",
       "team": "NC",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2115,7 +2115,7 @@
     },
     {
       "id": "2026-NC-22",
-      "name": "정형환",
+      "name": "안중연",
       "team": "NC",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2126,7 +2126,7 @@
     },
     {
       "id": "v15-0290",
-      "name": "이용엽",
+      "name": "이희승",
       "team": "NC",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2137,7 +2137,7 @@
     },
     {
       "id": "2026-NC-52",
-      "name": "김겸",
+      "name": "김근",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2152,7 +2152,7 @@
     },
     {
       "id": "2026-NC-7",
-      "name": "박진서",
+      "name": "김주완",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -2169,7 +2169,7 @@
     },
     {
       "id": "2026-NC-13",
-      "name": "전기철",
+      "name": "김한준",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -2186,7 +2186,7 @@
     },
     {
       "id": "2026-NC-44",
-      "name": "윤진혁",
+      "name": "김휘진",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -2205,7 +2205,7 @@
     },
     {
       "id": "v15-0295",
-      "name": "펜로우",
+      "name": "데이비센",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2220,7 +2220,7 @@
     },
     {
       "id": "2026-NC-16",
-      "name": "이석건",
+      "name": "도태현",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2237,7 +2237,7 @@
     },
     {
       "id": "2026-NC-2",
-      "name": "민범영",
+      "name": "박민욱",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2252,7 +2252,7 @@
     },
     {
       "id": "2026-NC-5",
-      "name": "정효태",
+      "name": "서호찬",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -2269,7 +2269,7 @@
     },
     {
       "id": "2026-NC-9",
-      "name": "이선건",
+      "name": "신재일",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2286,7 +2286,7 @@
     },
     {
       "id": "2026-NC-34",
-      "name": "임결현",
+      "name": "오영서",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2301,7 +2301,7 @@
     },
     {
       "id": "2026-NC-6",
-      "name": "최경준",
+      "name": "오태훈",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2318,7 +2318,7 @@
     },
     {
       "id": "v15-0302",
-      "name": "정지열",
+      "name": "윤준현",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -2335,7 +2335,7 @@
     },
     {
       "id": "2026-NC-14",
-      "name": "이재근",
+      "name": "최정완",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2354,7 +2354,7 @@
     },
     {
       "id": "2026-NC-35",
-      "name": "정승훈",
+      "name": "한재훈",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -2371,7 +2371,7 @@
     },
     {
       "id": "2026-NC-4",
-      "name": "김하",
+      "name": "허연",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2386,7 +2386,7 @@
     },
     {
       "id": "2026-NC-10",
-      "name": "김다현",
+      "name": "홍종필",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2403,7 +2403,7 @@
     },
     {
       "id": "v15-0307",
-      "name": "고담엽",
+      "name": "고승원",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -2420,7 +2420,7 @@
     },
     {
       "id": "2026-NC-49",
-      "name": "이유결",
+      "name": "고준훈",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2437,7 +2437,7 @@
     },
     {
       "id": "2026-NC-36",
-      "name": "권수오",
+      "name": "권희도",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -2454,7 +2454,7 @@
     },
     {
       "id": "2026-NC-37",
-      "name": "심규완",
+      "name": "박건욱",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -2471,7 +2471,7 @@
     },
     {
       "id": "2026-NC-53",
-      "name": "윤재형",
+      "name": "박시완",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -2488,7 +2488,7 @@
     },
     {
       "id": "v15-0312",
-      "name": "진우현",
+      "name": "오장하",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2505,7 +2505,7 @@
     },
     {
       "id": "2026-NC-55",
-      "name": "최겸윤",
+      "name": "이우승",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -2522,7 +2522,7 @@
     },
     {
       "id": "2026-NC-23",
-      "name": "한영윤",
+      "name": "천재훈",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2539,7 +2539,7 @@
     },
     {
       "id": "2026-NC-33",
-      "name": "박예하",
+      "name": "한석훈",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2556,7 +2556,7 @@
     },
     {
       "id": "2026-KT-55",
-      "name": "문효수",
+      "name": "강현욱",
       "team": "KT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2571,7 +2571,7 @@
     },
     {
       "id": "v15-0348",
-      "name": "김태열",
+      "name": "김민섭",
       "team": "KT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2582,7 +2582,7 @@
     },
     {
       "id": "2026-KT-22",
-      "name": "정선하",
+      "name": "장성욱",
       "team": "KT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2593,7 +2593,7 @@
     },
     {
       "id": "2026-KT-42",
-      "name": "이영열",
+      "name": "조대훈",
       "team": "KT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2604,7 +2604,7 @@
     },
     {
       "id": "2026-KT-45",
-      "name": "이시혁",
+      "name": "한승태",
       "team": "KT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -2615,7 +2615,7 @@
     },
     {
       "id": "2026-KT-5",
-      "name": "김인완",
+      "name": "강민승",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -2632,7 +2632,7 @@
     },
     {
       "id": "2026-KT-52",
-      "name": "김범태",
+      "name": "권동준",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -2649,7 +2649,7 @@
     },
     {
       "id": "2026-KT-97",
-      "name": "김예율",
+      "name": "김건훈",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2666,7 +2666,7 @@
     },
     {
       "id": "2026-KT-7",
-      "name": "이세환",
+      "name": "김상서",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -2683,7 +2683,7 @@
     },
     {
       "id": "2026-KT-9",
-      "name": "김태근",
+      "name": "류현일",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2700,7 +2700,7 @@
     },
     {
       "id": "2026-KT-24",
-      "name": "이준빈",
+      "name": "문상찬",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2717,7 +2717,7 @@
     },
     {
       "id": "v15-0358",
-      "name": "김정완",
+      "name": "안인선",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2732,7 +2732,7 @@
     },
     {
       "id": "v15-0359",
-      "name": "권준윤",
+      "name": "오서준",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2747,7 +2747,7 @@
     },
     {
       "id": "2026-KT-4",
-      "name": "이은엽",
+      "name": "오윤식",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2764,7 +2764,7 @@
     },
     {
       "id": "2026-KT-6",
-      "name": "안지결",
+      "name": "이강문",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2779,7 +2779,7 @@
     },
     {
       "id": "v15-0362",
-      "name": "최규수",
+      "name": "임상욱",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -2796,7 +2796,7 @@
     },
     {
       "id": "2026-KT-56",
-      "name": "배호석",
+      "name": "장준완",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -2813,7 +2813,7 @@
     },
     {
       "id": "2026-KT-13",
-      "name": "서지하",
+      "name": "허경문",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -2830,7 +2830,7 @@
     },
     {
       "id": "2026-KT-34",
-      "name": "오캄이크",
+      "name": "힐리어도",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -2849,7 +2849,7 @@
     },
     {
       "id": "2026-KT-53",
-      "name": "신기수",
+      "name": "김민현",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -2866,7 +2866,7 @@
     },
     {
       "id": "2026-KT-10",
-      "name": "김유석",
+      "name": "김현서",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -2883,7 +2883,7 @@
     },
     {
       "id": "2026-KT-27",
-      "name": "성호오",
+      "name": "배정도",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2900,7 +2900,7 @@
     },
     {
       "id": "v15-0369",
-      "name": "송우종",
+      "name": "안치용",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2917,7 +2917,7 @@
     },
     {
       "id": "2026-KT-23",
-      "name": "박강완",
+      "name": "안현문",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -2934,7 +2934,7 @@
     },
     {
       "id": "2026-KT-67",
-      "name": "최상영",
+      "name": "유준균",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -2951,7 +2951,7 @@
     },
     {
       "id": "v15-0372",
-      "name": "곽태윤",
+      "name": "이재완",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -2966,7 +2966,7 @@
     },
     {
       "id": "2026-KT-33",
-      "name": "이은진",
+      "name": "이정혁",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -2983,7 +2983,7 @@
     },
     {
       "id": "2026-KT-51",
-      "name": "이용영",
+      "name": "장진현",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3000,7 +3000,7 @@
     },
     {
       "id": "v15-0375",
-      "name": "최혁재",
+      "name": "최성문",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -3017,7 +3017,7 @@
     },
     {
       "id": "2026-KT-3",
-      "name": "이휘진",
+      "name": "최원진",
       "team": "KT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3036,7 +3036,7 @@
     },
     {
       "id": "2026-LT-26",
-      "name": "김승락",
+      "name": "박재열",
       "team": "LT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3047,7 +3047,7 @@
     },
     {
       "id": "2026-LT-28",
-      "name": "이재겸",
+      "name": "손성범",
       "team": "LT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3058,7 +3058,7 @@
     },
     {
       "id": "2026-LT-27",
-      "name": "장동결",
+      "name": "유강민",
       "team": "LT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3069,7 +3069,7 @@
     },
     {
       "id": "2026-LT-32",
-      "name": "손도환",
+      "name": "정문현",
       "team": "LT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3080,7 +3080,7 @@
     },
     {
       "id": "v15-0413",
-      "name": "김주철",
+      "name": "정보건",
       "team": "LT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3091,7 +3091,7 @@
     },
     {
       "id": "2026-LT-2",
-      "name": "장강열",
+      "name": "고승문",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3110,7 +3110,7 @@
     },
     {
       "id": "v15-0415",
-      "name": "김결후",
+      "name": "김민승",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -3129,7 +3129,7 @@
     },
     {
       "id": "2026-LT-5",
-      "name": "김성형",
+      "name": "김세문",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3146,7 +3146,7 @@
     },
     {
       "id": "2026-LT-51",
-      "name": "전경엽",
+      "name": "나승열",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -3161,7 +3161,7 @@
     },
     {
       "id": "2026-LT-52",
-      "name": "서훈율",
+      "name": "노진현",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3178,7 +3178,7 @@
     },
     {
       "id": "2026-LT-53",
-      "name": "홍형근",
+      "name": "박승우",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3195,7 +3195,7 @@
     },
     {
       "id": "2026-LT-60",
-      "name": "김준혁",
+      "name": "박찬훈",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -3212,7 +3212,7 @@
     },
     {
       "id": "v15-0421",
-      "name": "안영엽",
+      "name": "이서주",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3229,7 +3229,7 @@
     },
     {
       "id": "v15-0422",
-      "name": "김나빈",
+      "name": "이태강",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3246,7 +3246,7 @@
     },
     {
       "id": "v15-0423",
-      "name": "유시락",
+      "name": "이호진",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3263,7 +3263,7 @@
     },
     {
       "id": "2026-LT-13",
-      "name": "김태우",
+      "name": "전민제",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3280,7 +3280,7 @@
     },
     {
       "id": "v15-0425",
-      "name": "박건",
+      "name": "최한",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3297,7 +3297,7 @@
     },
     {
       "id": "2026-LT-25",
-      "name": "김효환",
+      "name": "한동휘",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -3312,7 +3312,7 @@
     },
     {
       "id": "2026-LT-6",
-      "name": "이선범",
+      "name": "한태준",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3329,7 +3329,7 @@
     },
     {
       "id": "2026-LT-50",
-      "name": "양서율",
+      "name": "김동형",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3346,7 +3346,7 @@
     },
     {
       "id": "2026-LT-64",
-      "name": "오도우",
+      "name": "김동민",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -3361,7 +3361,7 @@
     },
     {
       "id": "2026-LT-95",
-      "name": "정주재",
+      "name": "김한훈",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -3378,7 +3378,7 @@
     },
     {
       "id": "2026-LT-29",
-      "name": "덴웨이",
+      "name": "레이예즈",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -3395,7 +3395,7 @@
     },
     {
       "id": "v15-0432",
-      "name": "정시영",
+      "name": "손호용",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "3B",
@@ -3415,7 +3415,7 @@
     },
     {
       "id": "v15-0433",
-      "name": "정시성",
+      "name": "신윤호",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3432,7 +3432,7 @@
     },
     {
       "id": "2026-LT-91",
-      "name": "최하찬",
+      "name": "윤동휘",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3449,7 +3449,7 @@
     },
     {
       "id": "2026-LT-7",
-      "name": "박종빈",
+      "name": "장두승",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3466,7 +3466,7 @@
     },
     {
       "id": "2026-LT-8",
-      "name": "이하범",
+      "name": "전준욱",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -3483,7 +3483,7 @@
     },
     {
       "id": "2026-LT-12",
-      "name": "노호환",
+      "name": "조세준",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -3500,7 +3500,7 @@
     },
     {
       "id": "2026-LT-0",
-      "name": "권인범",
+      "name": "황성범",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3517,7 +3517,7 @@
     },
     {
       "id": "2026-HT-42",
-      "name": "유서건",
+      "name": "김태국",
       "team": "HT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3528,7 +3528,7 @@
     },
     {
       "id": "2026-HT-22",
-      "name": "정은락",
+      "name": "주효성",
       "team": "HT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3539,7 +3539,7 @@
     },
     {
       "id": "2026-HT-25",
-      "name": "이수후",
+      "name": "한준서",
       "team": "HT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3554,7 +3554,7 @@
     },
     {
       "id": "2026-HT-14",
-      "name": "황예운",
+      "name": "김규승",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3573,7 +3573,7 @@
     },
     {
       "id": "2026-HT-5",
-      "name": "김결빈",
+      "name": "김도용",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -3588,7 +3588,7 @@
     },
     {
       "id": "2026-HT-3",
-      "name": "유선건",
+      "name": "김선범",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3603,7 +3603,7 @@
     },
     {
       "id": "v15-0481",
-      "name": "펜윅",
+      "name": "데이르",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -3620,7 +3620,7 @@
     },
     {
       "id": "2026-HT-2",
-      "name": "박태",
+      "name": "박문",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -3637,7 +3637,7 @@
     },
     {
       "id": "2026-HT-50",
-      "name": "이강형",
+      "name": "박상진",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -3652,7 +3652,7 @@
     },
     {
       "id": "2026-HT-29",
-      "name": "이태훈",
+      "name": "변우현",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -3667,7 +3667,7 @@
     },
     {
       "id": "2026-HT-56",
-      "name": "전휘결",
+      "name": "오선욱",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -3684,7 +3684,7 @@
     },
     {
       "id": "v15-0486",
-      "name": "강인현",
+      "name": "윤도훈",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3701,7 +3701,7 @@
     },
     {
       "id": "2026-HT-36",
-      "name": "김수기",
+      "name": "이호윤",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3718,7 +3718,7 @@
     },
     {
       "id": "2026-HT-12",
-      "name": "김종서",
+      "name": "정현찬",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -3733,7 +3733,7 @@
     },
     {
       "id": "2026-HT-23",
-      "name": "한도우",
+      "name": "최정영",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -3750,7 +3750,7 @@
     },
     {
       "id": "2026-HT-34",
-      "name": "김한서",
+      "name": "황대일",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -3765,7 +3765,7 @@
     },
     {
       "id": "v15-0491",
-      "name": "이나운",
+      "name": "고종우",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -3780,7 +3780,7 @@
     },
     {
       "id": "2026-HT-37",
-      "name": "김결근",
+      "name": "김민균",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3797,7 +3797,7 @@
     },
     {
       "id": "v15-0493",
-      "name": "장기한",
+      "name": "김석훈",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -3814,7 +3814,7 @@
     },
     {
       "id": "2026-HT-27",
-      "name": "조담기",
+      "name": "김호훈",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3831,7 +3831,7 @@
     },
     {
       "id": "2026-HT-47",
-      "name": "우영엽",
+      "name": "나성빈",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -3848,7 +3848,7 @@
     },
     {
       "id": "2026-HT-15",
-      "name": "조훈수",
+      "name": "박재훈",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3865,7 +3865,7 @@
     },
     {
       "id": "2026-HT-1",
-      "name": "김준윤",
+      "name": "박정운",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3882,7 +3882,7 @@
     },
     {
       "id": "2026-HT-8",
-      "name": "이겸식",
+      "name": "이창준",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -3899,7 +3899,7 @@
     },
     {
       "id": "v15-0499",
-      "name": "윤수서",
+      "name": "정해완",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3916,7 +3916,7 @@
     },
     {
       "id": "2026-HT-26",
-      "name": "오캄리",
+      "name": "카스트라",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -3937,7 +3937,7 @@
     },
     {
       "id": "v15-0501",
-      "name": "전휘민",
+      "name": "한승윤",
       "team": "HT",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -3954,7 +3954,7 @@
     },
     {
       "id": "2026-OB-22",
-      "name": "이윤후",
+      "name": "김기윤",
       "team": "OB",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3965,7 +3965,7 @@
     },
     {
       "id": "2026-OB-67",
-      "name": "추하완",
+      "name": "류현주",
       "team": "OB",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3976,7 +3976,7 @@
     },
     {
       "id": "2026-OB-26",
-      "name": "유용완",
+      "name": "박민진",
       "team": "OB",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -3987,7 +3987,7 @@
     },
     {
       "id": "2026-OB-25",
-      "name": "박찬윤",
+      "name": "양의진",
       "team": "OB",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -4002,7 +4002,7 @@
     },
     {
       "id": "2026-OB-27",
-      "name": "김동성",
+      "name": "윤준후",
       "team": "OB",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -4013,7 +4013,7 @@
     },
     {
       "id": "2026-OB-23",
-      "name": "배유종",
+      "name": "강승후",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4032,7 +4032,7 @@
     },
     {
       "id": "2026-OB-11",
-      "name": "전강훈",
+      "name": "김동재",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4049,7 +4049,7 @@
     },
     {
       "id": "v15-0541",
-      "name": "신기수",
+      "name": "김민현",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4064,7 +4064,7 @@
     },
     {
       "id": "v15-0542",
-      "name": "황유서",
+      "name": "박계빈",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4081,7 +4081,7 @@
     },
     {
       "id": "v15-0543",
-      "name": "장상석",
+      "name": "박준선",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4098,7 +4098,7 @@
     },
     {
       "id": "2026-OB-37",
-      "name": "이훈윤",
+      "name": "박지혁",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -4115,7 +4115,7 @@
     },
     {
       "id": "2026-OB-7",
-      "name": "김진규",
+      "name": "박찬후",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4132,7 +4132,7 @@
     },
     {
       "id": "2026-OB-117",
-      "name": "이서락",
+      "name": "심건빈",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4147,7 +4147,7 @@
     },
     {
       "id": "2026-OB-62",
-      "name": "김혁수",
+      "name": "안재식",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4164,7 +4164,7 @@
     },
     {
       "id": "2026-OB-53",
-      "name": "한재결",
+      "name": "양석훈",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4179,7 +4179,7 @@
     },
     {
       "id": "2026-OB-6",
-      "name": "허세근",
+      "name": "오명준",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -4196,7 +4196,7 @@
     },
     {
       "id": "2026-OB-13",
-      "name": "임영종",
+      "name": "이유철",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4215,7 +4215,7 @@
     },
     {
       "id": "v15-0551",
-      "name": "고훈서",
+      "name": "임종승",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -4232,7 +4232,7 @@
     },
     {
       "id": "2026-OB-32",
-      "name": "성인겸",
+      "name": "김대하",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4249,7 +4249,7 @@
     },
     {
       "id": "2026-OB-2",
-      "name": "김태열",
+      "name": "김민섭",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -4266,7 +4266,7 @@
     },
     {
       "id": "2026-OB-33",
-      "name": "이규기",
+      "name": "김인탁",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -4281,7 +4281,7 @@
     },
     {
       "id": "2026-OB-66",
-      "name": "김율근",
+      "name": "김주호",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4298,7 +4298,7 @@
     },
     {
       "id": "v15-0556",
-      "name": "이로재",
+      "name": "신우연",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4315,7 +4315,7 @@
     },
     {
       "id": "v15-0557",
-      "name": "황강운",
+      "name": "전다문",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4332,7 +4332,7 @@
     },
     {
       "id": "2026-OB-31",
-      "name": "정훈식",
+      "name": "정수범",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4349,7 +4349,7 @@
     },
     {
       "id": "2026-OB-51",
-      "name": "정지현",
+      "name": "조수현",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -4366,7 +4366,7 @@
     },
     {
       "id": "v15-0560",
-      "name": "카르필드",
+      "name": "카메룬",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -4383,7 +4383,7 @@
     },
     {
       "id": "v15-0561",
-      "name": "김솔열",
+      "name": "홍성후",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4400,7 +4400,7 @@
     },
     {
       "id": "2026-WO-12",
-      "name": "조도교",
+      "name": "김건현",
       "team": "WO",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -4415,7 +4415,7 @@
     },
     {
       "id": "2026-WO-44",
-      "name": "이원빈",
+      "name": "김동훈",
       "team": "WO",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -4426,7 +4426,7 @@
     },
     {
       "id": "2026-WO-32",
-      "name": "이준윤",
+      "name": "김재형",
       "team": "WO",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -4437,7 +4437,7 @@
     },
     {
       "id": "2026-WO-56",
-      "name": "윤범식",
+      "name": "박성범",
       "team": "WO",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -4448,7 +4448,7 @@
     },
     {
       "id": "2026-WO-23",
-      "name": "김은환",
+      "name": "김병훈",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4465,7 +4465,7 @@
     },
     {
       "id": "2026-WO-10",
-      "name": "김석겸",
+      "name": "김웅범",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -4480,7 +4480,7 @@
     },
     {
       "id": "v15-0598",
-      "name": "민효훈",
+      "name": "김지식",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4495,7 +4495,7 @@
     },
     {
       "id": "2026-WO-1",
-      "name": "한승교",
+      "name": "김태준",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4514,7 +4514,7 @@
     },
     {
       "id": "v15-0600",
-      "name": "김윤범",
+      "name": "박한겸",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4529,7 +4529,7 @@
     },
     {
       "id": "v15-0601",
-      "name": "서용규",
+      "name": "서건찬",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4546,7 +4546,7 @@
     },
     {
       "id": "v15-0602",
-      "name": "석인엽",
+      "name": "송지호",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4563,7 +4563,7 @@
     },
     {
       "id": "2026-WO-9",
-      "name": "김인서",
+      "name": "안치호",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4580,7 +4580,7 @@
     },
     {
       "id": "2026-WO-60",
-      "name": "노현웅",
+      "name": "양현중",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4595,7 +4595,7 @@
     },
     {
       "id": "2026-WO-92",
-      "name": "허지범",
+      "name": "어준수",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4612,7 +4612,7 @@
     },
     {
       "id": "2026-WO-93",
-      "name": "김결철",
+      "name": "여동우",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -4629,7 +4629,7 @@
     },
     {
       "id": "2026-WO-39",
-      "name": "권현형",
+      "name": "염승완",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4646,7 +4646,7 @@
     },
     {
       "id": "2026-WO-6",
-      "name": "김인찬",
+      "name": "오선준",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -4663,7 +4663,7 @@
     },
     {
       "id": "2026-WO-53",
-      "name": "박우완",
+      "name": "최주훈",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4680,7 +4680,7 @@
     },
     {
       "id": "2026-WO-38",
-      "name": "현윤규",
+      "name": "최재용",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4695,7 +4695,7 @@
     },
     {
       "id": "v15-0611",
-      "name": "정하섭",
+      "name": "박수중",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4712,7 +4712,7 @@
     },
     {
       "id": "2026-WO-57",
-      "name": "오로윤",
+      "name": "박주호",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -4729,7 +4729,7 @@
     },
     {
       "id": "2026-WO-43",
-      "name": "김결운",
+      "name": "박찬현",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -4746,7 +4746,7 @@
     },
     {
       "id": "v15-0614",
-      "name": "말로웨더",
+      "name": "브룩즈",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -4763,7 +4763,7 @@
     },
     {
       "id": "v15-0615",
-      "name": "오하열",
+      "name": "이용균",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4780,7 +4780,7 @@
     },
     {
       "id": "2026-WO-2",
-      "name": "김진엽",
+      "name": "이주훈",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4797,7 +4797,7 @@
     },
     {
       "id": "2026-WO-36",
-      "name": "박동교",
+      "name": "이형중",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -4814,7 +4814,7 @@
     },
     {
       "id": "2026-WO-17",
-      "name": "박율철",
+      "name": "임병우",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "CF",
@@ -4831,7 +4831,7 @@
     },
     {
       "id": "v15-0619",
-      "name": "최윤수",
+      "name": "임지연",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -4848,7 +4848,7 @@
     },
     {
       "id": "2026-WO-25",
-      "name": "윤찬호",
+      "name": "주성완",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -4865,7 +4865,7 @@
     },
     {
       "id": "2026-WO-27",
-      "name": "이로윤",
+      "name": "추재훈",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -4882,7 +4882,7 @@
     },
     {
       "id": "D2027-001",
-      "name": "조태범",
+      "name": "하현성",
       "team": "WO",
       "prevRawPos": "TWP",
       "primaryPosition": "RF",
@@ -4899,7 +4899,7 @@
     },
     {
       "id": "D2027-002",
-      "name": "김휘결",
+      "name": "김지욱",
       "team": "OB",
       "prevRawPos": "TWP",
       "primaryPosition": "RF",
@@ -4916,7 +4916,7 @@
     },
     {
       "id": "D2027-003",
-      "name": "정휘규",
+      "name": "이호문",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -4931,7 +4931,7 @@
     },
     {
       "id": "D2027-006",
-      "name": "윤민성",
+      "name": "박보성",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -4948,7 +4948,7 @@
     },
     {
       "id": "D2027-011",
-      "name": "강승결",
+      "name": "최우진",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -4965,7 +4965,7 @@
     },
     {
       "id": "D2027-012",
-      "name": "박서민",
+      "name": "설재문",
       "team": "OB",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -4976,7 +4976,7 @@
     },
     {
       "id": "D2027-014",
-      "name": "하시수",
+      "name": "배종연",
       "team": "LT",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -4993,7 +4993,7 @@
     },
     {
       "id": "D2027-015",
-      "name": "이세현",
+      "name": "최지문",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -5008,7 +5008,7 @@
     },
     {
       "id": "D2027-016",
-      "name": "김서열",
+      "name": "우주노",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -5025,7 +5025,7 @@
     },
     {
       "id": "D2027-023",
-      "name": "홍기현",
+      "name": "노민현",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -5040,7 +5040,7 @@
     },
     {
       "id": "D2027-027",
-      "name": "곽다후",
+      "name": "황성훈",
       "team": "NC",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -5057,7 +5057,7 @@
     },
     {
       "id": "D2027-030",
-      "name": "김기호",
+      "name": "김동진",
       "team": "LG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5068,7 +5068,7 @@
     },
     {
       "id": "D2027-034",
-      "name": "오서엽",
+      "name": "원지욱",
       "team": "LT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5079,7 +5079,7 @@
     },
     {
       "id": "D2027-035",
-      "name": "조결규",
+      "name": "최민성",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5094,7 +5094,7 @@
     },
     {
       "id": "D2027-036",
-      "name": "안나엽",
+      "name": "강인균",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -5111,7 +5111,7 @@
     },
     {
       "id": "D2027-037",
-      "name": "박호결",
+      "name": "김용현",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5126,7 +5126,7 @@
     },
     {
       "id": "D2027-040",
-      "name": "김도운",
+      "name": "김서진",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -5143,7 +5143,7 @@
     },
     {
       "id": "D2027-043",
-      "name": "유선건",
+      "name": "김선범",
       "team": "HT",
       "prevRawPos": "C",
       "primaryPosition": "2B",
@@ -5158,7 +5158,7 @@
     },
     {
       "id": "D2027-044",
-      "name": "김범규",
+      "name": "임성진",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -5175,7 +5175,7 @@
     },
     {
       "id": "D2027-045",
-      "name": "정주후",
+      "name": "김동용",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5190,7 +5190,7 @@
     },
     {
       "id": "D2027-048",
-      "name": "김태범",
+      "name": "장민재",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -5207,7 +5207,7 @@
     },
     {
       "id": "D2027-050",
-      "name": "김겸",
+      "name": "김근",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5222,7 +5222,7 @@
     },
     {
       "id": "D2027-051",
-      "name": "이규하",
+      "name": "배정후",
       "team": "WO",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5237,7 +5237,7 @@
     },
     {
       "id": "D2027-057",
-      "name": "최나진",
+      "name": "김우강",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5252,7 +5252,7 @@
     },
     {
       "id": "D2027-058",
-      "name": "허형현",
+      "name": "유은중",
       "team": "SSG",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -5269,7 +5269,7 @@
     },
     {
       "id": "D2027-059",
-      "name": "김한우",
+      "name": "김우승",
       "team": "HH",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5280,7 +5280,7 @@
     },
     {
       "id": "D2027-062",
-      "name": "민승오",
+      "name": "박준수",
       "team": "OB",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5295,7 +5295,7 @@
     },
     {
       "id": "D2027-064",
-      "name": "성수윤",
+      "name": "최수원",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -5310,7 +5310,7 @@
     },
     {
       "id": "D2027-065",
-      "name": "최겸율",
+      "name": "최민용",
       "team": "KT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5321,7 +5321,7 @@
     },
     {
       "id": "D2027-071",
-      "name": "임로우",
+      "name": "조희승",
       "team": "WO",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -5338,7 +5338,7 @@
     },
     {
       "id": "D2027-073",
-      "name": "홍선한",
+      "name": "소재훈",
       "team": "HT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -5353,7 +5353,7 @@
     },
     {
       "id": "D2027-077",
-      "name": "권상한",
+      "name": "원상연",
       "team": "SS",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5368,7 +5368,7 @@
     },
     {
       "id": "D2027-080",
-      "name": "김예환",
+      "name": "이정효",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -5385,7 +5385,7 @@
     },
     {
       "id": "D2027-082",
-      "name": "박호찬",
+      "name": "이민진",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -5402,7 +5402,7 @@
     },
     {
       "id": "D2027-086",
-      "name": "조수섭",
+      "name": "권희제",
       "team": "NC",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5413,7 +5413,7 @@
     },
     {
       "id": "D2027-088",
-      "name": "이윤석",
+      "name": "이시연",
       "team": "SSG",
       "prevRawPos": "OF",
       "primaryPosition": "RF",
@@ -5430,7 +5430,7 @@
     },
     {
       "id": "D2027-092",
-      "name": "박원석",
+      "name": "김준욱",
       "team": "OB",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -5447,7 +5447,7 @@
     },
     {
       "id": "D2027-094",
-      "name": "임훈규",
+      "name": "윤승문",
       "team": "LT",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -5462,7 +5462,7 @@
     },
     {
       "id": "D2027-095",
-      "name": "안주엽",
+      "name": "안우식",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -5479,7 +5479,7 @@
     },
     {
       "id": "D2027-097",
-      "name": "조은기",
+      "name": "조승욱",
       "team": "SS",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5490,7 +5490,7 @@
     },
     {
       "id": "D2027-098",
-      "name": "황혁규",
+      "name": "왕지현",
       "team": "SSG",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5501,7 +5501,7 @@
     },
     {
       "id": "D2027-099",
-      "name": "최상오",
+      "name": "전현도",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "1B",
@@ -5516,7 +5516,7 @@
     },
     {
       "id": "D2027-100",
-      "name": "김나환",
+      "name": "이동우",
       "team": "LG",
       "prevRawPos": "IF",
       "primaryPosition": "3B",
@@ -5531,7 +5531,7 @@
     },
     {
       "id": "D2027-103",
-      "name": "박용서",
+      "name": "유제문",
       "team": "HT",
       "prevRawPos": "C",
       "primaryPosition": "C",
@@ -5542,7 +5542,7 @@
     },
     {
       "id": "D2027-105",
-      "name": "노휘우",
+      "name": "이지호",
       "team": "KT",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -5559,7 +5559,7 @@
     },
     {
       "id": "D2027-106",
-      "name": "진종열",
+      "name": "김호성",
       "team": "NC",
       "prevRawPos": "IF",
       "primaryPosition": "SS",
@@ -5576,7 +5576,7 @@
     },
     {
       "id": "D2027-107",
-      "name": "김은성",
+      "name": "서승훈",
       "team": "SS",
       "prevRawPos": "OF",
       "primaryPosition": "LF",
@@ -5593,7 +5593,7 @@
     },
     {
       "id": "D2027-109",
-      "name": "이진락",
+      "name": "서승우",
       "team": "HH",
       "prevRawPos": "IF",
       "primaryPosition": "2B",
@@ -5610,7 +5610,7 @@
     },
     {
       "id": "D2027-110",
-      "name": "김솔겸",
+      "name": "전율범",
       "team": "LG",
       "prevRawPos": "C",
       "primaryPosition": "C",

@@ -268,15 +268,15 @@ export const LICENSED_REAL_PLAYER_PORTRAITS: Record<string, LicensedRealPortrait
  * 해외파·해외직행 주요 실존 선수의 영구 ID 보조 매핑 (기존 세이브 호환성 보장)
  */
 const VERIFIED_OVERSEAS_NAME_TO_PORTRAIT_PID: Record<string, string> = {
-  문영식: 'KBO-OVR-0001',
-  김호식: 'KBO-OVR-0002',
-  신종웅: 'KBO-OVR-0003',
-  이철훈: 'KBO-OVR-0005',
-  김민겸: 'KBO-OVR-0006',
-  김호찬: 'KBO-OVR-0007',
-  박건열: 'KBO-OVR-0008',
-  윤주우: 'KBO-OVR-0009',
-  강주준: 'KBO-OVR-0010',
+  이정휘: 'KBO-OVR-0001',
+  김하승: 'KBO-OVR-0002',
+  김혜승: 'KBO-OVR-0003',
+  배지훈: 'KBO-OVR-0005',
+  장현섭: 'KBO-OVR-0006',
+  심준식: 'KBO-OVR-0007',
+  엄형철: 'KBO-OVR-0008',
+  송성민: 'KBO-OVR-0009',
+  박효진: 'KBO-OVR-0010',
 };
 
 const TEAM_ID_TO_PORTRAIT_FOLDER: Record<TeamId, string> = {

@@ -84,14 +84,14 @@ function makeStagnantDraftee(base: Player, teamId: TeamId, draftYear: number): P
   assert.deepEqual(restoreWronglyReleasedDrafteesInPlace(migrated), [], 'Repair is idempotent');
 }
 
-// 3) SSG 구민호: 좌투좌타
+// 3) SSG 이윤승: 좌투좌타
 {
-  const hand = lookupRealKboPitcherHandedness('구민호', 'SSG', 'D2027-008');
+  const hand = lookupRealKboPitcherHandedness('이윤승', 'SSG', 'D2027-008');
   assert.equal(hand?.throws, 'L');
   assert.equal(hand?.delivery, '좌투');
   assert.equal(hand?.bats, 'L');
   const career = createNewCareer({ teamId: 'SSG', gmName: '투타확인', seed: 7 });
-  const p = Object.values(career.players).find((x) => x.name === '구민호' && x.teamId === 'SSG');
+  const p = Object.values(career.players).find((x) => x.name === '이윤승' && x.teamId === 'SSG');
   if (p) {
     assert.equal(p.throws, 'L');
     assert.equal(p.bats, 'L');

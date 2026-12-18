@@ -60,14 +60,14 @@ export function getUlsanPortraitPath(player: Pick<UlsanWhalesPlayer, 'id' | 'nam
 
 /** 드래프트 지명 시 울산 선수 id가 남지 않는 드래프트 미참가 선수의 사진 (이름 → 울산 선수 id) */
 export const ULSAN_DRAFTEE_PHOTO_IDS: Record<string, string> = {
-  김용후: 'ulsan-lee-seunggeun',
-  이지수: 'ulsan-no-kangmin',
-  송율민: 'ulsan-park-jebeom',
-  김용범: 'ulsan-jin-hyunwoo',
-  최담규: 'ulsan-seo-boseok',
-  백경환: 'ulsan-lee-seojin',
-  이태완: 'ulsan-shin-jihoo',
-  심대규: 'ulsan-2027-jung-minjun',
+  이승건: 'ulsan-lee-seunggeun',
+  노강문: 'ulsan-no-kangmin',
+  박제빈: 'ulsan-park-jebeom',
+  진현욱: 'ulsan-jin-hyunwoo',
+  서보식: 'ulsan-seo-boseok',
+  이서재: 'ulsan-lee-seojin',
+  신지호: 'ulsan-shin-jihoo',
+  정민진: 'ulsan-2027-jung-minjun',
 };
 
 /** 울산에서 KBO 구단으로 이적(kbo-from-ulsan-{울산 선수 id}-{시즌})하거나 드래프트로 지명된 선수의 사진 경로 */

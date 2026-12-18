@@ -12,345 +12,345 @@
   "changes": [
     {
       "id": "2026-LG-49",
-      "name": "김원재",
+      "name": "권우진",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2007-01-08",
-      "source": "LG 트윈스 공식 프로필 · 2026 신인 (김원재)"
+      "source": "LG 트윈스 공식 프로필 · 2026 신인 (권우진)"
     },
     {
       "id": "2026-LG-43",
-      "name": "오도우",
+      "name": "김동민",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2005-03-03",
-      "source": "LG 트윈스 공식 프로필 · 2026 신인 (오도우)"
+      "source": "LG 트윈스 공식 프로필 · 2026 신인 (김동민)"
     },
     {
       "id": "v15-0007",
-      "name": "황혁한",
+      "name": "김주운",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "1996-12-08",
-      "source": "KBO 공식 기록실 #65411 (황혁한)"
+      "source": "KBO 공식 기록실 #65411 (김주운)"
     },
     {
       "id": "v15-0010",
-      "name": "윤승우",
+      "name": "박명건",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2004-03-27",
-      "source": "KBO 공식 기록실 #53139 (윤승우)"
+      "source": "KBO 공식 기록실 #53139 (박명건)"
     },
     {
       "id": "v15-0012",
-      "name": "전경근",
+      "name": "박준승",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2007-12-11",
-      "source": "LG 트윈스 공식 프로필 · 2026 신인 (전경근)"
+      "source": "LG 트윈스 공식 프로필 · 2026 신인 (박준승)"
     },
     {
       "id": "v15-0020",
-      "name": "노찬민",
+      "name": "우명훈",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2007-02-07",
-      "source": "LG 트윈스 공식 프로필 · 2026 신인 (노찬민)"
+      "source": "LG 트윈스 공식 프로필 · 2026 신인 (우명훈)"
     },
     {
       "id": "v15-0026",
-      "name": "김범겸",
+      "name": "이지경",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "1999-07-02",
-      "source": "KBO 공식 기록실 #69108 (김범겸)"
+      "source": "KBO 공식 기록실 #69108 (이지경)"
     },
     {
       "id": "v15-0028",
-      "name": "백경원",
+      "name": "장시훈",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "1987-11-01",
-      "source": "KBO 공식 기록실 (백경원)"
+      "source": "KBO 공식 기록실 (장시훈)"
     },
     {
       "id": "2026-LG-18",
-      "name": "배호혁",
+      "name": "정우용",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "1999-08-19",
-      "source": "KBO 공식 기록실 #69159 (배호혁)"
+      "source": "KBO 공식 기록실 #69159 (정우용)"
     },
     {
       "id": "v15-0038",
-      "name": "민혁락",
+      "name": "김준탁",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "1994-07-25",
-      "source": "KBO 공식 기록실 #62558 (민혁락)"
+      "source": "KBO 공식 기록실 #62558 (김준탁)"
     },
     {
       "id": "v15-0043",
-      "name": "박다락",
+      "name": "김정윤",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "1998-03-18",
-      "source": "KBO 공식 기록실 (박다락)"
+      "source": "KBO 공식 기록실 (김정윤)"
     },
     {
       "id": "v15-0052",
-      "name": "김원근",
+      "name": "추세훈",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2006-04-19",
-      "source": "LG 트윈스 공식 프로필 (김원근)"
+      "source": "LG 트윈스 공식 프로필 (추세훈)"
     },
     {
       "id": "v15-0056",
-      "name": "차진결",
+      "name": "박관욱",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2006-03-22",
-      "source": "KBO 공식 기록실 #55164 (차진결)"
+      "source": "KBO 공식 기록실 #55164 (박관욱)"
     },
     {
       "id": "v15-0058",
-      "name": "윤훈호",
+      "name": "서영진",
       "team": "LG",
       "field": "birth_date",
       "before": null,
       "after": "2006-03-18",
-      "source": "LG 트윈스 공식 프로필 (윤훈호)"
+      "source": "LG 트윈스 공식 프로필 (서영진)"
     },
     {
       "id": "v15-0068",
-      "name": "백다운",
+      "name": "김민욱",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "1995-07-25",
-      "source": "KBO 공식 기록실 #65764 (백다운)"
+      "source": "KBO 공식 기록실 #65764 (김민욱)"
     },
     {
       "id": "v15-0076",
-      "name": "서예찬",
+      "name": "박준용",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2003-03-02",
-      "source": "한화 이글스 공식 프로필 (서예찬 · P)"
+      "source": "한화 이글스 공식 프로필 (박준용 · P)"
     },
     {
       "id": "v15-0077",
-      "name": "하기성",
+      "name": "배민수",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "1999-11-18",
-      "source": "KBO 공식 기록실 #69974 (하기성)"
+      "source": "KBO 공식 기록실 #69974 (배민수)"
     },
     {
       "id": "v15-0081",
-      "name": "백시형",
+      "name": "양수후",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2006-09-09",
-      "source": "한화 이글스 공식 프로필 (백시형)"
+      "source": "한화 이글스 공식 프로필 (양수후)"
     },
     {
       "id": "v15-0087",
-      "name": "김상환",
+      "name": "정이환",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2000-03-07",
-      "source": "KBO 공식 기록실 (김상환)"
+      "source": "KBO 공식 기록실 (정이환)"
     },
     {
       "id": "v15-0091",
-      "name": "이재수",
+      "name": "한서준",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2003-12-04",
-      "source": "한화 이글스 공식 프로필 (이재수)"
+      "source": "한화 이글스 공식 프로필 (한서준)"
     },
     {
       "id": "2026-HH-42",
-      "name": "한승민",
+      "name": "박상연",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "1997-03-03",
-      "source": "KBO 공식 기록실 #66707 (한승민)"
+      "source": "KBO 공식 기록실 #66707 (박상연)"
     },
     {
       "id": "v15-0098",
-      "name": "김찬성",
+      "name": "허관휘",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "1999-02-12",
-      "source": "KBO 공식 기록실 #69706 (김찬성)"
+      "source": "KBO 공식 기록실 #69706 (허관휘)"
     },
     {
       "id": "v15-0101",
-      "name": "양겸운",
+      "name": "권현균",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2007-03-23",
-      "source": "한화 이글스 공식 프로필 · 2026 신인 (양겸운)"
+      "source": "한화 이글스 공식 프로필 · 2026 신인 (권현균)"
     },
     {
       "id": "v15-0107",
-      "name": "김호규",
+      "name": "이승환",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2002-07-23",
-      "source": "KBO 공식 기록실 #55712 (김호규 · 한화 IF)"
+      "source": "KBO 공식 기록실 #55712 (이승환 · 한화 IF)"
     },
     {
       "id": "v15-0122",
-      "name": "송용한",
+      "name": "이민제",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2004-03-07",
-      "source": "KBO 공식 기록실 #55710 (송용한)"
+      "source": "KBO 공식 기록실 #55710 (이민제)"
     },
     {
       "id": "v15-0125",
-      "name": "정윤호",
+      "name": "임종철",
       "team": "HH",
       "field": "birth_date",
       "before": null,
       "after": "2001-09-28",
-      "source": "KBO 공식 기록실 #50704 (정윤호)"
+      "source": "KBO 공식 기록실 #50704 (임종철)"
     },
     {
       "id": "v15-0129",
-      "name": "김호빈",
+      "name": "김광훈",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "1988-07-22",
-      "source": "KBO 공식 기록실 #77829 (김호빈)"
+      "source": "KBO 공식 기록실 #77829 (김광훈)"
     },
     {
       "id": "v15-0132",
-      "name": "홍호엽",
+      "name": "김성문",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2001-04-30",
-      "source": "SSG 랜더스 공식 프로필 (홍호엽 · P)"
+      "source": "SSG 랜더스 공식 프로필 (김성문 · P)"
     },
     {
       "id": "v15-0136",
-      "name": "김유섭",
+      "name": "박기후",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2005-07-26",
-      "source": "KBO 공식 기록실 #54802 (김유섭)"
+      "source": "KBO 공식 기록실 #54802 (박기후)"
     },
     {
       "id": "v15-0138",
-      "name": "최주철",
+      "name": "박종환",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "1991-08-13",
-      "source": "KBO 공식 기록실 #60841 (최주철 1991-08-13)"
+      "source": "KBO 공식 기록실 #60841 (박종환 1991-08-13)"
     },
     {
       "id": "2026-SSG-60",
-      "name": "송영열",
+      "name": "신지훈",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2006-04-17",
-      "source": "KBO 공식 기록실 #55860 (송영열)"
+      "source": "KBO 공식 기록실 #55860 (신지훈)"
     },
     {
       "id": "v15-0142",
-      "name": "정건엽",
+      "name": "송영준",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2004-05-28",
-      "source": "KBO 공식 기록실 #53898 (정건엽)"
+      "source": "KBO 공식 기록실 #53898 (송영준)"
     },
     {
       "id": "v15-0151",
-      "name": "한진규",
+      "name": "조요하",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2000-01-06",
-      "source": "KBO 공식 기록실 #51809 (한진규)"
+      "source": "KBO 공식 기록실 #51809 (조요하)"
     },
     {
       "id": "v15-0152",
-      "name": "김세원",
+      "name": "천범식",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2006-03-06",
-      "source": "SSG 랜더스 공식 프로필 (김세원)"
+      "source": "SSG 랜더스 공식 프로필 (천범식)"
     },
     {
       "id": "v15-0158",
-      "name": "강로열",
+      "name": "김규문",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2002-08-23",
-      "source": "SSG 랜더스 공식 프로필 (강로열 · C)"
+      "source": "SSG 랜더스 공식 프로필 (김규문 · C)"
     },
     {
       "id": "v15-0161",
-      "name": "권결교",
+      "name": "이율연",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2006-11-21",
-      "source": "KBO 공식 기록실 #55832 (권결교)"
+      "source": "KBO 공식 기록실 #55832 (이율연)"
     },
     {
       "id": "v15-0167",
-      "name": "안윤석",
+      "name": "김수연",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "1998-07-16",
-      "source": "KBO 공식 기록실 #67900 (안윤석)"
+      "source": "KBO 공식 기록실 #67900 (김수연)"
     },
     {
       "id": "v15-0169",
-      "name": "임건기",
+      "name": "김태유",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2003-02-28",
-      "source": "KBO 공식 기록실 #52803 (임건기)"
+      "source": "KBO 공식 기록실 #52803 (김태유)"
     },
     {
       "id": "v15-0176",
@@ -359,731 +359,731 @@
       "field": "birth_date",
       "before": null,
       "after": "1987-02-28",
-      "source": "KBO 공식 기록실 #75847 (이율)"
+      "source": "KBO 공식 기록실 #75847 (최진)"
     },
     {
       "id": "v15-0177",
-      "name": "장윤혁",
+      "name": "현원휘",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2001-07-08",
-      "source": "KBO 공식 기록실 #50840 (장윤혁)"
+      "source": "KBO 공식 기록실 #50840 (현원휘)"
     },
     {
       "id": "v15-0183",
-      "name": "오태종",
+      "name": "박지현",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2005-07-12",
-      "source": "KBO 공식 기록실 #54805 (오태종)"
+      "source": "KBO 공식 기록실 #54805 (박지현)"
     },
     {
       "id": "2026-SSG-9",
-      "name": "김주한",
+      "name": "이승문",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2005-01-06",
-      "source": "KBO 공식 기록실 #54806 (김주한 · SSG OF)"
+      "source": "KBO 공식 기록실 #54806 (이승문 · SSG OF)"
     },
     {
       "id": "2026-SSG-49",
-      "name": "서철완",
+      "name": "장재윤",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "2007-09-12",
-      "source": "SSG 랜더스 공식 프로필 · 2026 신인 (서철완)"
+      "source": "SSG 랜더스 공식 프로필 · 2026 신인 (장재윤)"
     },
     {
       "id": "v15-0193",
-      "name": "허대재",
+      "name": "하재현",
       "team": "SSG",
       "field": "birth_date",
       "before": null,
       "after": "1990-10-29",
-      "source": "KBO 공식 기록실 #69813 (허대재)"
+      "source": "KBO 공식 기록실 #69813 (하재현)"
     },
     {
       "id": "v15-0195",
-      "name": "심민수",
+      "name": "김대후",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "2001-10-15",
-      "source": "KBO 공식 기록실 #54401 (심민수)"
+      "source": "KBO 공식 기록실 #54401 (김대후)"
     },
     {
       "id": "2026-SS-67",
-      "name": "황규철",
+      "name": "김상후",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "2006-08-18",
-      "source": "삼성 라이온즈 공식 프로필 · 2026 신인 (황규철)"
+      "source": "삼성 라이온즈 공식 프로필 · 2026 신인 (김상후)"
     },
     {
       "id": "v15-0199",
-      "name": "김정훈(투)",
+      "name": "김태환(투)",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "1992-03-02",
-      "source": "KBO 공식 기록실 (김정훈 · 삼성 투수)"
+      "source": "KBO 공식 기록실 (김태환 · 삼성 투수)"
     },
     {
       "id": "v15-0200",
-      "name": "피츠포",
+      "name": "매눙",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "1998-01-28",
-      "source": "MLB/KBO 공식 프로필 (애시스턴 피츠포)"
+      "source": "MLB/KBO 공식 프로필 (멧 매눙)"
     },
     {
       "id": "v15-0210",
-      "name": "김호규(우)",
+      "name": "이승환(우)",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "1991-11-20",
-      "source": "KBO 공식 기록실 (김호규 · 삼성 우완)"
+      "source": "KBO 공식 기록실 (이승환 · 삼성 우완)"
     },
     {
       "id": "v15-0211",
-      "name": "김호규(좌)",
+      "name": "이승환(좌)",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "2002-05-19",
-      "source": "KBO 공식 기록실 (김호규 · 삼성 좌완)"
+      "source": "KBO 공식 기록실 (이승환 · 삼성 좌완)"
     },
     {
       "id": "v15-0214",
-      "name": "유솔건",
+      "name": "이호빈",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "2007-05-28",
-      "source": "삼성 라이온즈 공식 프로필 · 2026 신인 (유솔건)"
+      "source": "삼성 라이온즈 공식 프로필 · 2026 신인 (이호빈)"
     },
     {
       "id": "v15-0215",
-      "name": "이한찬",
+      "name": "이호승",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "2004-08-14",
-      "source": "KBO 공식 기록실 #53455 (이한찬)"
+      "source": "KBO 공식 기록실 #53455 (이호승)"
     },
     {
       "id": "v15-0218",
-      "name": "전형호",
+      "name": "정민승",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "2005-05-09",
-      "source": "KBO 공식 기록실 #54467 (전형호)"
+      "source": "KBO 공식 기록실 #54467 (정민승)"
     },
     {
       "id": "v15-0222",
-      "name": "이성재",
+      "name": "최하준",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "1999-03-26",
-      "source": "KBO 공식 기록실 #68501 (이성재)"
+      "source": "KBO 공식 기록실 #68501 (최하준)"
     },
     {
       "id": "v15-0229",
-      "name": "김종진",
+      "name": "박진욱",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "2003-10-14",
-      "source": "KBO 공식 기록실 #53411 (김종진 · C)"
+      "source": "KBO 공식 기록실 #53411 (박진욱 · C)"
     },
     {
       "id": "v15-0247",
-      "name": "김정훈(타)",
+      "name": "김태환(타)",
       "team": "SS",
       "field": "birth_date",
       "before": null,
       "after": "1996-03-31",
-      "source": "KBO 공식 기록실 (김정훈 · 삼성 외야수)"
+      "source": "KBO 공식 기록실 (김태환 · 삼성 외야수)"
     },
     {
       "id": "v15-0257",
-      "name": "고성하",
+      "name": "김녹완",
       "team": "NC",
       "field": "birth_date",
       "before": null,
       "after": "2003-05-17",
-      "source": "KBO 공식 기록실 #52995 (고성하)"
+      "source": "KBO 공식 기록실 #52995 (김녹완)"
     },
     {
       "id": "v15-0271",
-      "name": "김나성",
+      "name": "이세문",
       "team": "NC",
       "field": "birth_date",
       "before": null,
       "after": "2005-08-08",
-      "source": "NC 다이노스 공식 프로필 (김나성)"
+      "source": "NC 다이노스 공식 프로필 (이세문)"
     },
     {
       "id": "v15-0276",
-      "name": "한상열",
+      "name": "정구빈",
       "team": "NC",
       "field": "birth_date",
       "before": null,
       "after": "2000-06-16",
-      "source": "KBO 공식 기록실 #50995 (한상열)"
+      "source": "KBO 공식 기록실 #50995 (정구빈)"
     },
     {
       "id": "2026-NC-47",
-      "name": "한선혁",
+      "name": "조민식",
       "team": "NC",
       "field": "birth_date",
       "before": null,
       "after": "1998-12-21",
-      "source": "KBO 공식 기록실 #52903 (한선혁)"
+      "source": "KBO 공식 기록실 #52903 (조민식)"
     },
     {
       "id": "v15-0288",
-      "name": "원석기",
+      "name": "신민욱",
       "team": "NC",
       "field": "birth_date",
       "before": null,
       "after": "2006-08-13",
-      "source": "NC 다이노스 공식 프로필 (원석기)"
+      "source": "NC 다이노스 공식 프로필 (신민욱)"
     },
     {
       "id": "v15-0307",
-      "name": "고담엽",
+      "name": "고승원",
       "team": "NC",
       "field": "birth_date",
       "before": null,
       "after": "2001-03-15",
-      "source": "KBO 공식 기록실 #54908 (고담엽)"
+      "source": "KBO 공식 기록실 #54908 (고승원)"
     },
     {
       "id": "v15-0316",
-      "name": "김우",
+      "name": "강근",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2004-07-12",
-      "source": "KBO 공식 기록실 #53006 (김우)"
+      "source": "KBO 공식 기록실 #53006 (강근)"
     },
     {
       "id": "v15-0318",
-      "name": "양겸준",
+      "name": "고준현",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2005-05-29",
-      "source": "KT 위즈 공식 프로필 · 2026 신인 (양겸준)"
+      "source": "KT 위즈 공식 프로필 · 2026 신인 (고준현)"
     },
     {
       "id": "v15-0319",
-      "name": "한승율",
+      "name": "권성진",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2003-03-09",
-      "source": "KT 위즈 공식 프로필 (한승율)"
+      "source": "KT 위즈 공식 프로필 (권성진)"
     },
     {
       "id": "v15-0320",
-      "name": "오도우",
+      "name": "김동민",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2006-01-21",
-      "source": "KBO 공식 기록실 #55040 (오도우 · KT P)"
+      "source": "KBO 공식 기록실 #55040 (김동민 · KT P)"
     },
     {
       "id": "v15-0324",
-      "name": "심규완",
+      "name": "박건욱",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2006-11-28",
-      "source": "KBO 공식 기록실 #55046 (심규완 · KT P)"
+      "source": "KBO 공식 기록실 #55046 (박건욱 · KT P)"
     },
     {
       "id": "v15-0335",
-      "name": "유태재",
+      "name": "원상훈",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2004-10-16",
-      "source": "KBO 공식 기록실 #54063 (유태재)"
+      "source": "KBO 공식 기록실 #54063 (원상훈)"
     },
     {
       "id": "2026-KT-64",
-      "name": "표승담",
+      "name": "이원제",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2003-05-07",
-      "source": "KBO 공식 기록실 (표승담)"
+      "source": "KBO 공식 기록실 (이원제)"
     },
     {
       "id": "v15-0339",
-      "name": "송은혁",
+      "name": "이채후",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "1998-11-23",
-      "source": "KBO 공식 기록실 #68896 (송은혁)"
+      "source": "KBO 공식 기록실 #68896 (이채후)"
     },
     {
       "id": "v15-0342",
-      "name": "하겸식",
+      "name": "조이훈",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "1995-06-27",
-      "source": "KBO 공식 기록실 #64768 (하겸식)"
+      "source": "KBO 공식 기록실 #64768 (조이훈)"
     },
     {
       "id": "2026-KT-16",
-      "name": "박원환",
+      "name": "최동훈",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "1989-09-19",
-      "source": "KBO 공식 기록실 #79140 (박원환)"
+      "source": "KBO 공식 기록실 #79140 (최동훈)"
     },
     {
       "id": "2026-KT-97",
-      "name": "김예율",
+      "name": "김건훈",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2007-09-11",
-      "source": "KT 위즈 공식 프로필 · 2026 신인 (김예율)"
+      "source": "KT 위즈 공식 프로필 · 2026 신인 (김건훈)"
     },
     {
       "id": "v15-0362",
-      "name": "최규수",
+      "name": "임상욱",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2003-01-03",
-      "source": "KT 위즈 공식 프로필 · 2026 신인 (최규수)"
+      "source": "KT 위즈 공식 프로필 · 2026 신인 (임상욱)"
     },
     {
       "id": "v15-0375",
-      "name": "최혁재",
+      "name": "최성문",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "2002-07-05",
-      "source": "KBO 공식 기록실 #51007 (최혁재)"
+      "source": "KBO 공식 기록실 #51007 (최성문)"
     },
     {
       "id": "v15-0379",
-      "name": "이세환",
+      "name": "김상서",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "1988-01-02",
-      "source": "KBO 공식 기록실 #76430 (이세환 · P)"
+      "source": "KBO 공식 기록실 #76430 (김상서 · P)"
     },
     {
       "id": "2026-LT-35",
-      "name": "전휘열",
+      "name": "김영진",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "1999-01-12",
-      "source": "KBO 공식 기록실 (전휘열 · P)"
+      "source": "KBO 공식 기록실 (김영진 · P)"
     },
     {
       "id": "v15-0386",
-      "name": "서결호",
+      "name": "박시용",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "1989-03-10",
-      "source": "KBO 공식 기록실 #60559 (서결호)"
+      "source": "KBO 공식 기록실 #60559 (박시용)"
     },
     {
       "id": "v15-0389",
-      "name": "염도빈",
+      "name": "박준",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "1999-04-02",
-      "source": "KBO 공식 기록실 #69594 (염도빈)"
+      "source": "KBO 공식 기록실 #69594 (박준)"
     },
     {
       "id": "v15-0398",
-      "name": "김경민",
+      "name": "정성중",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "1995-11-16",
-      "source": "KBO 공식 기록실 #68556 (김경민)"
+      "source": "KBO 공식 기록실 #68556 (정성중)"
     },
     {
       "id": "v15-0406",
-      "name": "김다서",
+      "name": "한현휘",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "1993-06-25",
-      "source": "KBO 공식 기록실 #62363 (김다서)"
+      "source": "KBO 공식 기록실 #62363 (한현휘)"
     },
     {
       "id": "2026-LT-32",
-      "name": "손도환",
+      "name": "정문현",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "2007-02-24",
-      "source": "롯데 자이언츠 공식 프로필 · 2026 신인 (손도환)"
+      "source": "롯데 자이언츠 공식 프로필 · 2026 신인 (정문현)"
     },
     {
       "id": "v15-0422",
-      "name": "김나빈",
+      "name": "이태강",
       "team": "LT",
       "field": "birth_date",
       "before": null,
       "after": "2002-11-24",
-      "source": "KBO 공식 기록실 #55511 (김나빈)"
+      "source": "KBO 공식 기록실 #55511 (이태강)"
     },
     {
       "id": "v15-0442",
-      "name": "강현준",
+      "name": "김대윤",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "1991-05-08",
-      "source": "KBO 공식 기록실 #60337 (강현준)"
+      "source": "KBO 공식 기록실 #60337 (김대윤)"
     },
     {
       "id": "v15-0443",
-      "name": "홍하열",
+      "name": "김도훈",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2000-09-13",
-      "source": "KBO 공식 기록실 #69745 (홍하열)"
+      "source": "KBO 공식 기록실 #69745 (김도훈)"
     },
     {
       "id": "2026-HT-21",
-      "name": "정우현",
+      "name": "김사연",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "1994-06-08",
-      "source": "KBO 공식 기록실 #63894 (정우현)"
+      "source": "KBO 공식 기록실 #63894 (김사연)"
     },
     {
       "id": "v15-0447",
-      "name": "전경겸",
+      "name": "김정열",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2006-04-18",
-      "source": "KBO 공식 기록실 #55646 (전경겸)"
+      "source": "KBO 공식 기록실 #55646 (김정열)"
     },
     {
       "id": "v15-0455",
-      "name": "문영규",
+      "name": "유지승",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2000-11-15",
-      "source": "KBO 공식 기록실 #50604 (문영규)"
+      "source": "KBO 공식 기록실 #50604 (유지승)"
     },
     {
       "id": "v15-0456",
-      "name": "손현오",
+      "name": "윤영찬",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2004-04-20",
-      "source": "KBO 공식 기록실 #53613 (손현오)"
+      "source": "KBO 공식 기록실 #53613 (윤영찬)"
     },
     {
       "id": "2026-HT-19",
-      "name": "박시환",
+      "name": "윤중훈",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "1995-04-25",
-      "source": "KBO 공식 기록실 #68619 (박시환)"
+      "source": "KBO 공식 기록실 #68619 (윤중훈)"
     },
     {
       "id": "2026-HT-66",
-      "name": "김동기",
+      "name": "이도환",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2005-01-07",
-      "source": "KBO 공식 기록실 #53615 (김동기)"
+      "source": "KBO 공식 기록실 #53615 (이도환)"
     },
     {
       "id": "2026-HT-58",
-      "name": "허석호",
+      "name": "이성완",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2006-05-18",
-      "source": "KBO 공식 기록실 #55632 (허석호)"
+      "source": "KBO 공식 기록실 #55632 (이성완)"
     },
     {
       "id": "v15-0461",
-      "name": "배세락",
+      "name": "이준용",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "1992-08-10",
-      "source": "KBO 공식 기록실 #65665 (배세락)"
+      "source": "KBO 공식 기록실 #65665 (이준용)"
     },
     {
       "id": "v15-0464",
-      "name": "정휘규",
+      "name": "이호문",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2006-08-26",
-      "source": "KBO 공식 기록실 #55663 (정휘규 · KIA P)"
+      "source": "KBO 공식 기록실 #55663 (이호문 · KIA P)"
     },
     {
       "id": "v15-0467",
-      "name": "윤현우",
+      "name": "정찬환",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2006-06-10",
-      "source": "KIA 타이거즈 공식 프로필 · 2026 신인 (윤현우)"
+      "source": "KIA 타이거즈 공식 프로필 · 2026 신인 (정찬환)"
     },
     {
       "id": "2026-HT-23",
-      "name": "한도우",
+      "name": "최정영",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "1996-10-24",
-      "source": "KBO 공식 기록실 #65464 (한도우)"
+      "source": "KBO 공식 기록실 #65464 (최정영)"
     },
     {
       "id": "v15-0493",
-      "name": "장기한",
+      "name": "김석훈",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "1999-02-28",
-      "source": "KBO 공식 기록실 #67610 (장기한)"
+      "source": "KBO 공식 기록실 #67610 (김석훈)"
     },
     {
       "id": "v15-0499",
-      "name": "윤수서",
+      "name": "정해완",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2004-05-21",
-      "source": "KBO 공식 기록실 #53659 (윤수서)"
+      "source": "KBO 공식 기록실 #53659 (정해완)"
     },
     {
       "id": "v15-0504",
-      "name": "김결근",
+      "name": "김민균",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "1999-05-07",
-      "source": "KBO 공식 기록실 #68200 (김결근 · 두산 P)"
+      "source": "KBO 공식 기록실 #68200 (김민균 · 두산 P)"
     },
     {
       "id": "v15-0505",
-      "name": "이은오",
+      "name": "김유승",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2002-01-01",
-      "source": "KBO 공식 기록실 #53262 (이은오)"
+      "source": "KBO 공식 기록실 #53262 (김유승)"
     },
     {
       "id": "v15-0507",
-      "name": "신예철",
+      "name": "김지연",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2004-01-13",
-      "source": "두산 베어스 공식 프로필 (신예철)"
+      "source": "두산 베어스 공식 프로필 (김지연)"
     },
     {
       "id": "2026-OB-56",
-      "name": "이규재",
+      "name": "김호진",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "1998-05-17",
-      "source": "KBO 공식 기록실 #68269 (이규재)"
+      "source": "KBO 공식 기록실 #68269 (김호진)"
     },
     {
       "id": "2026-OB-43",
-      "name": "윤서하",
+      "name": "이주열",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2001-03-26",
-      "source": "KBO 공식 기록실 #50262 (윤서하)"
+      "source": "KBO 공식 기록실 #50262 (이주열)"
     },
     {
       "id": "v15-0522",
-      "name": "강혁한",
+      "name": "이주후",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2006-11-21",
-      "source": "두산 베어스 공식 프로필 · 2026 신인 (강혁한)"
+      "source": "두산 베어스 공식 프로필 · 2026 신인 (이주후)"
     },
     {
       "id": "2026-OB-101",
-      "name": "이강수",
+      "name": "최우일",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2002-08-09",
-      "source": "두산 베어스 공식 프로필 (이강수)"
+      "source": "두산 베어스 공식 프로필 (최우일)"
     },
     {
       "id": "v15-0528",
-      "name": "차한현",
+      "name": "최종일",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2001-05-01",
-      "source": "KBO 공식 기록실 #50206 (차한현)"
+      "source": "KBO 공식 기록실 #50206 (최종일)"
     },
     {
       "id": "2026-OB-26",
-      "name": "유용완",
+      "name": "박민진",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2002-10-21",
-      "source": "KBO 공식 기록실 #53204 (유용완)"
+      "source": "KBO 공식 기록실 #53204 (박민진)"
     },
     {
       "id": "2026-OB-11",
-      "name": "전강훈",
+      "name": "김동재",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2002-09-04",
-      "source": "KBO 공식 기록실 #52267 (전강훈)"
+      "source": "KBO 공식 기록실 #52267 (김동재)"
     },
     {
       "id": "v15-0541",
-      "name": "신기수",
+      "name": "김민현",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "1996-05-03",
-      "source": "KBO 공식 기록실 #65269 (신기수 · 두산 IF)"
+      "source": "KBO 공식 기록실 #65269 (김민현 · 두산 IF)"
     },
     {
       "id": "2026-OB-117",
-      "name": "이서락",
+      "name": "심건빈",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2003-11-16",
-      "source": "두산 베어스 공식 프로필 · 2026 신인 (이서락)"
+      "source": "두산 베어스 공식 프로필 · 2026 신인 (심건빈)"
     },
     {
       "id": "2026-OB-66",
-      "name": "김율근",
+      "name": "김주호",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2007-09-14",
-      "source": "두산 베어스 공식 프로필 · 2026 신인 (김율근)"
+      "source": "두산 베어스 공식 프로필 · 2026 신인 (김주호)"
     },
     {
       "id": "v15-0556",
-      "name": "이로재",
+      "name": "신우연",
       "team": "OB",
       "field": "birth_date",
       "before": null,
       "after": "2001-12-30",
-      "source": "두산 베어스 공식 프로필 · 2026 신인 (이로재)"
+      "source": "두산 베어스 공식 프로필 · 2026 신인 (신우연)"
     },
     {
       "id": "v15-0571",
-      "name": "한건형",
+      "name": "박주승",
       "team": "WO",
       "field": "birth_date",
       "before": null,
       "after": "2000-11-09",
-      "source": "KBO 공식 기록실 #69328 (한건형)"
+      "source": "KBO 공식 기록실 #69328 (박주승)"
     },
     {
       "id": "2026-WO-23",
-      "name": "김은환",
+      "name": "김병훈",
       "team": "WO",
       "field": "birth_date",
       "before": null,
       "after": "2001-02-16",
-      "source": "KBO 공식 기록실 #50304 (김은환)"
+      "source": "KBO 공식 기록실 #50304 (김병훈)"
     },
     {
       "id": "v15-0615",
-      "name": "오하열",
+      "name": "이용균",
       "team": "WO",
       "field": "birth_date",
       "before": null,
       "after": "1985-08-26",
-      "source": "KBO 공식 기록실 #74163 (오하열)"
+      "source": "KBO 공식 기록실 #74163 (이용균)"
     },
     {
       "id": "2026-WO-2",
-      "name": "김진엽",
+      "name": "이주훈",
       "team": "WO",
       "field": "birth_date",
       "before": null,
       "after": "2001-04-02",
-      "source": "KBO 공식 기록실 (김진엽)"
+      "source": "KBO 공식 기록실 (이주훈)"
     },
     {
       "id": "D2027-001",
-      "name": "조태범",
+      "name": "하현성",
       "team": "WO",
       "field": "birth_date",
       "before": null,
       "after": "2008-03-09",
-      "source": "2027 드래프트 공식 프로필 (조태범)"
+      "source": "2027 드래프트 공식 프로필 (하현성)"
     },
     {
       "id": "D2027-003",
-      "name": "정휘규",
+      "name": "이호문",
       "team": "HT",
       "field": "birth_date",
       "before": null,
       "after": "2008-01-21",
-      "source": "2027 드래프트 공식 프로필 (정휘규 · 경남고)"
+      "source": "2027 드래프트 공식 프로필 (이호문 · 경남고)"
     },
     {
       "id": "D2027-015",
-      "name": "이세현",
+      "name": "최지문",
       "team": "KT",
       "field": "birth_date",
       "before": null,
       "after": "1991-05-19",
-      "source": "MLB/KBO 공식 프로필 (이세현 1991-05-19)"
+      "source": "MLB/KBO 공식 프로필 (최지문 1991-05-19)"
     },
     {
       "id": "D2027-015",
-      "name": "이세현",
+      "name": "최지문",
       "team": "KT",
       "field": "ratings_and_bio",
       "before": {

@@ -183,7 +183,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   LG: [
     {
       role: '감독',
-      name: '윤종서',
+      name: '염경열',
       ability: 87,
       contractYears: 3,
       annualSalaryBillion: 5,
@@ -192,7 +192,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '김경율',
+      name: '김정진',
       ability: 84,
       contractYears: 2,
       annualSalaryBillion: 2.0,
@@ -201,7 +201,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '장세',
+      name: '손현',
       ability: 83,
       contractYears: 2,
       annualSalaryBillion: 2.0,
@@ -210,7 +210,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '남상환',
+      name: '송지문',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -219,7 +219,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '오스웨이 애시데인',
+      name: '스즈킨 후미히라',
       ability: 82,
       contractYears: 2,
       annualSalaryBillion: 1.7,
@@ -229,7 +229,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '안기영',
+      name: '김일강',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -240,7 +240,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   한화: [
     {
       role: '감독',
-      name: '장인찬',
+      name: '류지환',
       ability: 87,
       contractYears: 3,
       annualSalaryBillion: 5,
@@ -249,7 +249,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '김정찬',
+      name: '강인건',
       ability: 81,
       contractYears: 2,
       annualSalaryBillion: 1.9,
@@ -258,7 +258,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '윤결종',
+      name: '김광준',
       ability: 81,
       contractYears: 2,
       annualSalaryBillion: 1.8,
@@ -267,7 +267,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '김윤',
+      name: '김경',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -276,7 +276,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '곽태윤',
+      name: '이재완',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.3,
@@ -285,7 +285,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '이성겸',
+      name: '김우식',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.2,
@@ -296,7 +296,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   SSG: [
     {
       role: '감독',
-      name: '정승한',
+      name: '이숭영',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 3.5,
@@ -305,7 +305,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '박영웅',
+      name: '송신용',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.8,
@@ -314,7 +314,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '채범우',
+      name: '경헌후',
       ability: 81,
       contractYears: 2,
       annualSalaryBillion: 1.8,
@@ -323,7 +323,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '박건운',
+      name: '홍세원',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.6,
@@ -332,7 +332,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '애버베다 그레이켈',
+      name: '세리자워 유진',
       ability: 84,
       contractYears: 2,
       annualSalaryBillion: 1.8,
@@ -342,7 +342,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '권인태',
+      name: '조동철',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.3,
@@ -353,7 +353,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   삼성: [
     {
       role: '감독',
-      name: '정종우',
+      name: '박진문',
       ability: 84,
       contractYears: 3,
       annualSalaryBillion: 5,
@@ -362,7 +362,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '황한교',
+      name: '최일연',
       ability: 84,
       contractYears: 2,
       annualSalaryBillion: 2.0,
@@ -371,7 +371,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '손시종',
+      name: '박석준',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.6,
@@ -380,7 +380,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '페냐튼 웰레알',
+      name: '무라카민 타카유킨',
       ability: 83,
       contractYears: 2,
       annualSalaryBillion: 2.0,
@@ -390,7 +390,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '조현호',
+      name: '이흥준',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.3,
@@ -399,7 +399,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '손영윤',
+      name: '손주일',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -410,7 +410,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   NC: [
     {
       role: '감독',
-      name: '유시락',
+      name: '이호진',
       ability: 80,
       contractYears: 3,
       annualSalaryBillion: 3,
@@ -419,7 +419,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '김담범',
+      name: '서재준',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.7,
@@ -428,7 +428,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '성하결',
+      name: '이용호',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -437,7 +437,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '정민찬',
+      name: '조영현',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -446,7 +446,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '김진교',
+      name: '김상현',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -455,7 +455,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '오시진',
+      name: '지석현',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.2,
@@ -466,7 +466,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   KT: [
     {
       role: '감독',
-      name: '안예오',
+      name: '이강찬',
       ability: 87,
       contractYears: 3,
       annualSalaryBillion: 8,
@@ -475,16 +475,16 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '박승율',
+      name: '김태하',
       ability: 82,
       contractYears: 2,
       annualSalaryBillion: 1.9,
       signingBonusBillion: 0.5,
-      careerNote: '2027 KT 1군 수석코치 · 안예오 감독 보좌 및 투타 코칭스태프 총괄 조율',
+      careerNote: '2027 KT 1군 수석코치 · 이강찬 감독 보좌 및 투타 코칭스태프 총괄 조율',
     },
     {
       role: '투수코치',
-      name: '주영섭',
+      name: '제춘준',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.6,
@@ -493,7 +493,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '정선락',
+      name: '유한진',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -502,7 +502,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '추기윤',
+      name: '장재종',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.3,
@@ -511,7 +511,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '진철겸',
+      name: '박기현',
       ability: 81,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -522,7 +522,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   롯데: [
     {
       role: '감독',
-      name: '김나환',
+      name: '이동우',
       ability: 82,
       contractYears: 3,
       annualSalaryBillion: 5,
@@ -531,7 +531,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '정솔열',
+      name: '허문휘',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.8,
@@ -540,7 +540,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '강철형',
+      name: '임경원',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -549,7 +549,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '최담종',
+      name: '이병균',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.6,
@@ -558,7 +558,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '정시찬',
+      name: '용덕하',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -567,7 +567,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '김결후',
+      name: '김민승',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.3,
@@ -578,7 +578,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   KIA: [
     {
       role: '감독',
-      name: '박담태',
+      name: '이범후',
       ability: 84,
       contractYears: 3,
       annualSalaryBillion: 4.5,
@@ -587,7 +587,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '이도영',
+      name: '손승준',
       ability: 81,
       contractYears: 2,
       annualSalaryBillion: 1.9,
@@ -596,7 +596,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '최담수',
+      name: '이동준',
       ability: 80,
       contractYears: 2,
       annualSalaryBillion: 1.6,
@@ -605,7 +605,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '이현윤',
+      name: '김주철',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -614,7 +614,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '양한섭',
+      name: '이해찬',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.3,
@@ -623,7 +623,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '김선호',
+      name: '박기민',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.3,
@@ -634,7 +634,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   두산: [
     {
       role: '감독',
-      name: '김종범',
+      name: '김원현',
       ability: 83,
       contractYears: 3,
       annualSalaryBillion: 4,
@@ -643,7 +643,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '황호성',
+      name: '홍원규',
       ability: 82,
       contractYears: 2,
       annualSalaryBillion: 1.9,
@@ -652,7 +652,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '임진종',
+      name: '정재현',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -661,7 +661,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '이호규',
+      name: '이진윤',
       ability: 81,
       contractYears: 2,
       annualSalaryBillion: 1.8,
@@ -670,7 +670,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '정수태',
+      name: '조인승',
       ability: 81,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -679,7 +679,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '안정진',
+      name: '손시현',
       ability: 82,
       contractYears: 2,
       annualSalaryBillion: 1.5,
@@ -690,7 +690,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   키움: [
     {
       role: '감독',
-      name: '서로훈',
+      name: '설종준',
       ability: 77,
       contractYears: 2,
       annualSalaryBillion: 2.5,
@@ -699,7 +699,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수석코치',
-      name: '서철민',
+      name: '강병석',
       ability: 79,
       contractYears: 2,
       annualSalaryBillion: 1.6,
@@ -708,7 +708,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '투수코치',
-      name: '김한찬',
+      name: '김수강',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -717,7 +717,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '타격코치',
-      name: '서한섭',
+      name: '이성연',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.4,
@@ -726,7 +726,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '배터리코치',
-      name: '서혁범',
+      name: '박도훈',
       ability: 76,
       contractYears: 2,
       annualSalaryBillion: 1.1,
@@ -735,7 +735,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
     },
     {
       role: '수비코치',
-      name: '최솔훈',
+      name: '유재선',
       ability: 78,
       contractYears: 2,
       annualSalaryBillion: 1.2,
@@ -746,11 +746,11 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
   신생: [],
 };
 
-// v4.60.30 마스터 세이브 보존용 한화 코칭스태프 (장인찬·박유영·지세빈 + 배터리·수비코치)
+// v4.60.30 마스터 세이브 보존용 한화 코칭스태프 (류지환·양상민·장종현 + 배터리·수비코치)
 export const HANWHA_MASTER_COACHES: CoachSeed[] = [
   {
     role: '감독',
-    name: '장인찬',
+    name: '류지환',
     ability: 87,
     contractYears: 3,
     annualSalaryBillion: 4,
@@ -759,7 +759,7 @@ export const HANWHA_MASTER_COACHES: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '신수빈',
+    name: '양승준',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 1.9,
@@ -768,7 +768,7 @@ export const HANWHA_MASTER_COACHES: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '박유영',
+    name: '양상민',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 2,
@@ -777,7 +777,7 @@ export const HANWHA_MASTER_COACHES: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '지세빈',
+    name: '장종현',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 2,
@@ -786,16 +786,16 @@ export const HANWHA_MASTER_COACHES: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '김대형',
+    name: '김정문',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.3,
     signingBonusBillion: 0.4,
-    careerNote: '한화 1군 배터리코치 (안상수·주호근 배터리 호흡 및 볼배합 지도)',
+    careerNote: '한화 1군 배터리코치 (허인수·최재현 배터리 호흡 및 볼배합 지도)',
   },
   {
     role: '수비코치',
-    name: '이성겸',
+    name: '김우식',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -828,7 +828,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   // ===================== FA 감독 (11명, 실존 인물 · 현장 활동 지도자만) =====================
   {
     role: '감독',
-    name: '정강규',
+    name: '김태현',
     ability: 85,
     contractYears: 3,
     annualSalaryBillion: 6.0,
@@ -837,7 +837,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '김용석',
+    name: '김경민',
     ability: 84,
     contractYears: 3,
     annualSalaryBillion: 5.0,
@@ -846,7 +846,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '오인교',
+    name: '류중인',
     ability: 84,
     contractYears: 3,
     annualSalaryBillion: 4.5,
@@ -855,7 +855,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '남범교',
+    name: '김기탁',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 3.5,
@@ -864,7 +864,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '박유영',
+    name: '양상민',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 3.5,
@@ -873,7 +873,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '정지환',
+    name: '허삼용',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 3.0,
@@ -882,7 +882,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '위트브리지 이바포',
+    name: '카를로즈 수베노',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 3.6,
@@ -892,7 +892,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '최율겸',
+    name: '조원욱',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 3.0,
@@ -901,7 +901,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '김혁철',
+    name: '이승열',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 3.5,
@@ -910,7 +910,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '캐스내시 맥클모어',
+    name: '래린 서준',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 3.2,
@@ -920,7 +920,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '서하태',
+    name: '김종군',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 2.5,
@@ -931,7 +931,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   // ===================== FA 수석코치 (13명, 실존 인물) =====================
   {
     role: '수석코치',
-    name: '김호현',
+    name: '진갑영',
     ability: 83,
     contractYears: 2,
     annualSalaryBillion: 2.0,
@@ -940,7 +940,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '정담형',
+    name: '조계훈',
     ability: 83,
     contractYears: 2,
     annualSalaryBillion: 2.0,
@@ -949,7 +949,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '최주철',
+    name: '박종환',
     ability: 83,
     contractYears: 2,
     annualSalaryBillion: 2.0,
@@ -958,7 +958,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '신수빈',
+    name: '양승준',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 1.9,
@@ -967,7 +967,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '조현식',
+    name: '정대훈',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 1.8,
@@ -976,7 +976,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '오유원',
+    name: '조성훈',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 1.8,
@@ -985,7 +985,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '정태근',
+    name: '김성준',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 1.8,
@@ -994,7 +994,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '박범수',
+    name: '김평후',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 1.8,
@@ -1003,7 +1003,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '김민원',
+    name: '강석철',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1012,7 +1012,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '김수열',
+    name: '최태완',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1021,7 +1021,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '김결규',
+    name: '정경백',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1030,7 +1030,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '김용윤',
+    name: '강성욱',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1039,7 +1039,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '박대환',
+    name: '전형동',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.6,
@@ -1048,7 +1048,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '김은',
+    name: '오연',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1059,7 +1059,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   // ===================== FA 투수코치 (15명, 실존 인물) =====================
   {
     role: '투수코치',
-    name: '말로데인 세풀켈',
+    name: '오치아우 에이진',
     ability: 85,
     contractYears: 2,
     annualSalaryBillion: 2.3,
@@ -1069,7 +1069,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '구형운',
+    name: '정민찬',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 2.0,
@@ -1078,7 +1078,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '그레이모어 피츠라',
+    name: '모리야머 료진',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 1.9,
@@ -1088,7 +1088,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '김성겸',
+    name: '송진욱',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1097,7 +1097,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '강한결',
+    name: '최상동',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.6,
@@ -1106,7 +1106,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '신지완',
+    name: '김상재',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.6,
@@ -1115,7 +1115,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '임우건',
+    name: '정명완',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.6,
@@ -1124,7 +1124,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '차정재',
+    name: '구대승',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.6,
@@ -1133,7 +1133,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '원경운',
+    name: '김경탁',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1142,7 +1142,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '홍용범',
+    name: '배영서',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1151,7 +1151,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '강유성',
+    name: '장진영',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1160,7 +1160,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '김재교',
+    name: '권명찬',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1169,7 +1169,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '최인원',
+    name: '봉중건',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1178,7 +1178,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '김현혁',
+    name: '정우란',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1187,7 +1187,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '정영준',
+    name: '이상호',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.4,
@@ -1196,7 +1196,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '김찬진',
+    name: '조규재',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1207,7 +1207,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   // ===================== FA 타격코치 (15명, 실존 인물) =====================
   {
     role: '타격코치',
-    name: '김현철',
+    name: '이종빈',
     ability: 83,
     contractYears: 2,
     annualSalaryBillion: 2.0,
@@ -1216,7 +1216,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '지세빈',
+    name: '장종현',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 2.0,
@@ -1225,7 +1225,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '그레이내시 설리슨',
+    name: '고준 고진',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 1.9,
@@ -1235,7 +1235,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '김성완',
+    name: '박한준',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.6,
@@ -1244,7 +1244,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '조종결',
+    name: '박흥석',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.6,
@@ -1253,7 +1253,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '정시수',
+    name: '이순찬',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1262,7 +1262,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '이담겸',
+    name: '모창문',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1271,7 +1271,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '정용운',
+    name: '김민후',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1280,7 +1280,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '이종우',
+    name: '김용준',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1289,7 +1289,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '도로우',
+    name: '박정건',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1298,7 +1298,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '차윤겸',
+    name: '임현',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.4,
@@ -1307,7 +1307,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '오하재',
+    name: '심재한',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.4,
@@ -1316,7 +1316,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '이규완',
+    name: '장성후',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1325,7 +1325,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '김효완',
+    name: '김태원',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1334,7 +1334,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '타격코치',
-    name: '박종락',
+    name: '전민서',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1345,7 +1345,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   // ===================== FA 배터리코치 (10명, 실존 인물) =====================
   {
     role: '배터리코치',
-    name: '김성교',
+    name: '박경원',
     ability: 86,
     contractYears: 2,
     annualSalaryBillion: 2.0,
@@ -1354,7 +1354,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '비야데나스 킨레알',
+    name: '나카무로 다케신',
     ability: 83,
     contractYears: 2,
     annualSalaryBillion: 1.8,
@@ -1364,7 +1364,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '이경우',
+    name: '최기민',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1373,7 +1373,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '최선태',
+    name: '채상범',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.4,
@@ -1382,7 +1382,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '김대형',
+    name: '김정문',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1391,7 +1391,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '구성한',
+    name: '정상후',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1400,7 +1400,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '유지재',
+    name: '윤수경',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1409,7 +1409,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '천찬빈',
+    name: '이도혁',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1418,7 +1418,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '이영환',
+    name: '신경훈',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1427,7 +1427,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '이인환',
+    name: '최경찬',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1436,10 +1436,10 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
 
   // ===================== FA 수비코치 (10명, 실존 인물) =====================
-  // (노승겸 전 코치는 2026년 1월 별세로 제외 — REMOVED_REAL_COACH_NAMES 참고)
+  // (김민제 전 코치는 2026년 1월 별세로 제외 — REMOVED_REAL_COACH_NAMES 참고)
   {
     role: '3루코치',
-    name: '배주겸',
+    name: '고영문',
     ability: 81,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1448,7 +1448,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '3루코치',
-    name: '박율열',
+    name: '김재준',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.4,
@@ -1457,7 +1457,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '3루코치',
-    name: '문하건',
+    name: '정수승',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1466,7 +1466,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수비코치',
-    name: '김도혁',
+    name: '문규훈',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1475,7 +1475,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '3루코치',
-    name: '노유석',
+    name: '진종준',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1484,7 +1484,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수비코치',
-    name: '이정한',
+    name: '손지훈',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1493,7 +1493,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수비코치',
-    name: '권준우',
+    name: '윤진후',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1502,7 +1502,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '주루코치',
-    name: '한도운',
+    name: '김종후',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1511,7 +1511,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수비코치',
-    name: '강경윤',
+    name: '박재성',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1520,7 +1520,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수비코치',
-    name: '이은재',
+    name: '권도용',
     ability: 77,
     contractYears: 2,
     annualSalaryBillion: 1.1,
@@ -1533,7 +1533,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
 export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   {
     role: '감독',
-    name: '이인원',
+    name: '김시재',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 3.8,
@@ -1542,7 +1542,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '김경섭',
+    name: '유승완',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 3.0,
@@ -1551,7 +1551,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '박상영',
+    name: '최원후',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 2.8,
@@ -1560,7 +1560,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '감독',
-    name: '캐스모어 베일너',
+    name: '구리야머 히데킨',
     ability: 86,
     contractYears: 2,
     annualSalaryBillion: 5.5,
@@ -1570,7 +1570,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '이범규',
+    name: '김한서',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1579,7 +1579,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '김경준',
+    name: '이대준',
     ability: 80,
     contractYears: 2,
     annualSalaryBillion: 1.7,
@@ -1588,7 +1588,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '수석코치',
-    name: '이정종',
+    name: '김강문',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.5,
@@ -1597,7 +1597,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '신정율',
+    name: '정민탁',
     ability: 82,
     contractYears: 2,
     annualSalaryBillion: 1.8,
@@ -1606,7 +1606,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '윤한율',
+    name: '박명훈',
     ability: 79,
     contractYears: 2,
     annualSalaryBillion: 1.4,
@@ -1615,7 +1615,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '포트브리지 노스포드',
+    name: '룩 밴덴헐코',
     ability: 83,
     contractYears: 2,
     annualSalaryBillion: 2.1,
@@ -1625,7 +1625,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '투수코치',
-    name: '김효호',
+    name: '유원성',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.3,
@@ -1634,7 +1634,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '구다빈',
+    name: '김동서',
     ability: 84,
     contractYears: 2,
     annualSalaryBillion: 1.8,
@@ -1643,7 +1643,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '권결율',
+    name: '강귀탁',
     ability: 78,
     contractYears: 2,
     annualSalaryBillion: 1.2,
@@ -1652,7 +1652,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
   },
   {
     role: '배터리코치',
-    name: '하트모어 말로이크',
+    name: '이준 쓰토모',
     ability: 85,
     contractYears: 2,
     annualSalaryBillion: 2.3,
@@ -1666,37 +1666,37 @@ const COACH_STYLE_MAP: Record<
   string,
   { style: NonNullable<Coach['tacticalStyle']>; specialty: NonNullable<Coach['devSpecialty']>; tactOffset?: number; devOffset?: number }
 > = {
-  윤종서: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 4, devOffset: 2 },
-  김용석: { style: '밸런스', specialty: '팀케미·관리', tactOffset: 3, devOffset: 1 },
-  장인찬: { style: '육성·데이터', specialty: '수비·주루', tactOffset: 4, devOffset: 4 },
-  정승한: { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 1, devOffset: 2 },
-  정종우: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 3, devOffset: 3 },
-  유시락: { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 1, devOffset: 3 },
-  안예오: { style: '투수전·불펜운용', specialty: '구속·구위', tactOffset: 5, devOffset: 3 },
-  정강규: { style: '빅볼·공격야구', specialty: '팀케미·관리', tactOffset: 5, devOffset: 0 },
-  김나환: { style: '육성·데이터', specialty: '팀케미·관리', tactOffset: 3, devOffset: 3 },
-  박담태: { style: '빅볼·공격야구', specialty: '컨택·선구안', tactOffset: 3, devOffset: 3 },
-  김종범: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 3, devOffset: 3 },
-  서로훈: { style: '육성·데이터', specialty: '팀케미·관리', tactOffset: 0, devOffset: 4 },
-  한경목: { style: '밸런스', specialty: '팀케미·관리', tactOffset: 4, devOffset: 3 },
-  오인교: { style: '밸런스', specialty: '팀케미·관리', tactOffset: 4, devOffset: 2 },
-  우진백: { style: '스몰볼·기동력', specialty: '제구·변화구', tactOffset: 5, devOffset: 3 },
-  '브레닉 할로웨인': { style: '빅볼·공격야구', specialty: '팀케미·관리', tactOffset: 3, devOffset: 3 },
-  '캐스모어 베일너': { style: '육성·데이터', specialty: '팀케미·관리', tactOffset: 5, devOffset: 4 },
-  장세: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 3, devOffset: 4 },
-  박유영: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 2, devOffset: 4 },
-  황한교: { style: '투수전·불펜운용', specialty: '구속·구위', tactOffset: 2, devOffset: 5 },
-  '말로데인 세풀켈': { style: '투수전·불펜운용', specialty: '구속·구위', tactOffset: 3, devOffset: 5 },
-  '페냐튼 웰레알': { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 2, devOffset: 4 },
-  지세빈: { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 1, devOffset: 4 },
-  김현철: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 2, devOffset: 4 },
-  구형운: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 2, devOffset: 4 },
-  김성교: { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 3, devOffset: 5 },
-  '애버베다 그레이켈': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 3, devOffset: 5 },
-  '오스웨이 애시데인': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 2, devOffset: 4 },
-  '비야데나스 킨레알': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 2, devOffset: 4 },
-  '하트모어 말로이크': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 4, devOffset: 5 },
-  안정진: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 2, devOffset: 4 },
+  염경열: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 4, devOffset: 2 },
+  김경민: { style: '밸런스', specialty: '팀케미·관리', tactOffset: 3, devOffset: 1 },
+  류지환: { style: '육성·데이터', specialty: '수비·주루', tactOffset: 4, devOffset: 4 },
+  이숭영: { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 1, devOffset: 2 },
+  박진문: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 3, devOffset: 3 },
+  이호진: { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 1, devOffset: 3 },
+  이강찬: { style: '투수전·불펜운용', specialty: '구속·구위', tactOffset: 5, devOffset: 3 },
+  김태현: { style: '빅볼·공격야구', specialty: '팀케미·관리', tactOffset: 5, devOffset: 0 },
+  이동우: { style: '육성·데이터', specialty: '팀케미·관리', tactOffset: 3, devOffset: 3 },
+  이범후: { style: '빅볼·공격야구', specialty: '컨택·선구안', tactOffset: 3, devOffset: 3 },
+  김원현: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 3, devOffset: 3 },
+  설종준: { style: '육성·데이터', specialty: '팀케미·관리', tactOffset: 0, devOffset: 4 },
+  김인석: { style: '밸런스', specialty: '팀케미·관리', tactOffset: 4, devOffset: 3 },
+  류중인: { style: '밸런스', specialty: '팀케미·관리', tactOffset: 4, devOffset: 2 },
+  김성건: { style: '스몰볼·기동력', specialty: '제구·변화구', tactOffset: 5, devOffset: 3 },
+  '트레우 힐먼': { style: '빅볼·공격야구', specialty: '팀케미·관리', tactOffset: 3, devOffset: 3 },
+  '구리야머 히데킨': { style: '육성·데이터', specialty: '팀케미·관리', tactOffset: 5, devOffset: 4 },
+  손현: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 3, devOffset: 4 },
+  양상민: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 2, devOffset: 4 },
+  최일연: { style: '투수전·불펜운용', specialty: '구속·구위', tactOffset: 2, devOffset: 5 },
+  '오치아우 에이진': { style: '투수전·불펜운용', specialty: '구속·구위', tactOffset: 3, devOffset: 5 },
+  '무라카민 타카유킨': { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 2, devOffset: 4 },
+  장종현: { style: '빅볼·공격야구', specialty: '장타·배럴', tactOffset: 1, devOffset: 4 },
+  이종빈: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 2, devOffset: 4 },
+  정민찬: { style: '투수전·불펜운용', specialty: '제구·변화구', tactOffset: 2, devOffset: 4 },
+  박경원: { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 3, devOffset: 5 },
+  '세리자워 유진': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 3, devOffset: 5 },
+  '스즈킨 후미히라': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 2, devOffset: 4 },
+  '나카무로 다케신': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 2, devOffset: 4 },
+  '이준 쓰토모': { style: '투수전·불펜운용', specialty: '배터리·프레이밍', tactOffset: 4, devOffset: 5 },
+  손시현: { style: '스몰볼·기동력', specialty: '수비·주루', tactOffset: 2, devOffset: 4 },
 };
 
 function hashSeed(str: string): number {
@@ -1943,20 +1943,20 @@ export function buildInitialCoachesForMode(isPreservedMaster: boolean): {
  * 같은 보직의 실존 FA 지도자로 자동 교체됩니다. (가상 코치 정리와 같은 경로)
  */
 export const REMOVED_REAL_COACH_NAMES: ReadonlySet<string> = new Set<string>([
-  '노승겸', // 전 롯데 드림팀 총괄코치 · 2026년 1월 14일 별세
+  '김민제', // 전 롯데 드림팀 총괄코치 · 2026년 1월 14일 별세
   // 2026-12 사용자 요청: 현장 지도자로 활동하지 않는 인물 제외 (고령 원로 · 방송/예능 · 야구계 이탈 · 근황 미확인 외국인)
-  '한경목',
-  '우진백',
-  '브레닉 할로웨인',
-  '하든 베일모어',
-  '로웰 킨스데일',
-  '이시율',
-  '이한진',
-  '이민한',
-  '김선하',
-  '탁윤결',
-  '변호열',
-  '마태율',
+  '김인석',
+  '김성건',
+  '트레우 힐먼',
+  '멧 윌리엄즈',
+  '스쿳 쿨버',
+  '양준현',
+  '박용태',
+  '이대후',
+  '김태규',
+  '정근욱',
+  '이택건',
+  '정수건',
 ]);
 
 function isPurgedCoach(c: Coach): boolean {
@@ -1974,8 +1974,8 @@ function isPurgedCoach(c: Coach): boolean {
  * - 개막 전부터 그대로 남아 있는 원래 코치(isIncumbent)만 교체
  */
 const REAL_STAFF_ROLE_UPDATES: readonly { teamId: TeamId; role: CoachRole; fromName: string; toName: string }[] = [
-  // NC 2026-05-26 보직 개편: 원경운 1군 투수코치 → 투수 QC, 성하결 QC → 1군 투수코치
-  { teamId: 'NC', role: '투수코치', fromName: '원경운', toName: '성하결' },
+  // NC 2026-05-26 보직 개편: 김경탁 1군 투수코치 → 투수 QC, 이용호 QC → 1군 투수코치
+  { teamId: 'NC', role: '투수코치', fromName: '김경탁', toName: '이용호' },
 ];
 
 function applyRealStaffRoleUpdatesInPlace(career: CareerSave): void {
@@ -2005,8 +2005,8 @@ function applyRealStaffRoleUpdatesInPlace(career: CareerSave): void {
  * FA 시장에 원래 이력 그대로 남아 있는 인물만 바꾸고, 구단에 고용된 코치는 건드리지 않음
  */
 const FA_ROLE_CORRECTIONS: readonly { name: string; from: CoachRole; oldNote: string }[] = [
-  { name: '박율열', from: '수비코치', oldNote: 'FA · 전 LG·삼성 내야수비·작전주루코치' },
-  { name: '김진현', from: '수비코치', oldNote: '실존 · 2027 한화 퓨처스 1루·외야 수비코치 (전 NC 코치)' },
+  { name: '김재준', from: '수비코치', oldNote: 'FA · 전 LG·삼성 내야수비·작전주루코치' },
+  { name: '전상준', from: '수비코치', oldNote: '실존 · 2027 한화 퓨처스 1루·외야 수비코치 (전 NC 코치)' },
 ];
 
 function applyFaRoleCorrectionsInPlace(career: CareerSave): void {
@@ -2121,7 +2121,7 @@ export function ensureExtendedCoachRolesInPlace(career: CareerSave): void {
   if (activeTeams.some((tid) => (career.coaches[tid] ?? []).some((c) => isExt(c.role)))) return;
   if (!activeTeams.some((tid) => (career.coaches[tid] ?? []).length > 0)) return;
 
-  // 실제 보직 변경(NC 원경운 등)을 먼저 반영해야 같은 인물이 새 보직으로 올 수 있음
+  // 실제 보직 변경(NC 김경탁 등)을 먼저 반영해야 같은 인물이 새 보직으로 올 수 있음
   applyRealStaffRoleUpdatesInPlace(career);
 
   const activeNames = new Set<string>(

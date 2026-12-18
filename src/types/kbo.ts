@@ -634,7 +634,7 @@ export interface Player {
   category: PlayerCategory;
   role: PlayerRole;
   position: Position;
-  /** 투타겸업(Two-Way Player) 선수 여부 (예: 키움 조태범) */
+  /** 투타겸업(Two-Way Player) 선수 여부 (예: 키움 하현성) */
   isTwoWay?: boolean;
   /** 투타겸업 운용 모드 ('AUTO_DUAL': 오타니식 자동 동시 투타겸업 기본값, 'MANUAL': 수동 단일 역할 전환) */
   twoWayMode?: 'AUTO_DUAL' | 'MANUAL';
@@ -885,7 +885,7 @@ export interface Player {
   releasedAfter2026?: boolean;
   releaseDate?: string;
   releaseNote?: string;
-  /** KBO 공식 홈페이지 선수 고유 ID (예: 이효엽 '76715', 김결빈 '52605') */
+  /** KBO 공식 홈페이지 선수 고유 ID (예: 류현준 '76715', 김도용 '52605') */
   kboOfficialId?: string;
   /** 2026 퓨처스리그 공식 확인 성적 (미확인 선수는 null 유지 · 임의 생성 금지) */
   verifiedFutures2026?: {

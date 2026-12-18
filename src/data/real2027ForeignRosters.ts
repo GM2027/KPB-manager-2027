@@ -88,91 +88,91 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
   {
     v18SourceId: 'v15-0034',
     teamId: 'LG',
-    name: '말로켈',
+    name: '치리노즈',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 중 교체 이탈 · LG 2027 외국인 투수 설리라 오스녜스 영입',
+    releaseNote: '2026시즌 중 교체 이탈 · LG 2027 외국인 투수 트리스턴 백 영입',
   },
   {
     v18SourceId: 'v15-0021',
     teamId: 'LG',
-    name: '이바라',
+    name: '웰즈',
     targetTier: '제외후보',
     releaseDate: '2026-08-15',
-    releaseNote: '2026시즌 중 부상 교체 이탈 · LG 아시아쿼터 로스라일 펜데인 대체 영입 및 2027 재계약',
+    releaseNote: '2026시즌 중 부상 교체 이탈 · LG 아시아쿼터 준 케네딘 대체 영입 및 2027 재계약',
   },
   // 한화
   {
     v18SourceId: 'v15-0079',
     teamId: '한화',
-    name: '위트레알',
+    name: '에르난데즈',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 중 교체 이탈 · 한화 2027 외국인 투수 웰스턴 웰데인 영입',
+    releaseNote: '2026시즌 중 교체 이탈 · 한화 2027 외국인 투수 트로우 왓센 영입',
   },
   {
     v18SourceId: '2026-HH-24',
     teamId: '한화',
-    name: '세풀번',
+    name: '화이토',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 종료 후 보류 제외 · 한화 2027 외국인 투수 오스로브 세풀로브 영입',
+    releaseNote: '2026시즌 종료 후 보류 제외 · 한화 2027 외국인 투수 제신 숄튼즈 영입',
   },
   // SSG
   {
     v18SourceId: 'v15-0157',
     teamId: 'SSG',
-    name: '세풀번',
+    name: '화이토',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 중 교체 이탈 · SSG 2027 베일먼 페냐랜더 다년 재계약',
+    releaseNote: '2026시즌 중 교체 이탈 · SSG 2027 페드라 아빌로 다년 재계약',
   },
   {
     v18SourceId: 'v15-0156',
     teamId: 'SSG',
-    name: '웰포',
+    name: '베니지아누',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 중 교체 이탈 · SSG 2027 외국인 투수 던모어 애버모어 영입',
+    releaseNote: '2026시즌 중 교체 이탈 · SSG 2027 외국인 투수 라이안 리차드센 영입',
   },
   {
     v18SourceId: '2026-SSG-27',
     teamId: 'SSG',
-    name: '카르로브',
+    name: '에레디오',
     targetTier: '제외후보',
     releaseDate: '2026-12-05',
-    releaseNote: '2026시즌 종료 후 결별 · SSG 2027 외국인 타자 몬타레알 애시필드 영입',
+    releaseNote: '2026시즌 종료 후 결별 · SSG 2027 외국인 타자 리즈 하인스 영입',
   },
   {
     v18SourceId: 'v15-0155',
     teamId: 'SSG',
-    name: '하야쿠라',
+    name: '타케도',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 종료 후 보류 제외 · SSG 2027 아시아쿼터 던데나스 애버포드 영입',
+    releaseNote: '2026시즌 종료 후 보류 제외 · SSG 2027 아시아쿼터 이와시토 다이킨 영입',
   },
   // 삼성
   {
     v18SourceId: 'v15-0200',
     teamId: '삼성',
-    name: '피츠포',
+    name: '매눙',
     targetTier: '제외후보',
     releaseDate: '2026-03-25',
-    releaseNote: '2026시즌 개막 직전 부상 이탈 (대체 크레스턴 페데일 시즌 종료 후 NPB 지바 롯데 이적 · 2027 1자리 공석)',
+    releaseNote: '2026시즌 개막 직전 부상 이탈 (대체 크리즈 페댁 시즌 종료 후 NPB 지바 롯데 이적 · 2027 1자리 공석)',
   },
   {
     v18SourceId: 'v15-0201',
     teamId: '삼성',
-    name: '사쿠노스케',
+    name: '미야진',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 종료 후 결별 · 삼성 2027 아시아쿼터 던너 하그포 영입',
+    releaseNote: '2026시즌 종료 후 결별 · 삼성 2027 아시아쿼터 젝 오러클룬 영입',
   },
   // NC
   {
     v18SourceId: 'v15-0283',
     teamId: 'NC',
-    name: '그레이베다',
+    name: '라일린',
     targetTier: '해외이적',
     releaseDate: '2026-12-03',
     releaseNote: '2026시즌 종료 후 MLB 뉴욕 메츠 이적 (2년 최대 700만 달러)',
@@ -181,7 +181,7 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
   {
     v18SourceId: 'v15-0284',
     teamId: 'NC',
-    name: '엘리웨이',
+    name: '테일렌',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
     releaseNote: '2026시즌 종료 후 보류 제외 · NC 2027 외국인 전면 교체 진행',
@@ -190,15 +190,15 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
   {
     v18SourceId: 'v15-0328',
     teamId: 'KT',
-    name: '던라일',
+    name: '보쉴린',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 중 교체 이탈 · KT 2027 웰브리지 랭로사 재계약',
+    releaseNote: '2026시즌 중 교체 이탈 · KT 2027 데이비즈 대니알 재계약',
   },
   {
     v18SourceId: 'v15-0329',
     teamId: 'KT',
-    name: '하트웰',
+    name: '사우아',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
     releaseNote: '2026시즌 중 교체 이탈 (후임 로건 앨런 보류 제외 · 2027 1자리 공석)',
@@ -206,43 +206,43 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
   {
     v18SourceId: '2026-KT-11',
     teamId: 'KT',
-    name: '하야하라',
+    name: '스기모트',
     targetTier: '해외이적',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 홀드왕 활약 후 NPB 후쿠오카 소프트뱅크 호크스 이적 · KT 2027 아시아쿼터 하그포드 카르랜더 영입',
+    releaseNote: '2026시즌 홀드왕 활약 후 NPB 후쿠오카 소프트뱅크 호크스 이적 · KT 2027 아시아쿼터 루이즈 소푸 영입',
     overseasDestination: 'NPB 후쿠오카 소프트뱅크 호크스',
   },
   // 롯데
   {
     v18SourceId: 'v15-0405',
     teamId: '롯데',
-    name: '츠키미야',
+    name: '쿄야머',
     targetTier: '제외후보',
     releaseDate: '2026-06-15',
-    releaseNote: '2026시즌 중 교체 이탈 · 롯데 아시아쿼터 그레이라 홀웰스 영입 및 2027 재계약',
+    releaseNote: '2026시즌 중 교체 이탈 · 롯데 아시아쿼터 이이무로 쇼토 영입 및 2027 재계약',
   },
   // KIA
   {
     v18SourceId: 'v15-0481',
     teamId: 'KIA',
-    name: '펜윅',
+    name: '데이르',
     targetTier: '제외후보',
     releaseDate: '2026-06-20',
-    releaseNote: '2026시즌 중 교체 이탈 · KIA 아시아쿼터 칼로사 로스턴 영입 및 2027 재계약',
+    releaseNote: '2026시즌 중 교체 이탈 · KIA 아시아쿼터 시라카워 케이수 영입 및 2027 재계약',
   },
   // 두산
   {
     v18SourceId: '2026-OB-39',
     teamId: '두산',
-    name: '몬타로사',
+    name: '잭로고',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 종료 후 보류 제외 · 두산 2027 외국인 투수 오스라일 엘리즐리 영입',
+    releaseNote: '2026시즌 종료 후 보류 제외 · 두산 2027 외국인 투수 호소 수아레스 영입',
   },
   {
     v18SourceId: 'v15-0533',
     teamId: '두산',
-    name: '리드버그',
+    name: '플렉슨',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
     releaseNote: '2026시즌 중 교체 이탈 (후임 웨스 벤자민 보류 제외 · 2027 외국인 전면 재편)',
@@ -250,7 +250,7 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
   {
     v18SourceId: 'v15-0560',
     teamId: '두산',
-    name: '카르필드',
+    name: '카메룬',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
     releaseNote: '2026시즌 중 교체 이탈 (후임 유니오 세베리노 보류 제외 · 2027 외국인 타자 공석)',
@@ -258,27 +258,27 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
   {
     v18SourceId: 'v15-0532',
     teamId: '두산',
-    name: '키리하라',
+    name: '타무로',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 중 교체 이탈 · 두산 아시아쿼터 노스포 엘리버그 2027 재계약',
+    releaseNote: '2026시즌 중 교체 이탈 · 두산 아시아쿼터 타카도 타쿠트 2027 재계약',
   },
   // 키움
   {
     v18SourceId: 'v15-0579',
     teamId: '키움',
-    name: '페냐웰스',
+    name: '와일즈',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 종료 후 결별 · 키움 2027 외국인 타자 2명 체제(펜로우·크레녜스) 확정',
+    releaseNote: '2026시즌 종료 후 결별 · 키움 2027 외국인 타자 2명 체제(데이비센·히우로) 확정',
   },
   {
     v18SourceId: 'v15-0581',
     teamId: '키움',
-    name: '히이조노',
+    name: '유트',
     targetTier: '제외후보',
     releaseDate: '2026-11-30',
-    releaseNote: '2026시즌 종료 후 보류 제외 · 키움 2027 아시아쿼터 스톤레알 몬타번 영입',
+    releaseNote: '2026시즌 종료 후 보류 제외 · 키움 2027 아시아쿼터 후쿠타닌 코진 영입',
   },
 ];
 
@@ -309,7 +309,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-LG-30',
     teamId: 'LG',
-    name: '에스칼턴',
+    name: '톨허스토',
     ability: 82,
     potential: 84,
     annualSalaryUsd: 900_000,
@@ -321,7 +321,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-LG-23',
     teamId: 'LG',
-    name: '덴데나스',
+    name: '오스턴',
     annualSalaryUsd: 1_600_000,
     signingBonusUsd: 400_000,
     totalValueUsd: 2_000_000,
@@ -332,7 +332,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-HH-30',
     teamId: '한화',
-    name: '캐스란테',
+    name: '페라저',
     annualSalaryUsd: 800_000,
     signingBonusUsd: 200_000,
     totalValueUsd: 1_000_000,
@@ -342,7 +342,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: 'v15-0080',
     teamId: '한화',
-    name: '랴오쯔양',
+    name: '왕옌창',
     annualSalaryUsd: 250_000,
     signingBonusUsd: 50_000,
     totalValueUsd: 300_000,
@@ -353,7 +353,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-SS-75',
     teamId: '삼성',
-    name: '로스로우',
+    name: '후라드',
     annualSalaryUsd: 1_400_000,
     signingBonusUsd: 300_000,
     totalValueUsd: 1_700_000,
@@ -363,7 +363,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-SS-0',
     teamId: '삼성',
-    name: '캐스턴',
+    name: '디아스',
     annualSalaryUsd: 1_300_000,
     signingBonusUsd: 300_000,
     totalValueUsd: 1_600_000,
@@ -374,7 +374,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-NC-11',
     teamId: 'NC',
-    name: '아오미야',
+    name: '토도',
     ability: 72,
     potential: 75,
     annualSalaryUsd: 170_000,
@@ -387,7 +387,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-KT-34',
     teamId: 'KT',
-    name: '오캄이크',
+    name: '힐리어도',
     ability: 89,
     potential: 89,
     annualSalaryUsd: 1_200_000,
@@ -400,7 +400,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-LT-29',
     teamId: '롯데',
-    name: '덴웨이',
+    name: '레이예즈',
     ability: 90,
     potential: 90,
     annualSalaryUsd: 1_400_000,
@@ -412,7 +412,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: 'v15-0392',
     teamId: '롯데',
-    name: '위트모어',
+    name: '로드리게즈',
     annualSalaryUsd: 1_050_000,
     signingBonusUsd: 250_000,
     totalValueUsd: 1_300_000,
@@ -423,7 +423,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: 'v15-0401',
     teamId: '롯데',
-    name: '에스칼이크',
+    name: '비슬린',
     annualSalaryUsd: 900_000,
     signingBonusUsd: 200_000,
     totalValueUsd: 1_100_000,
@@ -435,7 +435,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: 'v15-0451',
     teamId: 'KIA',
-    name: '홀리',
+    name: '네이르',
     annualSalaryUsd: 1_600_000,
     signingBonusUsd: 200_000,
     totalValueUsd: 1_800_000,
@@ -446,7 +446,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-HT-33',
     teamId: 'KIA',
-    name: '손다로브',
+    name: '올렌',
     annualSalaryUsd: 1_300_000,
     signingBonusUsd: 200_000,
     totalValueUsd: 1_500_000,
@@ -457,7 +457,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: '2026-HT-26',
     teamId: 'KIA',
-    name: '오캄리',
+    name: '카스트라',
     annualSalaryUsd: 1_100_000,
     signingBonusUsd: 200_000,
     totalValueUsd: 1_300_000,
@@ -469,7 +469,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: 'v15-0577',
     teamId: '키움',
-    name: '노스라일',
+    name: '알칸타로',
     annualSalaryUsd: 900_000,
     signingBonusUsd: 200_000,
     totalValueUsd: 1_100_000,
@@ -479,7 +479,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   {
     v18SourceId: 'v15-0295',
     teamId: '키움',
-    name: '펜로우',
+    name: '데이비센',
     annualSalaryUsd: 850_000,
     signingBonusUsd: 250_000,
     totalValueUsd: 1_100_000,
@@ -492,11 +492,11 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
  * 2027시즌 신규 영입 · 2026 시즌 중 대체 합류 후 2027 재계약 확정 실존 외국인·아시아쿼터 17인
  */
 export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[] = [
-  // 1. LG 설리라 오스녜스
+  // 1. LG 트리스턴 백
   {
     id: '2027-LG-BECK',
     teamId: 'LG',
-    name: '설리라 오스녜스',
+    name: '트리스턴 백',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -534,11 +534,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: 'LG 트윈스', teamId: 'LG', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 투수' },
     ],
   },
-  // 2. LG 로스라일 펜데인 (AQ)
+  // 2. LG 준 케네딘 (AQ)
   {
     id: '2027-LG-KENNEDY',
     teamId: 'LG',
-    name: '로스라일 펜데인',
+    name: '준 케네딘',
     category: '아시아쿼터',
     role: '투수',
     position: 'RP',
@@ -579,11 +579,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerPitcherStats: { seasons: 1, G: 23, W: 1, L: 2, SV: 0, HLD: 10, outs: 71, ER: 10, H: 16, BB: 9, SO: 23 },
   },
-  // 3. 한화 웰스턴 웰데인
+  // 3. 한화 트로우 왓센
   {
     id: '2027-HH-WATSON',
     teamId: '한화',
-    name: '웰스턴 웰데인',
+    name: '트로우 왓센',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -620,11 +620,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: '한화 이글스', teamId: '한화', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 투수' },
     ],
   },
-  // 4. 한화 오스로브 세풀로브
+  // 4. 한화 제신 숄튼즈
   {
     id: '2027-HH-SCHOLTENS',
     teamId: '한화',
-    name: '오스로브 세풀로브',
+    name: '제신 숄튼즈',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -663,11 +663,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: '한화 이글스', teamId: '한화', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 투수' },
     ],
   },
-  // 5. SSG 베일먼 페냐랜더
+  // 5. SSG 페드라 아빌로
   {
     id: '2027-SSG-AVILA',
     teamId: 'SSG',
-    name: '베일먼 페냐랜더',
+    name: '페드라 아빌로',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -710,11 +710,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerPitcherStats: { seasons: 1, G: 14, W: 9, L: 2, SV: 0, HLD: 0, outs: 281, ER: 15, H: 70, BB: 24, SO: 93 },
   },
-  // 6. SSG 던모어 애버모어
+  // 6. SSG 라이안 리차드센
   {
     id: '2027-SSG-RICHARDSON',
     teamId: 'SSG',
-    name: '던모어 애버모어',
+    name: '라이안 리차드센',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -752,11 +752,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: 'SSG 랜더스', teamId: 'SSG', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 투수' },
     ],
   },
-  // 7. SSG 몬타레알 애시필드
+  // 7. SSG 리즈 하인스
   {
     id: '2027-SSG-HINDS',
     teamId: 'SSG',
-    name: '몬타레알 애시필드',
+    name: '리즈 하인스',
     category: '외국인',
     role: '타자',
     position: 'RF',
@@ -796,11 +796,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: 'SSG 랜더스', teamId: 'SSG', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 타자' },
     ],
   },
-  // 8. SSG 던데나스 애버포드 (AQ)
+  // 8. SSG 이와시토 다이킨 (AQ)
   {
     id: '2027-SSG-IWASHITA',
     teamId: 'SSG',
-    name: '던데나스 애버포드',
+    name: '이와시토 다이킨',
     category: '아시아쿼터',
     role: '투수',
     position: 'RP',
@@ -837,11 +837,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: 'SSG 랜더스', teamId: 'SSG', fromSeason: 2027, toSeason: 2027, note: '2027 신규 아시아쿼터 투수' },
     ],
   },
-  // 9. 삼성 던너 하그포 (AQ)
+  // 9. 삼성 젝 오러클룬 (AQ)
   {
     id: '2027-SS-OLOUGHLIN',
     teamId: '삼성',
-    name: '던너 하그포',
+    name: '젝 오러클룬',
     category: '아시아쿼터',
     role: '투수',
     position: 'SP',
@@ -883,11 +883,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerPitcherStats: { seasons: 1, G: 17, W: 5, L: 5, SV: 0, HLD: 0, outs: 250, ER: 45, H: 84, BB: 34, SO: 81 },
   },
-  // 10. KT 웰브리지 랭로사
+  // 10. KT 데이비즈 대니알
   {
     id: '2027-KT-DANIEL',
     teamId: 'KT',
-    name: '웰브리지 랭로사',
+    name: '데이비즈 대니알',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -929,11 +929,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerPitcherStats: { seasons: 1, G: 10, W: 5, L: 2, SV: 0, HLD: 0, outs: 177, ER: 14, H: 45, BB: 16, SO: 74 },
   },
-  // 11. KT 하그포드 카르랜더 (AQ)
+  // 11. KT 루이즈 소푸 (AQ)
   {
     id: '2027-KT-THORPE',
     teamId: 'KT',
-    name: '하그포드 카르랜더',
+    name: '루이즈 소푸',
     category: '아시아쿼터',
     role: '투수',
     position: 'RP',
@@ -971,11 +971,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: 'KT 위즈', teamId: 'KT', fromSeason: 2027, toSeason: 2027, note: '2027 신규 아시아쿼터 투수' },
     ],
   },
-  // 12. 롯데 그레이라 홀웰스 (AQ)
+  // 12. 롯데 이이무로 쇼토 (AQ)
   {
     id: '2027-LT-IIMURA',
     teamId: '롯데',
-    name: '그레이라 홀웰스',
+    name: '이이무로 쇼토',
     category: '아시아쿼터',
     role: '투수',
     position: 'RP',
@@ -1016,11 +1016,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerPitcherStats: { seasons: 1, G: 34, W: 2, L: 4, SV: 6, HLD: 8, outs: 106, ER: 24, H: 38, BB: 18, SO: 34 },
   },
-  // 13. KIA 칼로사 로스턴 (AQ)
+  // 13. KIA 시라카워 케이수 (AQ)
   {
     id: '2027-HT-SHIRAKAWA',
     teamId: 'KIA',
-    name: '칼로사 로스턴',
+    name: '시라카워 케이수',
     category: '아시아쿼터',
     role: '투수',
     position: 'SP',
@@ -1063,11 +1063,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerPitcherStats: { seasons: 2, G: 30, W: 8, L: 10, SV: 0, HLD: 0, outs: 423, ER: 80, H: 141, BB: 70, SO: 124 },
   },
-  // 14. 두산 오스라일 엘리즐리
+  // 14. 두산 호소 수아레스
   {
     id: '2027-OB-SUAREZ',
     teamId: '두산',
-    name: '오스라일 엘리즐리',
+    name: '호소 수아레스',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -1106,11 +1106,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: '두산 베어스', teamId: '두산', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 좌완 선발' },
     ],
   },
-  // 15. 두산 노스포 엘리버그 (AQ)
+  // 15. 두산 타카도 타쿠트 (AQ)
   {
     id: '2027-OB-TAKADA',
     teamId: '두산',
-    name: '노스포 엘리버그',
+    name: '타카도 타쿠트',
     category: '아시아쿼터',
     role: '투수',
     position: 'RP',
@@ -1151,11 +1151,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerPitcherStats: { seasons: 1, G: 39, W: 3, L: 1, SV: 0, HLD: 8, outs: 126, ER: 15, H: 34, BB: 17, SO: 46 },
   },
-  // 16. 키움 메리리 크레녜스
+  // 16. 키움 케스틴 히우로
   {
     id: '2027-WO-HIURA',
     teamId: '키움',
-    name: '메리리 크레녜스',
+    name: '케스틴 히우로',
     category: '외국인',
     role: '타자',
     position: '2B',
@@ -1200,11 +1200,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
     ],
     careerBatterStats: { seasons: 1, G: 72, PA: 292, AB: 257, H: 70, HR: 13, RBI: 46, R: 41, BB: 28, SB: 5 },
   },
-  // 17. 키움 스톤레알 몬타번 (AQ)
+  // 17. 키움 후쿠타닌 코진 (AQ)
   {
     id: '2027-WO-FUKUTANI',
     teamId: '키움',
-    name: '스톤레알 몬타번',
+    name: '후쿠타닌 코진',
     category: '아시아쿼터',
     role: '투수',
     position: 'SP',
@@ -1249,11 +1249,11 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
  * - originType: 'virtual'로 등록되어 국가별 비중복 가상 프로필 이미지 자동 배정
  */
 export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdditionSpec[] = [
-  // 삼성 (투수 1자리 충원 → 로스로우·이바데나스 페냐스트·캐스턴 + 던너 하그포)
+  // 삼성 (투수 1자리 충원 → 후라드·브랜둔 켈렌·디아스 + 젝 오러클룬)
   {
     id: 'vfor-2027-SS-SP1',
     teamId: '삼성',
-    name: '이바데나스 페냐스트',
+    name: '브랜둔 켈렌',
     isVirtual: true,
     category: '외국인',
     role: '투수',
@@ -1291,11 +1291,11 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
       { teamLabel: '삼성 라이온즈', teamId: '삼성', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 투수 영입' },
     ],
   },
-  // KT (투수 1자리 충원 → 웰브리지 랭로사·로스포 애시데나스·오캄이크 + 하그포드 카르랜더)
+  // KT (투수 1자리 충원 → 데이비즈 대니알·미갤 산타너·힐리어도 + 루이즈 소푸)
   {
     id: 'vfor-2027-KT-SP1',
     teamId: 'KT',
-    name: '로스포 애시데나스',
+    name: '미갤 산타너',
     isVirtual: true,
     category: '외국인',
     role: '투수',
@@ -1333,11 +1333,11 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
       { teamLabel: 'KT 위즈', teamId: 'KT', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 투수 영입' },
     ],
   },
-  // 두산 (투수 1 + 타자 1 충원 → 오스라일 엘리즐리·스톤로사 로스랜더·말로로사 로스베다 + 노스포 엘리버그)
+  // 두산 (투수 1 + 타자 1 충원 → 호소 수아레스·타일렌 해밀틴·라파알 크루스 + 타카도 타쿠트)
   {
     id: 'vfor-2027-OB-SP1',
     teamId: '두산',
-    name: '스톤로사 로스랜더',
+    name: '타일렌 해밀틴',
     isVirtual: true,
     category: '외국인',
     role: '투수',
@@ -1378,7 +1378,7 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
   {
     id: 'vfor-2027-OB-RF1',
     teamId: '두산',
-    name: '말로로사 로스베다',
+    name: '라파알 크루스',
     isVirtual: true,
     category: '외국인',
     role: '타자',
@@ -1418,11 +1418,11 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
       { teamLabel: '두산 베어스', teamId: '두산', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 타자 영입' },
     ],
   },
-  // NC (투수 2 + 타자 1 충원 → 랭웨더 비야튼·브룩모어 그레이먼·펜내시 오스웰스 + 아오미야)
+  // NC (투수 2 + 타자 1 충원 → 코딘 베냇·디에구 몬테라·요언 솔레라 + 토도)
   {
     id: 'vfor-2027-NC-SP1',
     teamId: 'NC',
-    name: '랭웨더 비야튼',
+    name: '코딘 베냇',
     isVirtual: true,
     category: '외국인',
     role: '투수',
@@ -1463,7 +1463,7 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
   {
     id: 'vfor-2027-NC-SP2',
     teamId: 'NC',
-    name: '브룩모어 그레이먼',
+    name: '디에구 몬테라',
     isVirtual: true,
     category: '외국인',
     role: '투수',
@@ -1504,7 +1504,7 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
   {
     id: 'vfor-2027-NC-1B1',
     teamId: 'NC',
-    name: '펜내시 오스웰스',
+    name: '요언 솔레라',
     isVirtual: true,
     category: '외국인',
     role: '타자',

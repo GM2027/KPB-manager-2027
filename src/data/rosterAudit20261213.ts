@@ -18,8 +18,8 @@ import {
 const ACTIVE_TIERS = new Set<Player['rosterTier']>(['1군', '2군', '육성']);
 const INACTIVE_TIERS = new Set<Player['rosterTier']>(['FA', '은퇴', '해외이적', '제외후보']);
 const UNIFORM_AUDIT_ID = `${ROSTER_AUDIT_ID}-uniform`;
-/** 성태훈 FA 보상선수: 강인건 SSG → 삼성 (2026-12-11 지명) */
-const COMPENSATION_TRANSFER = { id: '2026-SSG-57', name: '강인건', from: 'SSG' as TeamId, to: '삼성' as TeamId };
+/** 구자우 FA 보상선수: 박시호 SSG → 삼성 (2026-12-11 지명) */
+const COMPENSATION_TRANSFER = { id: '2026-SSG-57', name: '박시호', from: 'SSG' as TeamId, to: '삼성' as TeamId };
 
 const militaryById = new Map(AUDIT_MILITARY_SERVING.map((m) => [m.id, m]));
 const departureById = new Map(AUDIT_DEPARTURES.map((d) => [d.id, d]));
@@ -216,7 +216,7 @@ function applyStatus(p: Player): boolean {
 function applyCompensationTransfer(p: Player): boolean {
   const spec = COMPENSATION_TRANSFER;
   if (p.id !== spec.id || p.teamId !== spec.from || !ACTIVE_TIERS.has(p.rosterTier)) return false;
-  const note = '성태훈 FA 보상선수 지명 (2026-12-11 삼성 발표)';
+  const note = '구자우 FA 보상선수 지명 (2026-12-11 삼성 발표)';
   p.teamId = spec.to;
   p.isOneClubMan = false;
   p.clubTenureSeasons = 1;

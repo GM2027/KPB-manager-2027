@@ -12,8 +12,8 @@ import { emptyBatterStats, emptyPitcherStats } from './stats';
  */
 
 const VIRTUAL_FUTURES_NAMES = [
-  '최호하', '박현서', '배휘훈', '정시우', '최민성',
-  '강우빈', '조윤재', '한서진', '최경준', '신지훈',
+  '김도연', '박현서', '이준후', '정시우', '최민성',
+  '강우빈', '조윤재', '한서진', '오태훈', '신지훈',
 ];
 
 const VIRTUAL_DEV_NAMES = [

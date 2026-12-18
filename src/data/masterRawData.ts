@@ -28,96 +28,96 @@ export const MASTER_CURRENT_STATE = {
     "registered": 29,
     "active_for_game": 27,
     "excluded_from_game_day": [
-      "김승윤",
-      "신호규"
+      "강재문",
+      "장규훈"
     ],
     "opening_wait": [
-      "이나엽"
+      "유로겸"
     ],
     "newly_signed": [
-      "김승윤",
-      "김원석",
-      "강종교",
-      "최강철",
-      "신호규"
+      "강재문",
+      "이도연",
+      "하주식",
+      "손아석",
+      "장규훈"
     ],
     "rotation": [
-      "이효엽",
-      "이준운",
-      "웰스턴 웰데인",
-      "랭번 세풀번",
-      "랴오쯔양"
+      "류현준",
+      "문동준",
+      "트로우 왓센",
+      "오안 화이토",
+      "왕옌창"
     ],
     "bullpen": [
-      "김태하",
-      "최나빈",
-      "이우훈",
-      "김상빈",
-      "정범수",
-      "장휘서",
-      "서석식",
-      "이은서"
+      "김서훈",
+      "주현성",
+      "손동훈",
+      "박상완",
+      "엄상빈",
+      "황준수",
+      "조동우",
+      "정우준"
     ],
     "lineup": [
       {
         "order": 1,
-        "name": "양겸종",
+        "name": "문현범",
         "position": "LF"
       },
       {
         "order": 2,
-        "name": "캐스란테",
+        "name": "페라저",
         "position": "RF"
       },
       {
         "order": 3,
-        "name": "조유민",
+        "name": "노시훈",
         "position": "3B"
       },
       {
         "order": 4,
-        "name": "남정민",
+        "name": "강백후",
         "position": "DH"
       },
       {
         "order": 5,
-        "name": "차시한",
+        "name": "채은승",
         "position": "1B"
       },
       {
         "order": 6,
-        "name": "안상수",
+        "name": "허인수",
         "position": "C"
       },
       {
         "order": 7,
-        "name": "김로완",
+        "name": "황영준",
         "position": "2B"
       },
       {
         "order": 8,
-        "name": "이호규",
+        "name": "이진윤",
         "position": "CF"
       },
       {
         "order": 9,
-        "name": "안민태",
+        "name": "심우진",
         "position": "SS"
       }
     ],
     "bench": [
-      "주호근",
-      "배동범",
-      "김원석",
-      "강종교",
-      "최강철",
-      "신호규"
+      "최재현",
+      "김태영",
+      "이도연",
+      "하주식",
+      "손아석",
+      "장규훈"
     ]
   },
   "coaches": [
-    "장인찬",
-    "박유영",
-    "지세빈"
+    "류지환",
+    "양상민",
+    "장종현"
   ],
   "special_draft_signed_rookies": 11,
   "completed_series": [
@@ -759,7 +759,7 @@ export const MASTER_KT_SERIES = {
     {
       "g": 1,
       "date": "2026-03-31",
-      "starter": "랭번 세풀번",
+      "starter": "오안 화이토",
       "away": 1,
       "home": 5,
       "score": {
@@ -787,7 +787,7 @@ export const MASTER_KT_SERIES = {
         ]
       },
       "hb": {
-        "양겸종": {
+        "문현범": {
           "G": 1,
           "PA": 5,
           "AB": 4,
@@ -804,7 +804,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "캐스란테": {
+        "페라저": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -821,7 +821,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "조유민": {
+        "노시훈": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -838,7 +838,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "남정민": {
+        "강백후": {
           "G": 1,
           "PA": 4,
           "AB": 3,
@@ -855,7 +855,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "차시한": {
+        "채은승": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -872,7 +872,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "안상수": {
+        "허인수": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -889,7 +889,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "김로완": {
+        "황영준": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -906,7 +906,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "이호규": {
+        "이진윤": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -923,7 +923,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "안민태": {
+        "심우진": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -942,7 +942,7 @@ export const MASTER_KT_SERIES = {
         }
       },
       "hp": {
-        "랭번 세풀번": {
+        "오안 화이토": {
           "G": 1,
           "GS": 1,
           "outs": 18,
@@ -958,7 +958,7 @@ export const MASTER_KT_SERIES = {
           "HR": 1,
           "PC": 75
         },
-        "최나빈": {
+        "주현성": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -974,7 +974,7 @@ export const MASTER_KT_SERIES = {
           "HR": 0,
           "PC": 12
         },
-        "이우훈": {
+        "손동훈": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -990,7 +990,7 @@ export const MASTER_KT_SERIES = {
           "HR": 0,
           "PC": 20
         },
-        "김태하": {
+        "김서훈": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -1009,16 +1009,16 @@ export const MASTER_KT_SERIES = {
       },
       "winning": "한화",
       "pitch_plan": [
-        "랭번 세풀번",
-        "최나빈",
-        "이우훈",
-        "김태하"
+        "오안 화이토",
+        "주현성",
+        "손동훈",
+        "김서훈"
       ]
     },
     {
       "g": 2,
       "date": "2026-04-01",
-      "starter": "랴오쯔양",
+      "starter": "왕옌창",
       "away": 6,
       "home": 2,
       "score": {
@@ -1046,7 +1046,7 @@ export const MASTER_KT_SERIES = {
         ]
       },
       "hb": {
-        "양겸종": {
+        "문현범": {
           "G": 1,
           "PA": 5,
           "AB": 4,
@@ -1063,7 +1063,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "캐스란테": {
+        "페라저": {
           "G": 1,
           "PA": 5,
           "AB": 5,
@@ -1080,7 +1080,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "조유민": {
+        "노시훈": {
           "G": 1,
           "PA": 5,
           "AB": 5,
@@ -1097,7 +1097,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "남정민": {
+        "강백후": {
           "G": 1,
           "PA": 5,
           "AB": 5,
@@ -1114,7 +1114,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "차시한": {
+        "채은승": {
           "G": 1,
           "PA": 5,
           "AB": 4,
@@ -1131,7 +1131,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "안상수": {
+        "허인수": {
           "G": 1,
           "PA": 5,
           "AB": 5,
@@ -1148,7 +1148,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "김로완": {
+        "황영준": {
           "G": 1,
           "PA": 5,
           "AB": 5,
@@ -1165,7 +1165,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "이호규": {
+        "이진윤": {
           "G": 1,
           "PA": 4,
           "AB": 2,
@@ -1182,7 +1182,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "안민태": {
+        "심우진": {
           "G": 1,
           "PA": 4,
           "AB": 3,
@@ -1201,7 +1201,7 @@ export const MASTER_KT_SERIES = {
         }
       },
       "hp": {
-        "랴오쯔양": {
+        "왕옌창": {
           "G": 1,
           "GS": 1,
           "outs": 18,
@@ -1217,7 +1217,7 @@ export const MASTER_KT_SERIES = {
           "HR": 3,
           "PC": 104
         },
-        "장휘서": {
+        "황준수": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -1233,7 +1233,7 @@ export const MASTER_KT_SERIES = {
           "HR": 0,
           "PC": 22
         },
-        "김상빈": {
+        "박상완": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -1249,7 +1249,7 @@ export const MASTER_KT_SERIES = {
           "HR": 0,
           "PC": 20
         },
-        "이은서": {
+        "정우준": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -1268,16 +1268,16 @@ export const MASTER_KT_SERIES = {
       },
       "winning": "KT",
       "pitch_plan": [
-        "랴오쯔양",
-        "장휘서",
-        "김상빈",
-        "이은서"
+        "왕옌창",
+        "황준수",
+        "박상완",
+        "정우준"
       ]
     },
     {
       "g": 3,
       "date": "2026-04-02",
-      "starter": "이효엽",
+      "starter": "류현준",
       "away": 4,
       "home": 5,
       "score": {
@@ -1305,7 +1305,7 @@ export const MASTER_KT_SERIES = {
         ]
       },
       "hb": {
-        "양겸종": {
+        "문현범": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -1322,7 +1322,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "캐스란테": {
+        "페라저": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -1339,7 +1339,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "조유민": {
+        "노시훈": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -1356,7 +1356,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "남정민": {
+        "강백후": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -1373,7 +1373,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "차시한": {
+        "채은승": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -1390,7 +1390,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "안상수": {
+        "허인수": {
           "G": 1,
           "PA": 4,
           "AB": 3,
@@ -1407,7 +1407,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "김로완": {
+        "황영준": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -1424,7 +1424,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "이호규": {
+        "이진윤": {
           "G": 1,
           "PA": 4,
           "AB": 3,
@@ -1441,7 +1441,7 @@ export const MASTER_KT_SERIES = {
           "HBP": 0,
           "SF": 0
         },
-        "안민태": {
+        "심우진": {
           "G": 1,
           "PA": 4,
           "AB": 4,
@@ -1460,7 +1460,7 @@ export const MASTER_KT_SERIES = {
         }
       },
       "hp": {
-        "이효엽": {
+        "류현준": {
           "G": 1,
           "GS": 1,
           "outs": 18,
@@ -1476,7 +1476,7 @@ export const MASTER_KT_SERIES = {
           "HR": 1,
           "PC": 70
         },
-        "서석식": {
+        "조동우": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -1492,7 +1492,7 @@ export const MASTER_KT_SERIES = {
           "HR": 1,
           "PC": 30
         },
-        "정범수": {
+        "엄상빈": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -1508,7 +1508,7 @@ export const MASTER_KT_SERIES = {
           "HR": 0,
           "PC": 10
         },
-        "김태하": {
+        "김서훈": {
           "G": 1,
           "GS": 0,
           "outs": 3,
@@ -1527,10 +1527,10 @@ export const MASTER_KT_SERIES = {
       },
       "winning": "한화",
       "pitch_plan": [
-        "이효엽",
-        "서석식",
-        "정범수",
-        "김태하"
+        "류현준",
+        "조동우",
+        "엄상빈",
+        "김서훈"
       ]
     }
   ]
@@ -1541,7 +1541,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "LG-B01",
-        "name": "박하엽",
+        "name": "홍창규",
         "team": "LG",
         "role": "타자",
         "order": 1,
@@ -1550,7 +1550,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B02",
-        "name": "이동기",
+        "name": "문성준",
         "team": "LG",
         "role": "타자",
         "order": 2,
@@ -1559,7 +1559,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B03",
-        "name": "이은혁",
+        "name": "문보강",
         "team": "LG",
         "role": "타자",
         "order": 3,
@@ -1568,7 +1568,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B04",
-        "name": "덴데나스",
+        "name": "오스턴",
         "team": "LG",
         "role": "타자",
         "order": 4,
@@ -1577,7 +1577,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B05",
-        "name": "서현찬",
+        "name": "박동완",
         "team": "LG",
         "role": "타자",
         "order": 5,
@@ -1586,7 +1586,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B06",
-        "name": "황효현",
+        "name": "오지훈",
         "team": "LG",
         "role": "타자",
         "order": 6,
@@ -1595,7 +1595,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B07",
-        "name": "백예섭",
+        "name": "박해문",
         "team": "LG",
         "role": "타자",
         "order": 7,
@@ -1604,7 +1604,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B08",
-        "name": "손호철",
+        "name": "신민제",
         "team": "LG",
         "role": "타자",
         "order": 8,
@@ -1613,7 +1613,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-B09",
-        "name": "고형석",
+        "name": "구본현",
         "team": "LG",
         "role": "타자",
         "order": 9,
@@ -1624,7 +1624,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "LG-P01",
-        "name": "말로켈",
+        "name": "치리노즈",
         "team": "LG",
         "role": "투수",
         "order": 1,
@@ -1633,7 +1633,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-P02",
-        "name": "에스칼턴",
+        "name": "톨허스토",
         "team": "LG",
         "role": "투수",
         "order": 2,
@@ -1642,7 +1642,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-P03",
-        "name": "김현재",
+        "name": "임찬균",
         "team": "LG",
         "role": "투수",
         "order": 3,
@@ -1651,7 +1651,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-P04",
-        "name": "남태완",
+        "name": "이정영",
         "team": "LG",
         "role": "투수",
         "order": 4,
@@ -1660,7 +1660,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-P05",
-        "name": "안겸형",
+        "name": "김진승",
         "team": "LG",
         "role": "투수",
         "order": 5,
@@ -1669,7 +1669,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-P06",
-        "name": "지효운",
+        "name": "유영철",
         "team": "LG",
         "role": "투수",
         "order": 6,
@@ -1678,7 +1678,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-P07",
-        "name": "최대현",
+        "name": "백승훈",
         "team": "LG",
         "role": "투수",
         "order": 7,
@@ -1687,7 +1687,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "LG-P08",
-        "name": "이종열",
+        "name": "김영욱",
         "team": "LG",
         "role": "투수",
         "order": 8,
@@ -1700,7 +1700,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "두산-B01",
-        "name": "정훈식",
+        "name": "정수범",
         "team": "두산",
         "role": "타자",
         "order": 1,
@@ -1709,7 +1709,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B02",
-        "name": "김태열",
+        "name": "김민섭",
         "team": "두산",
         "role": "타자",
         "order": 2,
@@ -1718,7 +1718,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B03",
-        "name": "박찬윤",
+        "name": "양의진",
         "team": "두산",
         "role": "타자",
         "order": 3,
@@ -1727,7 +1727,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B04",
-        "name": "한재결",
+        "name": "양석훈",
         "team": "두산",
         "role": "타자",
         "order": 4,
@@ -1736,7 +1736,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B05",
-        "name": "카르필드",
+        "name": "카메룬",
         "team": "두산",
         "role": "타자",
         "order": 5,
@@ -1745,7 +1745,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B06",
-        "name": "배유종",
+        "name": "강승후",
         "team": "두산",
         "role": "타자",
         "order": 6,
@@ -1754,7 +1754,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B07",
-        "name": "김진규",
+        "name": "박찬후",
         "team": "두산",
         "role": "타자",
         "order": 7,
@@ -1763,7 +1763,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B08",
-        "name": "허세근",
+        "name": "오명준",
         "team": "두산",
         "role": "타자",
         "order": 8,
@@ -1772,7 +1772,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-B09",
-        "name": "정지현",
+        "name": "조수현",
         "team": "두산",
         "role": "타자",
         "order": 9,
@@ -1783,7 +1783,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "두산-P01",
-        "name": "리드버그",
+        "name": "플렉슨",
         "team": "두산",
         "role": "투수",
         "order": 1,
@@ -1792,7 +1792,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-P02",
-        "name": "몬타로사",
+        "name": "잭로고",
         "team": "두산",
         "role": "투수",
         "order": 2,
@@ -1801,7 +1801,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-P03",
-        "name": "최솔",
+        "name": "곽범",
         "team": "두산",
         "role": "투수",
         "order": 3,
@@ -1810,7 +1810,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-P04",
-        "name": "이휘진",
+        "name": "최원진",
         "team": "두산",
         "role": "투수",
         "order": 4,
@@ -1819,7 +1819,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-P05",
-        "name": "문범건",
+        "name": "김택윤",
         "team": "두산",
         "role": "투수",
         "order": 5,
@@ -1828,7 +1828,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-P06",
-        "name": "김상결",
+        "name": "이병현",
         "team": "두산",
         "role": "투수",
         "order": 6,
@@ -1837,7 +1837,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-P07",
-        "name": "이영서",
+        "name": "박치군",
         "team": "두산",
         "role": "투수",
         "order": 7,
@@ -1846,7 +1846,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "두산-P08",
-        "name": "장나엽",
+        "name": "이용철",
         "team": "두산",
         "role": "투수",
         "order": 8,
@@ -1859,7 +1859,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "KT-B01",
-        "name": "성호오",
+        "name": "배정도",
         "team": "KT",
         "role": "타자",
         "order": 1,
@@ -1868,7 +1868,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B02",
-        "name": "김유석",
+        "name": "김현서",
         "team": "KT",
         "role": "타자",
         "order": 2,
@@ -1877,7 +1877,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B03",
-        "name": "박강완",
+        "name": "안현문",
         "team": "KT",
         "role": "타자",
         "order": 3,
@@ -1886,7 +1886,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B04",
-        "name": "정선하",
+        "name": "장성욱",
         "team": "KT",
         "role": "타자",
         "order": 4,
@@ -1895,7 +1895,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B05",
-        "name": "서지하",
+        "name": "허경문",
         "team": "KT",
         "role": "타자",
         "order": 5,
@@ -1904,7 +1904,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B06",
-        "name": "오캄이크",
+        "name": "힐리어도",
         "team": "KT",
         "role": "타자",
         "order": 6,
@@ -1913,7 +1913,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B07",
-        "name": "이세환",
+        "name": "김상서",
         "team": "KT",
         "role": "타자",
         "order": 7,
@@ -1922,7 +1922,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B08",
-        "name": "이은엽",
+        "name": "오윤식",
         "team": "KT",
         "role": "타자",
         "order": 8,
@@ -1931,7 +1931,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-B09",
-        "name": "이휘진",
+        "name": "최원진",
         "team": "KT",
         "role": "타자",
         "order": 9,
@@ -1942,7 +1942,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "KT-P01",
-        "name": "최솔태",
+        "name": "소형진",
         "team": "KT",
         "role": "투수",
         "order": 1,
@@ -1951,7 +1951,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-P02",
-        "name": "하트웰",
+        "name": "사우아",
         "team": "KT",
         "role": "투수",
         "order": 2,
@@ -1960,7 +1960,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-P03",
-        "name": "던라일",
+        "name": "보쉴린",
         "team": "KT",
         "role": "투수",
         "order": 3,
@@ -1969,7 +1969,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-P04",
-        "name": "하야하라",
+        "name": "스기모트",
         "team": "KT",
         "role": "투수",
         "order": 4,
@@ -1978,7 +1978,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-P05",
-        "name": "정예현",
+        "name": "박영훈",
         "team": "KT",
         "role": "투수",
         "order": 5,
@@ -1987,7 +1987,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-P06",
-        "name": "서영철",
+        "name": "김민민",
         "team": "KT",
         "role": "투수",
         "order": 6,
@@ -1996,7 +1996,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-P07",
-        "name": "김유",
+        "name": "주건",
         "team": "KT",
         "role": "투수",
         "order": 7,
@@ -2005,7 +2005,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KT-P08",
-        "name": "전영환",
+        "name": "한승현",
         "team": "KT",
         "role": "투수",
         "order": 8,
@@ -2018,7 +2018,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "키움-B01",
-        "name": "김진엽",
+        "name": "이주훈",
         "team": "키움",
         "role": "타자",
         "order": 1,
@@ -2027,7 +2027,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B02",
-        "name": "한승교",
+        "name": "김태준",
         "team": "키움",
         "role": "타자",
         "order": 2,
@@ -2036,7 +2036,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B03",
-        "name": "말로웨더",
+        "name": "브룩즈",
         "team": "키움",
         "role": "타자",
         "order": 3,
@@ -2045,7 +2045,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B04",
-        "name": "박우완",
+        "name": "최주훈",
         "team": "키움",
         "role": "타자",
         "order": 4,
@@ -2054,7 +2054,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B05",
-        "name": "최윤수",
+        "name": "임지연",
         "team": "키움",
         "role": "타자",
         "order": 5,
@@ -2063,7 +2063,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B06",
-        "name": "박동교",
+        "name": "이형중",
         "team": "키움",
         "role": "타자",
         "order": 6,
@@ -2072,7 +2072,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B07",
-        "name": "조도교",
+        "name": "김건현",
         "team": "키움",
         "role": "타자",
         "order": 7,
@@ -2081,7 +2081,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B08",
-        "name": "김인서",
+        "name": "안치호",
         "team": "키움",
         "role": "타자",
         "order": 8,
@@ -2090,7 +2090,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-B09",
-        "name": "정하섭",
+        "name": "박수중",
         "team": "키움",
         "role": "타자",
         "order": 9,
@@ -2101,7 +2101,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "키움-P01",
-        "name": "노스라일",
+        "name": "알칸타로",
         "team": "키움",
         "role": "투수",
         "order": 1,
@@ -2110,7 +2110,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-P02",
-        "name": "페냐웰스",
+        "name": "와일즈",
         "team": "키움",
         "role": "투수",
         "order": 2,
@@ -2119,7 +2119,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-P03",
-        "name": "서은혁",
+        "name": "하영문",
         "team": "키움",
         "role": "투수",
         "order": 3,
@@ -2128,7 +2128,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-P04",
-        "name": "히이조노",
+        "name": "유트",
         "team": "키움",
         "role": "투수",
         "order": 4,
@@ -2137,7 +2137,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-P05",
-        "name": "최결윤",
+        "name": "김재용",
         "team": "키움",
         "role": "투수",
         "order": 5,
@@ -2146,7 +2146,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-P06",
-        "name": "이인오",
+        "name": "김성재",
         "team": "키움",
         "role": "투수",
         "order": 6,
@@ -2155,7 +2155,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-P07",
-        "name": "김태영",
+        "name": "박진현",
         "team": "키움",
         "role": "투수",
         "order": 7,
@@ -2164,7 +2164,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "키움-P08",
-        "name": "정석한",
+        "name": "전준필",
         "team": "키움",
         "role": "투수",
         "order": 8,
@@ -2177,7 +2177,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "SSG-B01",
-        "name": "이도엽",
+        "name": "최지현",
         "team": "SSG",
         "role": "타자",
         "order": 1,
@@ -2186,7 +2186,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B02",
-        "name": "이나빈",
+        "name": "박성하",
         "team": "SSG",
         "role": "타자",
         "order": 2,
@@ -2195,7 +2195,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B03",
-        "name": "이율",
+        "name": "최진",
         "team": "SSG",
         "role": "타자",
         "order": 3,
@@ -2204,7 +2204,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B04",
-        "name": "카르로브",
+        "name": "에레디오",
         "team": "SSG",
         "role": "타자",
         "order": 4,
@@ -2213,7 +2213,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B05",
-        "name": "정인규",
+        "name": "김재우",
         "team": "SSG",
         "role": "타자",
         "order": 5,
@@ -2222,7 +2222,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B06",
-        "name": "한준식",
+        "name": "고명진",
         "team": "SSG",
         "role": "타자",
         "order": 6,
@@ -2231,7 +2231,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B07",
-        "name": "김수현",
+        "name": "오태준",
         "team": "SSG",
         "role": "타자",
         "order": 7,
@@ -2240,7 +2240,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B08",
-        "name": "최동오",
+        "name": "조형욱",
         "team": "SSG",
         "role": "타자",
         "order": 8,
@@ -2249,7 +2249,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-B09",
-        "name": "김윤규",
+        "name": "정준제",
         "team": "SSG",
         "role": "타자",
         "order": 9,
@@ -2260,7 +2260,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "SSG-P01",
-        "name": "세풀번",
+        "name": "화이토",
         "team": "SSG",
         "role": "투수",
         "order": 1,
@@ -2269,7 +2269,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-P02",
-        "name": "웰포",
+        "name": "베니지아누",
         "team": "SSG",
         "role": "투수",
         "order": 2,
@@ -2278,7 +2278,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-P03",
-        "name": "이도성",
+        "name": "문승완",
         "team": "SSG",
         "role": "투수",
         "order": 3,
@@ -2287,7 +2287,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-P04",
-        "name": "이훈성",
+        "name": "김건욱",
         "team": "SSG",
         "role": "투수",
         "order": 4,
@@ -2296,7 +2296,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-P05",
-        "name": "이휘현",
+        "name": "조병훈",
         "team": "SSG",
         "role": "투수",
         "order": 5,
@@ -2305,7 +2305,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-P06",
-        "name": "정율태",
+        "name": "노경윤",
         "team": "SSG",
         "role": "투수",
         "order": 6,
@@ -2314,7 +2314,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-P07",
-        "name": "정민빈",
+        "name": "김택현",
         "team": "SSG",
         "role": "투수",
         "order": 7,
@@ -2323,7 +2323,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "SSG-P08",
-        "name": "강시오",
+        "name": "이로우",
         "team": "SSG",
         "role": "투수",
         "order": 8,
@@ -2336,7 +2336,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "NC-B01",
-        "name": "민범영",
+        "name": "박민욱",
         "team": "NC",
         "role": "타자",
         "order": 1,
@@ -2345,7 +2345,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B02",
-        "name": "박진서",
+        "name": "김주완",
         "team": "NC",
         "role": "타자",
         "order": 2,
@@ -2354,7 +2354,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B03",
-        "name": "심규완",
+        "name": "박건욱",
         "team": "NC",
         "role": "타자",
         "order": 3,
@@ -2363,7 +2363,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B04",
-        "name": "펜로우",
+        "name": "데이비센",
         "team": "NC",
         "role": "타자",
         "order": 4,
@@ -2372,7 +2372,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B05",
-        "name": "권수오",
+        "name": "권희도",
         "team": "NC",
         "role": "타자",
         "order": 5,
@@ -2381,7 +2381,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B06",
-        "name": "윤진혁",
+        "name": "김휘진",
         "team": "NC",
         "role": "타자",
         "order": 6,
@@ -2390,7 +2390,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B07",
-        "name": "정효태",
+        "name": "서호찬",
         "team": "NC",
         "role": "타자",
         "order": 7,
@@ -2399,7 +2399,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B08",
-        "name": "김승겸",
+        "name": "김형진",
         "team": "NC",
         "role": "타자",
         "order": 8,
@@ -2408,7 +2408,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-B09",
-        "name": "한영윤",
+        "name": "천재훈",
         "team": "NC",
         "role": "타자",
         "order": 9,
@@ -2419,7 +2419,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "NC-P01",
-        "name": "신율석",
+        "name": "구창준",
         "team": "NC",
         "role": "투수",
         "order": 1,
@@ -2428,7 +2428,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-P02",
-        "name": "엘리웨이",
+        "name": "테일렌",
         "team": "NC",
         "role": "투수",
         "order": 2,
@@ -2437,7 +2437,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-P03",
-        "name": "아오미야",
+        "name": "토도",
         "team": "NC",
         "role": "투수",
         "order": 3,
@@ -2446,7 +2446,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-P04",
-        "name": "엄재후",
+        "name": "류진우",
         "team": "NC",
         "role": "투수",
         "order": 4,
@@ -2455,7 +2455,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-P05",
-        "name": "남선오",
+        "name": "임정후",
         "team": "NC",
         "role": "투수",
         "order": 5,
@@ -2464,7 +2464,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-P06",
-        "name": "최건후",
+        "name": "김진후",
         "team": "NC",
         "role": "투수",
         "order": 6,
@@ -2473,7 +2473,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-P07",
-        "name": "양건교",
+        "name": "배재훈",
         "team": "NC",
         "role": "투수",
         "order": 7,
@@ -2482,7 +2482,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "NC-P08",
-        "name": "남찬성",
+        "name": "임영균",
         "team": "NC",
         "role": "투수",
         "order": 8,
@@ -2495,7 +2495,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "KIA-B01",
-        "name": "김결빈",
+        "name": "김도용",
         "team": "KIA",
         "role": "타자",
         "order": 1,
@@ -2504,7 +2504,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B02",
-        "name": "유선건",
+        "name": "김선범",
         "team": "KIA",
         "role": "타자",
         "order": 2,
@@ -2513,7 +2513,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B03",
-        "name": "우영엽",
+        "name": "나성빈",
         "team": "KIA",
         "role": "타자",
         "order": 3,
@@ -2522,7 +2522,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B04",
-        "name": "조담기",
+        "name": "김호훈",
         "team": "KIA",
         "role": "타자",
         "order": 4,
@@ -2531,7 +2531,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B05",
-        "name": "오캄리",
+        "name": "카스트라",
         "team": "KIA",
         "role": "타자",
         "order": 5,
@@ -2540,7 +2540,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B06",
-        "name": "전휘결",
+        "name": "오선욱",
         "team": "KIA",
         "role": "타자",
         "order": 6,
@@ -2549,7 +2549,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B07",
-        "name": "이태훈",
+        "name": "변우현",
         "team": "KIA",
         "role": "타자",
         "order": 7,
@@ -2558,7 +2558,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B08",
-        "name": "이수후",
+        "name": "한준서",
         "team": "KIA",
         "role": "타자",
         "order": 8,
@@ -2567,7 +2567,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-B09",
-        "name": "강인현",
+        "name": "윤도훈",
         "team": "KIA",
         "role": "타자",
         "order": 9,
@@ -2578,7 +2578,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "KIA-P01",
-        "name": "홀리",
+        "name": "네이르",
         "team": "KIA",
         "role": "투수",
         "order": 1,
@@ -2587,7 +2587,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-P02",
-        "name": "손다로브",
+        "name": "올렌",
         "team": "KIA",
         "role": "투수",
         "order": 2,
@@ -2596,7 +2596,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-P03",
-        "name": "노현웅",
+        "name": "양현중",
         "team": "KIA",
         "role": "투수",
         "order": 3,
@@ -2605,7 +2605,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-P04",
-        "name": "박은하",
+        "name": "이의린",
         "team": "KIA",
         "role": "투수",
         "order": 4,
@@ -2614,7 +2614,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-P05",
-        "name": "최유기",
+        "name": "정해용",
         "team": "KIA",
         "role": "투수",
         "order": 5,
@@ -2623,7 +2623,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-P06",
-        "name": "박경교",
+        "name": "전상훈",
         "team": "KIA",
         "role": "투수",
         "order": 6,
@@ -2632,7 +2632,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-P07",
-        "name": "이원하",
+        "name": "조상욱",
         "team": "KIA",
         "role": "투수",
         "order": 7,
@@ -2641,7 +2641,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "KIA-P08",
-        "name": "손은운",
+        "name": "최지빈",
         "team": "KIA",
         "role": "투수",
         "order": 8,
@@ -2654,7 +2654,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "삼성-B01",
-        "name": "박성석",
+        "name": "김지철",
         "team": "삼성",
         "role": "타자",
         "order": 1,
@@ -2663,7 +2663,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B02",
-        "name": "성태훈",
+        "name": "구자우",
         "team": "삼성",
         "role": "타자",
         "order": 2,
@@ -2672,7 +2672,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B03",
-        "name": "캐스턴",
+        "name": "디아스",
         "team": "삼성",
         "role": "타자",
         "order": 3,
@@ -2681,7 +2681,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B04",
-        "name": "김현환",
+        "name": "최형욱",
         "team": "삼성",
         "role": "타자",
         "order": 4,
@@ -2690,7 +2690,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B05",
-        "name": "김서호",
+        "name": "김영용",
         "team": "삼성",
         "role": "타자",
         "order": 5,
@@ -2699,7 +2699,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B06",
-        "name": "조겸교",
+        "name": "이재훈",
         "team": "삼성",
         "role": "타자",
         "order": 6,
@@ -2708,7 +2708,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B07",
-        "name": "김호혁",
+        "name": "강민후",
         "team": "삼성",
         "role": "타자",
         "order": 7,
@@ -2717,7 +2717,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B08",
-        "name": "양승건",
+        "name": "류지훈",
         "team": "삼성",
         "role": "타자",
         "order": 8,
@@ -2726,7 +2726,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-B09",
-        "name": "정태윤",
+        "name": "김성연",
         "team": "삼성",
         "role": "타자",
         "order": 9,
@@ -2737,7 +2737,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "삼성-P01",
-        "name": "로스로우",
+        "name": "후라드",
         "team": "삼성",
         "role": "투수",
         "order": 1,
@@ -2746,7 +2746,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-P02",
-        "name": "하그포",
+        "name": "오러클룬",
         "team": "삼성",
         "role": "투수",
         "order": 2,
@@ -2755,7 +2755,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-P03",
-        "name": "김규원",
+        "name": "최원탁",
         "team": "삼성",
         "role": "투수",
         "order": 3,
@@ -2764,7 +2764,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-P04",
-        "name": "김호규",
+        "name": "이승환",
         "team": "삼성",
         "role": "투수",
         "order": 4,
@@ -2773,7 +2773,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-P05",
-        "name": "박강엽",
+        "name": "김재유",
         "team": "삼성",
         "role": "투수",
         "order": 5,
@@ -2782,7 +2782,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-P06",
-        "name": "김윤영",
+        "name": "배찬성",
         "team": "삼성",
         "role": "투수",
         "order": 6,
@@ -2791,7 +2791,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-P07",
-        "name": "권예완",
+        "name": "최지건",
         "team": "삼성",
         "role": "투수",
         "order": 7,
@@ -2800,7 +2800,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "삼성-P08",
-        "name": "안강민",
+        "name": "임기용",
         "team": "삼성",
         "role": "투수",
         "order": 8,
@@ -2813,7 +2813,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "hitters": [
       {
         "id": "롯데-B01",
-        "name": "권인범",
+        "name": "황성범",
         "team": "롯데",
         "role": "타자",
         "order": 1,
@@ -2822,7 +2822,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B02",
-        "name": "최하찬",
+        "name": "윤동휘",
         "team": "롯데",
         "role": "타자",
         "order": 2,
@@ -2831,7 +2831,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B03",
-        "name": "덴웨이",
+        "name": "레이예즈",
         "team": "롯데",
         "role": "타자",
         "order": 3,
@@ -2840,7 +2840,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B04",
-        "name": "이하범",
+        "name": "전준욱",
         "team": "롯데",
         "role": "타자",
         "order": 4,
@@ -2849,7 +2849,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B05",
-        "name": "정시영",
+        "name": "손호용",
         "team": "롯데",
         "role": "타자",
         "order": 5,
@@ -2858,7 +2858,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B06",
-        "name": "김태우",
+        "name": "전민제",
         "team": "롯데",
         "role": "타자",
         "order": 6,
@@ -2867,7 +2867,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B07",
-        "name": "장동결",
+        "name": "유강민",
         "team": "롯데",
         "role": "타자",
         "order": 7,
@@ -2876,7 +2876,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B08",
-        "name": "이선범",
+        "name": "한태준",
         "team": "롯데",
         "role": "타자",
         "order": 8,
@@ -2885,7 +2885,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-B09",
-        "name": "박종빈",
+        "name": "장두승",
         "team": "롯데",
         "role": "타자",
         "order": 9,
@@ -2896,7 +2896,7 @@ export const MASTER_9TEAM_ROSTERS = {
     "pitchers": [
       {
         "id": "롯데-P01",
-        "name": "에스칼이크",
+        "name": "비슬린",
         "team": "롯데",
         "role": "투수",
         "order": 1,
@@ -2905,7 +2905,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-P02",
-        "name": "위트모어",
+        "name": "로드리게즈",
         "team": "롯데",
         "role": "투수",
         "order": 2,
@@ -2914,7 +2914,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-P03",
-        "name": "이겸영",
+        "name": "박세용",
         "team": "롯데",
         "role": "투수",
         "order": 3,
@@ -2923,7 +2923,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-P04",
-        "name": "황나기",
+        "name": "이민식",
         "team": "롯데",
         "role": "투수",
         "order": 4,
@@ -2932,7 +2932,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-P05",
-        "name": "강성겸",
+        "name": "김원종",
         "team": "롯데",
         "role": "투수",
         "order": 5,
@@ -2941,7 +2941,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-P06",
-        "name": "윤준철",
+        "name": "최준영",
         "team": "롯데",
         "role": "투수",
         "order": 6,
@@ -2950,7 +2950,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-P07",
-        "name": "최로찬",
+        "name": "정철완",
         "team": "롯데",
         "role": "투수",
         "order": 7,
@@ -2959,7 +2959,7 @@ export const MASTER_9TEAM_ROSTERS = {
       },
       {
         "id": "롯데-P08",
-        "name": "방용근",
+        "name": "윤성범",
         "team": "롯데",
         "role": "투수",
         "order": 8,
@@ -2973,7 +2973,7 @@ export const MASTER_9TEAM_ROSTERS = {
 export const MASTER_9TEAM_AGGREGATE = [
   {
     "id": "LG-B01",
-    "name": "박하엽",
+    "name": "홍창규",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3000,7 +3000,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B02",
-    "name": "이동기",
+    "name": "문성준",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3027,7 +3027,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B03",
-    "name": "이은혁",
+    "name": "문보강",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3054,7 +3054,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B04",
-    "name": "덴데나스",
+    "name": "오스턴",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3081,7 +3081,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B05",
-    "name": "서현찬",
+    "name": "박동완",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3108,7 +3108,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B06",
-    "name": "황효현",
+    "name": "오지훈",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3135,7 +3135,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B07",
-    "name": "백예섭",
+    "name": "박해문",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3162,7 +3162,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B08",
-    "name": "손호철",
+    "name": "신민제",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3189,7 +3189,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-B09",
-    "name": "고형석",
+    "name": "구본현",
     "team": "LG",
     "type": "타자",
     "G": 9,
@@ -3216,7 +3216,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P01",
-    "name": "말로켈",
+    "name": "치리노즈",
     "team": "LG",
     "type": "투수",
     "G": 2,
@@ -3238,7 +3238,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P02",
-    "name": "에스칼턴",
+    "name": "톨허스토",
     "team": "LG",
     "type": "투수",
     "G": 2,
@@ -3260,7 +3260,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P03",
-    "name": "김현재",
+    "name": "임찬균",
     "team": "LG",
     "type": "투수",
     "G": 2,
@@ -3282,7 +3282,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P04",
-    "name": "남태완",
+    "name": "이정영",
     "team": "LG",
     "type": "투수",
     "G": 2,
@@ -3304,7 +3304,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P05",
-    "name": "안겸형",
+    "name": "김진승",
     "team": "LG",
     "type": "투수",
     "G": 1,
@@ -3326,7 +3326,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P06",
-    "name": "지효운",
+    "name": "유영철",
     "team": "LG",
     "type": "투수",
     "G": 3,
@@ -3348,7 +3348,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P07",
-    "name": "최대현",
+    "name": "백승훈",
     "team": "LG",
     "type": "투수",
     "G": 3,
@@ -3370,7 +3370,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "LG-P08",
-    "name": "이종열",
+    "name": "김영욱",
     "team": "LG",
     "type": "투수",
     "G": 3,
@@ -3392,7 +3392,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B01",
-    "name": "정훈식",
+    "name": "정수범",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3419,7 +3419,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B02",
-    "name": "김태열",
+    "name": "김민섭",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3446,7 +3446,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B03",
-    "name": "박찬윤",
+    "name": "양의진",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3473,7 +3473,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B04",
-    "name": "한재결",
+    "name": "양석훈",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3500,7 +3500,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B05",
-    "name": "카르필드",
+    "name": "카메룬",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3527,7 +3527,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B06",
-    "name": "배유종",
+    "name": "강승후",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3554,7 +3554,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B07",
-    "name": "김진규",
+    "name": "박찬후",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3581,7 +3581,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B08",
-    "name": "허세근",
+    "name": "오명준",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3608,7 +3608,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-B09",
-    "name": "정지현",
+    "name": "조수현",
     "team": "두산",
     "type": "타자",
     "G": 9,
@@ -3635,7 +3635,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P01",
-    "name": "리드버그",
+    "name": "플렉슨",
     "team": "두산",
     "type": "투수",
     "G": 2,
@@ -3657,7 +3657,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P02",
-    "name": "몬타로사",
+    "name": "잭로고",
     "team": "두산",
     "type": "투수",
     "G": 2,
@@ -3679,7 +3679,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P03",
-    "name": "최솔",
+    "name": "곽범",
     "team": "두산",
     "type": "투수",
     "G": 2,
@@ -3701,7 +3701,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P04",
-    "name": "이휘진",
+    "name": "최원진",
     "team": "두산",
     "type": "투수",
     "G": 2,
@@ -3723,7 +3723,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P05",
-    "name": "문범건",
+    "name": "김택윤",
     "team": "두산",
     "type": "투수",
     "G": 1,
@@ -3745,7 +3745,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P06",
-    "name": "김상결",
+    "name": "이병현",
     "team": "두산",
     "type": "투수",
     "G": 3,
@@ -3767,7 +3767,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P07",
-    "name": "이영서",
+    "name": "박치군",
     "team": "두산",
     "type": "투수",
     "G": 3,
@@ -3789,7 +3789,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "두산-P08",
-    "name": "장나엽",
+    "name": "이용철",
     "team": "두산",
     "type": "투수",
     "G": 3,
@@ -3811,7 +3811,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B01",
-    "name": "성호오",
+    "name": "배정도",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -3838,7 +3838,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B02",
-    "name": "김유석",
+    "name": "김현서",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -3865,7 +3865,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B03",
-    "name": "박강완",
+    "name": "안현문",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -3892,7 +3892,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B04",
-    "name": "정선하",
+    "name": "장성욱",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -3919,7 +3919,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B05",
-    "name": "서지하",
+    "name": "허경문",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -3946,7 +3946,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B06",
-    "name": "오캄이크",
+    "name": "힐리어도",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -3973,7 +3973,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B07",
-    "name": "이세환",
+    "name": "김상서",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -4000,7 +4000,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B08",
-    "name": "이은엽",
+    "name": "오윤식",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -4027,7 +4027,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-B09",
-    "name": "이휘진",
+    "name": "최원진",
     "team": "KT",
     "type": "타자",
     "G": 9,
@@ -4054,7 +4054,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P01",
-    "name": "최솔태",
+    "name": "소형진",
     "team": "KT",
     "type": "투수",
     "G": 2,
@@ -4076,7 +4076,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P02",
-    "name": "하트웰",
+    "name": "사우아",
     "team": "KT",
     "type": "투수",
     "G": 2,
@@ -4098,7 +4098,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P03",
-    "name": "던라일",
+    "name": "보쉴린",
     "team": "KT",
     "type": "투수",
     "G": 2,
@@ -4120,7 +4120,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P04",
-    "name": "하야하라",
+    "name": "스기모트",
     "team": "KT",
     "type": "투수",
     "G": 2,
@@ -4142,7 +4142,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P05",
-    "name": "정예현",
+    "name": "박영훈",
     "team": "KT",
     "type": "투수",
     "G": 1,
@@ -4164,7 +4164,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P06",
-    "name": "서영철",
+    "name": "김민민",
     "team": "KT",
     "type": "투수",
     "G": 3,
@@ -4186,7 +4186,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P07",
-    "name": "김유",
+    "name": "주건",
     "team": "KT",
     "type": "투수",
     "G": 3,
@@ -4208,7 +4208,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KT-P08",
-    "name": "전영환",
+    "name": "한승현",
     "team": "KT",
     "type": "투수",
     "G": 3,
@@ -4230,7 +4230,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B01",
-    "name": "김진엽",
+    "name": "이주훈",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4257,7 +4257,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B02",
-    "name": "한승교",
+    "name": "김태준",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4284,7 +4284,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B03",
-    "name": "말로웨더",
+    "name": "브룩즈",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4311,7 +4311,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B04",
-    "name": "박우완",
+    "name": "최주훈",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4338,7 +4338,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B05",
-    "name": "최윤수",
+    "name": "임지연",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4365,7 +4365,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B06",
-    "name": "박동교",
+    "name": "이형중",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4392,7 +4392,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B07",
-    "name": "조도교",
+    "name": "김건현",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4419,7 +4419,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B08",
-    "name": "김인서",
+    "name": "안치호",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4446,7 +4446,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-B09",
-    "name": "정하섭",
+    "name": "박수중",
     "team": "키움",
     "type": "타자",
     "G": 9,
@@ -4473,7 +4473,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P01",
-    "name": "노스라일",
+    "name": "알칸타로",
     "team": "키움",
     "type": "투수",
     "G": 2,
@@ -4495,7 +4495,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P02",
-    "name": "페냐웰스",
+    "name": "와일즈",
     "team": "키움",
     "type": "투수",
     "G": 2,
@@ -4517,7 +4517,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P03",
-    "name": "서은혁",
+    "name": "하영문",
     "team": "키움",
     "type": "투수",
     "G": 2,
@@ -4539,7 +4539,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P04",
-    "name": "히이조노",
+    "name": "유트",
     "team": "키움",
     "type": "투수",
     "G": 2,
@@ -4561,7 +4561,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P05",
-    "name": "최결윤",
+    "name": "김재용",
     "team": "키움",
     "type": "투수",
     "G": 1,
@@ -4583,7 +4583,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P06",
-    "name": "이인오",
+    "name": "김성재",
     "team": "키움",
     "type": "투수",
     "G": 3,
@@ -4605,7 +4605,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P07",
-    "name": "김태영",
+    "name": "박진현",
     "team": "키움",
     "type": "투수",
     "G": 3,
@@ -4627,7 +4627,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "키움-P08",
-    "name": "정석한",
+    "name": "전준필",
     "team": "키움",
     "type": "투수",
     "G": 3,
@@ -4649,7 +4649,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B01",
-    "name": "이도엽",
+    "name": "최지현",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4676,7 +4676,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B02",
-    "name": "이나빈",
+    "name": "박성하",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4703,7 +4703,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B03",
-    "name": "이율",
+    "name": "최진",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4730,7 +4730,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B04",
-    "name": "카르로브",
+    "name": "에레디오",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4757,7 +4757,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B05",
-    "name": "정인규",
+    "name": "김재우",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4784,7 +4784,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B06",
-    "name": "한준식",
+    "name": "고명진",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4811,7 +4811,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B07",
-    "name": "김수현",
+    "name": "오태준",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4838,7 +4838,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B08",
-    "name": "최동오",
+    "name": "조형욱",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4865,7 +4865,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-B09",
-    "name": "김윤규",
+    "name": "정준제",
     "team": "SSG",
     "type": "타자",
     "G": 9,
@@ -4892,7 +4892,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P01",
-    "name": "세풀번",
+    "name": "화이토",
     "team": "SSG",
     "type": "투수",
     "G": 2,
@@ -4914,7 +4914,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P02",
-    "name": "웰포",
+    "name": "베니지아누",
     "team": "SSG",
     "type": "투수",
     "G": 2,
@@ -4936,7 +4936,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P03",
-    "name": "이도성",
+    "name": "문승완",
     "team": "SSG",
     "type": "투수",
     "G": 2,
@@ -4958,7 +4958,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P04",
-    "name": "이훈성",
+    "name": "김건욱",
     "team": "SSG",
     "type": "투수",
     "G": 2,
@@ -4980,7 +4980,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P05",
-    "name": "이휘현",
+    "name": "조병훈",
     "team": "SSG",
     "type": "투수",
     "G": 1,
@@ -5002,7 +5002,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P06",
-    "name": "정율태",
+    "name": "노경윤",
     "team": "SSG",
     "type": "투수",
     "G": 3,
@@ -5024,7 +5024,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P07",
-    "name": "정민빈",
+    "name": "김택현",
     "team": "SSG",
     "type": "투수",
     "G": 3,
@@ -5046,7 +5046,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "SSG-P08",
-    "name": "강시오",
+    "name": "이로우",
     "team": "SSG",
     "type": "투수",
     "G": 3,
@@ -5068,7 +5068,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B01",
-    "name": "민범영",
+    "name": "박민욱",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5095,7 +5095,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B02",
-    "name": "박진서",
+    "name": "김주완",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5122,7 +5122,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B03",
-    "name": "심규완",
+    "name": "박건욱",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5149,7 +5149,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B04",
-    "name": "펜로우",
+    "name": "데이비센",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5176,7 +5176,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B05",
-    "name": "권수오",
+    "name": "권희도",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5203,7 +5203,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B06",
-    "name": "윤진혁",
+    "name": "김휘진",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5230,7 +5230,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B07",
-    "name": "정효태",
+    "name": "서호찬",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5257,7 +5257,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B08",
-    "name": "김승겸",
+    "name": "김형진",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5284,7 +5284,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-B09",
-    "name": "한영윤",
+    "name": "천재훈",
     "team": "NC",
     "type": "타자",
     "G": 9,
@@ -5311,7 +5311,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P01",
-    "name": "신율석",
+    "name": "구창준",
     "team": "NC",
     "type": "투수",
     "G": 2,
@@ -5333,7 +5333,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P02",
-    "name": "엘리웨이",
+    "name": "테일렌",
     "team": "NC",
     "type": "투수",
     "G": 2,
@@ -5355,7 +5355,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P03",
-    "name": "아오미야",
+    "name": "토도",
     "team": "NC",
     "type": "투수",
     "G": 2,
@@ -5377,7 +5377,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P04",
-    "name": "엄재후",
+    "name": "류진우",
     "team": "NC",
     "type": "투수",
     "G": 2,
@@ -5399,7 +5399,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P05",
-    "name": "남선오",
+    "name": "임정후",
     "team": "NC",
     "type": "투수",
     "G": 1,
@@ -5421,7 +5421,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P06",
-    "name": "최건후",
+    "name": "김진후",
     "team": "NC",
     "type": "투수",
     "G": 3,
@@ -5443,7 +5443,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P07",
-    "name": "양건교",
+    "name": "배재훈",
     "team": "NC",
     "type": "투수",
     "G": 3,
@@ -5465,7 +5465,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "NC-P08",
-    "name": "남찬성",
+    "name": "임영균",
     "team": "NC",
     "type": "투수",
     "G": 3,
@@ -5487,7 +5487,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B01",
-    "name": "김결빈",
+    "name": "김도용",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5514,7 +5514,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B02",
-    "name": "유선건",
+    "name": "김선범",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5541,7 +5541,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B03",
-    "name": "우영엽",
+    "name": "나성빈",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5568,7 +5568,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B04",
-    "name": "조담기",
+    "name": "김호훈",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5595,7 +5595,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B05",
-    "name": "오캄리",
+    "name": "카스트라",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5622,7 +5622,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B06",
-    "name": "전휘결",
+    "name": "오선욱",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5649,7 +5649,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B07",
-    "name": "이태훈",
+    "name": "변우현",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5676,7 +5676,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B08",
-    "name": "이수후",
+    "name": "한준서",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5703,7 +5703,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-B09",
-    "name": "강인현",
+    "name": "윤도훈",
     "team": "KIA",
     "type": "타자",
     "G": 9,
@@ -5730,7 +5730,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P01",
-    "name": "홀리",
+    "name": "네이르",
     "team": "KIA",
     "type": "투수",
     "G": 2,
@@ -5752,7 +5752,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P02",
-    "name": "손다로브",
+    "name": "올렌",
     "team": "KIA",
     "type": "투수",
     "G": 2,
@@ -5774,7 +5774,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P03",
-    "name": "노현웅",
+    "name": "양현중",
     "team": "KIA",
     "type": "투수",
     "G": 2,
@@ -5796,7 +5796,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P04",
-    "name": "박은하",
+    "name": "이의린",
     "team": "KIA",
     "type": "투수",
     "G": 2,
@@ -5818,7 +5818,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P05",
-    "name": "최유기",
+    "name": "정해용",
     "team": "KIA",
     "type": "투수",
     "G": 1,
@@ -5840,7 +5840,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P06",
-    "name": "박경교",
+    "name": "전상훈",
     "team": "KIA",
     "type": "투수",
     "G": 3,
@@ -5862,7 +5862,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P07",
-    "name": "이원하",
+    "name": "조상욱",
     "team": "KIA",
     "type": "투수",
     "G": 3,
@@ -5884,7 +5884,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "KIA-P08",
-    "name": "손은운",
+    "name": "최지빈",
     "team": "KIA",
     "type": "투수",
     "G": 3,
@@ -5906,7 +5906,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B01",
-    "name": "박성석",
+    "name": "김지철",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -5933,7 +5933,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B02",
-    "name": "성태훈",
+    "name": "구자우",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -5960,7 +5960,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B03",
-    "name": "캐스턴",
+    "name": "디아스",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -5987,7 +5987,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B04",
-    "name": "김현환",
+    "name": "최형욱",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -6014,7 +6014,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B05",
-    "name": "김서호",
+    "name": "김영용",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -6041,7 +6041,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B06",
-    "name": "조겸교",
+    "name": "이재훈",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -6068,7 +6068,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B07",
-    "name": "김호혁",
+    "name": "강민후",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -6095,7 +6095,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B08",
-    "name": "양승건",
+    "name": "류지훈",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -6122,7 +6122,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-B09",
-    "name": "정태윤",
+    "name": "김성연",
     "team": "삼성",
     "type": "타자",
     "G": 9,
@@ -6149,7 +6149,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P01",
-    "name": "로스로우",
+    "name": "후라드",
     "team": "삼성",
     "type": "투수",
     "G": 2,
@@ -6171,7 +6171,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P02",
-    "name": "하그포",
+    "name": "오러클룬",
     "team": "삼성",
     "type": "투수",
     "G": 2,
@@ -6193,7 +6193,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P03",
-    "name": "김규원",
+    "name": "최원탁",
     "team": "삼성",
     "type": "투수",
     "G": 2,
@@ -6215,7 +6215,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P04",
-    "name": "김호규",
+    "name": "이승환",
     "team": "삼성",
     "type": "투수",
     "G": 2,
@@ -6237,7 +6237,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P05",
-    "name": "박강엽",
+    "name": "김재유",
     "team": "삼성",
     "type": "투수",
     "G": 1,
@@ -6259,7 +6259,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P06",
-    "name": "김윤영",
+    "name": "배찬성",
     "team": "삼성",
     "type": "투수",
     "G": 3,
@@ -6281,7 +6281,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P07",
-    "name": "권예완",
+    "name": "최지건",
     "team": "삼성",
     "type": "투수",
     "G": 3,
@@ -6303,7 +6303,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "삼성-P08",
-    "name": "안강민",
+    "name": "임기용",
     "team": "삼성",
     "type": "투수",
     "G": 3,
@@ -6325,7 +6325,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B01",
-    "name": "권인범",
+    "name": "황성범",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6352,7 +6352,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B02",
-    "name": "최하찬",
+    "name": "윤동휘",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6379,7 +6379,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B03",
-    "name": "덴웨이",
+    "name": "레이예즈",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6406,7 +6406,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B04",
-    "name": "이하범",
+    "name": "전준욱",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6433,7 +6433,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B05",
-    "name": "정시영",
+    "name": "손호용",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6460,7 +6460,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B06",
-    "name": "김태우",
+    "name": "전민제",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6487,7 +6487,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B07",
-    "name": "장동결",
+    "name": "유강민",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6514,7 +6514,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B08",
-    "name": "이선범",
+    "name": "한태준",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6541,7 +6541,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-B09",
-    "name": "박종빈",
+    "name": "장두승",
     "team": "롯데",
     "type": "타자",
     "G": 9,
@@ -6568,7 +6568,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P01",
-    "name": "에스칼이크",
+    "name": "비슬린",
     "team": "롯데",
     "type": "투수",
     "G": 2,
@@ -6590,7 +6590,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P02",
-    "name": "위트모어",
+    "name": "로드리게즈",
     "team": "롯데",
     "type": "투수",
     "G": 2,
@@ -6612,7 +6612,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P03",
-    "name": "이겸영",
+    "name": "박세용",
     "team": "롯데",
     "type": "투수",
     "G": 2,
@@ -6634,7 +6634,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P04",
-    "name": "황나기",
+    "name": "이민식",
     "team": "롯데",
     "type": "투수",
     "G": 2,
@@ -6656,7 +6656,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P05",
-    "name": "강성겸",
+    "name": "김원종",
     "team": "롯데",
     "type": "투수",
     "G": 1,
@@ -6678,7 +6678,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P06",
-    "name": "윤준철",
+    "name": "최준영",
     "team": "롯데",
     "type": "투수",
     "G": 3,
@@ -6700,7 +6700,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P07",
-    "name": "최로찬",
+    "name": "정철완",
     "team": "롯데",
     "type": "투수",
     "G": 3,
@@ -6722,7 +6722,7 @@ export const MASTER_9TEAM_AGGREGATE = [
   },
   {
     "id": "롯데-P08",
-    "name": "방용근",
+    "name": "윤성범",
     "team": "롯데",
     "type": "투수",
     "G": 3,
@@ -6743,8 +6743,8 @@ export const MASTER_9TEAM_AGGREGATE = [
     "game_stats_are_synthetic": true
   },
   {
-    "id": "한화-원본-이효엽",
-    "name": "이효엽",
+    "id": "한화-원본-류현준",
+    "name": "류현준",
     "team": "한화",
     "type": "투수",
     "W": 1,
@@ -6755,8 +6755,8 @@ export const MASTER_9TEAM_AGGREGATE = [
     "source": "기존 확정 시즌 승수만, 기타 통산 원자료 미완전"
   },
   {
-    "id": "한화-원본-이준운",
-    "name": "이준운",
+    "id": "한화-원본-문동준",
+    "name": "문동준",
     "team": "한화",
     "type": "투수",
     "W": 2,
@@ -6767,8 +6767,8 @@ export const MASTER_9TEAM_AGGREGATE = [
     "source": "기존 확정 시즌 승수만, 기타 통산 원자료 미완전"
   },
   {
-    "id": "한화-원본-웰스턴 웰데인",
-    "name": "웰스턴 웰데인",
+    "id": "한화-원본-트로우 왓센",
+    "name": "트로우 왓센",
     "team": "한화",
     "type": "투수",
     "W": 0,
@@ -6779,8 +6779,8 @@ export const MASTER_9TEAM_AGGREGATE = [
     "source": "기존 확정 시즌 승수만, 기타 통산 원자료 미완전"
   },
   {
-    "id": "한화-원본-랭번 세풀번",
-    "name": "랭번 세풀번",
+    "id": "한화-원본-오안 화이토",
+    "name": "오안 화이토",
     "team": "한화",
     "type": "투수",
     "W": 2,
@@ -6791,8 +6791,8 @@ export const MASTER_9TEAM_AGGREGATE = [
     "source": "기존 확정 시즌 승수만, 기타 통산 원자료 미완전"
   },
   {
-    "id": "한화-원본-랴오쯔양",
-    "name": "랴오쯔양",
+    "id": "한화-원본-왕옌창",
+    "name": "왕옌창",
     "team": "한화",
     "type": "투수",
     "W": 0,
@@ -6803,8 +6803,8 @@ export const MASTER_9TEAM_AGGREGATE = [
     "source": "기존 확정 시즌 승수만, 기타 통산 원자료 미완전"
   },
   {
-    "id": "한화-원본-정범수",
-    "name": "정범수",
+    "id": "한화-원본-엄상빈",
+    "name": "엄상빈",
     "team": "한화",
     "type": "투수",
     "W": 1,
@@ -6820,7 +6820,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "HR": [
     {
       "rank": 1,
-      "player": "차시한",
+      "player": "채은승",
       "team": "한화",
       "value": 3,
       "minimum_only": true,
@@ -6828,7 +6828,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "조담기",
+      "player": "김호훈",
       "team": "KIA",
       "value": 2,
       "minimum_only": false,
@@ -6837,7 +6837,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "박강완",
+      "player": "안현문",
       "team": "KT",
       "value": 2,
       "minimum_only": false,
@@ -6846,7 +6846,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "서현찬",
+      "player": "박동완",
       "team": "LG",
       "value": 2,
       "minimum_only": false,
@@ -6855,7 +6855,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "이나빈",
+      "player": "박성하",
       "team": "SSG",
       "value": 2,
       "minimum_only": false,
@@ -6864,7 +6864,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "박찬윤",
+      "player": "양의진",
       "team": "두산",
       "value": 2,
       "minimum_only": false,
@@ -6873,7 +6873,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "김인서",
+      "player": "안치호",
       "team": "키움",
       "value": 2,
       "minimum_only": false,
@@ -6882,7 +6882,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 8,
-      "player": "우영엽",
+      "player": "나성빈",
       "team": "KIA",
       "value": 1,
       "minimum_only": false,
@@ -6891,7 +6891,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 8,
-      "player": "이수후",
+      "player": "한준서",
       "team": "KIA",
       "value": 1,
       "minimum_only": false,
@@ -6900,7 +6900,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 8,
-      "player": "이세환",
+      "player": "김상서",
       "team": "KT",
       "value": 1,
       "minimum_only": false,
@@ -6911,7 +6911,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "RBI": [
     {
       "rank": 1,
-      "player": "정지현",
+      "player": "조수현",
       "team": "두산",
       "value": 9,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6919,7 +6919,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "이은엽",
+      "player": "오윤식",
       "team": "KT",
       "value": 7,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6927,7 +6927,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "우영엽",
+      "player": "나성빈",
       "team": "KIA",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6935,7 +6935,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "조담기",
+      "player": "김호훈",
       "team": "KIA",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6943,7 +6943,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "이동기",
+      "player": "문성준",
       "team": "LG",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6951,7 +6951,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "이은혁",
+      "player": "문보강",
       "team": "LG",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6959,7 +6959,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "권수오",
+      "player": "권희도",
       "team": "NC",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6967,7 +6967,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "박찬윤",
+      "player": "양의진",
       "team": "두산",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6975,7 +6975,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "덴웨이",
+      "player": "레이예즈",
       "team": "롯데",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6983,7 +6983,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "이선범",
+      "player": "한태준",
       "team": "롯데",
       "value": 6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -6993,7 +6993,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "H": [
     {
       "rank": 1,
-      "player": "권수오",
+      "player": "권희도",
       "team": "NC",
       "value": 15,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7001,7 +7001,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "박찬윤",
+      "player": "양의진",
       "team": "두산",
       "value": 15,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7009,7 +7009,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "한재결",
+      "player": "양석훈",
       "team": "두산",
       "value": 15,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7017,7 +7017,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "박우완",
+      "player": "최주훈",
       "team": "키움",
       "value": 15,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7025,7 +7025,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "오캄리",
+      "player": "카스트라",
       "team": "KIA",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7033,7 +7033,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "정시영",
+      "player": "손호용",
       "team": "롯데",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7041,7 +7041,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "최하찬",
+      "player": "윤동휘",
       "team": "롯데",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7049,7 +7049,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "김서호",
+      "player": "김영용",
       "team": "삼성",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7057,7 +7057,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 9,
-      "player": "고형석",
+      "player": "구본현",
       "team": "LG",
       "value": 13,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7065,7 +7065,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 9,
-      "player": "덴데나스",
+      "player": "오스턴",
       "team": "LG",
       "value": 13,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7075,7 +7075,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "SB": [
     {
       "rank": 1,
-      "player": "우영엽",
+      "player": "나성빈",
       "team": "KIA",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7083,7 +7083,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "윤진혁",
+      "player": "김휘진",
       "team": "NC",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7091,7 +7091,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "한재결",
+      "player": "양석훈",
       "team": "두산",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7099,7 +7099,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "김서호",
+      "player": "김영용",
       "team": "삼성",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7107,7 +7107,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "양승건",
+      "player": "류지훈",
       "team": "삼성",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7115,7 +7115,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "캐스턴",
+      "player": "디아스",
       "team": "삼성",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7123,7 +7123,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 7,
-      "player": "이수후",
+      "player": "한준서",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7131,7 +7131,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 7,
-      "player": "조담기",
+      "player": "김호훈",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7139,7 +7139,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 7,
-      "player": "김결빈",
+      "player": "김도용",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7147,7 +7147,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 7,
-      "player": "오캄리",
+      "player": "카스트라",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7157,7 +7157,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "AVG": [
     {
       "rank": 1,
-      "player": "권수오",
+      "player": "권희도",
       "team": "NC",
       "value": 0.469,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7165,7 +7165,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "박찬윤",
+      "player": "양의진",
       "team": "두산",
       "value": 0.441,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7173,7 +7173,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "한재결",
+      "player": "양석훈",
       "team": "두산",
       "value": 0.405,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7181,7 +7181,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 4,
-      "player": "오캄리",
+      "player": "카스트라",
       "team": "KIA",
       "value": 0.4,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7189,7 +7189,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "정훈식",
+      "player": "정수범",
       "team": "두산",
       "value": 0.394,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7197,7 +7197,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "최윤수",
+      "player": "임지연",
       "team": "키움",
       "value": 0.394,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7205,7 +7205,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 7,
-      "player": "김서호",
+      "player": "김영용",
       "team": "삼성",
       "value": 0.389,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7213,7 +7213,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 8,
-      "player": "박성석",
+      "player": "김지철",
       "team": "삼성",
       "value": 0.382,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7221,7 +7221,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 9,
-      "player": "최하찬",
+      "player": "윤동휘",
       "team": "롯데",
       "value": 0.378,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7229,7 +7229,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 10,
-      "player": "윤진혁",
+      "player": "김휘진",
       "team": "NC",
       "value": 0.375,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7239,7 +7239,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "OPS": [
     {
       "rank": 1,
-      "player": "박찬윤",
+      "player": "양의진",
       "team": "두산",
       "value": 1.163,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7247,7 +7247,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "권수오",
+      "player": "권희도",
       "team": "NC",
       "value": 1.062,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7255,7 +7255,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "서현찬",
+      "player": "박동완",
       "team": "LG",
       "value": 0.949,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7263,7 +7263,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 4,
-      "player": "윤진혁",
+      "player": "김휘진",
       "team": "NC",
       "value": 0.943,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7271,7 +7271,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "박우완",
+      "player": "최주훈",
       "team": "키움",
       "value": 0.93,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7279,7 +7279,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 6,
-      "player": "오캄리",
+      "player": "카스트라",
       "team": "KIA",
       "value": 0.889,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7287,7 +7287,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 7,
-      "player": "박성석",
+      "player": "김지철",
       "team": "삼성",
       "value": 0.871,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7295,7 +7295,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 8,
-      "player": "최윤수",
+      "player": "임지연",
       "team": "키움",
       "value": 0.867,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7303,7 +7303,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 9,
-      "player": "김서호",
+      "player": "김영용",
       "team": "삼성",
       "value": 0.861,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7311,7 +7311,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 10,
-      "player": "김승겸",
+      "player": "김형진",
       "team": "NC",
       "value": 0.857,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7321,7 +7321,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "W": [
     {
       "rank": 1,
-      "player": "손다로브",
+      "player": "올렌",
       "team": "KIA",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7329,7 +7329,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "엘리웨이",
+      "player": "테일렌",
       "team": "NC",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7337,7 +7337,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "최솔",
+      "player": "곽범",
       "team": "두산",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7345,7 +7345,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "위트모어",
+      "player": "로드리게즈",
       "team": "롯데",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7353,7 +7353,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "황나기",
+      "player": "이민식",
       "team": "롯데",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7361,7 +7361,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "김규원",
+      "player": "최원탁",
       "team": "삼성",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7369,21 +7369,21 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 1,
-      "player": "이준운",
+      "player": "문동준",
       "team": "한화",
       "value": 2,
       "source": "기존 확정"
     },
     {
       "rank": 1,
-      "player": "랭번 세풀번",
+      "player": "오안 화이토",
       "team": "한화",
       "value": 2,
       "source": "기존 확정"
     },
     {
       "rank": 9,
-      "player": "박은하",
+      "player": "이의린",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7391,7 +7391,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 9,
-      "player": "홀리",
+      "player": "네이르",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7401,7 +7401,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "SO": [
     {
       "rank": 1,
-      "player": "로스로우",
+      "player": "후라드",
       "team": "삼성",
       "value": 17,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7409,7 +7409,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "남태완",
+      "player": "이정영",
       "team": "LG",
       "value": 16,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7417,7 +7417,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "김호규",
+      "player": "이승환",
       "team": "삼성",
       "value": 15,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7425,7 +7425,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "노스라일",
+      "player": "알칸타로",
       "team": "키움",
       "value": 15,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7433,7 +7433,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "서은혁",
+      "player": "하영문",
       "team": "키움",
       "value": 15,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7441,7 +7441,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 6,
-      "player": "최솔태",
+      "player": "소형진",
       "team": "KT",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7449,7 +7449,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 6,
-      "player": "이휘진",
+      "player": "최원진",
       "team": "두산",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7457,7 +7457,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 6,
-      "player": "에스칼이크",
+      "player": "비슬린",
       "team": "롯데",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7465,7 +7465,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 6,
-      "player": "김규원",
+      "player": "최원탁",
       "team": "삼성",
       "value": 14,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7473,7 +7473,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 10,
-      "player": "에스칼턴",
+      "player": "톨허스토",
       "team": "LG",
       "value": 13,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7483,7 +7483,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "SV": [
     {
       "rank": 1,
-      "player": "윤준철",
+      "player": "최준영",
       "team": "롯데",
       "value": 3,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7491,7 +7491,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "남찬성",
+      "player": "임영균",
       "team": "NC",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7499,7 +7499,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "김상결",
+      "player": "이병현",
       "team": "두산",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7507,7 +7507,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "권예완",
+      "player": "최지건",
       "team": "삼성",
       "value": 2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7515,7 +7515,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "박경교",
+      "player": "전상훈",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7523,7 +7523,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "손은운",
+      "player": "최지빈",
       "team": "KIA",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7531,7 +7531,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "전영환",
+      "player": "한승현",
       "team": "KT",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7539,7 +7539,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "최건후",
+      "player": "김진후",
       "team": "NC",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7547,7 +7547,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "정민빈",
+      "player": "김택현",
       "team": "SSG",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7555,7 +7555,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "이영서",
+      "player": "박치군",
       "team": "두산",
       "value": 1,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7565,7 +7565,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "ERA": [
     {
       "rank": 1,
-      "player": "김현재",
+      "player": "임찬균",
       "team": "LG",
       "value": 0,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7573,7 +7573,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "황나기",
+      "player": "이민식",
       "team": "롯데",
       "value": 0.75,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7581,7 +7581,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "최로찬",
+      "player": "정철완",
       "team": "롯데",
       "value": 0.82,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7589,7 +7589,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 4,
-      "player": "박은하",
+      "player": "이의린",
       "team": "KIA",
       "value": 0.9,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7597,7 +7597,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 4,
-      "player": "서영철",
+      "player": "김민민",
       "team": "KT",
       "value": 0.9,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7605,7 +7605,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 4,
-      "player": "말로켈",
+      "player": "치리노즈",
       "team": "LG",
       "value": 0.9,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7613,7 +7613,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 4,
-      "player": "신율석",
+      "player": "구창준",
       "team": "NC",
       "value": 0.9,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7621,7 +7621,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 8,
-      "player": "엘리웨이",
+      "player": "테일렌",
       "team": "NC",
       "value": 1.5,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7629,7 +7629,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 8,
-      "player": "김규원",
+      "player": "최원탁",
       "team": "삼성",
       "value": 1.5,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7637,7 +7637,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 10,
-      "player": "하트웰",
+      "player": "사우아",
       "team": "KT",
       "value": 1.64,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7647,7 +7647,7 @@ export const MASTER_TOP10_PROVISIONAL = {
   "WHIP": [
     {
       "rank": 1,
-      "player": "이종열",
+      "player": "김영욱",
       "team": "LG",
       "value": 0.2,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7655,7 +7655,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 2,
-      "player": "박경교",
+      "player": "전상훈",
       "team": "KIA",
       "value": 0.33,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7663,7 +7663,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 3,
-      "player": "남찬성",
+      "player": "임영균",
       "team": "NC",
       "value": 0.42,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7671,7 +7671,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 4,
-      "player": "정민빈",
+      "player": "김택현",
       "team": "SSG",
       "value": 0.45,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7679,7 +7679,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "말로켈",
+      "player": "치리노즈",
       "team": "LG",
       "value": 0.5,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7687,7 +7687,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "이훈성",
+      "player": "김건욱",
       "team": "SSG",
       "value": 0.5,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7695,7 +7695,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "방용근",
+      "player": "윤성범",
       "team": "롯데",
       "value": 0.5,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7703,7 +7703,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 5,
-      "player": "권예완",
+      "player": "최지건",
       "team": "삼성",
       "value": 0.5,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7711,7 +7711,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 9,
-      "player": "이원하",
+      "player": "조상욱",
       "team": "KIA",
       "value": 0.6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",
@@ -7719,7 +7719,7 @@ export const MASTER_TOP10_PROVISIONAL = {
     },
     {
       "rank": 9,
-      "player": "이영서",
+      "player": "박치군",
       "team": "두산",
       "value": 0.6,
       "source": "2026 실제 선수명 / 경기용 가상 소급 성적",

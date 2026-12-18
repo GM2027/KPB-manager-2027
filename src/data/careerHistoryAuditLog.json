@@ -16,7 +16,7 @@
   "changes": [
     {
       "id": "v15-0007",
-      "name": "황혁한",
+      "name": "김주운",
       "kbo_player_id": "65411",
       "prevTeam": "LG",
       "newTeam": "LG",
@@ -33,7 +33,7 @@
     },
     {
       "id": "v15-0028",
-      "name": "백경원",
+      "name": "장시훈",
       "kbo_player_id": null,
       "prevTeam": "LG",
       "newTeam": "LG",
@@ -49,7 +49,7 @@
     },
     {
       "id": "2026-LG-62",
-      "name": "서영철",
+      "name": "김민민",
       "kbo_player_id": "64793",
       "prevTeam": "LG",
       "newTeam": "LG",
@@ -66,7 +66,7 @@
     },
     {
       "id": "v15-0038",
-      "name": "민혁락",
+      "name": "김준탁",
       "kbo_player_id": "62558",
       "prevTeam": "LG",
       "newTeam": "LG",
@@ -84,7 +84,7 @@
     },
     {
       "id": "v15-0043",
-      "name": "박다락",
+      "name": "김정윤",
       "kbo_player_id": null,
       "prevTeam": "LG",
       "newTeam": "LG",
@@ -100,7 +100,7 @@
     },
     {
       "id": "v15-0095",
-      "name": "곽태윤",
+      "name": "이재완",
       "kbo_player_id": "76812",
       "prevTeam": "한화",
       "newTeam": "한화",
@@ -117,7 +117,7 @@
     },
     {
       "id": "v15-0098",
-      "name": "김찬성",
+      "name": "허관휘",
       "kbo_player_id": "69706",
       "prevTeam": "한화",
       "newTeam": "한화",
@@ -133,7 +133,7 @@
     },
     {
       "id": "2026-HH-50",
-      "name": "남정민",
+      "name": "강백후",
       "kbo_player_id": "68050",
       "prevTeam": "한화",
       "newTeam": "한화",
@@ -150,7 +150,7 @@
     },
     {
       "id": "v15-0112",
-      "name": "강종교",
+      "name": "하주식",
       "kbo_player_id": "62700",
       "prevTeam": "한화",
       "newTeam": "KIA",
@@ -159,7 +159,7 @@
       "clubTenure2027": 2,
       "changes": [
         "2026시즌 중 이적 표기(한화→KIA)",
-        "소속팀 변경(한화→KIA): 2026-07-23 강종교↔박동겸 1:1 트레이드로 한화→KIA 이적 (원클럽맨 해제)"
+        "소속팀 변경(한화→KIA): 2026-07-23 하주식↔이형빈 1:1 트레이드로 한화→KIA 이적 (원클럽맨 해제)"
       ],
       "historySummary": [
         "한화 이글스(2012~2026)",
@@ -168,7 +168,7 @@
     },
     {
       "id": "v15-0118",
-      "name": "최강철",
+      "name": "손아석",
       "kbo_player_id": "77532",
       "prevTeam": "한화",
       "newTeam": "NC",
@@ -189,7 +189,7 @@
     },
     {
       "id": "v15-0132",
-      "name": "홍호엽",
+      "name": "김성문",
       "kbo_player_id": null,
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -205,7 +205,7 @@
     },
     {
       "id": "2026-SSG-42",
-      "name": "이도성",
+      "name": "문승완",
       "kbo_player_id": "62869",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -221,7 +221,7 @@
     },
     {
       "id": "v15-0138",
-      "name": "최주철",
+      "name": "박종환",
       "kbo_player_id": "60841",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -237,7 +237,7 @@
     },
     {
       "id": "v15-0159",
-      "name": "김정범",
+      "name": "김민신",
       "kbo_player_id": "62864",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -255,7 +255,7 @@
     },
     {
       "id": "v15-0169",
-      "name": "임건기",
+      "name": "김태유",
       "kbo_player_id": "52803",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -271,7 +271,7 @@
     },
     {
       "id": "2026-SSG-52",
-      "name": "최기우",
+      "name": "석정욱",
       "kbo_player_id": "52804",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -287,7 +287,7 @@
     },
     {
       "id": "2026-SSG-32",
-      "name": "정인규",
+      "name": "김재우",
       "kbo_player_id": "78224",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -304,7 +304,7 @@
     },
     {
       "id": "v15-0181",
-      "name": "구승종",
+      "name": "김창표",
       "kbo_player_id": "69825",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -320,7 +320,7 @@
     },
     {
       "id": "2026-SSG-45",
-      "name": "정담식",
+      "name": "류효성",
       "kbo_player_id": "50868",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -336,7 +336,7 @@
     },
     {
       "id": "2026-SSG-37",
-      "name": "김수현",
+      "name": "오태준",
       "kbo_player_id": "60558",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -354,7 +354,7 @@
     },
     {
       "id": "v15-0187",
-      "name": "변우교",
+      "name": "이정빈",
       "kbo_player_id": "67807",
       "prevTeam": "SSG",
       "newTeam": "KT",
@@ -371,7 +371,7 @@
     },
     {
       "id": "2026-SSG-54",
-      "name": "이도엽",
+      "name": "최지현",
       "kbo_player_id": "50854",
       "prevTeam": "SSG",
       "newTeam": "SSG",
@@ -387,7 +387,7 @@
     },
     {
       "id": "v15-0206",
-      "name": "방현",
+      "name": "양훈",
       "kbo_player_id": "61268",
       "prevTeam": "삼성",
       "newTeam": "삼성",
@@ -405,7 +405,7 @@
     },
     {
       "id": "2026-SS-38",
-      "name": "안강민",
+      "name": "임기용",
       "kbo_player_id": "62754",
       "prevTeam": "삼성",
       "newTeam": "삼성",
@@ -423,7 +423,7 @@
     },
     {
       "id": "v15-0223",
-      "name": "박석식",
+      "name": "홍원필",
       "kbo_player_id": "50430",
       "prevTeam": "삼성",
       "newTeam": "삼성",
@@ -439,7 +439,7 @@
     },
     {
       "id": "v15-0249",
-      "name": "김율재",
+      "name": "류승문",
       "kbo_player_id": "53404",
       "prevTeam": "삼성",
       "newTeam": "두산",
@@ -447,7 +447,7 @@
       "isOneClubMan": false,
       "clubTenure2027": 2,
       "changes": [
-        "소속팀 변경(삼성→두산): 2026-05-06 황유서↔김율재 1:1 트레이드로 삼성→두산 이적"
+        "소속팀 변경(삼성→두산): 2026-05-06 박계빈↔류승문 1:1 트레이드로 삼성→두산 이적"
       ],
       "historySummary": [
         "삼성 라이온즈(2023~2026)",
@@ -456,7 +456,7 @@
     },
     {
       "id": "2026-SS-34",
-      "name": "김현환",
+      "name": "최형욱",
       "kbo_player_id": "72443",
       "prevTeam": "삼성",
       "newTeam": "삼성",
@@ -474,7 +474,7 @@
     },
     {
       "id": "2026-SS-51",
-      "name": "박성형",
+      "name": "홍현범",
       "kbo_player_id": "67005",
       "prevTeam": "삼성",
       "newTeam": "삼성",
@@ -491,7 +491,7 @@
     },
     {
       "id": "v15-0276",
-      "name": "한상열",
+      "name": "정구빈",
       "kbo_player_id": "50995",
       "prevTeam": "NC",
       "newTeam": "NC",
@@ -507,7 +507,7 @@
     },
     {
       "id": "v15-0295",
-      "name": "펜로우",
+      "name": "데이비센",
       "kbo_player_id": "54944",
       "prevTeam": "NC",
       "newTeam": "키움",
@@ -531,7 +531,7 @@
     },
     {
       "id": "v15-0342",
-      "name": "하겸식",
+      "name": "조이훈",
       "kbo_player_id": "64768",
       "prevTeam": "KT",
       "newTeam": "KT",
@@ -549,7 +549,7 @@
     },
     {
       "id": "2026-KT-16",
-      "name": "박원환",
+      "name": "최동훈",
       "kbo_player_id": "79140",
       "prevTeam": "KT",
       "newTeam": "KT",
@@ -566,7 +566,7 @@
     },
     {
       "id": "2026-KT-24",
-      "name": "이준빈",
+      "name": "문상찬",
       "kbo_player_id": "64007",
       "prevTeam": "KT",
       "newTeam": "KT",
@@ -582,7 +582,7 @@
     },
     {
       "id": "2026-KT-10",
-      "name": "김유석",
+      "name": "김현서",
       "kbo_player_id": "76290",
       "prevTeam": "KT",
       "newTeam": "KT",
@@ -602,7 +602,7 @@
     },
     {
       "id": "2026-KT-3",
-      "name": "이휘진",
+      "name": "최원진",
       "kbo_player_id": "66606",
       "prevTeam": "KT",
       "newTeam": "KT",
@@ -621,7 +621,7 @@
     },
     {
       "id": "v15-0398",
-      "name": "김경민",
+      "name": "정성중",
       "kbo_player_id": "68556",
       "prevTeam": "롯데",
       "newTeam": "롯데",
@@ -637,7 +637,7 @@
     },
     {
       "id": "v15-0399",
-      "name": "최로찬",
+      "name": "정철완",
       "kbo_player_id": "68242",
       "prevTeam": "롯데",
       "newTeam": "키움",
@@ -645,7 +645,7 @@
       "isOneClubMan": false,
       "clubTenure2027": 1,
       "changes": [
-        "소속팀 변경(롯데→키움): 2026-11-20 최로찬↔최윤수 1:1 트레이드로 롯데→키움 이적"
+        "소속팀 변경(롯데→키움): 2026-11-20 정철완↔임지연 1:1 트레이드로 롯데→키움 이적"
       ],
       "historySummary": [
         "두산 베어스(2018~2024)",
@@ -655,7 +655,7 @@
     },
     {
       "id": "v15-0404",
-      "name": "구기하",
+      "name": "최충윤",
       "kbo_player_id": "66451",
       "prevTeam": "롯데",
       "newTeam": "롯데",
@@ -672,7 +672,7 @@
     },
     {
       "id": "v15-0442",
-      "name": "강현준",
+      "name": "김대윤",
       "kbo_player_id": "60337",
       "prevTeam": "KIA",
       "newTeam": "KIA",
@@ -691,7 +691,7 @@
     },
     {
       "id": "2026-HT-49",
-      "name": "김겸엽",
+      "name": "김범승",
       "kbo_player_id": "65769",
       "prevTeam": "KIA",
       "newTeam": "KIA",
@@ -708,7 +708,7 @@
     },
     {
       "id": "2026-HT-21",
-      "name": "정우현",
+      "name": "김사연",
       "kbo_player_id": "63894",
       "prevTeam": "KIA",
       "newTeam": "KIA",
@@ -725,7 +725,7 @@
     },
     {
       "id": "2026-HT-19",
-      "name": "박시환",
+      "name": "윤중훈",
       "kbo_player_id": "68619",
       "prevTeam": "KIA",
       "newTeam": "KIA",
@@ -741,7 +741,7 @@
     },
     {
       "id": "v15-0463",
-      "name": "박동겸",
+      "name": "이형빈",
       "kbo_player_id": "62951",
       "prevTeam": "KIA",
       "newTeam": "한화",
@@ -749,7 +749,7 @@
       "isOneClubMan": false,
       "clubTenure2027": 2,
       "changes": [
-        "소속팀 변경(KIA→한화): 2026-07-23 강종교↔박동겸 1:1 트레이드로 KIA→한화 이적"
+        "소속팀 변경(KIA→한화): 2026-07-23 하주식↔이형빈 1:1 트레이드로 KIA→한화 이적"
       ],
       "historySummary": [
         "NC 다이노스(2012~2018)",
@@ -760,7 +760,7 @@
     },
     {
       "id": "v15-0472",
-      "name": "배다석",
+      "name": "홍건휘",
       "kbo_player_id": "61643",
       "prevTeam": "KIA",
       "newTeam": "KIA",
@@ -778,7 +778,7 @@
     },
     {
       "id": "v15-0491",
-      "name": "이나운",
+      "name": "고종우",
       "kbo_player_id": "61353",
       "prevTeam": "KIA",
       "newTeam": "KIA",
@@ -796,7 +796,7 @@
     },
     {
       "id": "2026-HT-8",
-      "name": "이겸식",
+      "name": "이창준",
       "kbo_player_id": "64560",
       "prevTeam": "KIA",
       "newTeam": "KIA",
@@ -814,7 +814,7 @@
     },
     {
       "id": "v15-0503",
-      "name": "조솔민",
+      "name": "김명선",
       "kbo_player_id": "67246",
       "prevTeam": "두산",
       "newTeam": "두산",
@@ -830,7 +830,7 @@
     },
     {
       "id": "v15-0507",
-      "name": "신예철",
+      "name": "김지연",
       "kbo_player_id": null,
       "prevTeam": "두산",
       "newTeam": "두산",
@@ -846,7 +846,7 @@
     },
     {
       "id": "v15-0517",
-      "name": "천규현",
+      "name": "이교현",
       "kbo_player_id": "69205",
       "prevTeam": "두산",
       "newTeam": "한화",
@@ -854,7 +854,7 @@
       "isOneClubMan": false,
       "clubTenure2027": 2,
       "changes": [
-        "소속팀 변경(두산→한화): 2026-04-14 최강철↔천규현(+현금 1.5억) 트레이드로 두산→한화 이적"
+        "소속팀 변경(두산→한화): 2026-04-14 손아석↔이교현(+현금 1.5억) 트레이드로 두산→한화 이적"
       ],
       "historySummary": [
         "두산 베어스(2019~2026)",
@@ -863,7 +863,7 @@
     },
     {
       "id": "2026-OB-25",
-      "name": "박찬윤",
+      "name": "양의진",
       "kbo_player_id": "76232",
       "prevTeam": "두산",
       "newTeam": "두산",
@@ -881,7 +881,7 @@
     },
     {
       "id": "v15-0541",
-      "name": "신기수",
+      "name": "김민현",
       "kbo_player_id": "65269",
       "prevTeam": "두산",
       "newTeam": "두산",
@@ -897,7 +897,7 @@
     },
     {
       "id": "v15-0542",
-      "name": "황유서",
+      "name": "박계빈",
       "kbo_player_id": "64468",
       "prevTeam": "두산",
       "newTeam": "삼성",
@@ -905,7 +905,7 @@
       "isOneClubMan": false,
       "clubTenure2027": 9,
       "changes": [
-        "소속팀 변경(두산→삼성): 2026-05-06 황유서↔김율재 1:1 트레이드로 두산→삼성 복귀"
+        "소속팀 변경(두산→삼성): 2026-05-06 박계빈↔류승문 1:1 트레이드로 두산→삼성 복귀"
       ],
       "historySummary": [
         "삼성 라이온즈(2014~2020)",
@@ -915,7 +915,7 @@
     },
     {
       "id": "2026-OB-7",
-      "name": "김진규",
+      "name": "박찬후",
       "kbo_player_id": "64646",
       "prevTeam": "두산",
       "newTeam": "두산",
@@ -932,7 +932,7 @@
     },
     {
       "id": "v15-0571",
-      "name": "한건형",
+      "name": "박주승",
       "kbo_player_id": "69328",
       "prevTeam": "키움",
       "newTeam": "키움",
@@ -948,7 +948,7 @@
     },
     {
       "id": "2026-WO-23",
-      "name": "김은환",
+      "name": "김병훈",
       "kbo_player_id": "50304",
       "prevTeam": "키움",
       "newTeam": "키움",
@@ -964,7 +964,7 @@
     },
     {
       "id": "v15-0601",
-      "name": "서용규",
+      "name": "서건찬",
       "kbo_player_id": "78168",
       "prevTeam": "키움",
       "newTeam": "키움",
@@ -984,7 +984,7 @@
     },
     {
       "id": "2026-WO-9",
-      "name": "김인서",
+      "name": "안치호",
       "kbo_player_id": "79608",
       "prevTeam": "키움",
       "newTeam": "키움",
@@ -1003,7 +1003,7 @@
     },
     {
       "id": "2026-WO-6",
-      "name": "김인찬",
+      "name": "오선준",
       "kbo_player_id": "78756",
       "prevTeam": "키움",
       "newTeam": "키움",
@@ -1023,7 +1023,7 @@
     },
     {
       "id": "v15-0615",
-      "name": "오하열",
+      "name": "이용균",
       "kbo_player_id": "74163",
       "prevTeam": "키움",
       "newTeam": "키움",
@@ -1042,7 +1042,7 @@
     },
     {
       "id": "v15-0619",
-      "name": "최윤수",
+      "name": "임지연",
       "kbo_player_id": "64340",
       "prevTeam": "키움",
       "newTeam": "롯데",
@@ -1050,7 +1050,7 @@
       "isOneClubMan": false,
       "clubTenure2027": 1,
       "changes": [
-        "소속팀 변경(키움→롯데): 2026-11-20 최윤수↔최로찬 1:1 트레이드로 키움→롯데 이적 (원클럽맨 해제)"
+        "소속팀 변경(키움→롯데): 2026-11-20 임지연↔정철완 1:1 트레이드로 키움→롯데 이적 (원클럽맨 해제)"
       ],
       "historySummary": [
         "넥센 / 키움 히어로즈(2014~2026)",

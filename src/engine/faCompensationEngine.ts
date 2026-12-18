@@ -207,7 +207,7 @@ function isAutoExemptRookieForFaSeason(p: Player, faSeason: number): boolean {
   // 오프시즌(예: 2027년 11월)에는 2027년 입단 신인 및 직전 9월 지명된 차기(2028) 신인 모두 자동 보호 대상
   const draftYear = p.acquisitionInfo?.draftYear ?? p.draftYear;
   if (typeof draftYear === 'number' && draftYear >= faSeason) {
-    // 단, 이세현(D2027-015) 등 30세 이상 해외파 특별지명 베테랑은 제외하지 않도록 연령 체크
+    // 단, 최지문(D2027-015) 등 30세 이상 해외파 특별지명 베테랑은 제외하지 않도록 연령 체크
     // (실제 KBO 규정: 당해 연도 신인 드래프트 지명 신인 선수는 전원 자동 보호, 해외파 복귀 베테랑 포함 지명 당해연도 신인 기준)
     return true;
   }
@@ -247,7 +247,7 @@ function isAutoExemptCurrentYearFa(
   if (neg && (neg.status === '계약완료' || neg.status === '입찰중' || neg.status === '단장승인대기')) {
     return { exempt: true, reason: `${faSeason}시즌 FA 협상·계약 대상 선수 (자동 제외)` };
   }
-  // 2027시즌 초 이미 FA 계약 체결된 실존 선수 (조유민·남정민·김진규·백예섭·김유석 등 2027 FA 계약자)
+  // 2027시즌 초 이미 FA 계약 체결된 실존 선수 (노시훈·강백후·박찬후·박해문·김현서 등 2027 FA 계약자)
   if (
     faSeason === 2027 &&
     p.contract.startSeason === 2027 &&

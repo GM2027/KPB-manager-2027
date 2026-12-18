@@ -4,7 +4,7 @@
   "recoveredPlayers": [
     {
       "id": "2026-SSG-47",
-      "name": "김철준",
+      "name": "전의선",
       "team": "SSG",
       "primary_position": "1B",
       "overall": 68,
@@ -14,7 +14,7 @@
     },
     {
       "id": "2026-HH-43",
-      "name": "방윤환",
+      "name": "정은완",
       "team": "HH",
       "primary_position": "2B",
       "overall": 68,
@@ -24,7 +24,7 @@
     },
     {
       "id": "v26-SS-KHJ",
-      "name": "이대준",
+      "name": "김현진",
       "team": "SS",
       "primary_position": "CF",
       "overall": 66,
@@ -34,7 +34,7 @@
     },
     {
       "id": "v26-WO-JJY",
-      "name": "심담완",
+      "name": "장재용",
       "team": "WO",
       "primary_position": "CF",
       "overall": 60,
@@ -44,7 +44,7 @@
     },
     {
       "id": "v26-LT-JMR",
-      "name": "최겸한",
+      "name": "전미준",
       "team": "LT",
       "primary_position": "RP",
       "overall": 62,
@@ -56,7 +56,7 @@
   "militaryUpdates": [
     {
       "id": "v15-0183",
-      "name": "오태종",
+      "name": "박지현",
       "team": "SSG",
       "beforeStatus": "미확인",
       "afterStatus": "복무 중",
@@ -65,7 +65,7 @@
     },
     {
       "id": "v15-0161",
-      "name": "권결교",
+      "name": "이율연",
       "team": "SSG",
       "beforeStatus": "미확인",
       "afterStatus": "복무 중",
@@ -74,7 +74,7 @@
     },
     {
       "id": "v15-0142",
-      "name": "정건엽",
+      "name": "송영준",
       "team": "SSG",
       "beforeStatus": "미확인",
       "afterStatus": "복무 중",
@@ -83,7 +83,7 @@
     },
     {
       "id": "v15-0158",
-      "name": "강로열",
+      "name": "김규문",
       "team": "SSG",
       "beforeStatus": "미확인",
       "afterStatus": "복무 중",
@@ -94,7 +94,7 @@
   "pitcherRoleChanges": [
     {
       "id": "2026-LG-19",
-      "name": "이유서",
+      "name": "고우식",
       "team": "LG",
       "overall": 78,
       "before": "RP/중간 (stam 54)",
@@ -103,7 +103,7 @@
     },
     {
       "id": "2026-LG-37",
-      "name": "김한건",
+      "name": "김강륜",
       "team": "LG",
       "overall": 71,
       "before": "RP/중간 (stam 49)",
@@ -112,7 +112,7 @@
     },
     {
       "id": "2026-LG-67",
-      "name": "이종열",
+      "name": "김영욱",
       "team": "LG",
       "overall": 73,
       "before": "RP/중간 (stam 57)",
@@ -121,7 +121,7 @@
     },
     {
       "id": "v15-0008",
-      "name": "안겸형",
+      "name": "김진승",
       "team": "LG",
       "overall": 72,
       "before": "SP/선발 (stam 59)",
@@ -130,7 +130,7 @@
     },
     {
       "id": "2026-LG-45",
-      "name": "박현성",
+      "name": "김진서",
       "team": "LG",
       "overall": 63,
       "before": "RP/중간 (stam 56)",
@@ -139,7 +139,7 @@
     },
     {
       "id": "v15-0010",
-      "name": "윤승우",
+      "name": "박명건",
       "team": "LG",
       "overall": 60,
       "before": "RP/중간 (stam 53)",
@@ -148,7 +148,7 @@
     },
     {
       "id": "2026-LG-58",
-      "name": "윤재형",
+      "name": "박시완",
       "team": "LG",
       "overall": 54,
       "before": "RP/중간 (stam 57)",
@@ -157,7 +157,7 @@
     },
     {
       "id": "2026-LG-29",
-      "name": "송나혁",
+      "name": "손주용",
       "team": "LG",
       "overall": 77,
       "before": "SP/선발 (stam 68)",
@@ -166,7 +166,7 @@
     },
     {
       "id": "2026-LG-20",
-      "name": "김도락",
+      "name": "우강현",
       "team": "LG",
       "overall": 65,
       "before": "RP/중간 (stam 54)",
@@ -175,7 +175,7 @@
     },
     {
       "id": "v15-0022",
-      "name": "지효운",
+      "name": "유영철",
       "team": "LG",
       "overall": 84,
       "before": "RP/중간 (stam 53)",
@@ -184,7 +184,7 @@
     },
     {
       "id": "v15-0025",
-      "name": "남태완",
+      "name": "이정영",
       "team": "LG",
       "overall": 51,
       "before": "RP/중간 (stam 57)",
@@ -193,7 +193,7 @@
     },
     {
       "id": "2026-LG-50",
-      "name": "고유현",
+      "name": "장현성",
       "team": "LG",
       "overall": 68,
       "before": "SP/선발 (stam 58)",
@@ -202,7 +202,7 @@
     },
     {
       "id": "v15-0033",
-      "name": "김민오",
+      "name": "최지무",
       "team": "LG",
       "overall": 56,
       "before": "RP/중간 (stam 50)",
@@ -211,7 +211,7 @@
     },
     {
       "id": "2026-HH-44",
-      "name": "김태하",
+      "name": "김서훈",
       "team": "HH",
       "overall": 62,
       "before": "RP/중간 (stam 55)",
@@ -219,8 +219,8 @@
       "reason": "2025 33SV 한화 마무리/필승조"
     },
     {
-      "id": "FA2027-HH-김상빈",
-      "name": "김상빈",
+      "id": "FA2027-HH-박상완",
+      "name": "박상완",
       "team": "HH",
       "overall": 71,
       "before": "SP/선발 (stam 59)",
@@ -229,7 +229,7 @@
     },
     {
       "id": "2026-HH-27",
-      "name": "안호환",
+      "name": "이민욱",
       "team": "HH",
       "overall": 65,
       "before": "SP/선발 (stam 58)",
@@ -238,7 +238,7 @@
     },
     {
       "id": "2026-HH-18",
-      "name": "이우형",
+      "name": "이상균",
       "team": "HH",
       "overall": 59,
       "before": "RP/중간 (stam 56)",
@@ -247,7 +247,7 @@
     },
     {
       "id": "2026-HH-57",
-      "name": "서석식",
+      "name": "조동우",
       "team": "HH",
       "overall": 67,
       "before": "SP/선발 (stam 58)",
@@ -256,7 +256,7 @@
     },
     {
       "id": "2026-HH-29",
-      "name": "장휘서",
+      "name": "황준수",
       "team": "HH",
       "overall": 61,
       "before": "SP/선발 (stam 60)",
@@ -265,7 +265,7 @@
     },
     {
       "id": "v15-0130",
-      "name": "최한",
+      "name": "김문",
       "team": "SSG",
       "overall": 79,
       "before": "SP/선발 (stam 61)",
@@ -274,7 +274,7 @@
     },
     {
       "id": "v15-0134",
-      "name": "정율태",
+      "name": "노경윤",
       "team": "SSG",
       "overall": 75,
       "before": "SP/선발 (stam 60)",
@@ -283,7 +283,7 @@
     },
     {
       "id": "2026-SSG-42",
-      "name": "이도성",
+      "name": "문승완",
       "team": "SSG",
       "overall": 68,
       "before": "SP/선발 (stam 63)",
@@ -292,7 +292,7 @@
     },
     {
       "id": "2026-SSG-92",
-      "name": "강시오",
+      "name": "이로우",
       "team": "SSG",
       "overall": 69,
       "before": "SP/선발 (stam 61)",
@@ -301,7 +301,7 @@
     },
     {
       "id": "2026-SSG-28",
-      "name": "홍휘완",
+      "name": "전영진",
       "team": "SSG",
       "overall": 66,
       "before": "SP/선발 (stam 58)",
@@ -310,7 +310,7 @@
     },
     {
       "id": "2026-SSG-19",
-      "name": "이휘현",
+      "name": "조병훈",
       "team": "SSG",
       "overall": 88,
       "before": "SP/선발 (stam 59)",
@@ -319,7 +319,7 @@
     },
     {
       "id": "2026-SS-62",
-      "name": "박강엽",
+      "name": "김재유",
       "team": "SS",
       "overall": 80,
       "before": "SP/선발 (stam 60)",
@@ -328,7 +328,7 @@
     },
     {
       "id": "2026-SS-55",
-      "name": "김윤영",
+      "name": "배찬성",
       "team": "SS",
       "overall": 73,
       "before": "RP/중간 (stam 56)",
@@ -337,7 +337,7 @@
     },
     {
       "id": "2026-SS-28",
-      "name": "김주한",
+      "name": "이승문",
       "team": "SS",
       "overall": 74,
       "before": "SP/선발 (stam 60)",
@@ -346,7 +346,7 @@
     },
     {
       "id": "v15-0215",
-      "name": "이한찬",
+      "name": "이호승",
       "team": "SS",
       "overall": 57,
       "before": "RP/중간 (stam 57)",
@@ -355,7 +355,7 @@
     },
     {
       "id": "2026-SS-60",
-      "name": "윤찬빈",
+      "name": "장찬휘",
       "team": "SS",
       "overall": 67,
       "before": "SP/선발 (stam 63)",
@@ -364,7 +364,7 @@
     },
     {
       "id": "v15-0221",
-      "name": "권예완",
+      "name": "최지건",
       "team": "SS",
       "overall": 70,
       "before": "RP/중간 (stam 51)",
@@ -373,7 +373,7 @@
     },
     {
       "id": "v15-0258",
-      "name": "이담후",
+      "name": "김영균",
       "team": "NC",
       "overall": 70,
       "before": "RP/중간 (stam 53)",
@@ -382,7 +382,7 @@
     },
     {
       "id": "2026-NC-21",
-      "name": "임철원",
+      "name": "김재연",
       "team": "NC",
       "overall": 77,
       "before": "RP/중간 (stam 52)",
@@ -391,7 +391,7 @@
     },
     {
       "id": "v15-0260",
-      "name": "최건후",
+      "name": "김진후",
       "team": "NC",
       "overall": 62,
       "before": "RP/중간 (stam 57)",
@@ -400,7 +400,7 @@
     },
     {
       "id": "v15-0261",
-      "name": "김재기",
+      "name": "김태강",
       "team": "NC",
       "overall": 53,
       "before": "RP/중간 (stam 54)",
@@ -409,7 +409,7 @@
     },
     {
       "id": "2026-NC-61",
-      "name": "양건교",
+      "name": "배재훈",
       "team": "NC",
       "overall": 68,
       "before": "RP/중간 (stam 56)",
@@ -418,7 +418,7 @@
     },
     {
       "id": "v15-0270",
-      "name": "고강성",
+      "name": "원종하",
       "team": "NC",
       "overall": 54,
       "before": "RP/중간 (stam 51)",
@@ -427,7 +427,7 @@
     },
     {
       "id": "v15-0275",
-      "name": "이시오",
+      "name": "임지문",
       "team": "NC",
       "overall": 66,
       "before": "RP/중간 (stam 54)",
@@ -436,7 +436,7 @@
     },
     {
       "id": "2026-NC-57",
-      "name": "홍민후",
+      "name": "전사문",
       "team": "NC",
       "overall": 62,
       "before": "SP/선발 (stam 60)",
@@ -445,7 +445,7 @@
     },
     {
       "id": "2026-NC-67",
-      "name": "박원완",
+      "name": "최요하",
       "team": "NC",
       "overall": 57,
       "before": "SP/선발 (stam 63)",
@@ -454,7 +454,7 @@
     },
     {
       "id": "2026-KT-26",
-      "name": "서영철",
+      "name": "김민민",
       "team": "KT",
       "overall": 63,
       "before": "SP/선발 (stam 58)",
@@ -463,7 +463,7 @@
     },
     {
       "id": "2026-KT-60",
-      "name": "정예현",
+      "name": "박영훈",
       "team": "KT",
       "overall": 84,
       "before": "SP/선발 (stam 61)",
@@ -472,7 +472,7 @@
     },
     {
       "id": "v15-0331",
-      "name": "이우훈",
+      "name": "손동훈",
       "team": "KT",
       "overall": 73,
       "before": "SP/선발 (stam 59)",
@@ -481,7 +481,7 @@
     },
     {
       "id": "2026-KT-11",
-      "name": "하야하라",
+      "name": "스기모트",
       "team": "KT",
       "overall": 66,
       "before": "SP/선발 (stam 62)",
@@ -490,7 +490,7 @@
     },
     {
       "id": "2026-KT-12",
-      "name": "이현원",
+      "name": "우규문",
       "team": "KT",
       "overall": 75,
       "before": "RP/중간 (stam 55)",
@@ -499,7 +499,7 @@
     },
     {
       "id": "v15-0335",
-      "name": "유태재",
+      "name": "원상훈",
       "team": "KT",
       "overall": 57,
       "before": "SP/선발 (stam 59)",
@@ -508,7 +508,7 @@
     },
     {
       "id": "2026-KT-37",
-      "name": "최종겸",
+      "name": "이상도",
       "team": "KT",
       "overall": 65,
       "before": "RP/중간 (stam 52)",
@@ -517,7 +517,7 @@
     },
     {
       "id": "v15-0341",
-      "name": "이다철",
+      "name": "전용준",
       "team": "KT",
       "overall": 61,
       "before": "RP/중간 (stam 53)",
@@ -525,8 +525,8 @@
       "reason": "최근 실제 등판(63G 45.3IP, 경기당 0.72IP · 10HLD 0SV) 기반 불펜 보직 재평가"
     },
     {
-      "id": "FA2027-KT-전영환",
-      "name": "전영환",
+      "id": "FA2027-KT-한승현",
+      "name": "한승현",
       "team": "KT",
       "overall": 65,
       "before": "RP/중간 (stam 56)",
@@ -535,7 +535,7 @@
     },
     {
       "id": "v15-0379",
-      "name": "이세환",
+      "name": "김상서",
       "team": "LT",
       "overall": 63,
       "before": "SP/선발 (stam 58)",
@@ -544,7 +544,7 @@
     },
     {
       "id": "2026-LT-34",
-      "name": "강성겸",
+      "name": "김원종",
       "team": "LT",
       "overall": 74,
       "before": "SP/선발 (stam 59)",
@@ -553,7 +553,7 @@
     },
     {
       "id": "2026-LT-36",
-      "name": "엄다태",
+      "name": "박정문",
       "team": "LT",
       "overall": 76,
       "before": "SP/선발 (stam 59)",
@@ -562,7 +562,7 @@
     },
     {
       "id": "v15-0389",
-      "name": "염도빈",
+      "name": "박준",
       "team": "LT",
       "overall": 65,
       "before": "SP/선발 (stam 60)",
@@ -571,7 +571,7 @@
     },
     {
       "id": "2026-LT-56",
-      "name": "윤준철",
+      "name": "최준영",
       "team": "LT",
       "overall": 71,
       "before": "SP/선발 (stam 58)",
@@ -580,7 +580,7 @@
     },
     {
       "id": "2026-HT-0",
-      "name": "박종웅",
+      "name": "곽도균",
       "team": "HT",
       "overall": 68,
       "before": "RP/중간 (stam 52)",
@@ -589,7 +589,7 @@
     },
     {
       "id": "v15-0440",
-      "name": "강철식",
+      "name": "김건군",
       "team": "HT",
       "overall": 50,
       "before": "RP/중간 (stam 51)",
@@ -598,7 +598,7 @@
     },
     {
       "id": "2026-HT-49",
-      "name": "김겸엽",
+      "name": "김범승",
       "team": "HT",
       "overall": 65,
       "before": "RP/중간 (stam 54)",
@@ -607,7 +607,7 @@
     },
     {
       "id": "2026-HT-65",
-      "name": "황휘웅",
+      "name": "성영태",
       "team": "HT",
       "overall": 78,
       "before": "SP/선발 (stam 58)",
@@ -616,7 +616,7 @@
     },
     {
       "id": "2026-HT-48",
-      "name": "박은하",
+      "name": "이의린",
       "team": "HT",
       "overall": 52,
       "before": "RP/중간 (stam 57)",
@@ -625,7 +625,7 @@
     },
     {
       "id": "2026-HT-51",
-      "name": "박경교",
+      "name": "전상훈",
       "team": "HT",
       "overall": 83,
       "before": "SP/선발 (stam 58)",
@@ -634,7 +634,7 @@
     },
     {
       "id": "2026-HT-62",
-      "name": "최유기",
+      "name": "정해용",
       "team": "HT",
       "overall": 70,
       "before": "RP/중간 (stam 57)",
@@ -643,7 +643,7 @@
     },
     {
       "id": "2026-HT-11",
-      "name": "이원하",
+      "name": "조상욱",
       "team": "HT",
       "overall": 74,
       "before": "SP/선발 (stam 59)",
@@ -652,7 +652,7 @@
     },
     {
       "id": "2026-OB-16",
-      "name": "이석하",
+      "name": "김정욱",
       "team": "OB",
       "overall": 48,
       "before": "RP/중간 (stam 55)",
@@ -661,7 +661,7 @@
     },
     {
       "id": "2026-OB-63",
-      "name": "문범건",
+      "name": "김택윤",
       "team": "OB",
       "overall": 83,
       "before": "SP/선발 (stam 59)",
@@ -670,7 +670,7 @@
     },
     {
       "id": "v15-0511",
-      "name": "전겸진",
+      "name": "박신진",
       "team": "OB",
       "overall": 63,
       "before": "RP/중간 (stam 54)",
@@ -679,7 +679,7 @@
     },
     {
       "id": "2026-OB-1",
-      "name": "이영서",
+      "name": "박치군",
       "team": "OB",
       "overall": 67,
       "before": "RP/중간 (stam 57)",
@@ -688,7 +688,7 @@
     },
     {
       "id": "2026-OB-29",
-      "name": "김상결",
+      "name": "이병현",
       "team": "OB",
       "overall": 63,
       "before": "RP/중간 (stam 55)",
@@ -697,7 +697,7 @@
     },
     {
       "id": "2026-OB-50",
-      "name": "구예오",
+      "name": "이영한",
       "team": "OB",
       "overall": 79,
       "before": "SP/선발 (stam 61)",
@@ -706,7 +706,7 @@
     },
     {
       "id": "v15-0527",
-      "name": "이휘진",
+      "name": "최원진",
       "team": "OB",
       "overall": 68,
       "before": "SP/선발 (stam 64)",
@@ -715,7 +715,7 @@
     },
     {
       "id": "2026-WO-49",
-      "name": "최도호",
+      "name": "김선규",
       "team": "WO",
       "overall": 56,
       "before": "SP/선발 (stam 58)",
@@ -724,7 +724,7 @@
     },
     {
       "id": "2026-WO-21",
-      "name": "이인오",
+      "name": "김성재",
       "team": "WO",
       "overall": 57,
       "before": "RP/중간 (stam 54)",
@@ -733,7 +733,7 @@
     },
     {
       "id": "v15-0566",
-      "name": "송하오",
+      "name": "김연준",
       "team": "WO",
       "overall": 48,
       "before": "RP/중간 (stam 52)",
@@ -742,7 +742,7 @@
     },
     {
       "id": "2026-WO-94",
-      "name": "김서영",
+      "name": "박정후",
       "team": "WO",
       "overall": 54,
       "before": "RP/중간 (stam 56)",
@@ -751,7 +751,7 @@
     },
     {
       "id": "v15-0571",
-      "name": "한건형",
+      "name": "박주승",
       "team": "WO",
       "overall": 54,
       "before": "RP/중간 (stam 57)",
@@ -760,7 +760,7 @@
     },
     {
       "id": "v15-0580",
-      "name": "김재후",
+      "name": "원종환",
       "team": "WO",
       "overall": 59,
       "before": "RP/중간 (stam 56)",
@@ -769,7 +769,7 @@
     },
     {
       "id": "v15-0581",
-      "name": "히이조노",
+      "name": "유트",
       "team": "WO",
       "overall": 68,
       "before": "RP/중간 (stam 57)",
@@ -778,7 +778,7 @@
     },
     {
       "id": "v15-0586",
-      "name": "정석한",
+      "name": "전준필",
       "team": "WO",
       "overall": 54,
       "before": "RP/중간 (stam 57)",
@@ -787,7 +787,7 @@
     },
     {
       "id": "v26-LT-JMR",
-      "name": "최겸한",
+      "name": "전미준",
       "team": "LT",
       "overall": 62,
       "before": "RP/필승조 (stam 54)",

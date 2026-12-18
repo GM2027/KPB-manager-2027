@@ -1398,8 +1398,8 @@ export function isUnderActiveOverseasContract(career: CareerSave, p: Player): bo
 }
 
 export function getForeignScoutMarket(career: CareerSave): VirtualForeignPoolItem[] {
-  // 전 구단(10개 구단) 현역 등록 외국인·아시아쿼터·국내 선수 모두 제외 (한화 소속 랴오쯔양 등 타 구단 중복 영입 방지)
-  // MLB·NPB로 진출해 해외 계약 기간 중인 선수(예: 시즌 후 MLB 진출한 랴오쯔양)도 시장에서 제외
+  // 전 구단(10개 구단) 현역 등록 외국인·아시아쿼터·국내 선수 모두 제외 (한화 소속 왕옌창 등 타 구단 중복 영입 방지)
+  // MLB·NPB로 진출해 해외 계약 기간 중인 선수(예: 시즌 후 MLB 진출한 왕옌창)도 시장에서 제외
   const leagueActiveNames = new Set(
     Object.values(career.players)
       .filter(
@@ -1641,7 +1641,7 @@ export function signForeignCandidate(
   const { nextCareer, backupSnapshot } = executeAtomicCareerMutation(career, (next) => {
     const teamId = next.playerTeamId;
 
-    // 타 KBO 구단 소속 현역 선수(예: 한화 소속 랴오쯔양) 중복 영입 차단
+    // 타 KBO 구단 소속 현역 선수(예: 한화 소속 왕옌창) 중복 영입 차단
     const normCandName = candidate.name.replace(/\s+/g, '');
     const activeHolder = Object.values(next.players).find(
       (p) =>
@@ -2936,7 +2936,7 @@ export function evaluateTradeProposal(
     return s + Math.round(bd.homeClubValue * 1.05 + stanceAdj + coreProtection);
   }, 0);
 
-  // 다중 핵심 스타 동시 영입 할증 (예: 김태하 + 조유민처럼 주축 2명 이상 동시 매입 시 현실적 불가 수준으로 급증)
+  // 다중 핵심 스타 동시 영입 할증 (예: 김서훈 + 조유민처럼 주축 2명 이상 동시 매입 시 현실적 불가 수준으로 급증)
   const highCoreReceiveCount = receivePlayers.filter(
     (p) => !p.tradeRequested && (p.ability >= 76 || isYoungCorePlayer(p))
   ).length;
@@ -3113,7 +3113,7 @@ export function evaluateTradeProposal(
     };
   }
 
-  // (2-A) 미검증 2군/저능력 유망주만으로 1군 검증 스타·에이스 영입 차단 (예: 2군 OVR 63 유망주 -> 조유민/김태하/김결재)
+  // (2-A) 미검증 2군/저능력 유망주만으로 1군 검증 스타·에이스 영입 차단 (예: 2군 OVR 63 유망주 -> 노시훈/김서훈/안우준)
   const allGiveUnproven = givePlayers.every((p) => p.rosterTier !== '1군' || p.ability < 72);
   const targetHasProvenStarOrAce = receivePlayers.some(
     (p) =>
@@ -8899,7 +8899,7 @@ export function advanceToNextSeason(
           return { tid, score };
         })
         .sort((a, b) => b.score - a.score);
-      // 김호빈·이효엽·노현웅·이율·황효현 등 원클럽맨 상징 프랜차이즈 레전드는 타 구단 이적 없이 원소속팀 잔류 재계약
+      // 김광훈·류현준·양현중·최진·오지훈 등 원클럽맨 상징 프랜차이즈 레전드는 타 구단 이적 없이 원소속팀 잔류 재계약
       // (사용자 구단이 재계약하지 않은 선수는 단장 승인 없이 되돌아오지 않고 타 구단과 계약)
       const destTeam = lifetimeRetention.isLifetimeAnchor && originTeam !== next.playerTeamId
         ? originTeam
@@ -10562,7 +10562,7 @@ function isPlayerClosedInFaMarket(career: CareerSave, p: Player, faCycleSeason: 
 
 /**
  * 우리 구단 소속이었다가 공식 FA 자격을 취득해 자동 이탈한 국내 선수 목록 (원소속 재계약 대상 · 보상 없음)
- * - 이미 구단에서 방출/재계약 불가로 떠난 선수(releasedAfter2026 · releaseNote)와 외국인/아시아쿼터(예: 키움 말로웨더)는 엄격 제외
+ * - 이미 구단에서 방출/재계약 불가로 떠난 선수(releasedAfter2026 · releaseNote)와 외국인/아시아쿼터(예: 키움 브룩즈)는 엄격 제외
  */
 export function getMyDepartedFaPlayers(career: CareerSave): ExternalFaListing[] {
   const faCycleSeason = getFaMarketCycleSeason(career);

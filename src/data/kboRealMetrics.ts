@@ -81,7 +81,7 @@ export interface RealBatterStatcastProfile {
  */
 export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfile> = {
   // 한화 이글스
-  이준운: {
+  문동준: {
     throws: '우투',
     avgVelocityKmh: 150.3,
     maxVelocityKmh: 160.1,
@@ -94,7 +94,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 76, usagePct: 10 },
     ],
   },
-  김태하: {
+  김서훈: {
     throws: '우투',
     avgVelocityKmh: 150.0,
     maxVelocityKmh: 159.8,
@@ -106,7 +106,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 75, usagePct: 12 },
     ],
   },
-  이효엽: {
+  류현준: {
     throws: '좌투',
     avgVelocityKmh: 142.6,
     maxVelocityKmh: 149.0,
@@ -119,7 +119,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 85, usagePct: 16 },
     ],
   },
-  정범수: {
+  엄상빈: {
     throws: '우사',
     avgVelocityKmh: 145.6,
     maxVelocityKmh: 151.0,
@@ -132,7 +132,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 76, usagePct: 8 },
     ],
   },
-  랴오쯔양: {
+  왕옌창: {
     throws: '좌투',
     avgVelocityKmh: 147.2,
     maxVelocityKmh: 153.4,
@@ -145,7 +145,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 75, usagePct: 10 },
     ],
   },
-  이은서: {
+  정우준: {
     throws: '우투',
     avgVelocityKmh: 151.1,
     maxVelocityKmh: 156.6,
@@ -157,7 +157,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 74, usagePct: 14 },
     ],
   },
-  서석식: {
+  조동우: {
     throws: '좌투',
     avgVelocityKmh: 144.8,
     maxVelocityKmh: 150.2,
@@ -195,7 +195,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 84, usagePct: 14 },
     ],
   },
-  '베일런 폰타르': {
+  '코딘 폰소': {
     throws: '우투',
     avgVelocityKmh: 152.6,
     maxVelocityKmh: 158.0,
@@ -209,7 +209,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // KIA 타이거즈
-  홀리: {
+  네이르: {
     throws: '우투',
     avgVelocityKmh: 144.7,
     maxVelocityKmh: 149.8,
@@ -222,7 +222,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 81, usagePct: 10 },
     ],
   },
-  노현웅: {
+  양현중: {
     throws: '좌투',
     avgVelocityKmh: 140.0,
     maxVelocityKmh: 146.1,
@@ -235,7 +235,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 76, usagePct: 8 },
     ],
   },
-  최유기: {
+  정해용: {
     throws: '우투',
     avgVelocityKmh: 146.5,
     maxVelocityKmh: 151.3,
@@ -247,7 +247,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 80, usagePct: 14 },
     ],
   },
-  박은하: {
+  이의린: {
     throws: '좌투',
     avgVelocityKmh: 150.3,
     maxVelocityKmh: 156.6,
@@ -261,7 +261,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 삼성 라이온즈
-  김훈찬: {
+  원태일: {
     throws: '우투',
     avgVelocityKmh: 145.3,
     maxVelocityKmh: 150.5,
@@ -274,7 +274,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 8 },
     ],
   },
-  로스로우: {
+  후라드: {
     throws: '우투',
     avgVelocityKmh: 144.8,
     maxVelocityKmh: 150.3,
@@ -301,7 +301,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // LG 트윈스
-  김현재: {
+  임찬균: {
     throws: '우투',
     avgVelocityKmh: 140.5,
     maxVelocityKmh: 146.0,
@@ -314,7 +314,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 80, usagePct: 12 },
     ],
   },
-  송나혁: {
+  손주용: {
     throws: '좌투',
     avgVelocityKmh: 146.0,
     maxVelocityKmh: 151.6,
@@ -327,7 +327,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 81, usagePct: 12 },
     ],
   },
-  지효운: {
+  유영철: {
     throws: '우투',
     avgVelocityKmh: 148.5,
     maxVelocityKmh: 153.6,
@@ -339,7 +339,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 84, usagePct: 18 },
     ],
   },
-  위트레알: {
+  에르난데즈: {
     throws: '우투',
     avgVelocityKmh: 150.2,
     maxVelocityKmh: 155.8,
@@ -353,7 +353,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 두산 베어스
-  최솔: {
+  곽범: {
     throws: '우투',
     avgVelocityKmh: 152.0,
     maxVelocityKmh: 160.3,
@@ -366,7 +366,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 83, usagePct: 12 },
     ],
   },
-  문범건: {
+  김택윤: {
     throws: '우투',
     avgVelocityKmh: 150.8,
     maxVelocityKmh: 155.6,
@@ -379,7 +379,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // KT 위즈
-  김재엽: {
+  고영필: {
     throws: '우언',
     avgVelocityKmh: 135.7,
     maxVelocityKmh: 141.0,
@@ -392,7 +392,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 78, usagePct: 8 },
     ],
   },
-  정예현: {
+  박영훈: {
     throws: '우투',
     avgVelocityKmh: 148.7,
     maxVelocityKmh: 154.0,
@@ -404,7 +404,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 82, usagePct: 14 },
     ],
   },
-  최솔태: {
+  소형진: {
     throws: '우투',
     avgVelocityKmh: 143.9,
     maxVelocityKmh: 149.3,
@@ -431,7 +431,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // SSG 랜더스
-  김호빈: {
+  김광훈: {
     throws: '좌투',
     avgVelocityKmh: 145.2,
     maxVelocityKmh: 151.0,
@@ -457,7 +457,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 80, usagePct: 10 },
     ],
   },
-  이휘현: {
+  조병훈: {
     throws: '우투',
     avgVelocityKmh: 149.4,
     maxVelocityKmh: 154.2,
@@ -470,7 +470,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 롯데 자이언츠
-  이겸영: {
+  박세용: {
     throws: '우투',
     avgVelocityKmh: 146.7,
     maxVelocityKmh: 152.6,
@@ -483,7 +483,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 83, usagePct: 14 },
     ],
   },
-  강성겸: {
+  김원종: {
     throws: '우투',
     avgVelocityKmh: 146.5,
     maxVelocityKmh: 152.1,
@@ -495,7 +495,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 14 },
     ],
   },
-  방용근: {
+  윤성범: {
     throws: '우투',
     avgVelocityKmh: 150.9,
     maxVelocityKmh: 160.0,
@@ -534,7 +534,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커터', grade: 83, usagePct: 12 },
     ],
   },
-  신율석: {
+  구창준: {
     throws: '좌투',
     avgVelocityKmh: 142.8,
     maxVelocityKmh: 148.5,
@@ -548,7 +548,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 키움 히어로즈
-  김결재: {
+  안우준: {
     throws: '우투',
     avgVelocityKmh: 153.5,
     maxVelocityKmh: 160.0,
@@ -561,7 +561,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 82, usagePct: 8 },
     ],
   },
-  서은혁: {
+  하영문: {
     throws: '우투',
     avgVelocityKmh: 145.2,
     maxVelocityKmh: 150.5,
@@ -574,7 +574,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 76, usagePct: 10 },
     ],
   },
-  남유웅: {
+  주승욱: {
     throws: '우투',
     avgVelocityKmh: 148.8,
     maxVelocityKmh: 154.0,
@@ -588,7 +588,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
   },
   // === v44 9개 구단 핵심 선발·마무리·필승조·유망주 실제 트랙맨 구종/구속 보강 ===
   // LG 트윈스
-  이유서: {
+  고우식: {
     throws: '우투',
     avgVelocityKmh: 150.1,
     maxVelocityKmh: 154.9,
@@ -601,7 +601,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 80, usagePct: 8 },
     ],
   },
-  에스칼턴: {
+  톨허스토: {
     throws: '우투',
     avgVelocityKmh: 145.6,
     maxVelocityKmh: 150.8,
@@ -614,7 +614,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 12 },
     ],
   },
-  이바라: {
+  웰즈: {
     throws: '좌투',
     avgVelocityKmh: 146.8,
     maxVelocityKmh: 151.5,
@@ -627,7 +627,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 76, usagePct: 10 },
     ],
   },
-  이종열: {
+  김영욱: {
     throws: '우투',
     avgVelocityKmh: 150.8,
     maxVelocityKmh: 156.3,
@@ -639,7 +639,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 79, usagePct: 16 },
     ],
   },
-  안겸형: {
+  김진승: {
     throws: '우투',
     avgVelocityKmh: 141.5,
     maxVelocityKmh: 146.0,
@@ -651,7 +651,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 76, usagePct: 14 },
     ],
   },
-  박현성: {
+  김진서: {
     throws: '우투',
     avgVelocityKmh: 146.2,
     maxVelocityKmh: 151.0,
@@ -663,7 +663,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 78, usagePct: 22 },
     ],
   },
-  민찬기: {
+  송승규: {
     throws: '좌투',
     avgVelocityKmh: 145.6,
     maxVelocityKmh: 150.4,
@@ -676,7 +676,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 76, usagePct: 12 },
     ],
   },
-  고유현: {
+  장현성: {
     throws: '우투',
     avgVelocityKmh: 149.2,
     maxVelocityKmh: 154.0,
@@ -688,7 +688,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 77, usagePct: 16 },
     ],
   },
-  말로켈: {
+  치리노즈: {
     throws: '우투',
     avgVelocityKmh: 149.8,
     maxVelocityKmh: 155.2,
@@ -701,7 +701,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포심', grade: 79, usagePct: 10 },
     ],
   },
-  김도락: {
+  우강현: {
     throws: '우사',
     avgVelocityKmh: 147.8,
     maxVelocityKmh: 153.2,
@@ -713,7 +713,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 75, usagePct: 16 },
     ],
   },
-  문철서: {
+  양우준: {
     throws: '우투',
     avgVelocityKmh: 148.5,
     maxVelocityKmh: 154.0,
@@ -726,7 +726,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 키움 히어로즈
-  노스라일: {
+  알칸타로: {
     throws: '우투',
     avgVelocityKmh: 150.9,
     maxVelocityKmh: 156.1,
@@ -739,7 +739,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 75, usagePct: 8 },
     ],
   },
-  페냐웰스: {
+  와일즈: {
     throws: '우투',
     avgVelocityKmh: 146.5,
     maxVelocityKmh: 151.2,
@@ -752,7 +752,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 74, usagePct: 10 },
     ],
   },
-  최로찬: {
+  정철완: {
     throws: '우투',
     avgVelocityKmh: 149.0,
     maxVelocityKmh: 154.2,
@@ -764,7 +764,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 77, usagePct: 18 },
     ],
   },
-  히이조노: {
+  유트: {
     throws: '우투',
     avgVelocityKmh: 148.8,
     maxVelocityKmh: 154.1,
@@ -776,7 +776,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 78, usagePct: 22 },
     ],
   },
-  조유섭: {
+  박준훈: {
     throws: '우투',
     avgVelocityKmh: 152.3,
     maxVelocityKmh: 158.6,
@@ -789,7 +789,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 74, usagePct: 8 },
     ],
   },
-  정용민: {
+  정현욱: {
     throws: '좌투',
     avgVelocityKmh: 143.7,
     maxVelocityKmh: 149.0,
@@ -802,7 +802,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 75, usagePct: 12 },
     ],
   },
-  조태범: {
+  하현성: {
     throws: '좌투',
     avgVelocityKmh: 146.8,
     maxVelocityKmh: 152.8,
@@ -815,7 +815,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // NC 다이노스
-  그레이베다: {
+  라일린: {
     throws: '우투',
     avgVelocityKmh: 151.2,
     maxVelocityKmh: 156.5,
@@ -828,7 +828,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 82, usagePct: 12 },
     ],
   },
-  이담후: {
+  김영균: {
     throws: '좌투',
     avgVelocityKmh: 146.5,
     maxVelocityKmh: 151.8,
@@ -840,7 +840,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 75, usagePct: 14 },
     ],
   },
-  김시석: {
+  신민현: {
     throws: '우투',
     avgVelocityKmh: 142.2,
     maxVelocityKmh: 147.0,
@@ -853,7 +853,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 74, usagePct: 10 },
     ],
   },
-  이나율: {
+  신영욱: {
     throws: '우투',
     avgVelocityKmh: 150.0,
     maxVelocityKmh: 155.6,
@@ -865,7 +865,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 82, usagePct: 22 },
     ],
   },
-  엘리웨이: {
+  테일렌: {
     throws: '우투',
     avgVelocityKmh: 148.5,
     maxVelocityKmh: 153.4,
@@ -878,7 +878,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 76, usagePct: 12 },
     ],
   },
-  아오미야: {
+  토도: {
     throws: '우투',
     avgVelocityKmh: 145.0,
     maxVelocityKmh: 150.2,
@@ -891,7 +891,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 75, usagePct: 12 },
     ],
   },
-  홍민후: {
+  전사문: {
     throws: '우투',
     avgVelocityKmh: 147.6,
     maxVelocityKmh: 152.5,
@@ -903,7 +903,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포심', grade: 78, usagePct: 22 },
     ],
   },
-  양건교: {
+  배재훈: {
     throws: '우투',
     avgVelocityKmh: 147.0,
     maxVelocityKmh: 152.0,
@@ -916,7 +916,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // KIA 타이거즈
-  손다로브: {
+  올렌: {
     throws: '우투',
     avgVelocityKmh: 149.1,
     maxVelocityKmh: 154.3,
@@ -929,7 +929,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 80, usagePct: 12 },
     ],
   },
-  박경교: {
+  전상훈: {
     throws: '우투',
     avgVelocityKmh: 142.4,
     maxVelocityKmh: 147.1,
@@ -941,7 +941,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 79, usagePct: 12 },
     ],
   },
-  이원하: {
+  조상욱: {
     throws: '우투',
     avgVelocityKmh: 144.0,
     maxVelocityKmh: 149.3,
@@ -953,7 +953,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 82, usagePct: 18 },
     ],
   },
-  황휘웅: {
+  성영태: {
     throws: '우투',
     avgVelocityKmh: 139.7,
     maxVelocityKmh: 144.5,
@@ -965,7 +965,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 80, usagePct: 24 },
     ],
   },
-  박종웅: {
+  곽도균: {
     throws: '좌투',
     avgVelocityKmh: 144.9,
     maxVelocityKmh: 150.1,
@@ -977,7 +977,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 77, usagePct: 16 },
     ],
   },
-  손현오: {
+  윤영찬: {
     throws: '좌투',
     avgVelocityKmh: 140.5,
     maxVelocityKmh: 145.5,
@@ -990,7 +990,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 12 },
     ],
   },
-  김겸엽: {
+  김범승: {
     throws: '좌투',
     avgVelocityKmh: 147.2,
     maxVelocityKmh: 152.7,
@@ -1003,7 +1003,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // KT 위즈
-  던라일: {
+  보쉴린: {
     throws: '우투',
     avgVelocityKmh: 149.0,
     maxVelocityKmh: 154.0,
@@ -1016,7 +1016,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 12 },
     ],
   },
-  하트웰: {
+  사우아: {
     throws: '우투',
     avgVelocityKmh: 148.4,
     maxVelocityKmh: 153.6,
@@ -1029,7 +1029,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 75, usagePct: 10 },
     ],
   },
-  김수민: {
+  배제승: {
     throws: '우투',
     avgVelocityKmh: 147.8,
     maxVelocityKmh: 153.2,
@@ -1042,7 +1042,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 75, usagePct: 10 },
     ],
   },
-  이우훈: {
+  손동훈: {
     throws: '우투',
     avgVelocityKmh: 147.2,
     maxVelocityKmh: 152.4,
@@ -1054,7 +1054,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 78, usagePct: 16 },
     ],
   },
-  이현원: {
+  우규문: {
     throws: '우사',
     avgVelocityKmh: 138.8,
     maxVelocityKmh: 143.5,
@@ -1067,7 +1067,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 77, usagePct: 10 },
     ],
   },
-  권결오: {
+  오원식: {
     throws: '좌투',
     avgVelocityKmh: 145.6,
     maxVelocityKmh: 150.8,
@@ -1080,7 +1080,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 75, usagePct: 10 },
     ],
   },
-  도나민: {
+  김정원: {
     throws: '우사',
     avgVelocityKmh: 146.5,
     maxVelocityKmh: 151.5,
@@ -1092,7 +1092,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 78, usagePct: 20 },
     ],
   },
-  하야하라: {
+  스기모트: {
     throws: '우투',
     avgVelocityKmh: 148.9,
     maxVelocityKmh: 153.9,
@@ -1105,7 +1105,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 두산 베어스
-  몬타로사: {
+  잭로고: {
     throws: '좌투',
     avgVelocityKmh: 147.8,
     maxVelocityKmh: 152.5,
@@ -1118,7 +1118,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커터', grade: 79, usagePct: 12 },
     ],
   },
-  박시교: {
+  최민식: {
     throws: '우투',
     avgVelocityKmh: 143.7,
     maxVelocityKmh: 149.3,
@@ -1131,7 +1131,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 12 },
     ],
   },
-  리드버그: {
+  플렉슨: {
     throws: '우투',
     avgVelocityKmh: 149.2,
     maxVelocityKmh: 154.5,
@@ -1144,7 +1144,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 79, usagePct: 14 },
     ],
   },
-  구예오: {
+  이영한: {
     throws: '우투',
     avgVelocityKmh: 150.8,
     maxVelocityKmh: 156.2,
@@ -1156,7 +1156,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 79, usagePct: 14 },
     ],
   },
-  이석하: {
+  김정욱: {
     throws: '우투',
     avgVelocityKmh: 147.6,
     maxVelocityKmh: 152.5,
@@ -1168,7 +1168,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 80, usagePct: 20 },
     ],
   },
-  김상결: {
+  이병현: {
     throws: '좌투',
     avgVelocityKmh: 148.8,
     maxVelocityKmh: 154.2,
@@ -1180,7 +1180,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 74, usagePct: 12 },
     ],
   },
-  성경종: {
+  최승영: {
     throws: '좌투',
     avgVelocityKmh: 142.5,
     maxVelocityKmh: 147.5,
@@ -1194,7 +1194,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 롯데 자이언츠
-  위트모어: {
+  로드리게즈: {
     throws: '우투',
     avgVelocityKmh: 152.0,
     maxVelocityKmh: 157.4,
@@ -1207,7 +1207,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 77, usagePct: 10 },
     ],
   },
-  에스칼이크: {
+  비슬린: {
     throws: '우투',
     avgVelocityKmh: 148.6,
     maxVelocityKmh: 153.8,
@@ -1220,7 +1220,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 75, usagePct: 10 },
     ],
   },
-  윤준철: {
+  최준영: {
     throws: '우투',
     avgVelocityKmh: 150.3,
     maxVelocityKmh: 155.5,
@@ -1232,7 +1232,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 80, usagePct: 18 },
     ],
   },
-  엄다태: {
+  박정문: {
     throws: '우투',
     avgVelocityKmh: 149.0,
     maxVelocityKmh: 154.2,
@@ -1244,7 +1244,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '포크볼', grade: 80, usagePct: 18 },
     ],
   },
-  이기빈: {
+  김진우: {
     throws: '좌투',
     avgVelocityKmh: 145.8,
     maxVelocityKmh: 151.0,
@@ -1257,7 +1257,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 76, usagePct: 10 },
     ],
   },
-  박세교: {
+  나균완: {
     throws: '우투',
     avgVelocityKmh: 145.2,
     maxVelocityKmh: 150.2,
@@ -1270,7 +1270,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 76, usagePct: 12 },
     ],
   },
-  황나기: {
+  이민식: {
     throws: '우투',
     avgVelocityKmh: 151.4,
     maxVelocityKmh: 156.8,
@@ -1282,8 +1282,8 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 75, usagePct: 16 },
     ],
   },
-  // 한화 랭번 세풀번 (SSG 던즐리 세풀번와 팀 구분)
-  '한화:세풀번': {
+  // 한화 오안 화이토 (SSG 미친 화이토와 팀 구분)
+  '한화:화이토': {
     throws: '우투',
     avgVelocityKmh: 150.4,
     maxVelocityKmh: 155.2,
@@ -1297,7 +1297,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // SSG 랜더스
-  'SSG:세풀번': {
+  'SSG:화이토': {
     throws: '우투',
     avgVelocityKmh: 151.2,
     maxVelocityKmh: 156.5,
@@ -1310,7 +1310,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '스위퍼', grade: 82, usagePct: 14 },
     ],
   },
-  세풀번: {
+  화이토: {
     throws: '우투',
     avgVelocityKmh: 151.2,
     maxVelocityKmh: 156.5,
@@ -1323,7 +1323,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '스위퍼', grade: 82, usagePct: 14 },
     ],
   },
-  최한: {
+  김문: {
     throws: '우투',
     avgVelocityKmh: 150.2,
     maxVelocityKmh: 155.4,
@@ -1335,7 +1335,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 77, usagePct: 14 },
     ],
   },
-  이결섭: {
+  김민종: {
     throws: '우투',
     avgVelocityKmh: 144.5,
     maxVelocityKmh: 149.7,
@@ -1348,7 +1348,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 77, usagePct: 12 },
     ],
   },
-  이도성: {
+  문승완: {
     throws: '우투',
     avgVelocityKmh: 145.6,
     maxVelocityKmh: 150.5,
@@ -1361,7 +1361,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 77, usagePct: 10 },
     ],
   },
-  정율태: {
+  노경윤: {
     throws: '우투',
     avgVelocityKmh: 146.9,
     maxVelocityKmh: 151.9,
@@ -1374,7 +1374,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 14 },
     ],
   },
-  강시오: {
+  이로우: {
     throws: '우투',
     avgVelocityKmh: 147.3,
     maxVelocityKmh: 152.7,
@@ -1387,7 +1387,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
     ],
   },
   // 삼성 라이온즈
-  김윤영: {
+  배찬성: {
     throws: '좌투',
     avgVelocityKmh: 151.6,
     maxVelocityKmh: 157.4,
@@ -1399,7 +1399,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 78, usagePct: 12 },
     ],
   },
-  김주한: {
+  이승문: {
     throws: '좌투',
     avgVelocityKmh: 144.6,
     maxVelocityKmh: 149.5,
@@ -1411,7 +1411,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 82, usagePct: 22 },
     ],
   },
-  박강엽: {
+  김재유: {
     throws: '우투',
     avgVelocityKmh: 144.6,
     maxVelocityKmh: 149.8,
@@ -1423,7 +1423,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 80, usagePct: 16 },
     ],
   },
-  권예완: {
+  최지건: {
     throws: '우투',
     avgVelocityKmh: 143.7,
     maxVelocityKmh: 149.0,
@@ -1435,7 +1435,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 77, usagePct: 14 },
     ],
   },
-  김규원: {
+  최원탁: {
     throws: '우투',
     avgVelocityKmh: 144.5,
     maxVelocityKmh: 149.7,
@@ -1448,7 +1448,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 76, usagePct: 14 },
     ],
   },
-  김호규: {
+  이승환: {
     throws: '좌투',
     avgVelocityKmh: 145.8,
     maxVelocityKmh: 151.0,
@@ -1461,7 +1461,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 77, usagePct: 12 },
     ],
   },
-  윤찬빈: {
+  장찬휘: {
     throws: '우투',
     avgVelocityKmh: 143.1,
     maxVelocityKmh: 148.5,
@@ -1474,7 +1474,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '커브', grade: 76, usagePct: 10 },
     ],
   },
-  이한찬: {
+  이호승: {
     throws: '우투',
     avgVelocityKmh: 148.6,
     maxVelocityKmh: 154.0,
@@ -1487,7 +1487,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '체인지업', grade: 76, usagePct: 10 },
     ],
   },
-  안강민: {
+  임기용: {
     throws: '우사',
     avgVelocityKmh: 138.6,
     maxVelocityKmh: 143.5,
@@ -1499,7 +1499,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
       { name: '슬라이더', grade: 78, usagePct: 22 },
     ],
   },
-  김나수: {
+  육선열: {
     throws: '우투',
     avgVelocityKmh: 142.0,
     maxVelocityKmh: 147.7,
@@ -1517,7 +1517,7 @@ export const REAL_KBO_PITCHER_PROFILES: Record<string, RealPitcherTrackManProfil
  * 실제 KBO 트랙맨 타구 데이터 기반 주요 타자 타구속도·발사각·배럴율·주력 프로필.
  */
 export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile> = {
-  김결빈: {
+  김도용: {
     bats: '우타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 149.8,
@@ -1527,7 +1527,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 49.2,
     sprintSpeedMs: 9.1,
   },
-  조유민: {
+  노시훈: {
     bats: '우타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 150.2,
@@ -1537,7 +1537,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 48.6,
     sprintSpeedMs: 7.9,
   },
-  남정민: {
+  강백후: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 151.0,
@@ -1547,7 +1547,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 51.4,
     sprintSpeedMs: 7.8,
   },
-  성태훈: {
+  구자우: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 148.5,
@@ -1557,7 +1557,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 47.5,
     sprintSpeedMs: 8.3,
   },
-  이율: {
+  최진: {
     bats: '우타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 149.2,
@@ -1567,7 +1567,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 47.8,
     sprintSpeedMs: 7.8,
   },
-  우영엽: {
+  나성빈: {
     bats: '좌타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 150.4,
@@ -1577,7 +1577,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 49.8,
     sprintSpeedMs: 8.0,
   },
-  덴데나스: {
+  오스턴: {
     bats: '우타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 150.8,
@@ -1587,7 +1587,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 50.2,
     sprintSpeedMs: 8.1,
   },
-  캐스턴: {
+  디아스: {
     bats: '좌타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 151.6,
@@ -1597,7 +1597,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 52.1,
     sprintSpeedMs: 7.7,
   },
-  펜로우: {
+  데이비센: {
     bats: '우타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 152.2,
@@ -1607,7 +1607,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 53.0,
     sprintSpeedMs: 7.5,
   },
-  덴웨이: {
+  레이예즈: {
     bats: '양타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 147.8,
@@ -1627,7 +1627,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 49.0,
     sprintSpeedMs: 8.2,
   },
-  카르로브: {
+  에레디오: {
     bats: '우타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 147.4,
@@ -1637,7 +1637,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 46.2,
     sprintSpeedMs: 8.3,
   },
-  이은혁: {
+  문보강: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 147.5,
@@ -1647,7 +1647,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 45.4,
     sprintSpeedMs: 8.0,
   },
-  윤주우: {
+  송성민: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 147.2,
@@ -1657,7 +1657,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 45.1,
     sprintSpeedMs: 8.4,
   },
-  박찬윤: {
+  양의진: {
     bats: '우타',
     sprayTendency: '밀어치기',
     avgExitVelocityKmh: 146.8,
@@ -1667,7 +1667,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 44.5,
     sprintSpeedMs: 7.4,
   },
-  박하엽: {
+  홍창규: {
     bats: '좌타',
     sprayTendency: '밀어치기',
     avgExitVelocityKmh: 143.5,
@@ -1677,7 +1677,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 39.2,
     sprintSpeedMs: 8.5,
   },
-  박성석: {
+  김지철: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 138.6,
@@ -1687,7 +1687,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 31.0,
     sprintSpeedMs: 9.2,
   },
-  백예섭: {
+  박해문: {
     bats: '좌타',
     sprayTendency: '밀어치기',
     avgExitVelocityKmh: 140.2,
@@ -1697,7 +1697,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 34.1,
     sprintSpeedMs: 9.0,
   },
-  차시한: {
+  채은승: {
     bats: '우타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 147.0,
@@ -1707,7 +1707,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 44.8,
     sprintSpeedMs: 7.6,
   },
-  김현환: {
+  최형욱: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 148.1,
@@ -1717,7 +1717,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 46.5,
     sprintSpeedMs: 7.4,
   },
-  심규완: {
+  박건욱: {
     bats: '우타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 146.9,
@@ -1727,7 +1727,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 44.6,
     sprintSpeedMs: 8.4,
   },
-  민범영: {
+  박민욱: {
     bats: '좌타',
     sprayTendency: '밀어치기',
     avgExitVelocityKmh: 142.8,
@@ -1737,7 +1737,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 38.0,
     sprintSpeedMs: 8.8,
   },
-  최하찬: {
+  윤동휘: {
     bats: '우타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 146.4,
@@ -1747,7 +1747,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 44.0,
     sprintSpeedMs: 8.5,
   },
-  정훈식: {
+  정수범: {
     bats: '좌타',
     sprayTendency: '밀어치기',
     avgExitVelocityKmh: 139.8,
@@ -1757,7 +1757,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 33.4,
     sprintSpeedMs: 9.1,
   },
-  박강완: {
+  안현문: {
     bats: '우타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 150.6,
@@ -1767,7 +1767,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 50.4,
     sprintSpeedMs: 8.3,
   },
-  김서호: {
+  김영용: {
     bats: '좌타',
     sprayTendency: '당겨치기',
     avgExitVelocityKmh: 148.9,
@@ -1777,7 +1777,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 47.6,
     sprintSpeedMs: 8.2,
   },
-  조훈수: {
+  박재훈: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 138.6,
@@ -1787,7 +1787,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 33.8,
     sprintSpeedMs: 9.0,
   },
-  조담기: {
+  김호훈: {
     bats: '우타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 141.2,
@@ -1797,7 +1797,7 @@ export const REAL_KBO_BATTER_PROFILES: Record<string, RealBatterStatcastProfile>
     hardHitPct: 37.5,
     sprintSpeedMs: 8.8,
   },
-  김종서: {
+  정현찬: {
     bats: '좌타',
     sprayTendency: '스프레이',
     avgExitVelocityKmh: 137.4,
@@ -1833,7 +1833,7 @@ export interface RealKboPlayerToolOverride {
  * - 기존 v18 추정치에서 과소평가된 준족 외야수·수비 요정·중앙 내야 유망주 보정 (기존 세이브 자동 반영)
  */
 export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOverride> = {
-  조훈수: {
+  박재훈: {
     maxAge: 26,
     position: 'CF',
     secondaryPositions: ['LF', 'RF'],
@@ -1846,19 +1846,19 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 76,
     outfieldArm: 74,
   },
-  박찬윤: {
+  양의진: {
     minAge: 34,
     position: 'C',
     secondaryPositions: [],
     positionProficiency: { C: 94, '1B': 38, DH: 88 },
   },
-  김호혁: {
+  강민후: {
     minAge: 35,
     position: 'C',
     secondaryPositions: [],
     positionProficiency: { C: 93, '1B': 38, DH: 88 },
   },
-  조담기: {
+  김호훈: {
     minAge: 28,
     position: 'CF',
     secondaryPositions: ['LF', 'RF'],
@@ -1871,7 +1871,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 90,
     outfieldArm: 82,
   },
-  김종서: {
+  정현찬: {
     maxAge: 26,
     position: 'SS',
     secondaryPositions: ['2B', '3B'],
@@ -1885,7 +1885,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     infieldArm: 75,
     turnDP: 75,
   },
-  백예섭: {
+  박해문: {
     minAge: 30,
     speed: 86,
     stealAbility: 86,
@@ -1895,7 +1895,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 90,
     outfieldArm: 80,
   },
-  손호철: {
+  신민제: {
     speed: 88,
     stealAbility: 86,
     stealTendency: 84,
@@ -1904,7 +1904,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     infieldError: 82,
     turnDP: 84,
   },
-  정훈식: {
+  정수범: {
     minAge: 30,
     speed: 84,
     stealAbility: 82,
@@ -1914,7 +1914,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 90,
     outfieldArm: 80,
   },
-  정지현: {
+  조수현: {
     speed: 93,
     stealAbility: 92,
     stealTendency: 92,
@@ -1922,7 +1922,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldRange: 86,
     outfieldError: 82,
   },
-  김진규: {
+  박찬후: {
     minAge: 26,
     speed: 85,
     stealAbility: 84,
@@ -1933,7 +1933,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     infieldArm: 84,
     turnDP: 84,
   },
-  김결빈: {
+  김도용: {
     maxAge: 28,
     speed: 92,
     stealAbility: 88,
@@ -1941,7 +1941,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     baserunningIQ: 84,
     infieldArm: 84,
   },
-  박성석: {
+  김지철: {
     speed: 91,
     stealAbility: 88,
     stealTendency: 84,
@@ -1949,7 +1949,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldRange: 84,
     outfieldError: 80,
   },
-  정태윤: {
+  김성연: {
     speed: 89,
     stealAbility: 86,
     stealTendency: 82,
@@ -1958,14 +1958,14 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 84,
     outfieldArm: 82,
   },
-  성호오: {
+  배정도: {
     speed: 82,
     stealAbility: 76,
     outfieldRange: 89,
     outfieldError: 87,
     outfieldArm: 82,
   },
-  안민태: {
+  심우진: {
     speed: 86,
     stealAbility: 84,
     stealTendency: 82,
@@ -1974,7 +1974,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     infieldArm: 84,
     turnDP: 84,
   },
-  김기후: {
+  이원식: {
     maxAge: 32,
     speed: 87,
     stealAbility: 84,
@@ -1982,13 +1982,13 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldRange: 83,
     outfieldError: 80,
   },
-  안상수: {
+  허인수: {
     maxAge: 28,
     position: 'C',
     secondaryPositions: [],
     positionProficiency: { C: 88, DH: 80 },
   },
-  백나건: {
+  오재완: {
     maxAge: 25,
     position: 'CF',
     secondaryPositions: ['LF', 'RF'],
@@ -2001,7 +2001,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 78,
     outfieldArm: 75,
   },
-  이도엽: {
+  최지현: {
     speed: 88,
     stealAbility: 86,
     stealTendency: 82,
@@ -2010,14 +2010,14 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 88,
     outfieldArm: 80,
   },
-  이나빈: {
+  박성하: {
     speed: 78,
     infieldRange: 85,
     infieldError: 84,
     infieldArm: 83,
     turnDP: 84,
   },
-  권인범: {
+  황성범: {
     speed: 92,
     stealAbility: 90,
     stealTendency: 90,
@@ -2025,20 +2025,20 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldRange: 84,
     outfieldError: 80,
   },
-  최하찬: {
+  윤동휘: {
     speed: 80,
     outfieldRange: 82,
     outfieldError: 81,
     outfieldArm: 86,
   },
-  박진서: {
+  김주완: {
     speed: 84,
     stealAbility: 82,
     infieldRange: 84,
     infieldArm: 86,
     turnDP: 82,
   },
-  이휘진: {
+  최원진: {
     minAge: 25,
     speed: 84,
     stealAbility: 80,
@@ -2046,7 +2046,7 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 80,
     outfieldArm: 82,
   },
-  김진엽: {
+  이주훈: {
     maxAge: 30,
     speed: 85,
     stealAbility: 80,
@@ -2054,63 +2054,63 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
     outfieldError: 80,
     outfieldArm: 80,
   },
-  고형석: {
+  구본현: {
     speed: 78,
     infieldRange: 88,
     infieldError: 86,
     infieldArm: 84,
     turnDP: 85,
   },
-  김승겸: {
+  김형진: {
     position: 'C',
     secondaryPositions: [],
     positionProficiency: { C: 90, DH: 80 },
   },
-  이재겸: {
+  손성범: {
     position: 'C',
     secondaryPositions: [],
     positionProficiency: { C: 86, DH: 76 },
   },
-  최동오: {
+  조형욱: {
     position: 'C',
     secondaryPositions: [],
     positionProficiency: { C: 85, DH: 76 },
   },
-  김태우: {
+  전민제: {
     speed: 79,
     infieldRange: 84,
     infieldError: 83,
     infieldArm: 82,
     turnDP: 83,
   },
-  김윤규: {
+  정준제: {
     speed: 84,
     stealAbility: 80,
     infieldRange: 80,
     infieldError: 79,
     turnDP: 80,
   },
-  장상석: {
+  박준선: {
     speed: 80,
     infieldRange: 82,
     infieldError: 80,
     infieldArm: 80,
     turnDP: 81,
   },
-  조겸교: {
+  이재훈: {
     speed: 77,
     infieldRange: 84,
     infieldError: 82,
     infieldArm: 86,
     turnDP: 83,
   },
-  이재근: {
+  최정완: {
     speed: 86,
     stealAbility: 82,
     stealTendency: 80,
     infieldRange: 80,
   },
-  박종빈: {
+  장두승: {
     speed: 85,
     stealAbility: 81,
     outfieldRange: 82,
@@ -2118,12 +2118,12 @@ export const REAL_KBO_PLAYER_TOOL_OVERRIDES: Record<string, RealKboPlayerToolOve
   },
 };
 
-const EXPLICIT_2027_ROOKIE_PITCHER_PROFILES = new Set(['조태범']);
+const EXPLICIT_2027_ROOKIE_PITCHER_PROFILES = new Set(['하현성']);
 
 /**
  * 투수의 실존 KBO 구종/구속 프로필을 안전하게 조회합니다.
- * - 가상 선수 및 2027 신인 동명이인(예: 두산 김주한·정용민, 키움 이결섭)의 1군 스타 프로필 오매칭 차단
- * - 팀 구분 키(`${teamId}:${name}`) 우선 조회 (한화 랭번 세풀번 vs SSG 던즐리 세풀번)
+ * - 가상 선수 및 2027 신인 동명이인(예: 두산 이승문·정현욱, 키움 김민종)의 1군 스타 프로필 오매칭 차단
+ * - 팀 구분 키(`${teamId}:${name}`) 우선 조회 (한화 오안 화이토 vs SSG 미친 화이토)
  * - 투구 손(좌/우투) 명백 불일치 시 매칭 거부
  */
 export function lookupRealKboPitcherProfile(player: {

@@ -68,23 +68,23 @@ export function computeCareerProductionPoints(p: Player): number {
 }
 
 const PROTECTED_FRANCHISE_ICONS: Record<string, { teamId: TeamId; minScore: number }> = {
-  이효엽: { teamId: '한화', minScore: 98 },
-  성태훈: { teamId: '삼성', minScore: 97 },
-  김호빈: { teamId: 'SSG', minScore: 98 },
-  이율: { teamId: 'SSG', minScore: 99 },
-  노현웅: { teamId: 'KIA', minScore: 99 },
-  김결빈: { teamId: 'KIA', minScore: 95 },
-  조유민: { teamId: '한화', minScore: 95 },
-  이준운: { teamId: '한화', minScore: 92 },
-  김훈찬: { teamId: '삼성', minScore: 95 },
-  신종웅: { teamId: '키움', minScore: 93 },
-  황효현: { teamId: 'LG', minScore: 96 },
-  박찬윤: { teamId: '두산', minScore: 96 },
-  정훈식: { teamId: '두산', minScore: 95 },
-  김호혁: { teamId: '삼성', minScore: 94 },
-  이하범: { teamId: '롯데', minScore: 95 },
-  민범영: { teamId: 'NC', minScore: 95 },
-  김재엽: { teamId: 'KT', minScore: 95 },
+  류현준: { teamId: '한화', minScore: 98 },
+  구자우: { teamId: '삼성', minScore: 97 },
+  김광훈: { teamId: 'SSG', minScore: 98 },
+  최진: { teamId: 'SSG', minScore: 99 },
+  양현중: { teamId: 'KIA', minScore: 99 },
+  김도용: { teamId: 'KIA', minScore: 95 },
+  노시훈: { teamId: '한화', minScore: 95 },
+  문동준: { teamId: '한화', minScore: 92 },
+  원태일: { teamId: '삼성', minScore: 95 },
+  김혜승: { teamId: '키움', minScore: 93 },
+  오지훈: { teamId: 'LG', minScore: 96 },
+  양의진: { teamId: '두산', minScore: 96 },
+  정수범: { teamId: '두산', minScore: 95 },
+  강민후: { teamId: '삼성', minScore: 94 },
+  전준욱: { teamId: '롯데', minScore: 95 },
+  박민욱: { teamId: 'NC', minScore: 95 },
+  고영필: { teamId: 'KT', minScore: 95 },
 };
 
 export function evaluateFranchiseStar(
@@ -162,7 +162,7 @@ export function evaluateFranchiseStar(
 
   let score = Math.max(0, Math.min(100, Math.round(tenurePoints + careerPoints + contributionPoints)));
 
-  // KBO 대표 프랜차이즈 아이콘(이효엽·성태훈·김호빈·이율·노현웅 등) 구단 일치 시 프랜차이즈 지수 보장 (가상 드래프트 동명이인 제외)
+  // KBO 대표 프랜차이즈 아이콘(류현준·구자우·김광훈·최진·양현중 등) 구단 일치 시 프랜차이즈 지수 보장 (가상 드래프트 동명이인 제외)
   const iconRule =
     player.originType !== 'virtual' && !player.rookieInfo?.draftId
       ? PROTECTED_FRANCHISE_ICONS[player.name]
@@ -493,7 +493,7 @@ export function quoteNonFaMultiYearContract(
   let suggestedOptionBillion: number;
 
   if (isFranchiseStar) {
-    // 2027 KBO 비FA 다년계약 실전 시세 반영 (조유민 11년 307억 · 김훈찬/성태훈급 초특급 연 26~36억 · 원클럽 충성 할인 7~14%)
+    // 2027 KBO 비FA 다년계약 실전 시세 반영 (노시훈 11년 307억 · 원태일/성태훈급 초특급 연 26~36억 · 원클럽 충성 할인 7~14%)
     const ab = player.ability;
     const baseMarketAnnual =
       ab >= 88
@@ -957,8 +957,8 @@ export function estimatePlayerCareerWar(player: Player): number {
 
 /**
  * KBO 단일 구단 원클럽맨 여부 판별 (MLB·마이너·해외 경력은 무관!)
- * - KBO에서 2개 이상 구단에 소속된 이력(김호혁 롯데→삼성, 김현환 삼성→KIA→삼성, 박찬윤 두산→NC→두산 등)이 있으면 false
- * - MLB/해외 진출 후 원래 KBO 구단으로 복귀한 경우(이효엽 한화→MLB→한화, 김호빈 SSG→MLB→SSG, 노현웅 KIA→MLB→KIA 등)는 true
+ * - KBO에서 2개 이상 구단에 소속된 이력(강민후 롯데→삼성, 최형욱 삼성→KIA→삼성, 양의진 두산→NC→두산 등)이 있으면 false
+ * - MLB/해외 진출 후 원래 KBO 구단으로 복귀한 경우(류현준 한화→MLB→한화, 김광훈 SSG→MLB→SSG, 양현중 KIA→MLB→KIA 등)는 true
  * - 상무·경찰청 등 군복무 팀은 KBO 타 구단 이적으로 보지 않음
  */
 export function evaluateKboOneClubManStatus(player: Player): {
@@ -1203,20 +1203,20 @@ export function evaluateRetiredNumberReview(
 }
 
 export const LIFETIME_ONE_CLUB_FA_ICONS: Record<string, TeamId> = {
-  이효엽: '한화',
-  김호빈: 'SSG',
-  노현웅: 'KIA',
-  이율: 'SSG',
-  황효현: 'LG',
-  성태훈: '삼성',
-  정훈식: '두산',
-  이하범: '롯데',
-  민범영: 'NC',
-  김재엽: 'KT',
+  류현준: '한화',
+  김광훈: 'SSG',
+  양현중: 'KIA',
+  최진: 'SSG',
+  오지훈: 'LG',
+  구자우: '삼성',
+  정수범: '두산',
+  전준욱: '롯데',
+  박민욱: 'NC',
+  고영필: 'KT',
 };
 
 /**
- * 김호빈·이효엽·노현웅·이율·황효현 등 KBO 원클럽맨 프랜차이즈 상징 레전드가
+ * 김광훈·류현준·양현중·최진·오지훈 등 KBO 원클럽맨 프랜차이즈 상징 레전드가
  * FA 자격을 취득했을 때 타 구단으로 이적하지 않고 원소속팀과 재계약 잔류를 최우선으로 선택해야 하는지 판정합니다.
  * - 구단이 직접 웨이버/방출(releasedAfter2026)한 경우는 예외적으로 타 구단 계약 허용
  * - MLB 등 해외 진출 경력은 무관하며 KBO 원소속 원클럽맨 자격 기준
@@ -1236,7 +1236,7 @@ export function isLifetimeOneClubFaRetentionPlayer(
     return { isLifetimeAnchor: false, teamId: originTeam, reason: '' };
   }
 
-  // 1) KBO 대표 종신 원클럽맨 상징 레전드 (이효엽·김호빈·노현웅·이율·황효현·성태훈·정훈식·이하범·민범영·김재엽)
+  // 1) KBO 대표 종신 원클럽맨 상징 레전드 (류현준·김광훈·양현중·최진·오지훈·구자우·정수범·전준욱·박민욱·고영필)
   const iconTeam = LIFETIME_ONE_CLUB_FA_ICONS[player.name];
   if (iconTeam && iconTeam === originTeam && player.originType !== 'virtual' && !player.rookieInfo?.draftId) {
     return {

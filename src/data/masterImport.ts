@@ -59,156 +59,156 @@ interface HanwhaPlayerDef {
 export const HANWHA_2026_CORE_ROSTER: HanwhaPlayerDef[] = [
   // 선발 5
   {
-    name: '이효엽', role: '투수', position: 'SP', pitchRole: '선발', category: '국내', age: 39,
+    name: '류현준', role: '투수', position: 'SP', pitchRole: '선발', category: '국내', age: 39,
     ability: 86, potential: 86, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 12,
     contract: { status: '확정', currency: 'KRW', years: 8, yearsRemaining: 6, annualSalary: 20, signingBonus: 0, totalValue: 170, note: '기존 다년계약 유지 (미지급 장부 미합산)' },
   },
   {
-    name: '이준운', role: '투수', position: 'SP', pitchRole: '선발', category: '국내', age: 23,
+    name: '문동준', role: '투수', position: 'SP', pitchRole: '선발', category: '국내', age: 23,
     ability: 84, potential: 94, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 4,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 보류선수 (게임 계약 미확인)' },
   },
   {
-    name: '애버라 위트레알', role: '투수', position: 'SP', pitchRole: '선발', category: '외국인', age: 27,
+    name: '윌캘 에르난데즈', role: '투수', position: 'SP', pitchRole: '선발', category: '외국인', age: 27,
     ability: 81, potential: 84, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 0,
     contract: { status: '확정', currency: 'USD', years: 1, yearsRemaining: 1, annualSalary: 600000, signingBonus: 200000, totalValue: 800000, startSeason: 2026, endSeason: 2026, note: '2026 외국인 투수 계약 확정 ($800,000)' },
   },
   {
-    name: '랭번 세풀번', role: '투수', position: 'SP', pitchRole: '선발', category: '외국인', age: 27,
+    name: '오안 화이토', role: '투수', position: 'SP', pitchRole: '선발', category: '외국인', age: 27,
     ability: 79, potential: 83, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 0,
     contract: { status: '확정', currency: 'USD', years: 1, yearsRemaining: 1, annualSalary: 700000, signingBonus: 200000, totalValue: 900000, note: 'v4.60.8 게임 내 계약 확정 ($900,000)' },
   },
   {
-    name: '랴오쯔양', role: '투수', position: 'SP', pitchRole: '선발', category: '아시아쿼터', age: 25,
+    name: '왕옌창', role: '투수', position: 'SP', pitchRole: '선발', category: '아시아쿼터', age: 25,
     ability: 78, potential: 85, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 0,
     contract: { status: '확정', currency: 'USD', years: 1, yearsRemaining: 1, annualSalary: 100000, signingBonus: 0, totalValue: 100000, note: 'v4.60.8 아시아쿼터 계약 확정 ($100,000)' },
   },
-  // 불펜 9 (1군 등록 8 + 당일 출장제외 김승윤 1)
+  // 불펜 9 (1군 등록 8 + 당일 출장제외 강재문 1)
   {
-    name: '김태하', role: '투수', position: 'CL', pitchRole: '마무리', category: '국내', age: 22,
+    name: '김서훈', role: '투수', position: 'CL', pitchRole: '마무리', category: '국내', age: 22,
     ability: 82, potential: 93, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 3,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 보류선수' },
   },
   {
-    name: '최나빈', role: '투수', position: 'RP', pitchRole: '필승조', category: '국내', age: 34,
+    name: '주현성', role: '투수', position: 'RP', pitchRole: '필승조', category: '국내', age: 34,
     ability: 78, potential: 78, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 7,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '임시준', role: '투수', position: 'RP', pitchRole: '필승조', category: '국내', age: 32,
+    name: '김종서', role: '투수', position: 'RP', pitchRole: '필승조', category: '국내', age: 32,
     ability: 73, potential: 77, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 7,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 불펜 투수' },
   },
   {
-    name: '김상빈', role: '투수', position: 'RP', pitchRole: '중간', category: '국내', age: 32,
+    name: '박상완', role: '투수', position: 'RP', pitchRole: '중간', category: '국내', age: 32,
     ability: 75, potential: 79, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 8,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '정범수', role: '투수', position: 'RP', pitchRole: '롱릴리프', category: '국내', age: 30,
+    name: '엄상빈', role: '투수', position: 'RP', pitchRole: '롱릴리프', category: '국내', age: 30,
     ability: 75, potential: 80, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 9,
     contract: { status: '미확인', currency: 'KRW', years: 4, yearsRemaining: 3, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '장휘서', role: '투수', position: 'RP', pitchRole: '중간', category: '국내', age: 21,
+    name: '황준수', role: '투수', position: 'RP', pitchRole: '중간', category: '국내', age: 21,
     ability: 69, potential: 88, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 2,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '서석식', role: '투수', position: 'RP', pitchRole: '중간', category: '국내', age: 22,
+    name: '조동우', role: '투수', position: 'RP', pitchRole: '중간', category: '국내', age: 22,
     ability: 67, potential: 84, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 2,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: 'KT 트레이드 한화 잔류 확정' },
   },
   {
-    name: '이은서', role: '투수', position: 'RP', pitchRole: '추격조', category: '국내', age: 20,
+    name: '정우준', role: '투수', position: 'RP', pitchRole: '추격조', category: '국내', age: 20,
     ability: 70, potential: 92, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 1,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '김승윤', role: '투수', position: 'RP', pitchRole: '예비', category: '국내', age: 29,
+    name: '강재문', role: '투수', position: 'RP', pitchRole: '예비', category: '국내', age: 29,
     ability: 69, potential: 71, abilityStatus: '확정', rosterTier: '1군', gameDayActive: false, serviceYears: 5,
     contract: { status: '확정', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0.8, signingBonus: 0, totalValue: 0.8, note: 'v4.60.13 신규 게임 계약 (29인 등록 · 당일 출장 제외)' },
   },
   // 주전 타순 9
   {
-    name: '양겸종', role: '타자', position: 'LF', category: '국내', age: 22,
+    name: '문현범', role: '타자', position: 'LF', category: '국내', age: 22,
     ability: 83, potential: 91, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 3,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '캐스란테', role: '타자', position: 'RF', category: '외국인', age: 28,
+    name: '페라저', role: '타자', position: 'RF', category: '외국인', age: 28,
     ability: 87, potential: 87, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 2,
     contract: { status: '미확인', currency: 'USD', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 외국인 타자 (계약금 미확인)' },
   },
   {
-    name: '조유민', role: '타자', position: '3B', category: '국내', age: 26,
+    name: '노시훈', role: '타자', position: '3B', category: '국내', age: 26,
     ability: 88, potential: 93, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 7,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 핵심 (포스팅 자격 7시즌 검토 가능)' },
   },
   {
-    name: '남정민', role: '타자', position: 'DH', category: '국내', age: 27,
+    name: '강백후', role: '타자', position: 'DH', category: '국내', age: 27,
     ability: 85, potential: 90, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 8,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '차시한', role: '타자', position: '1B', category: '국내', age: 36,
+    name: '채은승', role: '타자', position: '1B', category: '국내', age: 36,
     ability: 81, potential: 82, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 12,
     contract: { status: '미확인', currency: 'KRW', years: 6, yearsRemaining: 3, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 다년계약 선수' },
   },
   {
-    name: '안상수', role: '타자', position: 'C', category: '국내', age: 24,
+    name: '허인수', role: '타자', position: 'C', category: '국내', age: 24,
     ability: 82, potential: 90, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 4,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: 'v4.54 능력치 상향 확정 (82/90)' },
   },
   {
-    name: '김로완', role: '타자', position: '2B', category: '국내', age: 27,
+    name: '황영준', role: '타자', position: '2B', category: '국내', age: 27,
     ability: 72, potential: 79, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 2,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '이호규', role: '타자', position: 'CF', category: '국내', age: 29,
+    name: '이진윤', role: '타자', position: 'CF', category: '국내', age: 29,
     ability: 73, potential: 81, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 7,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: 'KT 트레이드 한화 잔류 확정' },
   },
   {
-    name: '안민태', role: '타자', position: 'SS', category: '국내', age: 31,
+    name: '심우진', role: '타자', position: 'SS', category: '국내', age: 31,
     ability: 73, potential: 76, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 10,
     contract: { status: '미확인', currency: 'KRW', years: 4, yearsRemaining: 3, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
-  // 벤치 6 (당일 출장 5 + 출장 제외 신호규 1)
+  // 벤치 6 (당일 출장 5 + 출장 제외 장규훈 1)
   {
-    name: '주호근', role: '타자', position: 'C', category: '국내', age: 37,
+    name: '최재현', role: '타자', position: 'C', category: '국내', age: 37,
     ability: 79, potential: 79, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 14,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '배동범', role: '타자', position: '1B', category: '국내', age: 29,
+    name: '김태영', role: '타자', position: '1B', category: '국내', age: 29,
     ability: 76, potential: 81, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 7,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '기존 구단 선수' },
   },
   {
-    name: '김원석', role: '타자', position: 'SS', category: '국내', age: 30,
+    name: '이도연', role: '타자', position: 'SS', category: '국내', age: 30,
     ability: 73, potential: 75, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 8,
     contract: { status: '확정', currency: 'KRW', years: 2, yearsRemaining: 2, annualSalary: 1.2, signingBonus: 0.2, totalValue: 2.6, note: 'v4.60.13 신규 게임 계약 (2년 2.6억)' },
   },
   {
-    name: '강종교', role: '타자', position: 'SS', category: '국내', age: 32,
+    name: '하주식', role: '타자', position: 'SS', category: '국내', age: 32,
     ability: 70, potential: 72, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 11,
     contract: { status: '확정', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 1.0, signingBonus: 0, totalValue: 1.0, note: 'v4.60.13 신규 게임 계약 (1년 1.0억)' },
   },
   {
-    name: '최강철', role: '타자', position: 'LF', category: '국내', age: 38,
+    name: '손아석', role: '타자', position: 'LF', category: '국내', age: 38,
     ability: 68, potential: 68, abilityStatus: '확정', rosterTier: '1군', gameDayActive: true, serviceYears: 16,
     contract: { status: '확정', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 1.5, signingBonus: 0, totalValue: 1.5, note: 'v4.60.13 신규 게임 계약 (1년 1.5억)' },
   },
   {
-    name: '신호규', role: '타자', position: 'C', category: '국내', age: 24,
+    name: '장규훈', role: '타자', position: 'C', category: '국내', age: 24,
     ability: 69, potential: 81, abilityStatus: '확정', rosterTier: '1군', gameDayActive: false, serviceYears: 3,
     contract: { status: '확정', currency: 'KRW', years: 2, yearsRemaining: 2, annualSalary: 0.45, signingBonus: 0.1, totalValue: 1.0, note: 'v4.60.13 신규 게임 계약 (29인 등록 · 당일 출장 제외)' },
   },
   // 개막 대기 1명
   {
-    name: '이나엽', role: '타자', position: 'CF', category: '국내', age: 26,
+    name: '유로겸', role: '타자', position: 'CF', category: '국내', age: 26,
     ability: 66, potential: 75, abilityStatus: '평가대기', rosterTier: '대기', gameDayActive: false, serviceYears: 4,
     contract: { status: '미확인', currency: 'KRW', years: 1, yearsRemaining: 1, annualSalary: 0, signingBonus: 0, totalValue: 0, note: '개막 엔트리 대기 (방출/말소 아님)' },
   },
@@ -241,228 +241,228 @@ interface FuturesSeed {
  */
 const EXTRA_1ST_DEPTH_BY_TEAM: Partial<Record<TeamId, FuturesSeed[]>> = {
   LG: [
-    { name: '배호혁', role: '투수', position: 'RP', pitchRole: '필승조', age: 27, ability: 74, potential: 80 },
-    { name: '조수범', role: '투수', position: 'RP', pitchRole: '중간', age: 31, ability: 73, potential: 76 },
-    { name: '고유현', role: '투수', position: 'RP', pitchRole: '필승조', age: 31, ability: 75, potential: 77 },
-    { name: '김한건', role: '투수', position: 'RP', pitchRole: '추격조', age: 38, ability: 70, potential: 71 },
-    { name: '노훈운', role: '타자', position: 'C', age: 41, ability: 67, potential: 67 },
-    { name: '권준엽', role: '타자', position: 'CF', age: 30, ability: 68, potential: 71 },
-    { name: '김경재', role: '타자', position: 'RF', age: 30, ability: 68, potential: 71 },
-    { name: '최유식', role: '타자', position: 'LF', age: 25, ability: 67, potential: 75 },
-    { name: '황강후', role: '타자', position: '2B', age: 25, ability: 67, potential: 75 },
+    { name: '정우용', role: '투수', position: 'RP', pitchRole: '필승조', age: 27, ability: 74, potential: 80 },
+    { name: '함덕준', role: '투수', position: 'RP', pitchRole: '중간', age: 31, ability: 73, potential: 76 },
+    { name: '장현성', role: '투수', position: 'RP', pitchRole: '필승조', age: 31, ability: 75, potential: 77 },
+    { name: '김강륜', role: '투수', position: 'RP', pitchRole: '추격조', age: 38, ability: 70, potential: 71 },
+    { name: '허도훈', role: '타자', position: 'C', age: 41, ability: 67, potential: 67 },
+    { name: '최승문', role: '타자', position: 'CF', age: 30, ability: 68, potential: 71 },
+    { name: '안익현', role: '타자', position: 'RF', age: 30, ability: 68, potential: 71 },
+    { name: '함창근', role: '타자', position: 'LF', age: 25, ability: 67, potential: 75 },
+    { name: '손용진', role: '타자', position: '2B', age: 25, ability: 67, potential: 75 },
   ],
   두산: [
-    { name: '배다석', role: '투수', position: 'RP', pitchRole: '필승조', age: 34, ability: 75, potential: 76 },
-    { name: '조솔민', role: '투수', position: 'RP', pitchRole: '중간', age: 33, ability: 72, potential: 74 },
-    { name: '김한건B', role: '투수', position: 'RP', pitchRole: '중간', age: 29, ability: 70, potential: 73 },
-    { name: '석대범', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 30, ability: 70, potential: 73 },
-    { name: '강진식', role: '타자', position: 'C', age: 32, ability: 69, potential: 71 },
-    { name: '황유서', role: '타자', position: 'SS', age: 30, ability: 69, potential: 72 },
-    { name: '이규기', role: '타자', position: 'RF', age: 32, ability: 70, potential: 72 },
-    { name: '김하빈', role: '타자', position: '2B', age: 33, ability: 68, potential: 70 },
-    { name: '서예찬', role: '타자', position: '3B', age: 29, ability: 70, potential: 75 },
+    { name: '홍건휘', role: '투수', position: 'RP', pitchRole: '필승조', age: 34, ability: 75, potential: 76 },
+    { name: '김명선', role: '투수', position: 'RP', pitchRole: '중간', age: 33, ability: 72, potential: 74 },
+    { name: '김강륜B', role: '투수', position: 'RP', pitchRole: '중간', age: 29, ability: 70, potential: 73 },
+    { name: '박정서', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 30, ability: 70, potential: 73 },
+    { name: '장승훈', role: '타자', position: 'C', age: 32, ability: 69, potential: 71 },
+    { name: '박계빈', role: '타자', position: 'SS', age: 30, ability: 69, potential: 72 },
+    { name: '김인탁', role: '타자', position: 'RF', age: 32, ability: 70, potential: 72 },
+    { name: '서예인', role: '타자', position: '2B', age: 33, ability: 68, potential: 70 },
+    { name: '박준용', role: '타자', position: '3B', age: 29, ability: 70, potential: 75 },
   ],
   KT: [
-    { name: '이우훈', role: '투수', position: 'RP', pitchRole: '필승조', age: 26, ability: 75, potential: 83 },
-    { name: '서영철B', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 71, potential: 75 },
-    { name: '김다결', role: '투수', position: 'RP', pitchRole: '추격조', age: 31, ability: 70, potential: 73 },
-    { name: '서결호', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 37, ability: 69, potential: 70 },
-    { name: '이영열', role: '타자', position: 'C', age: 27, ability: 68, potential: 74 },
-    { name: '허서수', role: '타자', position: 'RF', age: 35, ability: 68, potential: 70 },
-    { name: '송우종', role: '타자', position: 'CF', age: 28, ability: 68, potential: 73 },
-    { name: '정지열', role: '타자', position: '3B', age: 25, ability: 67, potential: 76 },
-    { name: '배호석', role: '타자', position: 'SS', age: 31, ability: 68, potential: 71 },
+    { name: '손동훈', role: '투수', position: 'RP', pitchRole: '필승조', age: 26, ability: 75, potential: 83 },
+    { name: '김민민B', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 71, potential: 75 },
+    { name: '문용일', role: '투수', position: 'RP', pitchRole: '추격조', age: 31, ability: 70, potential: 73 },
+    { name: '박시용', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 37, ability: 69, potential: 70 },
+    { name: '조대훈', role: '타자', position: 'C', age: 27, ability: 68, potential: 74 },
+    { name: '송민석', role: '타자', position: 'RF', age: 35, ability: 68, potential: 70 },
+    { name: '안치용', role: '타자', position: 'CF', age: 28, ability: 68, potential: 73 },
+    { name: '윤준현', role: '타자', position: '3B', age: 25, ability: 67, potential: 76 },
+    { name: '장준완', role: '타자', position: 'SS', age: 31, ability: 68, potential: 71 },
   ],
   키움: [
-    { name: '남유웅', role: '투수', position: 'RP', pitchRole: '필승조', age: 26, ability: 74, potential: 81 },
-    { name: '박율수', role: '투수', position: 'RP', pitchRole: '중간', age: 35, ability: 70, potential: 71 },
-    { name: '최도호', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 35, ability: 70, potential: 72 },
-    { name: '박승건', role: '투수', position: 'RP', pitchRole: '추격조', age: 28, ability: 69, potential: 74 },
-    { name: '이준윤', role: '타자', position: 'C', age: 33, ability: 69, potential: 71 },
-    { name: '오하열', role: '타자', position: 'LF', age: 40, ability: 69, potential: 69 },
-    { name: '김로겸', role: '타자', position: 'RF', age: 29, ability: 69, potential: 73 },
-    { name: '박율철', role: '타자', position: 'CF', age: 31, ability: 69, potential: 72 },
-    { name: '김석겸', role: '타자', position: '3B', age: 30, ability: 68, potential: 72 },
+    { name: '주승욱', role: '투수', position: 'RP', pitchRole: '필승조', age: 26, ability: 74, potential: 81 },
+    { name: '문성훈', role: '투수', position: 'RP', pitchRole: '중간', age: 35, ability: 70, potential: 71 },
+    { name: '김선규', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 35, ability: 70, potential: 72 },
+    { name: '양지윤', role: '투수', position: 'RP', pitchRole: '추격조', age: 28, ability: 69, potential: 74 },
+    { name: '김재형', role: '타자', position: 'C', age: 33, ability: 69, potential: 71 },
+    { name: '이용균', role: '타자', position: 'LF', age: 40, ability: 69, potential: 69 },
+    { name: '변상건', role: '타자', position: 'RF', age: 29, ability: 69, potential: 73 },
+    { name: '임병우', role: '타자', position: 'CF', age: 31, ability: 69, potential: 72 },
+    { name: '김웅범', role: '타자', position: '3B', age: 30, ability: 68, potential: 72 },
   ],
   SSG: [
-    { name: '송윤성', role: '투수', position: 'RP', pitchRole: '중간', age: 43, ability: 70, potential: 70 },
-    { name: '김주윤', role: '투수', position: 'RP', pitchRole: '중간', age: 29, ability: 72, potential: 76 },
-    { name: '윤담영', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 27, ability: 71, potential: 76 },
-    { name: '서태규', role: '투수', position: 'RP', pitchRole: '추격조', age: 34, ability: 70, potential: 72 },
-    { name: '김정범', role: '타자', position: 'C', age: 37, ability: 69, potential: 70 },
-    { name: '최예수', role: '타자', position: '2B', age: 39, ability: 69, potential: 70 },
-    { name: '최진성', role: '타자', position: 'SS', age: 29, ability: 69, potential: 73 },
-    { name: '김겸진', role: '타자', position: 'CF', age: 25, ability: 67, potential: 76 },
-    { name: '김유현', role: '타자', position: '3B', age: 29, ability: 68, potential: 72 },
+    { name: '고효진', role: '투수', position: 'RP', pitchRole: '중간', age: 43, ability: 70, potential: 70 },
+    { name: '한두산', role: '투수', position: 'RP', pitchRole: '중간', age: 29, ability: 72, potential: 76 },
+    { name: '최민진', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 27, ability: 71, potential: 76 },
+    { name: '박민후', role: '투수', position: 'RP', pitchRole: '추격조', age: 34, ability: 70, potential: 72 },
+    { name: '김민신', role: '타자', position: 'C', age: 37, ability: 69, potential: 70 },
+    { name: '김성훈', role: '타자', position: '2B', age: 39, ability: 69, potential: 70 },
+    { name: '안상훈', role: '타자', position: 'SS', age: 29, ability: 69, potential: 73 },
+    { name: '정현성', role: '타자', position: 'CF', age: 25, ability: 67, potential: 76 },
+    { name: '김찬현', role: '타자', position: '3B', age: 29, ability: 68, potential: 72 },
   ],
   NC: [
-    { name: '이담후', role: '투수', position: 'RP', pitchRole: '필승조', age: 26, ability: 75, potential: 82 },
-    { name: '최준락', role: '투수', position: 'RP', pitchRole: '중간', age: 25, ability: 72, potential: 79 },
-    { name: '고용섭', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 26, ability: 71, potential: 77 },
-    { name: '배휘훈', role: '투수', position: 'RP', pitchRole: '추격조', age: 26, ability: 69, potential: 75 },
-    { name: '김은오', role: '타자', position: 'C', age: 36, ability: 70, potential: 71 },
-    { name: '이석건', role: '타자', position: '1B', age: 33, ability: 68, potential: 71 },
-    { name: '이재근', role: '타자', position: '2B', age: 26, ability: 69, potential: 75 },
-    { name: '임결현', role: '타자', position: 'LF', age: 26, ability: 69, potential: 76 },
-    { name: '최세윤', role: '타자', position: 'CF', age: 29, ability: 68, potential: 72 },
+    { name: '김영균', role: '투수', position: 'RP', pitchRole: '필승조', age: 26, ability: 75, potential: 82 },
+    { name: '한재성', role: '투수', position: 'RP', pitchRole: '중간', age: 25, ability: 72, potential: 79 },
+    { name: '송명규', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 26, ability: 71, potential: 77 },
+    { name: '이준후', role: '투수', position: 'RP', pitchRole: '추격조', age: 26, ability: 69, potential: 75 },
+    { name: '박세현', role: '타자', position: 'C', age: 36, ability: 70, potential: 71 },
+    { name: '도태현', role: '타자', position: '1B', age: 33, ability: 68, potential: 71 },
+    { name: '최정완', role: '타자', position: '2B', age: 26, ability: 69, potential: 75 },
+    { name: '오영서', role: '타자', position: 'LF', age: 26, ability: 69, potential: 76 },
+    { name: '박영범', role: '타자', position: 'CF', age: 29, ability: 68, potential: 72 },
   ],
   KIA: [
-    { name: '고유현B', role: '투수', position: 'RP', pitchRole: '중간', age: 28, ability: 73, potential: 77 },
-    { name: '안강민B', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 32, ability: 72, potential: 74 },
-    { name: '배세락', role: '투수', position: 'RP', pitchRole: '중간', age: 34, ability: 72, potential: 74 },
-    { name: '정철교', role: '투수', position: 'RP', pitchRole: '추격조', age: 28, ability: 69, potential: 74 },
-    { name: '이시혁', role: '타자', position: 'C', age: 32, ability: 68, potential: 71 },
-    { name: '이나운', role: '타자', position: 'LF', age: 37, ability: 70, potential: 70 },
-    { name: '서용규', role: '타자', position: '2B', age: 37, ability: 70, potential: 70 },
-    { name: '최겸윤', role: '타자', position: 'RF', age: 32, ability: 71, potential: 73 },
-    { name: '장기한', role: '타자', position: '1B', age: 27, ability: 68, potential: 75 },
+    { name: '장현성B', role: '투수', position: 'RP', pitchRole: '중간', age: 28, ability: 73, potential: 77 },
+    { name: '임기용B', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 32, ability: 72, potential: 74 },
+    { name: '이준용', role: '투수', position: 'RP', pitchRole: '중간', age: 34, ability: 72, potential: 74 },
+    { name: '유승찬', role: '투수', position: 'RP', pitchRole: '추격조', age: 28, ability: 69, potential: 74 },
+    { name: '한승태', role: '타자', position: 'C', age: 32, ability: 68, potential: 71 },
+    { name: '고종우', role: '타자', position: 'LF', age: 37, ability: 70, potential: 70 },
+    { name: '서건찬', role: '타자', position: '2B', age: 37, ability: 70, potential: 70 },
+    { name: '이우승', role: '타자', position: 'RF', age: 32, ability: 71, potential: 73 },
+    { name: '김석훈', role: '타자', position: '1B', age: 27, ability: 68, potential: 75 },
   ],
   삼성: [
-    { name: '김정훈', role: '투수', position: 'RP', pitchRole: '필승조', age: 34, ability: 74, potential: 76 },
-    { name: '웰웨이 김호규', role: '투수', position: 'RP', pitchRole: '중간', age: 35, ability: 72, potential: 74 },
-    { name: '권나재', role: '투수', position: 'RP', pitchRole: '중간', age: 36, ability: 71, potential: 73 },
-    { name: '오상민', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 27, ability: 70, potential: 76 },
-    { name: '김상결C', role: '타자', position: 'C', age: 27, ability: 69, potential: 75 },
-    { name: '정민식', role: '타자', position: '1B', age: 40, ability: 72, potential: 72 },
-    { name: '이건우', role: '타자', position: 'RF', age: 38, ability: 70, potential: 70 },
-    { name: '박용윤', role: '타자', position: 'CF', age: 33, ability: 70, potential: 72 },
-    { name: '이담석', role: '타자', position: '2B', age: 33, ability: 69, potential: 71 },
+    { name: '김태환', role: '투수', position: 'RP', pitchRole: '필승조', age: 34, ability: 74, potential: 76 },
+    { name: '우원 이승환', role: '투수', position: 'RP', pitchRole: '중간', age: 35, ability: 72, potential: 74 },
+    { name: '이상문', role: '투수', position: 'RP', pitchRole: '중간', age: 36, ability: 71, potential: 73 },
+    { name: '양창석', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 27, ability: 70, potential: 76 },
+    { name: '이병현C', role: '타자', position: 'C', age: 27, ability: 69, potential: 75 },
+    { name: '박병후', role: '타자', position: '1B', age: 40, ability: 72, potential: 72 },
+    { name: '김헌준', role: '타자', position: 'RF', age: 38, ability: 70, potential: 70 },
+    { name: '이성균', role: '타자', position: 'CF', age: 33, ability: 70, potential: 72 },
+    { name: '안주현', role: '타자', position: '2B', age: 33, ability: 69, potential: 71 },
   ],
   롯데: [
-    { name: '김세환', role: '투수', position: 'RP', pitchRole: '필승조', age: 36, ability: 74, potential: 75 },
-    { name: '이세환P', role: '투수', position: 'RP', pitchRole: '중간', age: 38, ability: 72, potential: 73 },
-    { name: '염도빈', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 71, potential: 77 },
-    { name: '김다서', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 33, ability: 71, potential: 74 },
-    { name: '김휘엽', role: '타자', position: 'C', age: 26, ability: 68, potential: 75 },
-    { name: '서훈율', role: '타자', position: '3B', age: 37, ability: 70, potential: 71 },
-    { name: '백예진', role: '타자', position: 'SS', age: 36, ability: 69, potential: 70 },
-    { name: '정시성', role: '타자', position: 'CF', age: 30, ability: 68, potential: 72 },
-    { name: '박건', role: '타자', position: '2B', age: 32, ability: 69, potential: 72 },
+    { name: '구승문', role: '투수', position: 'RP', pitchRole: '필승조', age: 36, ability: 74, potential: 75 },
+    { name: '김상서P', role: '투수', position: 'RP', pitchRole: '중간', age: 38, ability: 72, potential: 73 },
+    { name: '박준', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 71, potential: 77 },
+    { name: '한현휘', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 33, ability: 71, potential: 74 },
+    { name: '서동우', role: '타자', position: 'C', age: 26, ability: 68, potential: 75 },
+    { name: '노진현', role: '타자', position: '3B', age: 37, ability: 70, potential: 71 },
+    { name: '이학준', role: '타자', position: 'SS', age: 36, ability: 69, potential: 70 },
+    { name: '신윤호', role: '타자', position: 'CF', age: 30, ability: 68, potential: 72 },
+    { name: '최한', role: '타자', position: '2B', age: 32, ability: 69, potential: 72 },
   ],
 };
 
 const TEAM_FUTURES_SEEDS: Record<TeamId, FuturesSeed[]> = {
   LG: [
-    { name: '이종열', role: '투수', position: 'SP', pitchRole: '선발', age: 20, ability: 64, potential: 84 },
-    { name: '김인우', role: '투수', position: 'SP', pitchRole: '선발', age: 27, ability: 66, potential: 73 },
-    { name: '윤승우', role: '투수', position: 'RP', pitchRole: '중간', age: 22, ability: 67, potential: 82 },
-    { name: '김도락', role: '투수', position: 'RP', pitchRole: '중간', age: 24, ability: 63, potential: 78 },
-    { name: '김다철', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 30, ability: 66, potential: 72 },
-    { name: '도은근', role: '타자', position: 'C', age: 23, ability: 63, potential: 81 },
-    { name: '김윤진', role: '타자', position: '1B', age: 22, ability: 65, potential: 83 },
-    { name: '송강훈', role: '타자', position: 'SS', age: 24, ability: 64, potential: 79 },
-    { name: '이도근', role: '타자', position: 'CF', age: 23, ability: 63, potential: 78 },
-    { name: '김훈율', role: '타자', position: 'LF', age: 26, ability: 65, potential: 75 },
-    { name: '김범겸', role: '투수', position: 'SP', pitchRole: '선발', age: 27, ability: 65, potential: 75 },
-    { name: '김찬현', role: '타자', position: '1B', age: 23, ability: 64, potential: 80 },
+    { name: '김영욱', role: '투수', position: 'SP', pitchRole: '선발', age: 20, ability: 64, potential: 84 },
+    { name: '김대훈', role: '투수', position: 'SP', pitchRole: '선발', age: 27, ability: 66, potential: 73 },
+    { name: '박명건', role: '투수', position: 'RP', pitchRole: '중간', age: 22, ability: 67, potential: 82 },
+    { name: '우강현', role: '투수', position: 'RP', pitchRole: '중간', age: 24, ability: 63, potential: 78 },
+    { name: '최채훈', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 30, ability: 66, potential: 72 },
+    { name: '이주현', role: '타자', position: 'C', age: 23, ability: 63, potential: 81 },
+    { name: '김범식', role: '타자', position: '1B', age: 22, ability: 65, potential: 83 },
+    { name: '이영범', role: '타자', position: 'SS', age: 24, ability: 64, potential: 79 },
+    { name: '최원용', role: '타자', position: 'CF', age: 23, ability: 63, potential: 78 },
+    { name: '송찬준', role: '타자', position: 'LF', age: 26, ability: 65, potential: 75 },
+    { name: '이지경', role: '투수', position: 'SP', pitchRole: '선발', age: 27, ability: 65, potential: 75 },
+    { name: '문정범', role: '타자', position: '1B', age: 23, ability: 64, potential: 80 },
   ],
   한화: [
-    { name: '이건철', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 65, potential: 81 },
-    { name: '김겸엽', role: '투수', position: 'RP', pitchRole: '중간', age: 30, ability: 67, potential: 73 },
-    { name: '구태락', role: '투수', position: 'SP', pitchRole: '선발', age: 35, ability: 66, potential: 69 },
-    { name: '권용수', role: '투수', position: 'RP', pitchRole: '중간', age: 25, ability: 64, potential: 79 },
-    { name: '김경우', role: '투수', position: 'RP', pitchRole: '추격조', age: 23, ability: 61, potential: 77 },
-    { name: '한승민', role: '타자', position: 'C', age: 28, ability: 64, potential: 72 },
-    { name: '임승락', role: '타자', position: '2B', age: 22, ability: 61, potential: 78 },
-    { name: '윤현재', role: '타자', position: '1B', age: 31, ability: 66, potential: 71 },
-    { name: '정윤호', role: '타자', position: 'RF', age: 25, ability: 64, potential: 78 },
-    { name: '김기후', role: '타자', position: 'CF', age: 27, ability: 65, potential: 74 },
+    { name: '김기종', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 65, potential: 81 },
+    { name: '김범승', role: '투수', position: 'RP', pitchRole: '중간', age: 30, ability: 67, potential: 73 },
+    { name: '이태준', role: '투수', position: 'SP', pitchRole: '선발', age: 35, ability: 66, potential: 69 },
+    { name: '한승준', role: '투수', position: 'RP', pitchRole: '중간', age: 25, ability: 64, potential: 79 },
+    { name: '성지현', role: '투수', position: 'RP', pitchRole: '추격조', age: 23, ability: 61, potential: 77 },
+    { name: '박상연', role: '타자', position: 'C', age: 28, ability: 64, potential: 72 },
+    { name: '정한규', role: '타자', position: '2B', age: 22, ability: 61, potential: 78 },
+    { name: '김인훈', role: '타자', position: '1B', age: 31, ability: 66, potential: 71 },
+    { name: '임종철', role: '타자', position: 'RF', age: 25, ability: 64, potential: 78 },
+    { name: '이원식', role: '타자', position: 'CF', age: 27, ability: 65, potential: 74 },
   ],
   SSG: [
-    { name: '정건엽', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 66, potential: 83 },
-    { name: '최주철', role: '투수', position: 'SP', pitchRole: '선발', age: 34, ability: 65, potential: 69 },
-    { name: '윤원규', role: '투수', position: 'RP', pitchRole: '필승조', age: 33, ability: 67, potential: 72 },
-    { name: '강인건', role: '투수', position: 'RP', pitchRole: '중간', age: 25, ability: 62, potential: 77 },
-    { name: '박승혁', role: '투수', position: 'RP', pitchRole: '추격조', age: 28, ability: 63, potential: 72 },
-    { name: '이훈운', role: '타자', position: 'C', age: 40, ability: 67, potential: 68 },
-    { name: '오태종', role: '타자', position: '2B', age: 21, ability: 66, potential: 85 },
-    { name: '최경찬', role: '타자', position: 'LF', age: 27, ability: 64, potential: 75 },
-    { name: '허대재', role: '타자', position: 'RF', age: 35, ability: 65, potential: 69 },
-    { name: '구승종', role: '타자', position: 'CF', age: 26, ability: 62, potential: 75 },
+    { name: '송영준', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 66, potential: 83 },
+    { name: '박종환', role: '투수', position: 'SP', pitchRole: '선발', age: 34, ability: 65, potential: 69 },
+    { name: '서진영', role: '투수', position: 'RP', pitchRole: '필승조', age: 33, ability: 67, potential: 72 },
+    { name: '박시호', role: '투수', position: 'RP', pitchRole: '중간', age: 25, ability: 62, potential: 77 },
+    { name: '정동연', role: '투수', position: 'RP', pitchRole: '추격조', age: 28, ability: 63, potential: 72 },
+    { name: '이지용', role: '타자', position: 'C', age: 40, ability: 67, potential: 68 },
+    { name: '박지현', role: '타자', position: '2B', age: 21, ability: 66, potential: 85 },
+    { name: '최준욱', role: '타자', position: 'LF', age: 27, ability: 64, potential: 75 },
+    { name: '하재현', role: '타자', position: 'RF', age: 35, ability: 65, potential: 69 },
+    { name: '김창표', role: '타자', position: 'CF', age: 26, ability: 62, potential: 75 },
   ],
   삼성: [
-    { name: '이진성', role: '투수', position: 'SP', pitchRole: '선발', age: 25, ability: 66, potential: 80 },
-    { name: '김나수', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 64, potential: 84 },
-    { name: '이한찬', role: '투수', position: 'RP', pitchRole: '중간', age: 22, ability: 65, potential: 82 },
-    { name: '이성재', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 27, ability: 63, potential: 74 },
-    { name: '박우환', role: '투수', position: 'RP', pitchRole: '중간', age: 26, ability: 65, potential: 77 },
-    { name: '엄준하', role: '타자', position: 'C', age: 26, ability: 63, potential: 76 },
-    { name: '임동우', role: '타자', position: '2B', age: 23, ability: 64, potential: 79 },
-    { name: '홍강엽', role: '타자', position: '3B', age: 33, ability: 65, potential: 70 },
-    { name: '이대준', role: '타자', position: 'CF', age: 24, ability: 66, potential: 80 },
-    { name: '김유겸', role: '타자', position: 'RF', age: 27, ability: 66, potential: 76 },
+    { name: '황동제', role: '투수', position: 'SP', pitchRole: '선발', age: 25, ability: 66, potential: 80 },
+    { name: '육선열', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 64, potential: 84 },
+    { name: '이호승', role: '투수', position: 'RP', pitchRole: '중간', age: 22, ability: 65, potential: 82 },
+    { name: '최하준', role: '투수', position: 'RP', pitchRole: '롱릴리프', age: 27, ability: 63, potential: 74 },
+    { name: '김윤서', role: '투수', position: 'RP', pitchRole: '중간', age: 26, ability: 65, potential: 77 },
+    { name: '김도호', role: '타자', position: 'C', age: 26, ability: 63, potential: 76 },
+    { name: '양도건', role: '타자', position: '2B', age: 23, ability: 64, potential: 79 },
+    { name: '전병욱', role: '타자', position: '3B', age: 33, ability: 65, potential: 70 },
+    { name: '김현진', role: '타자', position: 'CF', age: 24, ability: 66, potential: 80 },
+    { name: '윤정범', role: '타자', position: 'RF', age: 27, ability: 66, potential: 76 },
   ],
   NC: [
-    { name: '이나율', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 64, potential: 84 },
-    { name: '박동석', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 65, potential: 79 },
-    { name: '백윤규', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 67, potential: 76 },
-    { name: '홍민후', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 64, potential: 75 },
-    { name: '김도식', role: '투수', position: 'RP', pitchRole: '추격조', age: 24, ability: 62, potential: 77 },
-    { name: '정형환', role: '타자', position: 'C', age: 30, ability: 64, potential: 71 },
-    { name: '안철성', role: '타자', position: 'CF', age: 33, ability: 67, potential: 71 },
-    { name: '전기철', role: '타자', position: 'SS', age: 25, ability: 63, potential: 77 },
-    { name: '윤재형', role: '타자', position: 'RF', age: 25, ability: 64, potential: 78 },
-    { name: '박예하', role: '타자', position: 'LF', age: 31, ability: 64, potential: 71 },
+    { name: '신영욱', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 64, potential: 84 },
+    { name: '이용진', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 65, potential: 79 },
+    { name: '김시현', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 67, potential: 76 },
+    { name: '전사문', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 64, potential: 75 },
+    { name: '손주훈', role: '투수', position: 'RP', pitchRole: '추격조', age: 24, ability: 62, potential: 77 },
+    { name: '안중연', role: '타자', position: 'C', age: 30, ability: 64, potential: 71 },
+    { name: '김성용', role: '타자', position: 'CF', age: 33, ability: 67, potential: 71 },
+    { name: '김한준', role: '타자', position: 'SS', age: 25, ability: 63, potential: 77 },
+    { name: '박시완', role: '타자', position: 'RF', age: 25, ability: 64, potential: 78 },
+    { name: '한석훈', role: '타자', position: 'LF', age: 31, ability: 64, potential: 71 },
   ],
   KT: [
-    { name: '유태재', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 65, potential: 84 },
-    { name: '오형운', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 63, potential: 82 },
-    { name: '최한', role: '투수', position: 'RP', pitchRole: '필승조', age: 27, ability: 68, potential: 77 },
-    { name: '최종겸', role: '투수', position: 'RP', pitchRole: '중간', age: 30, ability: 64, potential: 71 },
-    { name: '이현원', role: '투수', position: 'RP', pitchRole: '중간', age: 41, ability: 65, potential: 66 },
-    { name: '문효수', role: '타자', position: 'C', age: 25, ability: 64, potential: 78 },
-    { name: '이준빈', role: '타자', position: '1B', age: 35, ability: 67, potential: 70 },
-    { name: '진종엽', role: '타자', position: '2B', age: 28, ability: 66, potential: 75 },
-    { name: '김범태', role: '타자', position: 'SS', age: 28, ability: 64, potential: 74 },
-    { name: '심지락', role: '타자', position: 'CF', age: 22, ability: 63, potential: 80 },
+    { name: '원상훈', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 65, potential: 84 },
+    { name: '육청민', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 63, potential: 82 },
+    { name: '김문', role: '투수', position: 'RP', pitchRole: '필승조', age: 27, ability: 68, potential: 77 },
+    { name: '이상도', role: '투수', position: 'RP', pitchRole: '중간', age: 30, ability: 64, potential: 71 },
+    { name: '우규문', role: '투수', position: 'RP', pitchRole: '중간', age: 41, ability: 65, potential: 66 },
+    { name: '강현욱', role: '타자', position: 'C', age: 25, ability: 64, potential: 78 },
+    { name: '문상찬', role: '타자', position: '1B', age: 35, ability: 67, potential: 70 },
+    { name: '천성후', role: '타자', position: '2B', age: 28, ability: 66, potential: 75 },
+    { name: '권동준', role: '타자', position: 'SS', age: 28, ability: 64, potential: 74 },
+    { name: '정준용', role: '타자', position: 'CF', age: 22, ability: 63, potential: 80 },
   ],
   롯데: [
-    { name: '박세교', role: '투수', position: 'SP', pitchRole: '선발', age: 28, ability: 68, potential: 75 },
-    { name: '이기빈', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 66, potential: 82 },
-    { name: '윤민철', role: '투수', position: 'SP', pitchRole: '선발', age: 25, ability: 64, potential: 79 },
-    { name: '이나철', role: '투수', position: 'RP', pitchRole: '중간', age: 24, ability: 63, potential: 78 },
-    { name: '최훈건', role: '투수', position: 'RP', pitchRole: '추격조', age: 39, ability: 62, potential: 65 },
-    { name: '이재겸', role: '타자', position: 'C', age: 24, ability: 65, potential: 81 },
-    { name: '김주철', role: '타자', position: 'C', age: 27, ability: 64, potential: 73 },
-    { name: '홍형근', role: '타자', position: 'SS', age: 33, ability: 67, potential: 71 },
-    { name: '양서율', role: '타자', position: 'CF', age: 26, ability: 63, potential: 75 },
-    { name: '이로윤', role: '타자', position: 'LF', age: 27, ability: 65, potential: 75 },
+    { name: '나균완', role: '투수', position: 'SP', pitchRole: '선발', age: 28, ability: 68, potential: 75 },
+    { name: '김진우', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 66, potential: 82 },
+    { name: '정현서', role: '투수', position: 'SP', pitchRole: '선발', age: 25, ability: 64, potential: 79 },
+    { name: '송재용', role: '투수', position: 'RP', pitchRole: '중간', age: 24, ability: 63, potential: 78 },
+    { name: '진해서', role: '투수', position: 'RP', pitchRole: '추격조', age: 39, ability: 62, potential: 65 },
+    { name: '손성범', role: '타자', position: 'C', age: 24, ability: 65, potential: 81 },
+    { name: '정보건', role: '타자', position: 'C', age: 27, ability: 64, potential: 73 },
+    { name: '박승우', role: '타자', position: 'SS', age: 33, ability: 67, potential: 71 },
+    { name: '김동형', role: '타자', position: 'CF', age: 26, ability: 63, potential: 75 },
+    { name: '추재훈', role: '타자', position: 'LF', age: 27, ability: 65, potential: 75 },
   ],
   KIA: [
-    { name: '손현오', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 67, potential: 85 },
-    { name: '박상석', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 66, potential: 81 },
-    { name: '박종웅', role: '투수', position: 'RP', pitchRole: '필승조', age: 22, ability: 67, potential: 83 },
-    { name: '노은민', role: '투수', position: 'RP', pitchRole: '중간', age: 26, ability: 65, potential: 79 },
-    { name: '강현준', role: '투수', position: 'RP', pitchRole: '추격조', age: 35, ability: 63, potential: 68 },
-    { name: '유서건', role: '타자', position: 'C', age: 36, ability: 68, potential: 70 },
-    { name: '황예운', role: '타자', position: 'SS', age: 29, ability: 64, potential: 72 },
-    { name: '김다현', role: '타자', position: '2B', age: 26, ability: 64, potential: 76 },
-    { name: '이겸식', role: '타자', position: 'LF', age: 35, ability: 66, potential: 70 },
-    { name: '김준윤', role: '타자', position: 'CF', age: 28, ability: 64, potential: 73 },
+    { name: '윤영찬', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 67, potential: 85 },
+    { name: '황동한', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 66, potential: 81 },
+    { name: '곽도균', role: '투수', position: 'RP', pitchRole: '필승조', age: 22, ability: 67, potential: 83 },
+    { name: '김기현', role: '투수', position: 'RP', pitchRole: '중간', age: 26, ability: 65, potential: 79 },
+    { name: '김대윤', role: '투수', position: 'RP', pitchRole: '추격조', age: 35, ability: 63, potential: 68 },
+    { name: '김태국', role: '타자', position: 'C', age: 36, ability: 68, potential: 70 },
+    { name: '김규승', role: '타자', position: 'SS', age: 29, ability: 64, potential: 72 },
+    { name: '홍종필', role: '타자', position: '2B', age: 26, ability: 64, potential: 76 },
+    { name: '이창준', role: '타자', position: 'LF', age: 35, ability: 66, potential: 70 },
+    { name: '박정운', role: '타자', position: 'CF', age: 28, ability: 64, potential: 73 },
   ],
   두산: [
-    { name: '하도겸', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 65, potential: 83 },
-    { name: '이은오', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 64, potential: 81 },
-    { name: '성경종', role: '투수', position: 'SP', pitchRole: '선발', age: 25, ability: 67, potential: 80 },
-    { name: '김윤환', role: '투수', position: 'RP', pitchRole: '필승조', age: 25, ability: 66, potential: 80 },
-    { name: '구예오', role: '투수', position: 'RP', pitchRole: '중간', age: 29, ability: 67, potential: 74 },
-    { name: '이윤후', role: '타자', position: 'C', age: 28, ability: 66, potential: 74 },
-    { name: '장상석', role: '타자', position: '2B', age: 20, ability: 64, potential: 85 },
-    { name: '임영종', role: '타자', position: 'SS', age: 28, ability: 66, potential: 75 },
-    { name: '성인겸', role: '타자', position: 'CF', age: 26, ability: 64, potential: 79 },
-    { name: '황강운', role: '타자', position: 'RF', age: 24, ability: 63, potential: 78 },
+    { name: '최준후', role: '투수', position: 'SP', pitchRole: '선발', age: 22, ability: 65, potential: 83 },
+    { name: '김유승', role: '투수', position: 'SP', pitchRole: '선발', age: 24, ability: 64, potential: 81 },
+    { name: '최승영', role: '투수', position: 'SP', pitchRole: '선발', age: 25, ability: 67, potential: 80 },
+    { name: '최지경', role: '투수', position: 'RP', pitchRole: '필승조', age: 25, ability: 66, potential: 80 },
+    { name: '이영한', role: '투수', position: 'RP', pitchRole: '중간', age: 29, ability: 67, potential: 74 },
+    { name: '김기윤', role: '타자', position: 'C', age: 28, ability: 66, potential: 74 },
+    { name: '박준선', role: '타자', position: '2B', age: 20, ability: 64, potential: 85 },
+    { name: '이유철', role: '타자', position: 'SS', age: 28, ability: 66, potential: 75 },
+    { name: '김대하', role: '타자', position: 'CF', age: 26, ability: 64, potential: 79 },
+    { name: '전다문', role: '타자', position: 'RF', age: 24, ability: 63, potential: 78 },
   ],
   키움: [
-    { name: '정용민', role: '투수', position: 'SP', pitchRole: '선발', age: 20, ability: 66, potential: 88 },
-    { name: '유범웅', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 66, potential: 85 },
-    { name: '정로재', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 64, potential: 74 },
-    { name: '신효락', role: '투수', position: 'RP', pitchRole: '중간', age: 23, ability: 63, potential: 79 },
-    { name: '권정철', role: '투수', position: 'RP', pitchRole: '추격조', age: 22, ability: 62, potential: 78 },
-    { name: '이원빈', role: '타자', position: 'C', age: 22, ability: 66, potential: 84 },
-    { name: '정영웅', role: '타자', position: 'SS', age: 21, ability: 64, potential: 84 },
-    { name: '오나서', role: '타자', position: '3B', age: 25, ability: 65, potential: 78 },
-    { name: '심담완', role: '타자', position: 'RF', age: 24, ability: 64, potential: 83 },
-    { name: '양인식', role: '타자', position: 'CF', age: 26, ability: 63, potential: 75 },
+    { name: '정현욱', role: '투수', position: 'SP', pitchRole: '선발', age: 20, ability: 66, potential: 88 },
+    { name: '김윤한', role: '투수', position: 'SP', pitchRole: '선발', age: 21, ability: 66, potential: 85 },
+    { name: '조영근', role: '투수', position: 'RP', pitchRole: '중간', age: 27, ability: 64, potential: 74 },
+    { name: '윤석완', role: '투수', position: 'RP', pitchRole: '중간', age: 23, ability: 63, potential: 79 },
+    { name: '박윤승', role: '투수', position: 'RP', pitchRole: '추격조', age: 22, ability: 62, potential: 78 },
+    { name: '김동훈', role: '타자', position: 'C', age: 22, ability: 66, potential: 84 },
+    { name: '이재성', role: '타자', position: 'SS', age: 21, ability: 64, potential: 84 },
+    { name: '고영욱', role: '타자', position: '3B', age: 25, ability: 65, potential: 78 },
+    { name: '장재용', role: '타자', position: 'RF', age: 24, ability: 64, potential: 83 },
+    { name: '원성진', role: '타자', position: 'CF', age: 26, ability: 63, potential: 75 },
   ],
   신생: [],
 };
@@ -1037,12 +1037,12 @@ function applyHanwhaHistoricalStats(players: Record<string, Player>): void {
 
   // Confirmed Kiwoom (G1-3) partial hitter counts (v4.60.19)
   const kiwoomConfirmedHitters: Record<string, { hr?: number; rbi?: number }> = {
-    조유민: { hr: 1, rbi: 3 },
-    안상수: { hr: 1, rbi: 2 },
-    캐스란테: { rbi: 2 },
-    남정민: { rbi: 2 },
-    차시한: { rbi: 1 },
-    양겸종: { rbi: 1 },
+    노시훈: { hr: 1, rbi: 3 },
+    허인수: { hr: 1, rbi: 2 },
+    페라저: { rbi: 2 },
+    강백후: { rbi: 2 },
+    채은승: { rbi: 1 },
+    문현범: { rbi: 1 },
   };
 
   for (const p of Object.values(players)) {
@@ -1101,35 +1101,35 @@ function applyHanwhaHistoricalStats(players: Record<string, Player>): void {
         isSynthetic: false,
       };
 
-      if (p.name === '이효엽') {
+      if (p.name === '류현준') {
         base.G = 2; base.GS = 2; base.outs = 36; base.W = 1; base.L = 0; base.H = 9; base.BB = 2; base.SO = 11; base.ER = 3; base.PC = 161;
-      } else if (p.name === '이준운') {
+      } else if (p.name === '문동준') {
         // G2: 6IP 1W + G7 Doosan win confirmed in aggregate_players (W: 2)
         base.G = 2; base.GS = 2; base.outs = 18; base.W = 2; base.L = 0; base.SO = 8; base.ER = 2; base.H = 5; base.BB = 2; base.PC = 96; base.confirmedMinG = true; base.confirmedMinOuts = true;
-      } else if (p.name === '애버라 위트레알') {
+      } else if (p.name === '윌캘 에르난데즈') {
         base.G = 2; base.GS = 2; base.outs = 15; base.W = 0; base.L = 1; base.SO = 5; base.ER = 4; base.H = 7; base.BB = 2; base.PC = 93; base.confirmedMinG = true; base.confirmedMinOuts = true;
-      } else if (p.name === '랭번 세풀번') {
+      } else if (p.name === '오안 화이토') {
         // G4 KT win (1W) + G9 Doosan win confirmed in aggregate_players (W: 2)
         base.G = 2; base.GS = 2; base.outs = 18; base.W = 2; base.L = 0; base.SO = 9; base.ER = 1; base.H = 8; base.BB = 0; base.PC = 75; base.confirmedMinG = true; base.confirmedMinOuts = true;
-      } else if (p.name === '랴오쯔양') {
+      } else if (p.name === '왕옌창') {
         base.G = 1; base.GS = 1; base.outs = 18; base.W = 0; base.L = 1; base.SO = 7; base.ER = 6; base.H = 12; base.BB = 0; base.PC = 104; base.confirmedMinG = true; base.confirmedMinOuts = true;
-      } else if (p.name === '김태하') {
+      } else if (p.name === '김서훈') {
         base.G = 4; base.GS = 0; base.outs = 12; base.W = 0; base.L = 0; base.SV = 3; base.ER = 0; base.confirmedMinG = true;
-      } else if (p.name === '최나빈') {
+      } else if (p.name === '주현성') {
         base.G = 3; base.GS = 0; base.outs = 9; base.W = 0; base.L = 0; base.HLD = 2; base.ER = 0; base.confirmedMinG = true;
-      } else if (p.name === '임시준') {
+      } else if (p.name === '김종서') {
         base.G = 2; base.GS = 0; base.outs = 6; base.W = 0; base.L = 0; base.HLD = 1; base.ER = 1; base.confirmedMinG = true;
-      } else if (p.name === '정범수') {
+      } else if (p.name === '엄상빈') {
         base.G = 2; base.GS = 0; base.outs = 9; base.W = 1; base.L = 0; base.ER = null; base.confirmedMinG = true;
-      } else if (p.name === '김상빈') {
+      } else if (p.name === '박상완') {
         base.G = 2; base.GS = 0; base.outs = 6; base.W = 0; base.L = 0; base.ER = null; base.confirmedMinG = true;
-      } else if (p.name === '서석식') {
+      } else if (p.name === '조동우') {
         base.G = 2; base.GS = 0; base.outs = 6; base.W = 0; base.L = 0; base.ER = 3; base.confirmedMinG = true;
-      } else if (p.name === '이은서') {
+      } else if (p.name === '정우준') {
         base.G = 2; base.GS = 0; base.outs = 6; base.W = 0; base.L = 0; base.ER = 0; base.confirmedMinG = true;
-      } else if (p.name === '장휘서') {
+      } else if (p.name === '황준수') {
         base.G = 1; base.GS = 0; base.outs = 3; base.W = 0; base.L = 0; base.H = 3; base.BB = 0; base.SO = 1; base.ER = 0; base.confirmedMinG = true; base.confirmedMinOuts = true;
-      } else if (p.name === '김승윤') {
+      } else if (p.name === '강재문') {
         base.G = 0; base.GS = 0; base.outs = 0; base.W = 0; base.L = 0; base.HLD = 0; base.SV = 0; base.ER = null;
       }
 
@@ -1165,43 +1165,43 @@ export function createPreservedHanwhaCareer(): CareerSave {
     if (ktMatch) {
       if (ktMatch.g === 1) {
         keyPerformers.push(
-          { playerName: '랭번 세풀번', teamId: '한화', role: '투수', summary: '6.0이닝 1자책 9K 75구 (승)' },
-          { playerName: '차시한', teamId: '한화', role: '타자', summary: '4타수 3안타 2홈런 3타점' },
-          { playerName: '양겸종', teamId: '한화', role: '타자', summary: '4타수 1안타 1홈런 2타점' }
+          { playerName: '오안 화이토', teamId: '한화', role: '투수', summary: '6.0이닝 1자책 9K 75구 (승)' },
+          { playerName: '채은승', teamId: '한화', role: '타자', summary: '4타수 3안타 2홈런 3타점' },
+          { playerName: '문현범', teamId: '한화', role: '타자', summary: '4타수 1안타 1홈런 2타점' }
         );
       } else if (ktMatch.g === 2) {
         keyPerformers.push(
-          { playerName: '랴오쯔양', teamId: '한화', role: '투수', summary: '6.0이닝 6자책 7K 104구 (패)' },
-          { playerName: '남정민', teamId: '한화', role: '타자', summary: '5타수 3안타 1도루성 2루타' },
-          { playerName: '캐스란테', teamId: '한화', role: '타자', summary: '5타수 1안타 1홈런 1타점' }
+          { playerName: '왕옌창', teamId: '한화', role: '투수', summary: '6.0이닝 6자책 7K 104구 (패)' },
+          { playerName: '강백후', teamId: '한화', role: '타자', summary: '5타수 3안타 1도루성 2루타' },
+          { playerName: '페라저', teamId: '한화', role: '타자', summary: '5타수 1안타 1홈런 1타점' }
         );
       } else if (ktMatch.g === 3) {
         keyPerformers.push(
-          { playerName: '김로완', teamId: '한화', role: '타자', summary: '4타수 2안타 1홈런 4타점' },
-          { playerName: '이효엽', teamId: '한화', role: '투수', summary: '6.0이닝 1자책 5K 70구' },
-          { playerName: '김태하', teamId: '한화', role: '투수', summary: '1.0이닝 무실점 (세이브)' }
+          { playerName: '황영준', teamId: '한화', role: '타자', summary: '4타수 2안타 1홈런 4타점' },
+          { playerName: '류현준', teamId: '한화', role: '투수', summary: '6.0이닝 1자책 5K 70구' },
+          { playerName: '김서훈', teamId: '한화', role: '투수', summary: '1.0이닝 무실점 (세이브)' }
         );
       }
     } else if (g.round === 1 && isHanwha) {
       keyPerformers.push(
-        { playerName: '이효엽', teamId: '한화', role: '투수', summary: '6.0이닝 2자책 6K 91구 (승)' },
-        { playerName: '조유민', teamId: '한화', role: '타자', summary: '2점 홈런 (2타점)' },
-        { playerName: '김태하', teamId: '한화', role: '투수', summary: '1.0이닝 무실점 (세이브)' }
+        { playerName: '류현준', teamId: '한화', role: '투수', summary: '6.0이닝 2자책 6K 91구 (승)' },
+        { playerName: '노시훈', teamId: '한화', role: '타자', summary: '2점 홈런 (2타점)' },
+        { playerName: '김서훈', teamId: '한화', role: '투수', summary: '1.0이닝 무실점 (세이브)' }
       );
     } else if (g.round === 2 && isHanwha) {
       keyPerformers.push(
-        { playerName: '이준운', teamId: '한화', role: '투수', summary: '6.0이닝 2자책 8K 96구 (승)' },
-        { playerName: '조유민', teamId: '한화', role: '타자', summary: '1타점 적시타' }
+        { playerName: '문동준', teamId: '한화', role: '투수', summary: '6.0이닝 2자책 8K 96구 (승)' },
+        { playerName: '노시훈', teamId: '한화', role: '타자', summary: '1타점 적시타' }
       );
     } else if (g.round === 3 && isHanwha) {
       keyPerformers.push(
-        { playerName: '애버라 위트레알', teamId: '한화', role: '투수', summary: '5.0이닝 4자책 5K 93구 (패)' },
-        { playerName: '양겸종', teamId: '한화', role: '타자', summary: '1타점 2루타' }
+        { playerName: '윌캘 에르난데즈', teamId: '한화', role: '투수', summary: '5.0이닝 4자책 5K 93구 (패)' },
+        { playerName: '문현범', teamId: '한화', role: '타자', summary: '1타점 2루타' }
       );
     } else if (g.round === 7 && isHanwha) {
-      keyPerformers.push({ playerName: '이준운', teamId: '한화', role: '투수', summary: '선발 승리 (시즌 2승)' });
+      keyPerformers.push({ playerName: '문동준', teamId: '한화', role: '투수', summary: '선발 승리 (시즌 2승)' });
     } else if (g.round === 9 && isHanwha) {
-      keyPerformers.push({ playerName: '랭번 세풀번', teamId: '한화', role: '투수', summary: '선발 승리 (시즌 2승)' });
+      keyPerformers.push({ playerName: '오안 화이토', teamId: '한화', role: '투수', summary: '선발 승리 (시즌 2승)' });
     }
 
     return {
@@ -1290,12 +1290,12 @@ export function createPreservedHanwhaCareer(): CareerSave {
       sponsor: null,
       investments: { ...DEFAULT_INVESTMENTS },
       obligations: [
-        { id: 'ob-coaches', label: '지도자 3인 확정 (장인찬 15억 + 박유영 5억 + 지세빈 5억)', currency: 'KRW', amount: 25.0, paidAmount: 0 },
+        { id: 'ob-coaches', label: '지도자 3인 확정 (류지환 15억 + 양상민 5억 + 장종현 5억)', currency: 'KRW', amount: 25.0, paidAmount: 0 },
         { id: 'ob-rookies', label: '2026 특별 신인 11명 계약금 합계', currency: 'KRW', amount: 11.4, paidAmount: 0 },
-        { id: 'ob-domestic5', label: '국내 선수 5인 신규 게임 계약 (김승윤·김원석·강종교·최강철·신호규)', currency: 'KRW', amount: 6.9, paidAmount: 0 },
-        { id: 'ob-hernandez', label: '애버라 위트레알 1년 계약 ($200k + $600k)', currency: 'USD', amount: 800000, paidAmount: 0 },
-        { id: 'ob-white', label: '랭번 세풀번 1년 계약 ($200k + $700k)', currency: 'USD', amount: 900000, paidAmount: 0 },
-        { id: 'ob-wang', label: '랴오쯔양 아시아쿼터 1년 계약', currency: 'USD', amount: 100000, paidAmount: 0 },
+        { id: 'ob-domestic5', label: '국내 선수 5인 신규 게임 계약 (강재문·이도연·하주식·손아석·장규훈)', currency: 'KRW', amount: 6.9, paidAmount: 0 },
+        { id: 'ob-hernandez', label: '윌캘 에르난데즈 1년 계약 ($200k + $600k)', currency: 'USD', amount: 800000, paidAmount: 0 },
+        { id: 'ob-white', label: '오안 화이토 1년 계약 ($200k + $700k)', currency: 'USD', amount: 900000, paidAmount: 0 },
+        { id: 'ob-wang', label: '왕옌창 아시아쿼터 1년 계약', currency: 'USD', amount: 100000, paidAmount: 0 },
       ],
     },
     injuryLogs: [],
@@ -1306,8 +1306,8 @@ export function createPreservedHanwhaCareer(): CareerSave {
         date: '2026-03-20',
         type: '엔트리',
         teamId: '한화',
-        summary: '2026시즌 한화 이글스 불펜진 확정 (김태하·최나빈·임시준·김상빈·정범수)',
-        detail: '서석식·이호규 한화 잔류. 개막 투수진 구성을 완료했습니다.',
+        summary: '2026시즌 한화 이글스 불펜진 확정 (김서훈·주현성·김종서·박상완·엄상빈)',
+        detail: '조동우·이진윤 한화 잔류. 개막 투수진 구성을 완료했습니다.',
       },
       {
         id: 'tx-master-draft',
@@ -1315,15 +1315,15 @@ export function createPreservedHanwhaCareer(): CareerSave {
         type: '드래프트',
         teamId: '한화',
         summary: '2026 특별 신인 드래프트 11명 전원 계약 완료 (계약금 11.4억 원 미지급)',
-        detail: '1R 9순위 이담혁(3.2억) ~ 11R 9순위 손호철(0.2억)',
+        detail: '1R 9순위 김우준(3.2억) ~ 11R 9순위 신민제(0.2억)',
       },
       {
         id: 'tx-master-foreign',
         date: '2026-03-23',
         type: '계약',
         teamId: '한화',
-        summary: '외국인 3+1 완료: 애버라 위트레알($800k), 랭번 세풀번($900k), 랴오쯔양($100k), 캐스란테 유지',
-        detail: '2026시즌 한화 외국인 선발진 애버라 위트레알·랭번 세풀번 체제 확정.',
+        summary: '외국인 3+1 완료: 윌캘 에르난데즈($800k), 오안 화이토($900k), 왕옌창($100k), 페라저 유지',
+        detail: '2026시즌 한화 외국인 선발진 윌캘 에르난데즈·오안 화이토 체제 확정.',
       },
       {
         id: 'tx-master-dom5',
@@ -1331,14 +1331,14 @@ export function createPreservedHanwhaCareer(): CareerSave {
         type: '계약',
         teamId: '한화',
         summary: '국내 선수 5인 일괄 계약 체결 (합계 6.90억 원 미지급)',
-        detail: '김승윤 0.8억, 김원석 2.6억, 강종교 1.0억, 최강철 1.5억, 신호규 1.0억',
+        detail: '강재문 0.8억, 이도연 2.6억, 하주식 1.0억, 손아석 1.5억, 장규훈 1.0억',
       },
       {
         id: 'tx-master-entry',
         date: '2026-03-27',
         type: '엔트리',
         teamId: '한화',
-        summary: '개막 29인 등록 · 27인 당일 출장 확정 (김승윤·신호규 출장 제외, 이나엽 개막 대기)',
+        summary: '개막 29인 등록 · 27인 당일 출장 확정 (강재문·장규훈 출장 제외, 유로겸 개막 대기)',
       },
     ],
     draftState: createCompletedHanwhaDraftState(),

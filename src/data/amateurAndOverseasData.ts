@@ -169,7 +169,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
   return [
     {
       permanentId: 'KBO-OVR-0001',
-      name: '문영식',
+      name: '이정휘',
       birthYear: 1998,
       birthDate: '1998-08-20',
       age: ageOf('1998-08-20', 1998),
@@ -203,7 +203,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0002',
-      name: '김호식',
+      name: '김하승',
       birthYear: 1995,
       birthDate: '1995-10-17',
       age: ageOf('1995-10-17', 1995),
@@ -240,7 +240,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0003',
-      name: '신종웅',
+      name: '김혜승',
       birthYear: 1999,
       birthDate: '1999-01-27',
       age: ageOf('1999-01-27', 1999),
@@ -273,7 +273,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0009',
-      name: '윤주우',
+      name: '송성민',
       birthYear: 1996,
       birthDate: '1996-08-29',
       age: ageOf('1996-08-29', 1996),
@@ -307,7 +307,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0005',
-      name: '이철훈',
+      name: '배지훈',
       birthYear: 1999,
       birthDate: '1999-07-26',
       age: ageOf('1999-07-26', 1999),
@@ -344,7 +344,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0010',
-      name: '강주준',
+      name: '박효진',
       birthYear: 1996,
       birthDate: '1996-04-07',
       age: ageOf('1996-04-07', 1996),
@@ -383,7 +383,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0006',
-      name: '김민겸',
+      name: '장현섭',
       birthYear: 2004,
       birthDate: '2004-03-14',
       age: ageOf('2004-03-14', 2004),
@@ -414,7 +414,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0007',
-      name: '김호찬',
+      name: '심준식',
       birthYear: 2004,
       birthDate: '2004-04-09',
       age: ageOf('2004-04-09', 2004),
@@ -450,7 +450,7 @@ export function buildVerifiedOverseasBaseline(season: number): OverseasPlayerRec
     },
     {
       permanentId: 'KBO-OVR-0008',
-      name: '박건열',
+      name: '엄형철',
       birthYear: 2004,
       birthDate: '2004-04-24',
       age: ageOf('2004-04-24', 2004),
