@@ -260,20 +260,13 @@ export const SoundSettingsPanel: React.FC<SoundSettingsPanelProps> = ({
             </div>
 
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                data-no-click-sound="true"
-                onClick={() => bgmManager.toggleShuffle()}
-                title="셔플 재생"
-                className={`px-2 py-1 rounded border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                  bgm.shuffle
-                    ? 'border-orange-500/50 bg-orange-500/15 text-orange-700 dark:text-orange-300'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                }`}
+              <span
+                title="모든 곡이 중복 없이 항상 랜덤 순서로 재생됩니다"
+                className="px-2 py-1 rounded border border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-300 text-[11px] font-semibold inline-flex items-center gap-1 select-none"
               >
                 <Shuffle className="w-3 h-3" />
-                <span>셔플</span>
-              </button>
+                <span>항상 랜덤</span>
+              </span>
               <button
                 type="button"
                 data-no-click-sound="true"

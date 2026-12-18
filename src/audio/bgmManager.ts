@@ -24,18 +24,35 @@ export interface BgmPlayerState {
 
 interface PersistedBgmPrefs {
   enabled: boolean;
-  shuffle: boolean;
   repeatOne: boolean;
-  trackId: string;
 }
 
 type BgmListener = (state: BgmPlayerState) => void;
 
+function buildShuffledIndices(total: number, excludeFirst?: number): number[] {
+  const arr = Array.from({ length: total }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  // pop()은 배열 끝에서 꺼내므로 마지막 요소가 직전 곡과 겹치지 않도록 교체
+  if (excludeFirst !== undefined && arr.length > 1 && arr[arr.length - 1] === excludeFirst) {
+    const swapIdx = Math.floor(Math.random() * (arr.length - 1));
+    const tmp = arr[arr.length - 1];
+    arr[arr.length - 1] = arr[swapIdx];
+    arr[swapIdx] = tmp;
+  }
+  return arr;
+}
+
 class BgmManager {
   private audioEl: HTMLAudioElement | null = null;
   private enabled = true;
-  private shuffle = true;
+  private readonly shuffle = true;
   private repeatOne = false;
+  private shuffleBag: number[] = [];
   private currentIndex = 0;
   private isPlaying = false;
   private waitingForGesture = false;
@@ -48,6 +65,9 @@ class BgmManager {
 
   constructor() {
     this.loadPrefs();
+    // 매 접속마다 전체 21곡을 무작위 셔플해 시작 곡부터 항상 랜덤 재생
+    this.shuffleBag = buildShuffledIndices(BGM_PLAYLIST.length);
+    this.currentIndex = this.shuffleBag.pop() ?? 0;
     this.cachedState = this.buildState();
     audioManager.subscribe((next) => {
       this.audioSettings = next;
@@ -62,12 +82,7 @@ class BgmManager {
       if (!raw) return;
       const parsed = JSON.parse(raw) as Partial<PersistedBgmPrefs>;
       if (typeof parsed.enabled === 'boolean') this.enabled = parsed.enabled;
-      if (typeof parsed.shuffle === 'boolean') this.shuffle = parsed.shuffle;
       if (typeof parsed.repeatOne === 'boolean') this.repeatOne = parsed.repeatOne;
-      if (typeof parsed.trackId === 'string') {
-        const idx = BGM_PLAYLIST.findIndex((t) => t.id === parsed.trackId);
-        if (idx >= 0) this.currentIndex = idx;
-      }
     } catch {
       // ignore corrupted storage
     }
@@ -78,9 +93,7 @@ class BgmManager {
     try {
       const payload: PersistedBgmPrefs = {
         enabled: this.enabled,
-        shuffle: this.shuffle,
         repeatOne: this.repeatOne,
-        trackId: BGM_PLAYLIST[this.currentIndex]?.id ?? BGM_PLAYLIST[0].id,
       };
       window.localStorage.setItem(BGM_STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -285,8 +298,7 @@ class BgmManager {
   }
 
   public toggleShuffle(): void {
-    this.shuffle = !this.shuffle;
-    this.persistPrefs();
+    // 항상 랜덤 재생 유지
     this.notify();
   }
 
@@ -299,14 +311,15 @@ class BgmManager {
   private pickNextIndex(): number {
     const total = BGM_PLAYLIST.length;
     if (total <= 1) return 0;
-    if (!this.shuffle) {
-      return (this.currentIndex + 1) % total;
+    if (this.shuffleBag.length === 0) {
+      this.shuffleBag = buildShuffledIndices(total, this.currentIndex);
     }
-    let candidate = Math.floor(Math.random() * total);
-    if (candidate === this.currentIndex) {
-      candidate = (candidate + 1) % total;
+    const next = this.shuffleBag.pop();
+    if (next === undefined || next === this.currentIndex) {
+      this.shuffleBag = buildShuffledIndices(total, this.currentIndex);
+      return this.shuffleBag.pop() ?? ((this.currentIndex + 1) % total);
     }
-    return candidate;
+    return next;
   }
 
   public nextTrack(autoAdvance = false): void {
@@ -372,6 +385,7 @@ class BgmManager {
       if (this.history.length > 32) this.history.shift();
     }
     this.currentIndex = idx;
+    this.shuffleBag = this.shuffleBag.filter((i) => i !== idx);
     this.enabled = true;
     this.userPaused = false;
     this.persistPrefs();
