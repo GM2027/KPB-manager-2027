@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { audioManager } from './audio/audioManager';
+import { bgmManager } from './audio/bgmManager';
 import { TitleScreen } from './components/TitleScreen';
 
 // 타이틀 첫 화면 로딩 최적화를 위해 대시보드 · 인트로 · 에디터 · 새 게임 마법사를 온디맨드 청크로 분리
@@ -114,9 +115,11 @@ export default function App() {
   useEffect(() => {
     const cleanUnlock = audioManager.installGlobalUnlock();
     const cleanClick = audioManager.installGlobalButtonClickListener();
+    const cleanBgm = bgmManager.installAutoStart();
     return () => {
       cleanUnlock();
       cleanClick();
+      cleanBgm();
     };
   }, []);
 

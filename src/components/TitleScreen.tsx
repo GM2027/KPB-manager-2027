@@ -38,6 +38,7 @@ import { KboOfficialLogo } from './KboOfficialLogo';
 import { KoreanSeriesTrophyLogo } from './KoreanSeriesTrophyLogo';
 import { VIRTUAL_LEAGUE_NOTICE } from '../data/virtualLeagueNotice';
 import { SoundSettingsPanel } from './SoundSettingsPanel';
+import { BgmMiniControls } from './BgmMiniControls';
 import { RosterPatchPanel } from './RosterPatchPanel';
 import { FairySupportFeaturedBanner, FairySupportHeaderButton, FairySupportModal } from './FairySupportSection';
 import stadiumHeroImg from '../assets/images/title_kbo_stadium_hero_1795524143792.jpg';
@@ -329,6 +330,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               {!isMobileUi && <span className="hidden sm:inline">설정</span>}
             </button>
             <div className="w-px h-4 bg-slate-300/70 dark:bg-white/15 mx-0.5" />
+            <BgmMiniControls variant="pill" compact={isMobileUi} />
             <button
               type="button"
               data-no-click-sound="true"

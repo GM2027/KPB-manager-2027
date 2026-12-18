@@ -111,6 +111,7 @@ import {
 import { PlayerDetailModal } from './PlayerDetailModal';
 import { SeriesProgressModal } from './SeriesProgressModal';
 import { SoundSettingsModal } from './SoundSettingsPanel';
+import { BgmMiniControls } from './BgmMiniControls';
 import { RosterPatchPanel } from './RosterPatchPanel';
 import { TeamLogo } from './TeamLogo';
 import {
@@ -1987,6 +1988,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <Upload className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
             <span className="hidden lg:inline">내보내기</span>
           </button>
+
+          <BgmMiniControls variant="bordered" />
 
           <button
             type="button"
