@@ -35,6 +35,19 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'game-on-gear-change', title: 'GAME ON / ギアチェンジ', file: '25_game_on_gear_change.mp3', mood: '열정 · 스피드' },
   { id: 'overdrive', title: 'OVERDRIVE', file: '26_overdrive.mp3', mood: '열정 · 스피드' },
   { id: 'home-run-drive', title: 'Home Run Drive', file: '27_home_run_drive.mp3', mood: '열정 · 스피드' },
+  { id: 'aero', title: 'Aero', file: '28_aero.mp3', mood: '서머 · 경쾌' },
+  { id: 'apex-runner', title: 'APEX RUNNER', file: '29_apex_runner.mp3', mood: '열정 · 스피드' },
+  { id: 'apex-velocity', title: 'APEX VELOCITY (頂点の向こうへ)', file: '30_apex_velocity.mp3', mood: '열정 · 스피드' },
+  { id: 'brand-new-sky', title: 'Brand New Sky', file: '31_brand_new_sky.mp3', mood: '서머 · 경쾌' },
+  { id: 'diamond-sky', title: 'Diamond Sky', file: '32_diamond_sky.mp3', mood: '메인 테마' },
+  { id: 'grand-slam-2', title: 'Grand Slam 2', file: '33_grand_slam_2.mp3', mood: '열정 · 스피드' },
+  { id: 'ground-of-youth', title: 'Ground of Youth', file: '34_ground_of_youth.mp3', mood: '메인 테마' },
+  { id: 'kick-and-glide', title: 'Kick & Glide', file: '35_kick_and_glide.mp3', mood: '서머 · 경쾌' },
+  { id: 'light-work', title: 'LIGHT WORK', file: '36_light_work.mp3', mood: '열정 · 스피드' },
+  { id: 'limitless-ground', title: 'Limitless Ground', file: '37_limitless_ground.mp3', mood: '메인 테마' },
+  { id: 'shift-and-snap', title: 'SHIFT & SNAP', file: '38_shift_and_snap.mp3', mood: '열정 · 스피드' },
+  { id: 'strike-for-glory', title: 'Strike for Glory', file: '39_strike_for_glory.mp3', mood: '열정 · 스피드' },
+  { id: 'two-step-pace', title: 'Two-Step Pace', file: '40_two_step_pace.mp3', mood: '서머 · 경쾌' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
