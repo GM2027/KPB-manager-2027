@@ -52,6 +52,7 @@ import {
   applyAnnounced2027ForeignRenewalsInPlace,
   migrateFillVacant2027ForeignSlotsInPlace,
   migratePreSeason2027RealForeignRostersInPlace,
+  migrateSamsungBryanMata2027InPlace,
   rebalancePreSeason2027ClubRosterInPlace,
 } from './real2027ForeignRosters';
 import { REAL_KBO_RETIRED_NUMBERS } from './playerMetadata';
@@ -1555,6 +1556,8 @@ export function computeRealisticServiceYears2027(
 
 function getDatabaseVersionRank(ver?: string): number {
   switch (ver) {
+    case 'v59_2027_samsung_bryan_mata':
+      return 59;
     case 'v58_two_way_rookie_pro_entry_ovr':
       return 58;
     case 'v57_rookie_draft_pro_entry_ovr':
@@ -3624,6 +3627,14 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       }
       if (ds) ds.twoWayProEntryCalibrated = true;
       career.databaseVersion = 'v58_two_way_rookie_pro_entry_ovr';
+    }
+
+    // v59: 대구 레오스(삼성) 가상 외국인(브랜둔 켈렌) 삭제 및 실제 영입 외국인 투수 브라이언 마타(2027-SS-MATA) 반영
+    if (getDatabaseVersionRank(career.databaseVersion) < 59) {
+      if (migrateSamsungBryanMata2027InPlace(career)) {
+        reconcileAllTeamsLineupPositionsInPlace(career);
+      }
+      career.databaseVersion = 'v59_2027_samsung_bryan_mata';
     }
 
     // 대졸 신인 즉시전력 보정 — 지명이 시작되지 않은 현재 드래프트 풀에만 1회 적용 (POT·지명 완료 선수 불변)

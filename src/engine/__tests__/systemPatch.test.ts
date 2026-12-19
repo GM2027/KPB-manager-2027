@@ -980,9 +980,22 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
     assert.equal(aq[0].name, expectedAsiaQuota[tid], `${tid} Asia Quota must be ${expectedAsiaQuota[tid]}`);
   }
 
-  // 공석 구단 자동 충원 가상 외국인 7인 및 비중복 가상 프로필 배정 확인
+  // 공석 구단 자동 충원 가상 외국인 6인(KT 1 · 두산 2 · NC 3) 및 비중복 가상 프로필 배정 확인
+  // (삼성은 2026-12-18 브라이언 마타 영입으로 가상 외국인 제거 · 실존 3+1 완비)
+  assert.equal(career.players['vfor-2027-SS-SP1'], undefined, 'Samsung virtual foreign pitcher must be removed');
+  const mata = career.players['2027-SS-MATA'];
+  assert.ok(
+    mata &&
+      mata.teamId === '삼성' &&
+      mata.name === '브라이언 마타' &&
+      mata.originType === 'real' &&
+      mata.category === '외국인' &&
+      mata.rosterTier === '1군' &&
+      mata.nationality === '베네수엘라' &&
+      mata.contract.totalValue === 900_000,
+    'Samsung real foreign pitcher Bryan Mata must be registered'
+  );
   const virtualFillIds = [
-    'vfor-2027-SS-SP1',
     'vfor-2027-KT-SP1',
     'vfor-2027-OB-SP1',
     'vfor-2027-OB-RF1',
@@ -1000,7 +1013,7 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
     );
     virtualPortraitUrls.add(vp.licensedPhotoUrl);
   }
-  assert.equal(virtualPortraitUrls.size, virtualFillIds.length, 'All 7 virtual fill foreigners must have unique portraits');
+  assert.equal(virtualPortraitUrls.size, virtualFillIds.length, 'All 6 virtual fill foreigners must have unique portraits');
 
   // 주요 2027 신규·다년·재계약 외국인 확인
   const hasActive = (tid: (typeof TEAM_IDS)[number], name: string) =>
@@ -1008,7 +1021,7 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
   assert.ok(hasActive('LG', '트리스턴 백') && hasActive('LG', '톨허스토') && hasActive('LG', '오스턴'));
   assert.ok(hasActive('한화', '트로우 왓센') && hasActive('한화', '제신 숄튼즈') && hasActive('한화', '페라저'));
   assert.ok(hasActive('SSG', '페드라 아빌로') && hasActive('SSG', '라이안 리차드센') && hasActive('SSG', '리즈 하인스'));
-  assert.ok(hasActive('삼성', '후라드') && hasActive('삼성', '디아스'));
+  assert.ok(hasActive('삼성', '후라드') && hasActive('삼성', '브라이언 마타') && hasActive('삼성', '디아스'));
   assert.ok(hasActive('KT', '데이비즈 대니알') && hasActive('KT', '힐리어도'));
   assert.ok(hasActive('롯데', '레이예즈') && hasActive('롯데', '로드리게즈') && hasActive('롯데', '비슬린'));
   assert.ok(hasActive('KIA', '네이르') && hasActive('KIA', '올렌') && hasActive('KIA', '카스트라'));
@@ -1144,17 +1157,16 @@ function testAuditBugfixRegressions() {
   );
 
   // 2) 가상 외국인 포트레이트: 사진 대신 구단 유니폼 기본 실루엣 표시 (배정 데이터는 보존) 및 병역 ('해당 없음') 확인
-  const vKeller = ssg.players['vfor-2027-SS-SP1'];
-  assert.ok(vKeller, 'Virtual foreign Keller must exist');
-  assert.equal(vKeller.militaryStatus, '해당 없음', 'Foreign militaryStatus must be 해당 없음');
-  const kellerPortrait = resolvePlayerPortraitSync(vKeller);
-  // 기존 국가별 가상 사진은 숨기고, 사진 준비 구단(삼성) 합류 선수는 구단 유니폼 사진 표시
+  const vSantana = ssg.players['vfor-2027-KT-SP1'];
+  assert.ok(vSantana, 'Virtual foreign Santana (KT) must exist');
+  assert.equal(vSantana.militaryStatus, '해당 없음', 'Foreign militaryStatus must be 해당 없음');
+  const santanaPortrait = resolvePlayerPortraitSync(vSantana);
   // 가상 리그 전환(2026-12-18): 기본 게임에 번들 사진을 넣지 않으므로 실루엣 프로필도 허용
   assert.ok(
-    kellerPortrait.src.includes('/portraits/virtual-team/samsung/') || kellerPortrait.sourceType === 'silhouette',
-    `Samsung virtual foreigner must show club photo or silhouette, got ${kellerPortrait.src.slice(0, 60)}`
+    santanaPortrait.src.includes('/portraits/virtual-team/kt/') || santanaPortrait.sourceType === 'silhouette',
+    `KT virtual foreigner must show club photo or silhouette, got ${santanaPortrait.src.slice(0, 60)}`
   );
-  assert.ok(vKeller.licensedPhotoUrl?.includes('/portraits/virtual/'), 'virtual portrait assignment data must be preserved');
+  assert.ok(vSantana.licensedPhotoUrl?.includes('/portraits/virtual/'), 'virtual portrait assignment data must be preserved');
   // 가상 신인 프로필 경로는 숨김 대상 아님 (외국인·아시아쿼터만)
   assert.equal(isVirtualForeignPortraitUrl('/portraits/virtual/rookies/lg/lg_1.png'), false);
   assert.equal(isVirtualForeignPortraitUrl('/portraits/virtual/japan/jp_1.png'), true);
@@ -1226,8 +1238,16 @@ function testAuditBugfixRegressions() {
     legacyV49.careerId = 'manual_slot__regression_v49';
     legacyV49.databaseVersion = 'v49_2027_won_taein_koo_jawook_fa_signed';
     for (const id of Object.keys(legacyV49.players)) {
-      if (id.startsWith('vfor-2027-')) delete legacyV49.players[id];
+      if (id.startsWith('vfor-2027-') || id === '2027-SS-MATA') delete legacyV49.players[id];
     }
+    // 구 세이브에 존재하던 삼성 가상 외국인(vfor-2027-SS-SP1)을 시뮬레이션해 v59 마이그레이션 교체 검증
+    const ssSampleSp = structuredClone(ssg.players['2027-SS-MATA']);
+    ssSampleSp.id = 'vfor-2027-SS-SP1';
+    ssSampleSp.v18SourceId = 'vfor-2027-SS-SP1';
+    ssSampleSp.name = '브랜둔 켈렌';
+    ssSampleSp.originType = 'virtual';
+    legacyV49.players['vfor-2027-SS-SP1'] = ssSampleSp;
+    legacyV49.teams['삼성'].rotationOrder.push('vfor-2027-SS-SP1');
     for (const tid of TEAM_IDS) {
       const ts = legacyV49.teams[tid];
       ts.rotationOrder = ts.rotationOrder.filter((id) => Boolean(legacyV49.players[id]));
@@ -1239,7 +1259,9 @@ function testAuditBugfixRegressions() {
     const loadedV50Raw = loadCareerById(legacyV49.careerId);
     assert.ok(loadedV50Raw, 'Migrated v49 save must load');
     const loadedV50: CareerSave = loadedV50Raw;
-    assert.equal(loadedV50.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
+    assert.equal(loadedV50.databaseVersion, 'v59_2027_samsung_bryan_mata');
+    assert.equal(loadedV50.players['vfor-2027-SS-SP1'], undefined, 'Migrated save must not keep Samsung virtual foreigner');
+    assert.equal(loadedV50.players['2027-SS-MATA']?.name, '브라이언 마타', 'Migrated save must include Bryan Mata on Samsung');
     for (const tid of ['삼성', 'KT', '두산', 'NC'] as const) {
       const ts = loadedV50.teams[tid];
       const active1 = Object.values(loadedV50.players).filter((p) => p.teamId === tid && p.rosterTier === '1군');
@@ -1531,7 +1553,7 @@ function testReserveExclusionsAndLateFaSignings() {
     Object.values(c.teams).some((t) => [...t.lineupOrder, ...t.benchOrder, ...t.rotationOrder, ...t.bullpenOrder].includes(pid));
 
   const fresh = createNewCareer({ teamId: 'LG', gmName: 'v53검증', seed: 5301 });
-  assert.equal(fresh.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
+  assert.equal(fresh.databaseVersion, 'v59_2027_samsung_bryan_mata');
   for (const n of names) {
     const p = findDomestic(fresh, n);
     assert.ok(p, `${n} must exist`);
@@ -1602,7 +1624,7 @@ function testReserveExclusionsAndLateFaSignings() {
   old.teams.KIA.lineupOrder = old.teams.KIA.lineupOrder.filter((id) => id !== ktgOld.id);
   old.teams.KIA.benchOrder = old.teams.KIA.benchOrder.filter((id) => id !== ktgOld.id);
   sanitizeCareerOvrPotInPlace(old);
-  assert.equal(old.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
+  assert.equal(old.databaseVersion, 'v59_2027_samsung_bryan_mata');
   assert.equal(findDomestic(old, '손아석').teamId, 'NC');
   for (const n of ['백정훈']) {
     const p = findDomestic(old, n);
@@ -1707,7 +1729,7 @@ function testReserveExclusionsAndLateFaSignings() {
   v54Save.databaseVersion = 'v54_2027_kim_minsung_retired_coach';
   const beforeTiers = new Map(Object.values(v54Save.players).map((p) => [p.id, p.rosterTier]));
   sanitizeCareerOvrPotInPlace(v54Save);
-  assert.equal(v54Save.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
+  assert.equal(v54Save.databaseVersion, 'v59_2027_samsung_bryan_mata');
   assert.equal(Object.values(v54Save.players).filter((p) => p.id.startsWith('reserve2027-')).length, addedFresh.length);
   for (const [id, tier] of beforeTiers) {
     assert.equal(v54Save.players[id]?.rosterTier, tier, `existing player ${id} must keep its roster tier`);
@@ -1820,7 +1842,7 @@ function testUlsanWhales2027RealRoster() {
   legacy.ulsanWhales = legacyUw;
   legacy.databaseVersion = 'v55_2027_reserve_list_missing_players';
   sanitizeCareerOvrPotInPlace(legacy);
-  assert.equal(legacy.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
+  assert.equal(legacy.databaseVersion, 'v59_2027_samsung_bryan_mata');
   const lu = legacy.ulsanWhales!;
   assert.equal(lu.roster.some((p) => p.name === '고효진'), false);
   assert.ok(lu.roster.some((p) => p.name === '소남 유트'));
@@ -2160,7 +2182,7 @@ function testRookieDraftProEntryOvr() {
   twCand.ability = 60;
   twLegacy.databaseVersion = 'v57_rookie_draft_pro_entry_ovr';
   sanitizeCareerOvrPotInPlace(twLegacy);
-  assert.equal(twLegacy.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
+  assert.equal(twLegacy.databaseVersion, 'v59_2027_samsung_bryan_mata');
   assert.equal(twLegacy.draftState.candidates.find((x) => x.id === twCand.id)!.ability, 53);
   // 이미 환산된 풀은 v57 마이그레이션이 다시 낮추지 않음 (새 게임 생성 직후 이중 환산 방지)
   const fresh = structuredClone(c);
@@ -2179,7 +2201,7 @@ function testRookieDraftProEntryOvr() {
   legacy.databaseVersion = 'v56_2027_ulsan_whales_real_roster';
   sanitizeCareerOvrPotInPlace(legacy);
   const after = legacy.draftState.candidates.find((x) => x.id === sample.id)!;
-  assert.equal(legacy.databaseVersion, 'v58_two_way_rookie_pro_entry_ovr');
+  assert.equal(legacy.databaseVersion, 'v59_2027_samsung_bryan_mata');
   assert.equal(after.ability, 51);
   assert.equal(after.scoutedAbility, 52);
   assert.equal(after.potential, potBefore);

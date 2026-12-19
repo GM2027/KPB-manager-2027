@@ -1,6 +1,9 @@
 import { calculateKoreanFullAge, parseIsoDate } from '../engine/ageEngine';
 import { isMilitaryServing } from '../engine/militaryEngine';
-import { ensurePlayerOotpRatingsInPlace } from '../engine/ootpRatingsEngine';
+import {
+  ensurePlayerOotpRatingsInPlace,
+  syncPitchSummaryFromOotpInPlace,
+} from '../engine/ootpRatingsEngine';
 import { ensurePlayerPositionProficiencyInPlace } from '../engine/positionEngine';
 import { emptyBatterStats, emptyPitcherStats } from '../engine/stats';
 import { REAL_KBO_RETIRED_NUMBERS } from './playerMetadata';
@@ -8,6 +11,7 @@ import {
   CareerBatterStats,
   CareerPitcherStats,
   CareerSave,
+  PitchTypeName,
   Player,
   PlayerTeamHistoryEntry,
   Position,
@@ -73,6 +77,12 @@ export interface Real2027ForeignAdditionSpec {
   preferredUniformNumber?: number;
   battingRatings?: V18BattingRatings;
   pitchingRatings?: V18PitchingRatings;
+  /** 보도·공식 스카우팅으로 확인된 구속·구종 프로필 (선택) */
+  verifiedPitchProfile?: {
+    avgVelocityKmh: number;
+    maxVelocityKmh: number;
+    pitches: readonly { name: PitchTypeName; cur: number; pot: number; usagePct: number }[];
+  };
   careerTeamHistory: PlayerTeamHistoryEntry[];
   historicalSeasons?: V18SeasonStatRecord[];
   careerPitcherStats?: CareerPitcherStats;
@@ -489,7 +499,7 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
 ];
 
 /**
- * 2027시즌 신규 영입 · 2026 시즌 중 대체 합류 후 2027 재계약 확정 실존 외국인·아시아쿼터 17인
+ * 2027시즌 신규 영입 · 2026 시즌 중 대체 합류 후 2027 재계약 확정 실존 외국인·아시아쿼터 18인
  */
 export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[] = [
   // 1. LG 트리스턴 백
@@ -837,7 +847,79 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: 'SSG 랜더스', teamId: 'SSG', fromSeason: 2027, toSeason: 2027, note: '2027 신규 아시아쿼터 투수' },
     ],
   },
-  // 9. 삼성 젝 오러클룬 (AQ)
+  // 9. 삼성 브라이언 마타 (2026-12-18 영입 공식 발표 · 총액 90만 달러)
+  {
+    id: '2027-SS-MATA',
+    teamId: '삼성',
+    name: '브라이언 마타',
+    category: '외국인',
+    role: '투수',
+    position: 'SP',
+    pitchRole: '선발',
+    birthDate: '1999-05-03',
+    heightCm: 190,
+    weightKg: 101,
+    throws: 'R',
+    bats: 'R',
+    nationality: '베네수엘라',
+    previousLeagueClub: 'NPB 요미우리 자이언츠 · MLB 보스턴 레드삭스 산하 AAA',
+    ability: 81,
+    potential: 85,
+    years: 1,
+    annualSalaryUsd: 650_000,
+    signingBonusUsd: 100_000,
+    totalValueUsd: 900_000,
+    contractNote: '2027 삼성 라이온즈 신규 외국인 영입 확정 (총액 90만 달러 · 계약금 10만/연봉 65만/인센티브 15만)',
+    kboAdaptation: 76,
+    foreignAdaptationProfile: '빠른적응',
+    preferredUniformNumber: 46,
+    pitchingRatings: {
+      stuff: 88,
+      control: 77,
+      hr_prevention: 80,
+      stamina_proxy: 78,
+      run_prevention: 81,
+      traffic_control: 79,
+      clutch: 80,
+      injury_resistance: 72,
+      overall_pitching: 81,
+    },
+    verifiedPitchProfile: {
+      avgVelocityKmh: 153.2,
+      maxVelocityKmh: 160,
+      pitches: [
+        { name: '포심', cur: 87, pot: 90, usagePct: 44 },
+        { name: '슬라이더', cur: 84, pot: 87, usagePct: 24 },
+        { name: '체인지업', cur: 78, pot: 82, usagePct: 14 },
+        { name: '투심', cur: 81, pot: 84, usagePct: 10 },
+        { name: '커브', cur: 75, pot: 79, usagePct: 8 },
+      ],
+    },
+    careerTeamHistory: [
+      {
+        teamLabel: 'Boston Red Sox (MiLB)',
+        fromSeason: 2016,
+        toSeason: 2025,
+        league: 'MLB',
+        mlbTeamName: 'Boston Red Sox',
+        note: '보스턴 산하 마이너 통산 150G(101선발) 32승 30패 ERA 3.67',
+      },
+      {
+        teamLabel: '요미우리 자이언츠 (NPB)',
+        fromSeason: 2026,
+        toSeason: 2026,
+        note: '2026 NPB 1군 7G 34IP 2승 1패 ERA 2.65 · 2군 16G 73IP 6승 3패 ERA 2.59',
+      },
+      {
+        teamLabel: '삼성 라이온즈',
+        teamId: '삼성',
+        fromSeason: 2027,
+        toSeason: 2027,
+        note: '2027 신규 외국인 투수 영입 확정 (총액 90만 달러)',
+      },
+    ],
+  },
+  // 10. 삼성 젝 오러클룬 (AQ)
   {
     id: '2027-SS-OLOUGHLIN',
     teamId: '삼성',
@@ -1244,53 +1326,12 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
 ];
 
 /**
- * 2027시즌 개막 시점 미영입 공석 구단(삼성 1 · KT 1 · 두산 2 · NC 3)을 KBO 3+1 정원에 맞춰 자동 충원하는 가상 외국인 7인
+ * 2027시즌 개막 시점 미영입 공석 구단(KT 1 · 두산 2 · NC 3)을 KBO 3+1 정원에 맞춰 자동 충원하는 가상 외국인 6인
+ * - 삼성은 2026-12-18 브라이언 마타 영입 확정으로 실존 3+1 완비 (가상 외국인 제거)
  * - KBO 신규 외국인 상한($1,000,000) 및 동일 보직 최대 2명 규정 준수
  * - originType: 'virtual'로 등록되어 국가별 비중복 가상 프로필 이미지 자동 배정
  */
 export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdditionSpec[] = [
-  // 삼성 (투수 1자리 충원 → 후라드·브랜둔 켈렌·디아스 + 젝 오러클룬)
-  {
-    id: 'vfor-2027-SS-SP1',
-    teamId: '삼성',
-    name: '브랜둔 켈렌',
-    isVirtual: true,
-    category: '외국인',
-    role: '투수',
-    position: 'SP',
-    pitchRole: '선발',
-    birthDate: '1998-04-17',
-    heightCm: 191,
-    weightKg: 95,
-    throws: 'R',
-    bats: 'R',
-    nationality: '미국',
-    previousLeagueClub: 'AAA 슈거랜드 스페이스 카우보이스 (휴스턴 산하)',
-    ability: 80,
-    potential: 83,
-    years: 1,
-    annualSalaryUsd: 700_000,
-    signingBonusUsd: 250_000,
-    totalValueUsd: 950_000,
-    contractNote: '2027 삼성 라이온즈 신규 가상 외국인 영입 (총액 95만 달러 · 우완 선발)',
-    kboAdaptation: 70,
-    foreignAdaptationProfile: '표준',
-    preferredUniformNumber: 46,
-    pitchingRatings: {
-      stuff: 83,
-      control: 78,
-      hr_prevention: 79,
-      stamina_proxy: 80,
-      run_prevention: 80,
-      traffic_control: 79,
-      clutch: 78,
-      injury_resistance: 79,
-      overall_pitching: 80,
-    },
-    careerTeamHistory: [
-      { teamLabel: '삼성 라이온즈', teamId: '삼성', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 투수 영입' },
-    ],
-  },
   // KT (투수 1자리 충원 → 데이비즈 대니알·미갤 산타너·힐리어도 + 루이즈 소푸)
   {
     id: 'vfor-2027-KT-SP1',
@@ -1684,6 +1725,18 @@ export function buildReal2027ForeignPlayer(
     ensurePlayerPositionProficiencyInPlace(player);
   }
   ensurePlayerOotpRatingsInPlace(player);
+  if (spec.verifiedPitchProfile && player.ootpRatings?.pitching) {
+    player.ootpRatings.pitching.avgVelocityKmh = spec.verifiedPitchProfile.avgVelocityKmh;
+    player.ootpRatings.pitching.maxVelocityKmh = spec.verifiedPitchProfile.maxVelocityKmh;
+    player.ootpRatings.pitching.pitches = spec.verifiedPitchProfile.pitches.map((pt) => ({
+      name: pt.name,
+      cur: pt.cur,
+      pot: pt.pot,
+      usagePct: pt.usagePct,
+      source: 'verified',
+    }));
+    syncPitchSummaryFromOotpInPlace(player);
+  }
   return player;
 }
 
@@ -1765,13 +1818,13 @@ export function applyReal2027ForeignRostersToRawPlayersInPlace(players: Record<s
     ensurePlayerOotpRatingsInPlace(p);
   }
 
-  // 3) 2027 신규 영입 및 2026 중도 합류 재계약 외국인·아시아쿼터 17인 추가
+  // 3) 2027 신규 영입 및 2026 중도 합류 재계약 외국인·아시아쿼터 18인 추가
   for (const spec of REAL_2027_FOREIGN_ADDITIONS) {
     if (players[spec.id]) continue;
     players[spec.id] = buildReal2027ForeignPlayer(spec, players);
   }
 
-  // 4) 공석 구단(삼성 1 · KT 1 · 두산 2 · NC 3) 가상 외국인 자동 충원 (10개 구단 전원 3+1 완비)
+  // 4) 공석 구단(KT 1 · 두산 2 · NC 3) 가상 외국인 자동 충원 (10개 구단 전원 3+1 완비)
   for (const spec of REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS) {
     if (players[spec.id]) continue;
     players[spec.id] = buildReal2027ForeignPlayer(spec, players);
@@ -2042,6 +2095,80 @@ export function migrateFillVacant2027ForeignSlotsInPlace(career: CareerSave): bo
     rebalancePreSeason2027ClubRosterInPlace(career, Array.from(touchedTeams));
   }
 
+  return changed;
+}
+
+/**
+ * 개막 전(gamesPlayed === 0 && season === 2027) 기존 세이브에서
+ * 삼성(대구 레오스) 가상 외국인 투수(vfor-2027-SS-SP1 · 브랜둔 켈렌)를 제거하고
+ * 실제 영입 외국인 투수 브라이언 마타(2027-SS-MATA)로 안전 교체합니다.
+ */
+export function migrateSamsungBryanMata2027InPlace(career: CareerSave): boolean {
+  if (career.season !== 2027 || career.gamesPlayed > 0) return false;
+  const mataSpec = REAL_2027_FOREIGN_ADDITIONS.find((s) => s.id === '2027-SS-MATA');
+  if (!mataSpec) return false;
+
+  const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
+  const hasUserSignedSamsungForeign = (career.transactionLogs ?? []).some(
+    (log) =>
+      log.teamId === '삼성' &&
+      (log.summary.includes('외국인 영입') || log.summary.includes('아시아쿼터 영입'))
+  );
+  if (hasUserSignedSamsungForeign) return false;
+
+  const virtualId = 'vfor-2027-SS-SP1';
+  const existingVirtual = career.players[virtualId];
+  if (existingVirtual && editorTouchedIds.has(virtualId)) return false;
+
+  let changed = false;
+  if (existingVirtual) {
+    delete career.players[virtualId];
+    const ts = career.teams['삼성'];
+    if (ts) {
+      ts.rotationOrder = (ts.rotationOrder ?? []).filter((id) => id !== virtualId);
+      ts.bullpenOrder = (ts.bullpenOrder ?? []).filter((id) => id !== virtualId);
+      ts.lineupOrder = (ts.lineupOrder ?? []).filter((id) => id !== virtualId);
+      ts.benchOrder = (ts.benchOrder ?? []).filter((id) => id !== virtualId);
+      if (ts.lineupPositions) delete ts.lineupPositions[virtualId];
+    }
+    changed = true;
+  }
+
+  const alreadyHasMata =
+    Boolean(career.players[mataSpec.id]) ||
+    Object.values(career.players).some(
+      (p) =>
+        p.teamId === '삼성' &&
+        p.name === mataSpec.name &&
+        p.rosterTier !== '은퇴' &&
+        p.rosterTier !== '해외이적' &&
+        p.rosterTier !== '제외후보'
+    );
+
+  if (!alreadyHasMata) {
+    const activeSamsungRegularForeigns = Object.values(career.players).filter(
+      (p) =>
+        p.teamId === '삼성' &&
+        p.category === '외국인' &&
+        p.rosterTier !== '은퇴' &&
+        p.rosterTier !== '해외이적' &&
+        p.rosterTier !== '제외후보' &&
+        p.rosterTier !== 'FA'
+    );
+    if (activeSamsungRegularForeigns.length < 3) {
+      const created = buildReal2027ForeignPlayer(mataSpec, career.players);
+      career.players[created.id] = created;
+      const ts = career.teams['삼성'];
+      if (ts && !ts.rotationOrder.includes(created.id)) {
+        ts.rotationOrder.unshift(created.id);
+      }
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    rebalancePreSeason2027ClubRosterInPlace(career, ['삼성']);
+  }
   return changed;
 }
 
