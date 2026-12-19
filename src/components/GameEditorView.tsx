@@ -922,7 +922,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           }
         } else if (latest.targetType === 'TEAM_NAME') {
           const tid = latest.targetId as TeamId;
-          const prevName = (latest.prevSnapshot as { name: string; shortName: string } | null | undefined) ?? null;
+          const prevName = (latest.prevSnapshot as { name: string; shortName: string; stadium?: string } | null | undefined) ?? null;
           if (prevName) nextStore.clubNameOverrides![tid] = prevName;
           else delete nextStore.clubNameOverrides![tid];
         } else if (latest.targetType === 'COACH') {

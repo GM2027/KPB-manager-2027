@@ -60,6 +60,7 @@ class BgmManager {
   private suspendedReasons = new Set<string>();
   private history: number[] = [];
   private consecutiveErrors = 0;
+  private playRequestSeq = 0;
   private listeners = new Set<BgmListener>();
   private audioSettings: AudioSettings = audioManager.getSettings();
   private cachedState: BgmPlayerState;
@@ -170,6 +171,11 @@ class BgmManager {
     });
 
     el.addEventListener('ended', () => {
+      if (this.suspendedReasons.size > 0 || !this.enabled || this.userPaused) {
+        this.isPlaying = false;
+        this.notify();
+        return;
+      }
       if (this.repeatOne) {
         el.currentTime = 0;
         void this.playCurrent(false);
@@ -229,6 +235,7 @@ class BgmManager {
     if (fromUserGesture) {
       this.userPaused = false;
     }
+    const seq = ++this.playRequestSeq;
     const vol = this.computeEffectiveVolume();
     if (vol <= 0) {
       this.isPlaying = false;
@@ -244,20 +251,37 @@ class BgmManager {
 
     try {
       await el.play();
+      // 재생 대기 중 경기 화면 진입(suspend)·일시정지·트랙 전환이 발생했으면 즉시 중단
+      if (
+        seq !== this.playRequestSeq ||
+        this.suspendedReasons.size > 0 ||
+        !this.enabled ||
+        this.userPaused ||
+        this.computeEffectiveVolume() <= 0
+      ) {
+        if (seq === this.playRequestSeq) {
+          if (!el.paused) el.pause();
+          this.isPlaying = false;
+          this.notify();
+        }
+        return false;
+      }
       this.isPlaying = true;
       this.waitingForGesture = false;
       this.notify();
       return true;
     } catch {
+      if (seq !== this.playRequestSeq) return false;
       // Browser autoplay policy blocked before user gesture
       this.isPlaying = false;
-      this.waitingForGesture = true;
+      this.waitingForGesture = this.suspendedReasons.size === 0 && this.enabled && !this.userPaused;
       this.notify();
       return false;
     }
   }
 
   public pause(): void {
+    this.playRequestSeq += 1;
     this.userPaused = true;
     this.waitingForGesture = false;
     if (this.audioEl && !this.audioEl.paused) {
@@ -309,6 +333,7 @@ class BgmManager {
    * (사용자가 직접 일시정지한 상태 `userPaused`는 유지)
    */
   public suspend(reason: string): void {
+    this.playRequestSeq += 1;
     this.suspendedReasons.add(reason);
     if (this.audioEl && !this.audioEl.paused) {
       this.audioEl.pause();
@@ -334,6 +359,7 @@ class BgmManager {
   }
 
   public setBgmVolume(volume: number): void {
+    if (!Number.isFinite(volume)) return;
     const clamped = Math.max(0, Math.min(100, Math.round(volume)));
     const wasSilent =
       this.audioSettings.bgmVolume <= 0 || !this.audioSettings.masterEnabled || !this.enabled;
@@ -472,11 +498,20 @@ class BgmManager {
     }
 
     const onGesture = () => {
-      if (this.enabled && !this.userPaused && !this.isPlaying && this.computeEffectiveVolume() > 0) {
-        void this.playCurrent(false);
-      }
-      if (this.isPlaying || !this.enabled || this.userPaused) {
+      if (!this.enabled || this.userPaused) {
         cleanup();
+        return;
+      }
+      if (this.isPlaying) {
+        cleanup();
+        return;
+      }
+      if (this.computeEffectiveVolume() > 0) {
+        void this.playCurrent(false).then((started) => {
+          if (started || !this.enabled || this.userPaused) {
+            cleanup();
+          }
+        });
       }
     };
 

@@ -1913,12 +1913,20 @@ export function applyTeamNameEditToCareer(
   const next = cloneObj(career);
   if (!next.editorOriginals) next.editorOriginals = {};
   if (!next.editorOriginals.teamNames) next.editorOriginals.teamNames = {};
+  const prevConcrete =
+    teamId === '신생'
+      ? {
+          name: currentEffectiveName,
+          shortName: currentEffectiveShort,
+          stadium: currentEffectiveStadium,
+        }
+      : prev
+        ? { ...prev }
+        : currentSystemStadium && currentSystemStadium !== def.stadium
+          ? { name: def.name, shortName: def.shortName, stadium: currentSystemStadium }
+          : null;
   if (next.editorOriginals.teamNames[teamId] === undefined) {
-    next.editorOriginals.teamNames[teamId] = prev
-      ? { ...prev }
-      : currentSystemStadium && currentSystemStadium !== def.stadium
-        ? { name: def.name, shortName: def.shortName, stadium: currentSystemStadium }
-        : null;
+    next.editorOriginals.teamNames[teamId] = prevConcrete ? { ...prevConcrete } : null;
   }
   if (!next.customTeamNames) next.customTeamNames = {};
   if (nextEntry) next.customTeamNames[teamId] = nextEntry;
@@ -1956,7 +1964,14 @@ export function applyTeamNameEditToCareer(
     targetLabel: `${def.name} 구단·구장명`,
     summary: nextEntry ? `구단·구장명 변경: ${prevLabel} → ${nextLabel}` : `구단·구장명 기본 복원: ${nextLabel}`,
     diffs,
-    prevSnapshot: prev ? { ...prev } : null,
+    prevSnapshot:
+      teamId === '신생'
+        ? prevConcrete
+          ? { ...prevConcrete }
+          : null
+        : prev
+          ? { ...prev }
+          : null,
   };
   next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
   next.updatedAt = new Date().toISOString();
@@ -2100,6 +2115,7 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     if (tid === '신생' && next.expansion?.profile && prevName) {
       next.expansion.profile.name = prevName.name;
       next.expansion.profile.shortName = prevName.shortName;
+      if (prevName.stadium) next.expansion.profile.stadiumName = prevName.stadium;
     }
     const stillTouched = next.editorHistory.some(
       (h) => h.targetType === 'TEAM_NAME' && h.targetId === latest.targetId
@@ -2228,6 +2244,11 @@ export function restoreAllEditorOriginalsInCareer(career: CareerSave): CareerSav
       const def = getDefaultTeamName(tid);
       if (origName) next.customTeamNames[tid] = { ...origName };
       else delete next.customTeamNames[tid];
+      if (tid === '신생' && next.expansion?.profile && origName) {
+        next.expansion.profile.name = origName.name;
+        next.expansion.profile.shortName = origName.shortName;
+        if (origName.stadium) next.expansion.profile.stadiumName = origName.stadium;
+      }
       const restoredStadium = origName?.stadium ?? def?.stadium;
       if (restoredStadium) syncTeamStadiumNameInCareerInPlace(next, tid, restoredStadium);
     }

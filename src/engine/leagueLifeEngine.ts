@@ -3558,9 +3558,10 @@ export function completeAndAdvanceOffseason8Step(
     syncFaCompetitionMarketInPlace(next, next.currentDate);
   }
 
-  // 6단계(전력 보강)·7단계(개막 준비) 최초 진입 시에만 FA 시장 1라운드 자동 진행 (탭 재방문 시 중복 진행 방지)
+  // 6단계(전력 보강)·7단계(개막 준비) 최초 진입 시에만 FA 시장 1라운드 자동 진행 (탭 재방문·시상식 미확인 상태 중복 진행 방지)
   if (
     isFirstVisitToTarget &&
+    next.pendingAwardsCeremonySeason !== next.season &&
     (targetStep === 'ROSTER_UPGRADE' || targetStep === 'OPENING_PREP')
   ) {
     syncFaCompetitionMarketInPlace(next, next.currentDate);
