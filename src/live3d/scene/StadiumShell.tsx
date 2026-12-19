@@ -78,9 +78,6 @@ interface ShellConfig {
   sajikBoard?: boolean;
 }
 
-const JAMSIL_FILES: [string, string, string] = ['jamsil_stadium', 'jamsil_stadium_lod1', 'jamsil_stadium_lod2'];
-const JAMSIL_ALT_FILES: [string, string, string] = ['jamsil_alt_2027', 'jamsil_alt_2027_lod1', 'jamsil_alt_2027_lod2'];
-
 /** 구장 모델 (홈플레이트 위치·방향은 위에서 내려다본 렌더로 측정) */
 // 서울 듀오스 스타디움(잠실 · 듀오스 홈): 사용자 제공 원본 모델 'Jamsil_baseball_stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
 //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z

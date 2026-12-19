@@ -386,26 +386,37 @@ export function advanceGameDateByDays(
     (p) => p.rosterTier === 'FA' || p.contract.status === 'FA'
   );
 
+  const isAwardsPendingOffseason =
+    next.phase === 'OFFSEASON' && next.pendingAwardsCeremonySeason === next.season;
+
   if (effectiveDays > 0 && isFaWindow && next.lastAutoFaDate !== endIso) {
     if (hasFreeAgents) {
-      // 1~3일 경과당 FA 1라운드 자동 진행 (사용자 구단 계약은 최종 승인 대기 상태 유지)
-      const roundsToRun = Math.max(1, Math.min(3, Math.ceil(effectiveDays / 3)));
       syncFaCompetitionMarketInPlace(next, endIso);
-      for (let r = 0; r < roundsToRun; r++) {
-        const stillActive =
-          next.faCompetition &&
-          Object.values(next.faCompetition.negotiations).some(
-            (n) => n.status === '입찰중'
-          );
-        if (!stillActive) break;
-        const faRes = advanceFaCompetitionRound(next);
-        next = faRes.nextCareer;
-        next.currentDate = endIso;
-        if (faRes.signedSummaries.length > 0) {
-          eventsTriggered.push(`FA 자동 계약 체결: ${faRes.signedSummaries.join(', ')}`);
-        }
-        if (faRes.pendingUserApprovals.length > 0) {
-          eventsTriggered.push(`사용자 구단 FA 최종 승인 대기: ${faRes.pendingUserApprovals.join(', ')}`);
+      // 시상식 미확인 대기 중에는 FA 자동 라운드를 돌리지 않고 시장 동기화만 수행
+      if (!isAwardsPendingOffseason) {
+        // 우리 구단 원소속 미계약 FA가 남아 있으면 1회 캘린더 진행당 최대 1라운드로 제한해 한 번에 채가는 현상 방지
+        const hasMyClubUnsignedFa = Object.values(next.players).some(
+          (p) => p.rosterTier === 'FA' && p.formerTeamId === next.playerTeamId
+        );
+        const roundsToRun = hasMyClubUnsignedFa
+          ? 1
+          : Math.max(1, Math.min(3, Math.ceil(effectiveDays / 3)));
+        for (let r = 0; r < roundsToRun; r++) {
+          const stillActive =
+            next.faCompetition &&
+            Object.values(next.faCompetition.negotiations).some(
+              (n) => n.status === '입찰중'
+            );
+          if (!stillActive) break;
+          const faRes = advanceFaCompetitionRound(next);
+          next = faRes.nextCareer;
+          next.currentDate = endIso;
+          if (faRes.signedSummaries.length > 0) {
+            eventsTriggered.push(`FA 자동 계약 체결: ${faRes.signedSummaries.join(', ')}`);
+          }
+          if (faRes.pendingUserApprovals.length > 0) {
+            eventsTriggered.push(`사용자 구단 FA 최종 승인 대기: ${faRes.pendingUserApprovals.join(', ')}`);
+          }
         }
       }
     }

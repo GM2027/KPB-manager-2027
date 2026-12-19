@@ -13,14 +13,12 @@ import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import {
   GOCHEOK_SKYDOME_DIMENSIONS,
   HANBAT_STADIUM_DIMENSIONS,
-  JAMSIL_ALT_2027_DIMENSIONS,
   JAMSIL_DIMENSIONS,
   KIA_CHAMPIONS_FIELD_DIMENSIONS,
   KT_WIZ_PARK_DIMENSIONS,
   SAJIK_STADIUM_DIMENSIONS,
   SAMSUNG_LIONS_PARK_DIMENSIONS,
   SSG_LANDERS_FIELD_DIMENSIONS,
-  isJamsilAltParkSeason,
   resolveFieldDimensions,
 } from './fieldGeometry';
 import type { Hand, Live3DBoardLineupRow, Live3DBody, Live3DPerson, Live3DSnapshot, Live3DTeamLook } from './types';
@@ -125,23 +123,36 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   }
   // 3D 관중 표시 밀도 (표시 전용 · 관중 수입·기록과 무관): 사용자 요청으로 정규시즌도 거의 만원 관중, 포스트시즌 만원
   const occupancy = g.input.isPostseason ? 1 : 0.95;
-  // 대전 한화생명 볼파크: 실제 구장 3D 모델과 같은 공식 규격(비대칭 오각형)으로 표시 (표시 전용)
   const n = stadiumNameForShellMatch(stadiumName);
   const realBallpark = !isDome && (n.includes('한화생명볼파크') || (n.includes('대전') && n.includes('볼파크')));
-  // 대구 삼성 라이온즈 파크: 자체 제작 3D 모델과 같은 팔각형 규격 (표시 전용)
-  const lionsPark = !isDome && n.includes('라이온즈파크');
-  // 수원 KT 위즈 파크: 자체 제작 3D 모델과 같은 곡선 담장 규격 (표시 전용)
-  const wizPark = !isDome && (n.includes('위즈파크') || n.includes('케이티위즈'));
-  // 광주-기아 챔피언스 필드: 자체 제작 3D 모델과 같은 곡선 담장 규격 (표시 전용)
+  const lionsPark = !isDome && (n.includes('라이온즈파크') || n.includes('대구'));
+  const wizPark = !isDome && (n.includes('위즈파크') || n.includes('케이티위즈') || n.includes('수원'));
   const championsField = !isDome && n.includes('챔피언스필드') && (n.includes('광주') || n.includes('기아'));
-  // 서울 잠실야구장: 자체 제작 3D 모델과 같은 규격 (2027~2031 시즌은 올림픽주경기장 대체 구장 규격) — 표시 전용
   const jamsil = !isDome && n.includes('잠실');
-  // 인천 SSG 랜더스필드(문학): 자체 제작 3D 모델과 같은 규격 (표시 전용 · 청라 돔은 별도)
-  const landersField = !isDome && (n.includes('랜더스필드') || n.includes('문학'));
-  // 부산 사직야구장: 3D 구장 모델(OOTP 사직 모델)과 같은 규격 (표시 전용 · 신축 구장 이름 '사직 ○○ 파크' 등은 기존대로 구장 자체 규격)
-  const sajik = !isDome && n.includes('사직야구장');
-  // 서울 가디언즈 스타디움(고척 스카이돔): 실내 돔 원본 모델과 같은 규격 (표시 전용)
+  const landersField = !isDome && (n.includes('랜더스필드') || n.includes('문학') || n.includes('인천'));
+  const sajik = !isDome && (n.includes('사직야구장') || n.includes('사직'));
   const gocheok = n.includes('고척');
+  // 에디터·구장관리에서 구장명을 자유 수정해도 제2구장·중립 구장이 아니면 StadiumShell과 동일한 홈 구단 3D 실측 규격 유지
+  const isSecondaryOrNeutral = /(제2|포항|울산|청주|군산|중립|올스타)/.test(n);
+  const fallbackByTeam = !isSecondaryOrNeutral
+    ? g.homeTeam === '키움'
+      ? GOCHEOK_SKYDOME_DIMENSIONS
+      : !isDome && g.homeTeam === 'SSG'
+        ? SSG_LANDERS_FIELD_DIMENSIONS
+        : !isDome && g.homeTeam === '롯데'
+          ? SAJIK_STADIUM_DIMENSIONS
+          : !isDome && (g.homeTeam === 'LG' || g.homeTeam === '두산')
+            ? JAMSIL_DIMENSIONS
+            : !isDome && g.homeTeam === '한화'
+              ? HANBAT_STADIUM_DIMENSIONS
+              : !isDome && g.homeTeam === '삼성'
+                ? SAMSUNG_LIONS_PARK_DIMENSIONS
+                : !isDome && g.homeTeam === 'KT'
+                  ? KT_WIZ_PARK_DIMENSIONS
+                  : !isDome && g.homeTeam === 'KIA'
+                    ? KIA_CHAMPIONS_FIELD_DIMENSIONS
+                    : null
+    : null;
   const dims = gocheok
     ? GOCHEOK_SKYDOME_DIMENSIONS
     : landersField
@@ -158,7 +169,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
         ? KT_WIZ_PARK_DIMENSIONS
         : championsField
           ? KIA_CHAMPIONS_FIELD_DIMENSIONS
-          : resolveFieldDimensions(fenceProfile);
+          : fallbackByTeam ?? resolveFieldDimensions(fenceProfile);
   const value = { name: stadiumName, isDome, capacity, occupancy, dims, season };
   stadiumCache = { key, value };
   return value;

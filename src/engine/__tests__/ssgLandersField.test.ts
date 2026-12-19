@@ -31,9 +31,9 @@ t('SSG 홈 구장 이름 → 랜더스필드 모델 자동 선택 (2027 포함)'
   assert.equal(stadiumShellKey('광주-기아 챔피언스 필드', 'KIA', 2027), 'kia');
 });
 
-t('표시 규격: 좌우 95 · 좌우중간 115 · 중앙 120 · 담장 2.42m', () => {
+t('표시 규격: 문학 원본 OBJ 실측 좌 99 · 좌중 111.5 · 중앙 118 · 우중 111 · 우 98 · 담장 2.44m', () => {
   const d = SSG_LANDERS_FIELD_DIMENSIONS;
-  assert.deepEqual([d.leftM, d.leftCenterM, d.centerM, d.rightCenterM, d.rightM, d.fenceHeightM], [95, 115, 120, 115, 95, 2.42]);
+  assert.deepEqual([d.leftM, d.leftCenterM, d.centerM, d.rightCenterM, d.rightM, d.fenceHeightM], [99.0, 111.5, 118.0, 111.0, 98.0, 2.44]);
 });
 
 function glbJson(file: string) {

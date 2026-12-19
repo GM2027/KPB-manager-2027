@@ -46,8 +46,8 @@ t('대체 구장 기간 = 2027~2031 시즌', () => {
   assert.equal(isJamsilAltParkSeason(undefined), false);
 });
 
-t('표시 규격: 잠실 좌우 100·중앙 125 / 대체 구장 좌우 95·중앙 124', () => {
-  assert.deepEqual([JAMSIL_DIMENSIONS.leftM, JAMSIL_DIMENSIONS.centerM, JAMSIL_DIMENSIONS.rightM], [100, 125, 100]);
+t('표시 규격: 잠실 원본 OBJ 실측 좌 99.8·중앙 116.8·우 93.2 / 대체 구장 좌우 95·중앙 124', () => {
+  assert.deepEqual([JAMSIL_DIMENSIONS.leftM, JAMSIL_DIMENSIONS.centerM, JAMSIL_DIMENSIONS.rightM], [99.8, 116.8, 93.2]);
   assert.deepEqual([JAMSIL_ALT_2027_DIMENSIONS.leftM, JAMSIL_ALT_2027_DIMENSIONS.centerM, JAMSIL_ALT_2027_DIMENSIONS.rightM], [95, 124, 95]);
 });
 

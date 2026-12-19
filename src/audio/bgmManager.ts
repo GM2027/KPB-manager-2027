@@ -181,7 +181,12 @@ class BgmManager {
     el.addEventListener('error', () => {
       this.consecutiveErrors += 1;
       this.isPlaying = false;
-      if (this.consecutiveErrors < Math.min(3, BGM_PLAYLIST.length) && this.enabled && !this.userPaused) {
+      if (
+        this.consecutiveErrors < Math.min(3, BGM_PLAYLIST.length) &&
+        this.enabled &&
+        !this.userPaused &&
+        this.suspendedReasons.size === 0
+      ) {
         this.nextTrack(true);
       } else {
         this.notify();
