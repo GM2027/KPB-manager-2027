@@ -124,8 +124,10 @@ export interface RosterPatchOverseasEntry {
 
 export interface RosterPatchCoachEntry {
   id?: string;
-  teamId: TeamId;
-  role: CoachRole;
+  teamId?: TeamId | 'FA';
+  role?: CoachRole;
+  /** 기존 가상 이름 또는 변경 전 이름 (이름 변경 매칭용) */
+  matchName?: string;
   name: string;
   ability?: number;
   tacticalStyle?: CoachTacticalStyle;
@@ -853,58 +855,258 @@ function extractTeamsFromParsedJson(parsed: unknown): Partial<Record<TeamId, Ros
   return out;
 }
 
-function extractCoachesFromParsedJson(parsed: unknown): RosterPatchCoachEntry[] {
+const COACH_ROLE_ALIAS_MAP: Record<string, CoachRole> = {
+  감독: '감독',
+  '1군 감독': '감독',
+  '1군감독': '감독',
+  수장: '감독',
+  사령탑: '감독',
+  manager: '감독',
+  mgr: '감독',
+  headcoach: '감독',
+  'head coach': '감독',
+  head_coach: '감독',
+  수석코치: '수석코치',
+  수석: '수석코치',
+  벤치코치: '수석코치',
+  bench: '수석코치',
+  'bench coach': '수석코치',
+  bench_coach: '수석코치',
+  투수코치: '투수코치',
+  투수: '투수코치',
+  pitching: '투수코치',
+  'pitching coach': '투수코치',
+  pitching_coach: '투수코치',
+  타격코치: '타격코치',
+  타격: '타격코치',
+  batting: '타격코치',
+  hitting: '타격코치',
+  'batting coach': '타격코치',
+  'hitting coach': '타격코치',
+  배터리코치: '배터리코치',
+  배터리: '배터리코치',
+  포수코치: '배터리코치',
+  battery: '배터리코치',
+  'battery coach': '배터리코치',
+  수비코치: '수비코치',
+  수비: '수비코치',
+  내야수비코치: '수비코치',
+  외야수비코치: '수비코치',
+  defense: '수비코치',
+  fielding: '수비코치',
+  'defense coach': '수비코치',
+  'fielding coach': '수비코치',
+  qc코치: 'QC코치',
+  qc: 'QC코치',
+  퀄리티컨트롤: 'QC코치',
+  'quality control': 'QC코치',
+  '3루코치': '3루코치',
+  '3루': '3루코치',
+  '3루 주루코치': '3루코치',
+  작전코치: '3루코치',
+  '3b': '3루코치',
+  'third base': '3루코치',
+  주루코치: '주루코치',
+  '1루코치': '주루코치',
+  '1루': '주루코치',
+  주루: '주루코치',
+  '1b': '주루코치',
+  'first base': '주루코치',
+  baserunning: '주루코치',
+  트레이닝코치: '트레이닝코치',
+  트레이닝: '트레이닝코치',
+  컨디셔닝코치: '트레이닝코치',
+  training: '트레이닝코치',
+  conditioning: '트레이닝코치',
+};
+
+function resolvePatchCoachRole(raw: unknown): CoachRole | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.normalize('NFC').trim();
+  if (!trimmed) return undefined;
+  if (VALID_COACH_ROLES.has(trimmed as CoachRole)) return trimmed as CoachRole;
+  const lower = trimmed.toLowerCase();
+  if (COACH_ROLE_ALIAS_MAP[lower]) return COACH_ROLE_ALIAS_MAP[lower];
+  const compact = lower.replace(/[\s_-]+/g, '');
+  if (COACH_ROLE_ALIAS_MAP[compact]) return COACH_ROLE_ALIAS_MAP[compact];
+  return undefined;
+}
+
+function resolvePatchCoachTeamId(raw: unknown): TeamId | 'FA' | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.normalize('NFC').trim();
+  if (!trimmed) return undefined;
+  const lower = trimmed.toLowerCase();
+  if (lower === 'fa' || lower === 'free' || lower === 'free_agent' || lower === '자유계약' || lower === '무소속') {
+    return 'FA';
+  }
+  return resolvePatchTeamId(trimmed) ?? undefined;
+}
+
+function normalizeCoachRecord(
+  rec: Record<string, unknown>,
+  fallbackTeamId?: TeamId | 'FA',
+  fallbackRole?: CoachRole
+): RosterPatchCoachEntry | null {
+  const pickStr = (...vals: unknown[]): string | undefined => {
+    for (const v of vals) {
+      if (typeof v === 'string' && v.trim()) return v.normalize('NFC').trim();
+    }
+    return undefined;
+  };
+  const name = pickStr(rec.name, rec.newName, rec.to, rec.coachName, rec.managerName, rec['이름'], rec['성명'], rec['감독명']);
+  if (!name) return null;
+  const id = pickStr(rec.id, rec.coachId);
+  const matchName = pickStr(rec.matchName, rec.oldName, rec.from, rec.previousName, rec.originalName, rec['기존이름'], rec['원래이름']);
+  const teamId = resolvePatchCoachTeamId(rec.teamId ?? rec.team ?? rec.club ?? rec.clubId ?? rec['구단'] ?? rec['팀']) ?? fallbackTeamId;
+  const role = resolvePatchCoachRole(rec.role ?? rec.position ?? rec.title ?? rec['보직'] ?? rec['직책']) ?? fallbackRole;
+  // 최소한 (teamId + role) 또는 id 또는 matchName 중 하나는 있어야 대상을 식별 가능
+  if (!(teamId && role) && !id && !matchName) return null;
+  const styleRaw = pickStr(rec.tacticalStyle, rec.style);
+  return {
+    ...(id ? { id } : {}),
+    ...(teamId ? { teamId } : {}),
+    ...(role ? { role } : {}),
+    ...(matchName ? { matchName } : {}),
+    name,
+    ability: toFiniteNumber(rec.ability ?? rec.ovr ?? rec['능력치']),
+    tacticalStyle: styleRaw ? (styleRaw as CoachTacticalStyle) : undefined,
+  };
+}
+
+function extractCoachesFromParsedJson(parsed: unknown, defaultRole?: CoachRole): RosterPatchCoachEntry[] {
   const out: RosterPatchCoachEntry[] = [];
   if (!parsed) return out;
-  const list = Array.isArray(parsed)
-    ? parsed
-    : typeof parsed === 'object' && Array.isArray((parsed as Record<string, unknown>).coaches)
-      ? ((parsed as Record<string, unknown>).coaches as unknown[])
-      : null;
 
-  if (list) {
-    for (const item of list) {
+  if (Array.isArray(parsed)) {
+    for (const item of parsed) {
       if (!item || typeof item !== 'object') continue;
-      const rec = item as Record<string, unknown>;
-      const teamId = resolvePatchTeamId(rec.teamId ?? rec.team);
-      const role = typeof rec.role === 'string' && VALID_COACH_ROLES.has(rec.role.trim() as CoachRole)
-        ? (rec.role.trim() as CoachRole)
-        : null;
-      const name = typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : null;
-      if (!teamId || !role || !name) continue;
-      out.push({
-        id: typeof rec.id === 'string' ? rec.id.trim() : undefined,
-        teamId,
-        role,
-        name,
-        ability: toFiniteNumber(rec.ability ?? rec.ovr),
-        tacticalStyle: typeof rec.tacticalStyle === 'string' ? (rec.tacticalStyle as CoachTacticalStyle) : undefined,
-      });
+      const rec = normalizeCoachRecord(item as Record<string, unknown>, undefined, defaultRole);
+      if (rec) out.push(rec);
     }
     return out;
   }
 
-  if (typeof parsed === 'object') {
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      const teamId = resolvePatchTeamId(k);
-      if (!teamId || !Array.isArray(v)) continue;
-      for (const item of v) {
+  if (typeof parsed !== 'object') return out;
+  const obj = parsed as Record<string, unknown>;
+
+  let matchedWrapper = false;
+  const wrapperSpecs: { key: string; fallbackTeam?: TeamId | 'FA'; fallbackRole?: CoachRole }[] = [
+    { key: 'coaches', fallbackRole: defaultRole },
+    { key: 'staff', fallbackRole: defaultRole },
+    { key: 'coachingStaff', fallbackRole: defaultRole },
+    { key: 'teamCoaches', fallbackRole: defaultRole },
+    { key: 'managers', fallbackRole: '감독' },
+    { key: 'faCoaches', fallbackTeam: 'FA', fallbackRole: defaultRole },
+    { key: 'fa_coaches', fallbackTeam: 'FA', fallbackRole: defaultRole },
+  ];
+  for (const spec of wrapperSpecs) {
+    const val = obj[spec.key];
+    if (val === undefined || val === null) continue;
+    matchedWrapper = true;
+    if (Array.isArray(val)) {
+      for (const item of val) {
         if (!item || typeof item !== 'object') continue;
-        const rec = item as Record<string, unknown>;
-        const role = typeof rec.role === 'string' && VALID_COACH_ROLES.has(rec.role.trim() as CoachRole)
-          ? (rec.role.trim() as CoachRole)
-          : null;
-        const name = typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : null;
-        if (!role || !name) continue;
-        out.push({
-          id: typeof rec.id === 'string' ? rec.id.trim() : undefined,
-          teamId,
-          role,
-          name,
-          ability: toFiniteNumber(rec.ability ?? rec.ovr),
-          tacticalStyle: typeof rec.tacticalStyle === 'string' ? (rec.tacticalStyle as CoachTacticalStyle) : undefined,
-        });
+        const rec = normalizeCoachRecord(item as Record<string, unknown>, spec.fallbackTeam, spec.fallbackRole);
+        if (rec) out.push(rec);
       }
+    } else if (typeof val === 'object') {
+      out.push(...extractCoachesFromParsedJson(val, spec.fallbackRole));
+    }
+  }
+  if (matchedWrapper) return out;
+
+  // 팀별 맵 형태:
+  //   1) { LG: [ { role, name, ... } ], FA: [ ... ] }
+  //   2) { LG: "염경엽", 한화: "김경문" } (구단 -> 감독명 단축형)
+  //   3) { LG: { 감독: "염경엽", 수석코치: "김정준" } } 또는 { LG: { manager: "염경엽" } }
+  //   4) 이름 치환 맵 { "염경열": "염경엽", "류지환": "류지현" }
+  for (const [k, v] of Object.entries(obj)) {
+    const teamId = resolvePatchCoachTeamId(k);
+    if (teamId) {
+      if (typeof v === 'string' && v.trim()) {
+        out.push({ teamId, role: defaultRole ?? '감독', name: v.normalize('NFC').trim() });
+        continue;
+      }
+      if (Array.isArray(v)) {
+        for (const item of v) {
+          if (!item || typeof item !== 'object') continue;
+          const rec = normalizeCoachRecord(item as Record<string, unknown>, teamId, defaultRole);
+          if (rec) out.push(rec);
+        }
+        continue;
+      }
+      if (v && typeof v === 'object') {
+        for (const [rk, rv] of Object.entries(v as Record<string, unknown>)) {
+          const role = resolvePatchCoachRole(rk);
+          if (!role) continue;
+          if (typeof rv === 'string' && rv.trim()) {
+            out.push({ teamId, role, name: rv.normalize('NFC').trim() });
+          } else if (rv && typeof rv === 'object') {
+            const rec = normalizeCoachRecord(rv as Record<string, unknown>, teamId, role);
+            if (rec) out.push(rec);
+          }
+        }
+        continue;
+      }
+    } else if (
+      typeof v === 'string' &&
+      v.trim() &&
+      k.trim() &&
+      !/^(name|version|author|description|updatedat|exportedat|schemaversion)$/i.test(k.trim())
+    ) {
+      // { "염경열": "염경엽" } 같은 기존 이름 -> 새 이름 치환 맵 지원
+      out.push({
+        matchName: k.normalize('NFC').trim(),
+        name: v.normalize('NFC').trim(),
+        ...(defaultRole ? { role: defaultRole } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+/** teams.json 내 구단 항목에 manager / headCoach / 감독 필드가 함께 들어 있으면 감독 패치로 추출 */
+function extractManagersFromTeamsJson(parsed: unknown): RosterPatchCoachEntry[] {
+  const out: RosterPatchCoachEntry[] = [];
+  if (!parsed || typeof parsed !== 'object') return out;
+  const root = parsed as Record<string, unknown>;
+  const source: unknown = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(root.teams)
+      ? root.teams
+      : Array.isArray(root.clubs)
+        ? root.clubs
+        : root.teams && typeof root.teams === 'object'
+          ? root.teams
+          : root.clubs && typeof root.clubs === 'object'
+            ? root.clubs
+            : root;
+
+  const extractFromObj = (tid: TeamId, rec: Record<string, unknown>) => {
+    const rawMgr = rec.manager ?? rec.managerName ?? rec.headCoach ?? rec['감독'] ?? rec['감독명'];
+    if (typeof rawMgr === 'string' && rawMgr.trim()) {
+      out.push({ teamId: tid, role: '감독', name: rawMgr.normalize('NFC').trim() });
+    } else if (rawMgr && typeof rawMgr === 'object') {
+      const normalized = normalizeCoachRecord(rawMgr as Record<string, unknown>, tid, '감독');
+      if (normalized) out.push(normalized);
+    }
+  };
+
+  if (Array.isArray(source)) {
+    for (const item of source) {
+      if (!item || typeof item !== 'object') continue;
+      const rec = item as Record<string, unknown>;
+      const tid = resolvePatchTeamId(rec.teamId ?? rec.id ?? rec.team ?? rec.code ?? rec.clubId);
+      if (tid) extractFromObj(tid, rec);
+    }
+    return out;
+  }
+
+  for (const [k, v] of Object.entries(source as Record<string, unknown>)) {
+    const tid = resolvePatchTeamId(k);
+    if (tid && v && typeof v === 'object') {
+      extractFromObj(tid, v as Record<string, unknown>);
     }
   }
   return out;
@@ -1128,8 +1330,17 @@ export async function parseRosterPatchZip(
         return;
       }
 
-      // 3) CSV 선수 로스터 · 해외파 · 외국인 파일
+      // 3) CSV 선수 로스터 · 해외파 · 외국인 · 감독/코치 파일
       if (lowerPath.endsWith('.csv')) {
+        if (/(coach|staff|manager|감독|코치)/i.test(baseName)) {
+          const isManagerOnlyCsv = /(manager|감독)/i.test(baseName) && !/(coach|staff|코치)/i.test(baseName);
+          const csvRows = parseCsvRows(decodeZipText(entry.data));
+          for (const row of csvRows) {
+            const rec = normalizeCoachRecord(row, undefined, isManagerOnlyCsv ? '감독' : undefined);
+            if (rec) coaches.push(rec);
+          }
+          return;
+        }
         if (/(overseas|해외파|해외)/i.test(baseName)) {
           const csvRows = parseCsvRows(decodeZipText(entry.data));
           for (const row of csvRows) {
@@ -1175,6 +1386,7 @@ export async function parseRosterPatchZip(
           }
           if (obj.teams || obj.clubs) {
             Object.assign(teams, extractTeamsFromParsedJson(obj));
+            coaches.push(...extractManagersFromTeamsJson(obj));
           }
           if (obj.players || obj.roster || obj.rosters || obj.foreign || obj.foreignPlayers || obj.foreigners) {
             players.push(...extractPlayersFromParsedJson(obj));
@@ -1184,7 +1396,7 @@ export async function parseRosterPatchZip(
               ...extractOverseasFromParsedJson(obj.overseasPlayers ?? obj.overseas)
             );
           }
-          if (obj.coaches) {
+          if (obj.coaches || obj.staff || obj.coachingStaff || obj.teamCoaches || obj.managers || obj.faCoaches || obj.fa_coaches) {
             coaches.push(...extractCoachesFromParsedJson(obj));
           }
         }
@@ -1211,11 +1423,14 @@ export async function parseRosterPatchZip(
 
       if (baseName === 'teams.json' || baseName === 'clubs.json') {
         Object.assign(teams, extractTeamsFromParsedJson(parsed));
+        coaches.push(...extractManagersFromTeamsJson(parsed));
         return;
       }
 
-      if (baseName === 'coaches.json' || baseName === 'staff.json') {
-        coaches.push(...extractCoachesFromParsedJson(parsed));
+      // 감독 · 코칭스태프 JSON 파일 (coaches.json, staff.json, managers.json, fa_coaches.json, 감독.json, 코치.json 등)
+      if (/(coach|staff|manager|감독|코치)/i.test(baseName)) {
+        const isManagerOnlyJson = /(manager|감독)/i.test(baseName) && !/(coach|staff|코치)/i.test(baseName);
+        coaches.push(...extractCoachesFromParsedJson(parsed, isManagerOnlyJson ? '감독' : undefined));
         return;
       }
 
@@ -1226,6 +1441,7 @@ export async function parseRosterPatchZip(
         !Array.isArray(parsed) &&
         ('playerPatches' in (parsed as Record<string, unknown>) ||
           'overseasPatches' in (parsed as Record<string, unknown>) ||
+          'coachPatches' in (parsed as Record<string, unknown>) ||
           'clubNameOverrides' in (parsed as Record<string, unknown>) ||
           'clubLogoOverrides' in (parsed as Record<string, unknown>))
       ) {
@@ -1248,6 +1464,9 @@ export async function parseRosterPatchZip(
             overseasPlayers.push(
               ...extractOverseasFromParsedJson(obj.overseasPlayers ?? obj.overseas)
             );
+          }
+          if (obj.coaches || obj.staff || obj.coachingStaff || obj.managers || obj.faCoaches) {
+            coaches.push(...extractCoachesFromParsedJson(obj));
           }
         }
       }
@@ -1418,7 +1637,22 @@ export function mergeRosterPatchPackages(
     });
     overseasPlayers = [...mergedOv.values()];
   }
-  const coaches = incoming.coaches.length > 0 ? incoming.coaches : base.coaches;
+  let coaches: RosterPatchCoachEntry[] = [];
+  if (base.coaches.length || incoming.coaches.length) {
+    const mergedCoaches = new Map<string, RosterPatchCoachEntry>();
+    const coachKeyOf = (c: RosterPatchCoachEntry, idx: number) => {
+      if (c.id) return `id::${c.id.toLowerCase()}`;
+      if (c.teamId && c.teamId !== 'FA' && c.role) return `slot::${c.teamId}::${c.role}`;
+      if (c.matchName) return `match::${(c.teamId ?? '*').toLowerCase()}::${(c.role ?? '*').toLowerCase()}::${c.matchName.toLowerCase()}`;
+      return `name::${(c.teamId ?? '*').toLowerCase()}::${(c.role ?? '*').toLowerCase()}::${c.name.toLowerCase()}::${idx}`;
+    };
+    base.coaches.forEach((c, i) => mergedCoaches.set(coachKeyOf(c, i), { ...c }));
+    incoming.coaches.forEach((c, i) => {
+      const k = coachKeyOf(c, i);
+      mergedCoaches.set(k, { ...(mergedCoaches.get(k) ?? {}), ...c });
+    });
+    coaches = [...mergedCoaches.values()];
+  }
   const brandingRules =
     incoming.brandingRules && incoming.brandingRules.length > 0 ? incoming.brandingRules : base.brandingRules;
   const disableVirtualBranding =
@@ -2015,18 +2249,121 @@ export function applyRosterPatchToCareerInPlace(
     }
   }
 
-  // 6) 코칭스태프 패치
+  // 6) 감독 · 코칭스태프 패치 (10개 구단 + 신생 + FA 감독/코치 · ID/기존이름/구단+보직 다중 매칭)
+  const renamedCoaches: { oldName: string; newName: string; teamId?: TeamId | 'FA' }[] = [];
+  const allTeamCoachEntries = (): { coach: CareerSave['coaches'][TeamId][number]; teamId: TeamId }[] => {
+    const items: { coach: CareerSave['coaches'][TeamId][number]; teamId: TeamId }[] = [];
+    for (const [tidRaw, list] of Object.entries(career.coaches ?? {})) {
+      if (!Array.isArray(list)) continue;
+      for (const c of list) items.push({ coach: c, teamId: tidRaw as TeamId });
+    }
+    return items;
+  };
+  const matchesCoachId = (coachId: string, patchId: string): boolean => {
+    if (coachId === patchId) return true;
+    const normA = coachId.replace(/^coach-/i, '');
+    const normB = patchId.replace(/^coach-/i, '');
+    return normA === normB;
+  };
+  const normCoachName = (s: string | undefined): string =>
+    (s ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+
   for (const ce of patch.coaches) {
-    const list = career.coaches[ce.teamId];
-    if (!list) continue;
-    const target =
-      (ce.id ? list.find((c) => c.id === ce.id) : undefined) ??
-      list.find((c) => c.role === ce.role);
+    let target: CareerSave['coaches'][TeamId][number] | undefined;
+    let targetTeam: TeamId | 'FA' | undefined = ce.teamId;
+
+    if (ce.teamId && ce.teamId !== 'FA') {
+      const list = career.coaches?.[ce.teamId];
+      if (list) {
+        target =
+          (ce.id ? list.find((c) => matchesCoachId(c.id, ce.id!)) : undefined) ??
+          (ce.matchName
+            ? list.find(
+                (c) =>
+                  (!ce.role || c.role === ce.role) &&
+                  (normCoachName(c.name) === normCoachName(ce.matchName) ||
+                    c.id.endsWith(`-${ce.matchName}`))
+              )
+            : undefined) ??
+          (ce.role ? list.find((c) => c.role === ce.role) : undefined);
+      }
+    } else if (ce.teamId === 'FA') {
+      const faList = career.faCoaches ?? [];
+      target =
+        (ce.id ? faList.find((c) => matchesCoachId(c.id, ce.id!)) : undefined) ??
+        (ce.matchName
+          ? faList.find(
+              (c) =>
+                (!ce.role || c.role === ce.role) &&
+                (normCoachName(c.name) === normCoachName(ce.matchName) ||
+                  c.id.endsWith(`-${ce.matchName}`))
+            )
+          : undefined) ??
+        faList.find(
+          (c) => (!ce.role || c.role === ce.role) && normCoachName(c.name) === normCoachName(ce.name)
+        );
+    }
+
+    // teamId가 없거나 구단 목록에서 못 찾은 경우: ID 또는 matchName으로 전체 구단 + FA 풀 교차 검색
+    if (!target && (ce.id || ce.matchName)) {
+      const teamEntries = allTeamCoachEntries();
+      const foundTeam =
+        (ce.id ? teamEntries.find(({ coach }) => matchesCoachId(coach.id, ce.id!)) : undefined) ??
+        (ce.matchName
+          ? teamEntries.find(
+              ({ coach }) =>
+                (!ce.role || coach.role === ce.role) &&
+                (normCoachName(coach.name) === normCoachName(ce.matchName) ||
+                  coach.id.endsWith(`-${ce.matchName}`))
+            )
+          : undefined);
+      if (foundTeam) {
+        target = foundTeam.coach;
+        targetTeam = foundTeam.teamId;
+      } else {
+        const faList = career.faCoaches ?? [];
+        const foundFa =
+          (ce.id ? faList.find((c) => matchesCoachId(c.id, ce.id!)) : undefined) ??
+          (ce.matchName
+            ? faList.find(
+                (c) =>
+                  (!ce.role || c.role === ce.role) &&
+                  (normCoachName(c.name) === normCoachName(ce.matchName) ||
+                    c.id.endsWith(`-${ce.matchName}`))
+              )
+            : undefined);
+        if (foundFa) {
+          target = foundFa;
+          targetTeam = 'FA';
+        }
+      }
+    }
+
     if (target) {
+      const oldName = target.name;
       target.name = ce.name;
       if (ce.ability !== undefined) target.ability = clamp(Math.round(ce.ability), 50, 99);
       if (ce.tacticalStyle) target.tacticalStyle = ce.tacticalStyle;
+      if (oldName && oldName !== ce.name) {
+        if (target.careerNote?.includes(oldName)) {
+          target.careerNote = target.careerNote.split(oldName).join(ce.name);
+        }
+        renamedCoaches.push({ oldName, newName: ce.name, teamId: targetTeam });
+      }
       coachesUpdated += 1;
+    }
+  }
+
+  // 감독·코치 이름이 바뀐 경우 같은 구단 스태프의 경력 메모(예: "이강찬 감독 보좌")도 함께 갱신
+  if (renamedCoaches.length > 0) {
+    for (const { oldName, newName, teamId } of renamedCoaches) {
+      if (teamId && teamId !== 'FA') {
+        for (const mate of career.coaches?.[teamId] ?? []) {
+          if (mate.careerNote?.includes(oldName)) {
+            mate.careerNote = mate.careerNote.split(oldName).join(newName);
+          }
+        }
+      }
     }
   }
 
@@ -2286,7 +2623,7 @@ export function exportRosterPatchZipBytes(
     overseasPlayers.push(...activePatch.overseasPlayers);
   }
 
-  // 3) 코칭스태프 취합
+  // 3) 코칭스태프 취합 (10개 구단 + FA 감독/코치 + 프리게임 에디터 코치 패치 포함)
   const coaches: RosterPatchCoachEntry[] = [];
   if (career && includeCareerRoster) {
     for (const tid of STANDARD_TEAM_IDS) {
@@ -2301,8 +2638,32 @@ export function exportRosterPatchZipBytes(
         });
       }
     }
-  } else if (activePatch?.coaches.length) {
-    coaches.push(...activePatch.coaches);
+    for (const fc of career.faCoaches ?? []) {
+      coaches.push({
+        id: fc.id,
+        teamId: 'FA',
+        role: fc.role,
+        name: fc.name,
+        ability: fc.ability,
+        tacticalStyle: fc.tacticalStyle,
+      });
+    }
+  } else {
+    if (activePatch?.coaches.length) {
+      coaches.push(...activePatch.coaches);
+    }
+    for (const [coachId, cp] of Object.entries(preGameEditorStore?.coachPatches ?? {})) {
+      if (!cp?.name) continue;
+      const existingIdx = coaches.findIndex((x) => x.id === coachId);
+      const entry: RosterPatchCoachEntry = {
+        id: coachId,
+        teamId: cp.teamId,
+        name: cp.name,
+        ...(cp.ability !== undefined ? { ability: cp.ability } : {}),
+      };
+      if (existingIdx >= 0) coaches[existingIdx] = { ...coaches[existingIdx], ...entry };
+      else coaches.push(entry);
+    }
   }
 
   // 4) 구단 로고 취합 (activePatch -> preGameEditor -> career)
@@ -2573,7 +2934,7 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     '  - teams.json (또는 clubs.json): 구단명(name), 약칭(shortName), 구장명(stadium), 팀 컬러',
     '  - players.json 또는 players.csv (foreign.json 포함): 국내·외국인·아시아쿼터 선수 능력치·포지션·소속팀·이름 변경 및 신규 등록 (id / matchName / birthDate 자동 매칭)',
     '  - overseas.json 또는 overseas.csv: 해외파 한국인 선수 이름·소속·능력치 수정 (permanentId 예: KBO-OVR-0001 또는 matchName / birthDate 매칭)',
-    '  - coaches.json: 구단별 감독/코치 이름 및 능력치 수정',
+    '  - coaches.json / coaches.csv / managers.json (또는 teams.json의 manager 필드): 10개 구단·FA 감독 및 코치 이름·능력치 수정 (id / matchName / 구단+보직 자동 매칭)',
     '  - logos/{팀코드}.png|svg|webp: 구단 로고 (예: logos/LG.png, logos/HH.png, logos/OB.png)',
     '  - portraits/{팀코드}/{선수명}.png 또는 portraits/{선수ID}.png: 선수 프로필 사진',
     '  - public_portraits/ (또는 kbo/*, ulsan/*, virtual/rookies/*, virtual-team/*): 대용량 통합 프로필 폴더 그대로 압축 지원',

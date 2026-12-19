@@ -427,7 +427,9 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li><code>teams.json</code> (선택): 구단명·약칭·구장명·팀 컬러 오버라이드</li>
             <li><code>players.json</code> / <code>players.csv</code> / <code>foreign.json</code>: 국내·외국인·아시아쿼터 선수 이름·능력치·소속 수정 (ID·기존이름·생년월일 자동 매칭) 및 신규 선수 추가</li>
             <li><code>overseas.json</code> / <code>overseas.csv</code> (선택): 해외파 한국인 선수 이름·소속·능력치 수정 (<code>KBO-OVR-*</code>·기존이름·생년월일 자동 매칭 · <code>players.json</code>에 함께 넣어도 인식)</li>
-            <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
+            <li>
+              <code>coaches.json</code> / <code>coaches.csv</code> / <code>managers.json</code> (선택): 10개 구단·FA 감독 및 코치 이름·능력치 수정 (<code>id</code>·<code>matchName</code>·구단+보직·<code>teams.json</code>의 <code>manager</code> 필드 자동 매칭)
+            </li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code>, <code>logos/SM.png</code>(상무), <code>logos/UL.png</code>(울산) 등: 구단 로고 일괄 교체</li>
             <li>
               <code>awards/</code> (또는 <code>logos/</code> · <code>icons/</code>): 우승 트로피(<code>trophy.png</code> / <code>kbo_korean_series_trophy.png</code>), 골든글러브(<code>golden_glove.png</code>), 올스타(<code>allstar.png</code>), 업적(<code>achievement.png</code>), MVP(<code>mvp.png</code>), 신인왕(<code>roy.png</code>), 리그 로고(<code>league_logo.png</code> / <code>KBO.png</code>) 아이콘 교체

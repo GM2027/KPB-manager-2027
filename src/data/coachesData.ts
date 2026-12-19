@@ -2089,9 +2089,19 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
   }
 
   // 3. 미등록 실존 FA 지도자 시드 보충 후 능력치 내림차순 정렬
+  // (로스터 패치·에디터로 이름이 변경된 기존 FA 지도자가 ID 기준으로 이미 존재하면 원본 시드를 중복 재주입하지 않음)
   const existingFaNames = new Set(career.faCoaches.map((c) => c.name));
+  const existingFaIds = career.faCoaches.map((c) => c.id);
+  const activeCoachIds = activeTeams.flatMap((tid) => (career.coaches[tid] ?? []).map((c) => c.id));
   for (const seed of REAL_FA_COACH_SEEDS) {
     if (activeRealNames.has(seed.name) || existingFaNames.has(seed.name)) continue;
+    const suffix = `-${seed.name}`;
+    if (
+      existingFaIds.some((id) => id.endsWith(suffix)) ||
+      activeCoachIds.some((id) => id.endsWith(suffix))
+    ) {
+      continue;
+    }
     career.faCoaches.push(toCoach(seed, 'FA', `fa-real-${seed.role}-${seed.name}`, false, false));
     existingFaNames.add(seed.name);
   }

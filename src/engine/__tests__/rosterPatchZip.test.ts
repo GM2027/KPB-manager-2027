@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ensureBenchCoachesInPlace } from '../../data/coachesData';
 import { createNewCareer } from '../../data/newGameTemplate';
 import { KBO_TEAMS } from '../../data/kboTeams';
 import { createZipBytes, readZipEntries } from '../../utils/zipArchive';
@@ -439,6 +440,93 @@ async function runTests() {
     assert.equal(getCustomClubSelectImageSnapshot(), null);
     setActiveCustomClubSelectImage(null);
     console.log('✓ Club select (CHOOSE YOUR CLUB) banner image via ZIP roster patch (standalone, paths, merge, reset)');
+  }
+
+  // 8) 감독·코치 이름 패치 (patch.json 팀맵 · managers.json · teams.json.manager · coaches.csv · FA 감독 · 병합 · 저장 재로딩 중복방지)
+  {
+    const baseCareer = createNewCareer({ teamId: 'LG', gmName: '감독테스트', seed: 2027333, skipPreGameEditor: true });
+    const faFirstMgr = (baseCareer.faCoaches ?? []).find((c) => c.role === '감독');
+    assert.ok(faFirstMgr, 'FA manager exists');
+    const origFaMgrName = faFirstMgr!.name;
+
+    const patchA = await parseRosterPatchZip(
+      createZipBytes([
+        {
+          name: 'patch.json',
+          data: JSON.stringify({
+            name: '감독 패치 A',
+            version: '1.0',
+            coaches: {
+              LG: [{ role: '감독', name: '염경엽' }],
+            },
+          }),
+        },
+        {
+          name: 'teams.json',
+          data: JSON.stringify({
+            삼성: { name: '삼성 라이온즈', manager: '박진만' },
+          }),
+        },
+        {
+          name: 'managers.json',
+          data: JSON.stringify({
+            KT: '이강철',
+          }),
+        },
+        {
+          name: 'coaches.csv',
+          data: [
+            'teamId,role,matchName,name',
+            '두산,manager,,김원형',
+            `FA,감독,${origFaMgrName},김경문테스트`,
+          ].join('\n'),
+        },
+      ]),
+      'coach_formats.zip'
+    );
+
+    const patchB = await parseRosterPatchZip(
+      createZipBytes([
+        {
+          name: 'coaches.json',
+          data: JSON.stringify({
+            한화: { 감독: '김경문' },
+          }),
+        },
+      ]),
+      'hanwha_mgr_only.zip'
+    );
+
+    // 병합 시 기존 A의 감독 패치를 덮어쓰지 않고 유지 + B 추가
+    const mergedCoachesPkg = mergeRosterPatchPackages(patchA, patchB);
+    const applied = applyRosterPatchToCareerInPlace(baseCareer, mergedCoachesPkg);
+    assert.ok(applied.coachesUpdated >= 6, `expected >= 6 coaches updated, got ${applied.coachesUpdated}`);
+    assert.equal(baseCareer.coaches.LG.find((c) => c.role === '감독')?.name, '염경엽');
+    assert.equal(baseCareer.coaches['삼성'].find((c) => c.role === '감독')?.name, '박진만');
+    assert.equal(baseCareer.coaches.KT.find((c) => c.role === '감독')?.name, '이강철');
+    assert.equal(baseCareer.coaches['두산'].find((c) => c.role === '감독')?.name, '김원형');
+    assert.equal(baseCareer.coaches['한화'].find((c) => c.role === '감독')?.name, '김경문');
+    assert.ok(
+      (baseCareer.faCoaches ?? []).some((c) => c.id === faFirstMgr!.id && c.name === '김경문테스트'),
+      'FA manager name updated'
+    );
+    // KT 수석코치 경력 메모의 구 감독명도 함께 갱신 확인
+    const ktBench = baseCareer.coaches.KT.find((c) => c.role === '수석코치');
+    assert.ok(!ktBench?.careerNote?.includes('이강찬'), 'teammate careerNote updated from old manager name');
+
+    // 저장 재로딩 시(ensureBenchCoachesInPlace) 이름 바뀐 FA 감독의 원본 시드가 중복 재주입되지 않아야 함
+    ensureBenchCoachesInPlace(baseCareer);
+    assert.ok(
+      !(baseCareer.faCoaches ?? []).some((c) => c.name === origFaMgrName),
+      `Renamed FA coach (${origFaMgrName}) must not be duplicated on reload`
+    );
+
+    // 내보내기 -> 재적용 왕복 검증 (FA 감독 포함)
+    const expZip = exportRosterPatchZipBytes({ career: baseCareer, activePatch: mergedCoachesPkg });
+    const reimp = await parseRosterPatchZip(expZip.bytes, expZip.fileName);
+    assert.ok(reimp.coaches.some((c) => c.teamId === 'LG' && c.role === '감독' && c.name === '염경엽'));
+    assert.ok(reimp.coaches.some((c) => c.teamId === 'FA' && c.name === '김경문테스트'));
+    console.log('✓ Coach & manager name patching (patch.json map, teams.json.manager, managers.json, coaches.csv, FA coaches, merge, reload dedup, export round-trip)');
   }
 
   console.log('rosterPatchZip.test: ALL PASSED');
