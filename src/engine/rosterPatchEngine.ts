@@ -47,6 +47,7 @@ import {
   isAwardIconAssetPath,
   resolveAwardIconKey,
 } from '../utils/customAwardIconRegistry';
+import { isClubSelectImageAssetPath } from '../utils/customClubSelectImageRegistry';
 import { createZipBytes, decodeZipText, forEachZipEntry } from '../utils/zipArchive';
 import { applyPreGameEditorStoreToNewCareerInPlace } from './editorEngine';
 import { optimizeBattingLineup } from './lineupOptimizer';
@@ -153,6 +154,8 @@ export interface RosterPatchMeta {
   stadiumImageCount?: number;
   /** 트로피·골든글러브·올스타·업적·MVP·신인왕·리그 로고 커스텀 아이콘 수 */
   awardIconCount?: number;
+  /** 새 게임 구단 선택 배너(CHOOSE YOUR CLUB) 커스텀 이미지 포함 여부 */
+  hasClubSelectImage?: boolean;
 }
 
 export interface RosterPatchPackage {
@@ -176,6 +179,8 @@ export interface RosterPatchPackage {
   stadiumImages?: CustomStadiumImageMap;
   /** 시상·배지·리그 공식 아이콘 (우승 트로피 · 골든글러브 · 올스타 · 업적 · MVP · 신인왕 · 리그 로고) */
   awardIcons?: CustomAwardIconMap;
+  /** 새 게임 구단 선택 배너(CHOOSE YOUR CLUB) 커스텀 이미지 Data URL */
+  clubSelectImage?: string;
   brandingRules?: BrandingTextRule[];
   disableVirtualBranding?: boolean;
   preGameEditorStore?: Partial<PreGameEditorStore>;
@@ -962,6 +967,7 @@ export async function parseRosterPatchZip(
   const inaugurationImages: CustomInaugurationImageMap = {};
   const stadiumImages: CustomStadiumImageMap = {};
   const awardIcons: CustomAwardIconMap = {};
+  let clubSelectImage: string | undefined;
   let preGameEditorStore: Partial<PreGameEditorStore> | undefined;
   const useBlobPortraits = isBrowserBlobRuntime();
 
@@ -1060,6 +1066,16 @@ export async function parseRosterPatchZip(
             awardIcons[awardKey] = bytesToImageDataUrl(entry.data, mime);
             return;
           }
+        }
+      }
+
+      // 1-c) 이미지 에셋: 새 게임 구단 선택 배너 (CHOOSE YOUR CLUB)
+      //   - cinematics/gmflow/choose-your-club.*, ui/choose-your-club.*, 루트 choose-your-club.* / club-select.* / 구단선택.*
+      if (isClubSelectImageAssetPath(entry.path) || isClubSelectImageAssetPath(entry.rawPath)) {
+        const mime = detectImageMime(entry.path);
+        if (mime && mime !== 'image/svg+xml') {
+          clubSelectImage = bytesToImageDataUrl(entry.data, mime);
+          return;
         }
       }
 
@@ -1260,6 +1276,7 @@ export async function parseRosterPatchZip(
     inaugurationImageCount > 0 ||
     stadiumImageCount > 0 ||
     awardIconCount > 0 ||
+    Boolean(clubSelectImage) ||
     teamOverrideCount > 0 ||
     players.length > 0 ||
     overseasEntryCount > 0 ||
@@ -1272,7 +1289,7 @@ export async function parseRosterPatchZip(
 
   if (!hasAnyContent) {
     throw new Error(
-      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json/csv, foreign.json, overseas.json, coaches.json, logos/*, awards/*, portraits/*, public_portraits/*, inauguration/*, stadiums/* 중 하나 이상이 필요합니다)'
+      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json/csv, foreign.json, overseas.json, coaches.json, logos/*, awards/*, portraits/*, public_portraits/*, inauguration/*, stadiums/*, choose-your-club.* 중 하나 이상이 필요합니다)'
     );
   }
 
@@ -1297,6 +1314,7 @@ export async function parseRosterPatchZip(
       ...(inaugurationImageCount > 0 ? { inaugurationImageCount } : {}),
       ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
       ...(awardIconCount > 0 ? { awardIconCount } : {}),
+      ...(clubSelectImage ? { hasClubSelectImage: true } : {}),
     },
     teams,
     players,
@@ -1309,6 +1327,7 @@ export async function parseRosterPatchZip(
     ...(inaugurationImageCount > 0 ? { inaugurationImages } : {}),
     ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
     ...(awardIconCount > 0 ? { awardIcons } : {}),
+    ...(clubSelectImage ? { clubSelectImage } : {}),
     brandingRules,
     disableVirtualBranding,
     preGameEditorStore,
@@ -1384,6 +1403,8 @@ export function mergeRosterPatchPackages(
     awardIcons = { ...(base.awardIcons ?? {}), ...(incoming.awardIcons ?? {}) };
   }
 
+  const clubSelectImage = incoming.clubSelectImage ?? base.clubSelectImage;
+
   const players = incoming.players.length > 0 ? incoming.players : base.players;
   let overseasPlayers: RosterPatchOverseasEntry[] | undefined;
   if (base.overseasPlayers?.length || incoming.overseasPlayers?.length) {
@@ -1443,6 +1464,7 @@ export function mergeRosterPatchPackages(
       ...(inaugurationImageCount > 0 ? { inaugurationImageCount } : {}),
       ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
       ...(awardIconCount > 0 ? { awardIconCount } : {}),
+      ...(clubSelectImage ? { hasClubSelectImage: true } : {}),
     },
     teams,
     players,
@@ -1455,6 +1477,7 @@ export function mergeRosterPatchPackages(
     ...(inaugurationImageCount > 0 ? { inaugurationImages } : {}),
     ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
     ...(awardIconCount > 0 ? { awardIcons } : {}),
+    ...(clubSelectImage ? { clubSelectImage } : {}),
     brandingRules,
     disableVirtualBranding,
     preGameEditorStore,
@@ -2155,6 +2178,7 @@ export interface ExportRosterPatchZipResult {
   stadiumImageCount: number;
   inaugurationImageCount: number;
   awardIconCount: number;
+  hasClubSelectImage: boolean;
   portraitCount: number;
   hasEditorStore: boolean;
 }
@@ -2356,6 +2380,16 @@ export function exportRosterPatchZipBytes(
     }
   }
 
+  // 6-c) 새 게임 구단 선택 배너(CHOOSE YOUR CLUB) 이미지
+  let hasClubSelectImage = false;
+  if (activePatch?.clubSelectImage) {
+    const bin = dataUrlToBinary(activePatch.clubSelectImage);
+    if (bin) {
+      files.push({ name: `cinematics/gmflow/choose-your-club.${bin.ext}`, data: bin.bytes });
+      hasClubSelectImage = true;
+    }
+  }
+
   // 7) 소규모 Data URL 프로필 사진 (대용량 Blob 팩은 용량 폭증 방지를 위해 별도 보관)
   let portraitCount = 0;
   if (activePatch?.portraits) {
@@ -2445,6 +2479,7 @@ export function exportRosterPatchZipBytes(
     `- 스타디움 이미지: ${stadiumImageCount}장`,
     `- 단장 취임식 장면: ${inaugurationImageCount}장`,
     `- 시상·배지 아이콘: ${awardIconCount}종`,
+    `- 구단 선택 배너: ${hasClubSelectImage ? '포함' : '없음'}`,
     `- 프로필 사진: ${portraitCount}장`,
     `- 프리게임 에디터 설정: ${hasEditorStore ? '포함' : '없음'}`,
     '',
@@ -2464,6 +2499,7 @@ export function exportRosterPatchZipBytes(
     stadiumImageCount,
     inaugurationImageCount,
     awardIconCount,
+    hasClubSelectImage,
     portraitCount,
     hasEditorStore,
   };
@@ -2550,6 +2586,7 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     '  - stadiums/{구단}/{existing|new-1|new-2|new-3}.{jpg|png|webp}: 구단별 스타디움 이미지 교체',
     '      (예: stadiums/lg/existing.jpg, stadiums/lotte/new-1.jpg, 또는 stadiums/LG.jpg 1장 단축형)',
     '      (상위 폴더 이름에 "구장" 또는 "스타디움"이 들어가도 자동 인식 · 신생 구단은 expansion/base-1~3, new-1~3)',
+    '  - choose-your-club.{webp|png|jpg} (또는 cinematics/gmflow/choose-your-club.* · ui/choose-your-club.* · 구단선택.*): 새 게임 구단 선택(CHOOSE YOUR CLUB) 배너 이미지 교체',
     '',
     '2. 팀 코드 안내',
     '  LG / 두산(OB) / 키움(WO) / 한화(HH) / SSG(SK) / 삼성(SS) / NC / KT / 롯데(LT) / KIA(HT)',

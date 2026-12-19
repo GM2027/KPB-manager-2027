@@ -12,6 +12,10 @@ import {
 } from '../rosterPatchEngine';
 import { getCustomInaugurationClubImages } from '../../utils/customInaugurationRegistry';
 import { getCustomStadiumImageOverride } from '../../utils/customStadiumImageRegistry';
+import {
+  getCustomClubSelectImageSnapshot,
+  setActiveCustomClubSelectImage,
+} from '../../utils/customClubSelectImageRegistry';
 import { resolvePlayerPortraitSync } from '../playerPortraitEngine';
 import { resolveLicensedPortraitByPermanentId } from '../../data/playerPortraitRegistry';
 import { resolveUlsanPortraitUrl } from '../../data/ulsanWhalesPortraits';
@@ -373,9 +377,12 @@ async function runTests() {
         { name: 'logos/LG.png', data: TINY_PNG },
         { name: 'stadiums/lg/existing.jpg', data: TINY_PNG },
         { name: 'inauguration/lg/01_welcome.png', data: TINY_PNG },
+        { name: 'choose-your-club.png', data: TINY_PNG },
       ]),
       'base_visuals.zip'
     );
+    assert.equal(stadiumPkg.meta.hasClubSelectImage, true);
+    assert.ok(stadiumPkg.clubSelectImage?.startsWith('data:image/png;base64,'));
 
     const exported = exportRosterPatchZipBytes({
       name: '공유용 커스텀 로스터',
@@ -389,6 +396,7 @@ async function runTests() {
     assert.equal(exported.logoCount, 1);
     assert.equal(exported.stadiumImageCount, 1);
     assert.equal(exported.inaugurationImageCount, 1);
+    assert.equal(exported.hasClubSelectImage, true);
 
     const reimported = await parseRosterPatchZip(exported.bytes, exported.fileName);
     assert.equal(reimported.meta.name, '공유용 커스텀 로스터');
@@ -398,8 +406,39 @@ async function runTests() {
     assert.equal(reimported.meta.logoCount, 1);
     assert.equal(reimported.meta.stadiumImageCount, 1);
     assert.equal(reimported.meta.inaugurationImageCount, 1);
+    assert.equal(reimported.meta.hasClubSelectImage, true);
+    assert.ok(reimported.clubSelectImage?.startsWith('data:image/png;base64,'));
     assert.ok(reimported.players.some((p) => p.id === firstLg.id && p.name === '김내보내기' && p.ability === 91));
     console.log('✓ Export current career/editor/visual patch to ZIP & round-trip re-import');
+  }
+
+  // 7) 새 게임 구단 선택 배너 (CHOOSE YOUR CLUB) 단독 ZIP · 경로 변형 · 병합 · 저장/해제 검증
+  {
+    const standaloneKorean = await parseRosterPatchZip(
+      createZipBytes([{ name: '구단선택/banner.png', data: TINY_PNG }]),
+      'club_select_only.zip'
+    );
+    assert.equal(standaloneKorean.meta.hasClubSelectImage, true);
+    assert.ok(standaloneKorean.clubSelectImage?.startsWith('data:image/png;base64,'));
+
+    const viaGmflowPath = await parseRosterPatchZip(
+      createZipBytes([{ name: 'cinematics/gmflow/choose-your-club.jpg', data: TINY_PNG }]),
+      'gmflow_banner.zip'
+    );
+    assert.equal(viaGmflowPath.meta.hasClubSelectImage, true);
+    assert.ok(viaGmflowPath.clubSelectImage?.startsWith('data:image/jpeg;base64,'));
+
+    const merged = mergeRosterPatchPackages(standaloneKorean, viaGmflowPath);
+    assert.equal(merged.meta.hasClubSelectImage, true);
+    assert.ok(merged.clubSelectImage?.startsWith('data:image/jpeg;base64,'));
+
+    await saveActiveRosterPatch(merged);
+    assert.equal(getCustomClubSelectImageSnapshot(), merged.clubSelectImage);
+
+    await clearActiveRosterPatch();
+    assert.equal(getCustomClubSelectImageSnapshot(), null);
+    setActiveCustomClubSelectImage(null);
+    console.log('✓ Club select (CHOOSE YOUR CLUB) banner image via ZIP roster patch (standalone, paths, merge, reset)');
   }
 
   console.log('rosterPatchZip.test: ALL PASSED');

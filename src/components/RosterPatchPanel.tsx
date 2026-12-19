@@ -286,7 +286,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                   : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                patch.json · teams.json · players.json/csv · foreign.json · overseas.json · coaches.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* 자동 인식
+                patch.json · teams.json · players.json/csv · foreign.json · overseas.json · coaches.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* · choose-your-club.* 자동 인식
               </div>
             </div>
           </div>
@@ -372,6 +372,12 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                     <span>아이콘 {meta.awardIconCount}</span>
                   </>
                 )}
+                {meta.hasClubSelectImage && (
+                  <>
+                    <span>·</span>
+                    <span>구단선택 배너</span>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -439,6 +445,11 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li>
               <code>stadiums/lg/existing.jpg</code>, <code>stadiums/lg/new-1.jpg</code>~<code>new-3.jpg</code> 또는{' '}
               <code>stadiums/LG.jpg</code>: 구단별 스타디움 이미지 교체 (상위 폴더 이름에 "구장"·"스타디움"이 들어가도 자동 인식 · 신생 구단은 <code>expansion/base-1~3</code>·<code>new-1~3</code>)
+            </li>
+            <li>
+              <code>choose-your-club.webp</code> (또는 <code>.png</code>·<code>.jpg</code> /{' '}
+              <code>cinematics/gmflow/choose-your-club.*</code> / <code>ui/choose-your-club.*</code> /{' '}
+              <code>구단선택.*</code>): 새 게임 구단 선택(CHOOSE YOUR CLUB) 배너 이미지 교체
             </li>
           </ul>
           <p className="text-[10px] text-slate-500 dark:text-slate-400">

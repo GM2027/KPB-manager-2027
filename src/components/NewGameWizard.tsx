@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lock, MapPin, Play, Shield, Sliders, Trophy, Unlock, Wallet, Home, Gauge, X } from 'lucide-react';
 import { TEAM_STARTING_CASH_BILLION } from '../data/financesData';
 import { FINAL_STANDINGS_2026_ORDER, HISTORICAL_BASELINE_CHAMPIONS, KBO_TEAMS } from '../data/kboTeams';
@@ -11,6 +11,10 @@ import { GameDifficulty, TeamId, UiLayoutMode } from '../types/kbo';
 import { useMobileUi } from '../hooks/useMobileUi';
 import { TeamLogo } from './TeamLogo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import {
+  getCustomClubSelectImageSnapshot,
+  subscribeCustomClubSelectImage,
+} from '../utils/customClubSelectImageRegistry';
 import stadiumBgImg from '../assets/images/title_kbo_stadium_hero_1795524143792.jpg';
 import {
   BroadcastHeading,
@@ -85,6 +89,18 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
   onPreviewTeamColor,
 }) => {
   const { isMobileUi } = useMobileUi(uiMode);
+  const customClubSelectImage = useSyncExternalStore(
+    subscribeCustomClubSelectImage,
+    getCustomClubSelectImageSnapshot,
+    getCustomClubSelectImageSnapshot
+  );
+  const [customBannerFailed, setCustomBannerFailed] = useState(false);
+  useEffect(() => {
+    setCustomBannerFailed(false);
+  }, [customClubSelectImage]);
+  const defaultClubSelectBannerSrc = resolvePublicAssetUrl('/cinematics/gmflow/choose-your-club.webp');
+  const clubSelectBannerSrc =
+    customClubSelectImage && !customBannerFailed ? customClubSelectImage : defaultClubSelectBannerSrc;
   const [selectedTeam, setSelectedTeam] = useState<TeamId>('삼성');
   const [gmName, setGmName] = useState('');
   const [difficulty, setDifficulty] = useState<GameDifficulty>('어려움');
@@ -200,10 +216,15 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
               style={{ width: `max(100vw, calc(100vh * ${BANNER_ASPECT}))`, aspectRatio: String(BANNER_ASPECT) }}
             >
               <img
-                src={resolvePublicAssetUrl('/cinematics/gmflow/choose-your-club.webp')}
+                src={clubSelectBannerSrc}
                 alt="CHOOSE YOUR CLUB · 당신의 팀을 선택하세요"
                 draggable={false}
-                className="absolute inset-0 w-full h-full select-none"
+                onError={() => {
+                  if (customClubSelectImage && !customBannerFailed) {
+                    setCustomBannerFailed(true);
+                  }
+                }}
+                className="absolute inset-0 w-full h-full object-cover select-none"
               />
               {BANNER_HOTSPOTS.map(({ teamId: tid, x }, i) => {
                 const c = teamColors(tid);
