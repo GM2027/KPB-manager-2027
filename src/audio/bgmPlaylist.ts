@@ -48,6 +48,18 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'shift-and-snap', title: 'SHIFT & SNAP', file: '38_shift_and_snap.mp3', mood: '열정 · 스피드' },
   { id: 'strike-for-glory', title: 'Strike for Glory', file: '39_strike_for_glory.mp3', mood: '열정 · 스피드' },
   { id: 'two-step-pace', title: 'Two-Step Pace', file: '40_two_step_pace.mp3', mood: '서머 · 경쾌' },
+  { id: 'bottom-9th-two-outs', title: '9회말 투아웃 (Full Swing)', file: '41_bottom_9th_two_outs.mp3', mood: '열정 · 스피드' },
+  { id: 'match-point', title: 'Match Point', file: '42_match_point.mp3', mood: '열정 · 스피드' },
+  { id: 'on-my-pace', title: 'On My Pace', file: '43_on_my_pace.mp3', mood: '서머 · 경쾌' },
+  { id: 'start-line', title: 'Start Line', file: '44_start_line.mp3', mood: '메인 테마' },
+  { id: 'tactics-and-flow', title: 'Tactics & Flow', file: '45_tactics_and_flow.mp3', mood: '열정 · 스피드' },
+  { id: 'beyond-the-diamond', title: 'グラウンドの彼方 (Beyond the Diamond)', file: '46_beyond_the_diamond.mp3', mood: '메인 테마' },
+  { id: 'endless-rush', title: '끝없는 질주 (Endless Rush)', file: '47_endless_rush.mp3', mood: '열정 · 스피드' },
+  { id: 'night-jog', title: '야간달리기 (Night Jog)', file: '48_night_jog.mp3', mood: '감성 · 엔딩' },
+  { id: 'maybe-today', title: '어쩌면 오늘 (Maybe Today)', file: '49_maybe_today.mp3', mood: '감성 · 엔딩' },
+  { id: 'summer-home-run', title: '여름날의 홈런 (Summer Home Run)', file: '50_summer_home_run.mp3', mood: '서머 · 경쾌' },
+  { id: 'run-through-the-blue-wind', title: '푸른 바람을 달려서 (Run Through the Blue Wind)', file: '51_run_through_the_blue_wind.mp3', mood: '서머 · 경쾌' },
+  { id: 'ping-pong-rally', title: '핑퐁 랠리 (Match Point)', file: '52_ping_pong_rally.mp3', mood: '서머 · 경쾌' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
