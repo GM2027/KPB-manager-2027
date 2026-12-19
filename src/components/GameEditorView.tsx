@@ -101,11 +101,14 @@ import {
   setActiveCustomTeamLogos,
 } from '../utils/customTeamLogoRegistry';
 import {
+  CustomTeamNameMap,
   getDefaultTeamName,
   isTeamNameEditable,
   setActiveCustomTeamNames,
   TEAM_NAME_LIMITS,
 } from '../utils/customTeamNameRegistry';
+import { getActiveRosterPatch } from '../storage/rosterPatchStorage';
+import { extractPatchTeamNameMap } from '../engine/rosterPatchEngine';
 
 interface GameEditorViewProps {
   mode: 'PREGAME' | 'INGAME';
@@ -391,12 +394,33 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     setLocalNotice(null);
   };
 
+  const syncActiveTeamIdentityWithPatch = (
+    logos?: Partial<Record<TeamId, string>>,
+    names?: CustomTeamNameMap
+  ) => {
+    const activePatch = getActiveRosterPatch();
+    if (logos !== undefined) {
+      setActiveCustomTeamLogos({
+        ...(activePatch?.clubLogos ?? {}),
+        ...(logos ?? {}),
+      });
+    }
+    if (names !== undefined) {
+      setActiveCustomTeamNames({
+        ...extractPatchTeamNameMap(activePatch),
+        ...(names ?? {}),
+      });
+    }
+  };
+
   const persistPreGameUpdate = (nextWorkspace: CareerSave, nextStore: PreGameEditorStore) => {
     savePreGameEditorStore(nextStore);
     setPreGameStore(nextStore);
     setPreGameWorkspace(nextWorkspace);
-    setActiveCustomTeamLogos(nextStore.clubLogoOverrides);
-    setActiveCustomTeamNames(nextStore.clubNameOverrides);
+    syncActiveTeamIdentityWithPatch(
+      nextStore.clubLogoOverrides ?? {},
+      nextStore.clubNameOverrides ?? {}
+    );
     onPreGameStoreChanged?.(nextStore);
   };
 
@@ -446,7 +470,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
         mode
       );
       if (mode === 'INGAME') {
-        setActiveCustomTeamLogos(nextCareer.customTeamLogos);
+        syncActiveTeamIdentityWithPatch(nextCareer.customTeamLogos ?? {}, undefined);
         onUpdateCareer?.(nextCareer, activeCareer);
       } else {
         const nextLogos = { ...(preGameStore.clubLogoOverrides ?? {}) };
@@ -478,7 +502,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       const { nextCareer, logEntry } = applyTeamNameEditToCareer(activeCareer, teamId, name, shortName, mode, stadium);
       const entry = nextCareer.customTeamNames?.[teamId] ?? null;
       if (mode === 'INGAME') {
-        setActiveCustomTeamNames(nextCareer.customTeamNames);
+        syncActiveTeamIdentityWithPatch(undefined, nextCareer.customTeamNames ?? {});
         onUpdateCareer?.(nextCareer, activeCareer);
       } else {
         const nextNames = { ...(preGameStore.clubNameOverrides ?? {}) };
@@ -796,7 +820,10 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     try {
       if (mode === 'INGAME') {
         const { nextCareer, undoneEntry } = undoLastEditorChangeInCareer(activeCareer);
-        setActiveCustomTeamNames(nextCareer.customTeamNames);
+        syncActiveTeamIdentityWithPatch(
+          nextCareer.customTeamLogos ?? {},
+          nextCareer.customTeamNames ?? {}
+        );
         onUpdateCareer?.(nextCareer, activeCareer);
         notify(`직전 변경 취소 완료: ${undoneEntry.summary}`, 'info');
       } else {
@@ -980,7 +1007,10 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
         try {
           if (mode === 'INGAME') {
             const restored = restoreAllEditorOriginalsInCareer(activeCareer);
-            setActiveCustomTeamNames(restored.customTeamNames);
+            syncActiveTeamIdentityWithPatch(
+              restored.customTeamLogos ?? {},
+              restored.customTeamNames ?? {}
+            );
             onUpdateCareer?.(restored, activeCareer);
           } else {
             const empty = resetPreGameEditorStore();
@@ -3743,7 +3773,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                         addedLogs.unshift(res.logEntry);
                       }
                       if (mode === 'INGAME') {
-                        setActiveCustomTeamLogos(workingCareer.customTeamLogos);
+                        syncActiveTeamIdentityWithPatch(workingCareer.customTeamLogos ?? {}, undefined);
                         onUpdateCareer?.(workingCareer, activeCareer);
                       } else {
                         const nextStore: PreGameEditorStore = {

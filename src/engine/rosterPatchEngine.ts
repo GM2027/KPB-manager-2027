@@ -22,7 +22,7 @@ import {
 } from '../types/kbo';
 import type { BrandingTextRule } from '../utils/brandingTextGuard';
 import { CustomTeamLogoMap } from '../utils/customTeamLogoRegistry';
-import { CustomTeamNameMap } from '../utils/customTeamNameRegistry';
+import { CustomTeamNameMap, getDefaultTeamName } from '../utils/customTeamNameRegistry';
 import {
   countCustomInaugurationImages,
   CustomInaugurationImageMap,
@@ -625,59 +625,57 @@ function extractPlayersFromParsedJson(parsed: unknown): RosterPatchPlayerEntry[]
   return out;
 }
 
+function parseTeamOverrideRecord(rec: Record<string, unknown>): RosterPatchTeamOverride {
+  const pickStr = (...vals: unknown[]): string | undefined => {
+    for (const val of vals) {
+      if (typeof val === 'string' && val.trim()) return val.trim();
+    }
+    return undefined;
+  };
+  return {
+    name: pickStr(rec.name, rec.teamName, rec.clubName, rec.fullName),
+    shortName: pickStr(rec.shortName, rec.abbr, rec.nickName, rec.nickname, rec.short),
+    stadium: pickStr(rec.stadium, rec.stadiumName, rec.homeStadium),
+    primaryColor: pickStr(rec.primaryColor, rec.primary, rec.color),
+    secondaryColor: pickStr(rec.secondaryColor, rec.secondary),
+    englishName: pickStr(rec.englishName, rec.enName),
+  };
+}
+
 function extractTeamsFromParsedJson(parsed: unknown): Partial<Record<TeamId, RosterPatchTeamOverride>> {
   const out: Partial<Record<TeamId, RosterPatchTeamOverride>> = {};
   if (!parsed || typeof parsed !== 'object') return out;
   const root = parsed as Record<string, unknown>;
-  const source =
-    root.teams && typeof root.teams === 'object' && !Array.isArray(root.teams)
-      ? (root.teams as Record<string, unknown>)
-      : root.clubs && typeof root.clubs === 'object' && !Array.isArray(root.clubs)
-        ? (root.clubs as Record<string, unknown>)
-        : root;
+  const source: unknown = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(root.teams)
+      ? root.teams
+      : Array.isArray(root.clubs)
+        ? root.clubs
+        : root.teams && typeof root.teams === 'object'
+          ? root.teams
+          : root.clubs && typeof root.clubs === 'object'
+            ? root.clubs
+            : root;
 
   if (Array.isArray(source)) {
     for (const item of source) {
       if (!item || typeof item !== 'object') continue;
       const rec = item as Record<string, unknown>;
-      const tid = resolvePatchTeamId(rec.teamId ?? rec.id ?? rec.team);
+      const tid = resolvePatchTeamId(rec.teamId ?? rec.id ?? rec.team ?? rec.code ?? rec.clubId);
       if (!tid) continue;
-      out[tid] = {
-        name: typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : undefined,
-        shortName: typeof rec.shortName === 'string' && rec.shortName.trim() ? rec.shortName.trim() : undefined,
-        stadium: typeof rec.stadium === 'string' && rec.stadium.trim() ? rec.stadium.trim() : undefined,
-        primaryColor:
-          typeof (rec.primaryColor ?? rec.primary) === 'string'
-            ? String(rec.primaryColor ?? rec.primary).trim()
-            : undefined,
-        secondaryColor:
-          typeof (rec.secondaryColor ?? rec.secondary) === 'string'
-            ? String(rec.secondaryColor ?? rec.secondary).trim()
-            : undefined,
-        englishName: typeof rec.englishName === 'string' && rec.englishName.trim() ? rec.englishName.trim() : undefined,
-      };
+      const entry = parseTeamOverrideRecord(rec);
+      if (Object.values(entry).some((val) => val !== undefined)) {
+        out[tid] = entry;
+      }
     }
     return out;
   }
 
-  for (const [k, v] of Object.entries(source)) {
+  for (const [k, v] of Object.entries(source as Record<string, unknown>)) {
     const tid = resolvePatchTeamId(k);
     if (!tid || !v || typeof v !== 'object') continue;
-    const rec = v as Record<string, unknown>;
-    const entry: RosterPatchTeamOverride = {
-      name: typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : undefined,
-      shortName: typeof rec.shortName === 'string' && rec.shortName.trim() ? rec.shortName.trim() : undefined,
-      stadium: typeof rec.stadium === 'string' && rec.stadium.trim() ? rec.stadium.trim() : undefined,
-      primaryColor:
-        typeof (rec.primaryColor ?? rec.primary) === 'string'
-          ? String(rec.primaryColor ?? rec.primary).trim()
-          : undefined,
-      secondaryColor:
-        typeof (rec.secondaryColor ?? rec.secondary) === 'string'
-          ? String(rec.secondaryColor ?? rec.secondary).trim()
-          : undefined,
-      englishName: typeof rec.englishName === 'string' && rec.englishName.trim() ? rec.englishName.trim() : undefined,
-    };
+    const entry = parseTeamOverrideRecord(v as Record<string, unknown>);
     if (Object.values(entry).some((val) => val !== undefined)) {
       out[tid] = entry;
     }
@@ -1219,7 +1217,7 @@ export function extractPatchTeamNameMap(patch: RosterPatchPackage | null): Custo
   for (const tid of STANDARD_TEAM_IDS) {
     const ov = patch.teams[tid];
     if (!ov) continue;
-    const base = KBO_TEAMS[tid];
+    const base = getDefaultTeamName(tid) ?? KBO_TEAMS[tid];
     const name = ov.name?.trim() || base.name;
     const shortName = ov.shortName?.trim() || base.shortName;
     const stadium = ov.stadium?.trim();

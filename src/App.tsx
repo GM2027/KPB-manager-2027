@@ -58,7 +58,10 @@ import {
   TeamId,
 } from './types/kbo';
 import { setActiveCustomTeamLogos } from './utils/customTeamLogoRegistry';
-import { setActiveCustomTeamNames } from './utils/customTeamNameRegistry';
+import {
+  setActiveCustomTeamNames,
+  subscribeCustomTeamNames,
+} from './utils/customTeamNameRegistry';
 import { syncExpansionClubIdentity } from './utils/expansionClubSync';
 import { useMobileUi } from './hooks/useMobileUi';
 import { Monitor, Smartphone } from 'lucide-react';
@@ -99,6 +102,9 @@ export default function App() {
     const unsubscribeRosterPatch = subscribeRosterPatch(() => {
       setRefreshTick((t) => t + 1);
     });
+    const unsubscribeTeamNames = subscribeCustomTeamNames(() => {
+      setRefreshTick((t) => t + 1);
+    });
     void hydrateCareersFromIndexedDb().then((count) => {
       if (count > 0) setRefreshTick((t) => t + 1);
     });
@@ -109,6 +115,7 @@ export default function App() {
     return () => {
       unsubscribeStorageErrors();
       unsubscribeRosterPatch();
+      unsubscribeTeamNames();
     };
   }, []);
 

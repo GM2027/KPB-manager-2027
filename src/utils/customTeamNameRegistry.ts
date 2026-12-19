@@ -37,11 +37,27 @@ export function getDefaultTeamName(teamId: TeamId): (CustomTeamNameEntry & { sta
   return null;
 }
 
+type TeamNameListener = () => void;
+const teamNameListeners = new Set<TeamNameListener>();
+let teamNamesVersion = 0;
+
+export function subscribeCustomTeamNames(listener: TeamNameListener): () => void {
+  teamNameListeners.add(listener);
+  return () => {
+    teamNameListeners.delete(listener);
+  };
+}
+
+export function getCustomTeamNamesVersion(): number {
+  return teamNamesVersion;
+}
+
 /**
  * 에디터 사용자 지정 구단명·홈구장명을 전역 KBO_TEAMS 및 화면 브랜딩 가드에 즉시 동기화합니다.
  * (구단명·약칭·구장명이 순위표·일정·구장관리·3D 중계·뉴스 등 모든 화면에 반영 / 미지정 구단은 기본값 복원)
  */
 export function setActiveCustomTeamNames(names?: CustomTeamNameMap | null): void {
+  let changed = false;
   for (const tid of STANDARD_TEAM_IDS) {
     const def = DEFAULT_TEAM_NAMES[tid];
     if (!def) continue;
@@ -49,15 +65,41 @@ export function setActiveCustomTeamNames(names?: CustomTeamNameMap | null): void
     const name = custom?.name?.trim() || def.name;
     const shortName = custom?.shortName?.trim() || def.shortName;
     const stadium = custom?.stadium?.trim() || def.stadium;
+    if (
+      KBO_TEAMS[tid].name !== name ||
+      KBO_TEAMS[tid].shortName !== shortName ||
+      KBO_TEAMS[tid].stadium !== stadium
+    ) {
+      changed = true;
+    }
     KBO_TEAMS[tid].name = name;
     KBO_TEAMS[tid].shortName = shortName;
     KBO_TEAMS[tid].stadium = stadium;
   }
   const customExp = names?.['신생'];
   if (customExp && KBO_TEAMS['신생']) {
-    if (customExp.name?.trim()) KBO_TEAMS['신생'].name = customExp.name.trim();
-    if (customExp.shortName?.trim()) KBO_TEAMS['신생'].shortName = customExp.shortName.trim();
-    if (customExp.stadium?.trim()) KBO_TEAMS['신생'].stadium = customExp.stadium.trim();
+    if (customExp.name?.trim() && KBO_TEAMS['신생'].name !== customExp.name.trim()) {
+      KBO_TEAMS['신생'].name = customExp.name.trim();
+      changed = true;
+    }
+    if (customExp.shortName?.trim() && KBO_TEAMS['신생'].shortName !== customExp.shortName.trim()) {
+      KBO_TEAMS['신생'].shortName = customExp.shortName.trim();
+      changed = true;
+    }
+    if (customExp.stadium?.trim() && KBO_TEAMS['신생'].stadium !== customExp.stadium.trim()) {
+      KBO_TEAMS['신생'].stadium = customExp.stadium.trim();
+      changed = true;
+    }
   }
   syncBrandingGuardWithActiveTeams();
+  if (changed) {
+    teamNamesVersion += 1;
+    for (const listener of teamNameListeners) {
+      try {
+        listener();
+      } catch {
+        // ignore listener errors
+      }
+    }
+  }
 }

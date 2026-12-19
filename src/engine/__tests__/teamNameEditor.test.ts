@@ -4,7 +4,18 @@ import { KBO_TEAMS } from '../../data/kboTeams';
 import { applyTeamNameEditToCareer, undoLastEditorChangeInCareer } from '../editorEngine';
 import { stadiumShellKey } from '../../live3d/scene/StadiumShell';
 import { applyBrandingText, refreshBrandingTextGuard } from '../../utils/brandingTextGuard';
-import { getDefaultTeamName, setActiveCustomTeamNames } from '../../utils/customTeamNameRegistry';
+import {
+  getDefaultTeamName,
+  setActiveCustomTeamNames,
+  subscribeCustomTeamNames,
+} from '../../utils/customTeamNameRegistry';
+import { applyActiveRosterPatchVisuals } from '../../storage/rosterPatchStorage';
+import {
+  extractPatchTeamNameMap,
+  parseRosterPatchZip,
+  RosterPatchPackage,
+} from '../rosterPatchEngine';
+import { createZipBytes } from '../../utils/zipArchive';
 
 // 1) 초기 기본 브랜딩 규칙 확인
 refreshBrandingTextGuard();
@@ -85,6 +96,95 @@ const career = createNewCareer({ teamId: 'LG', gmName: '팀명테스트', seed: 
   assert.equal(KBO_TEAMS.LG.name, defLg.name);
   assert.equal(KBO_TEAMS['한화'].name, defHh.name);
   assert.equal(applyBrandingText('한화 이글스 우승'), `${defHh.name} 우승`);
+}
+
+// 7) 로고 전용 ZIP 로스터 패치 적용/해제 후에도 에디터 구단명 변경이 브랜딩 가드에 막히지 않아야 함
+{
+  const logoOnlyPatch: RosterPatchPackage = {
+    schemaVersion: 1,
+    meta: {
+      name: 'Logo Only',
+      version: '1.0',
+      fileName: 'logos.zip',
+      installedAt: new Date().toISOString(),
+      fileSizeBytes: 128,
+      teamOverrideCount: 0,
+      playerEntryCount: 0,
+      coachEntryCount: 0,
+      logoCount: 1,
+      portraitCount: 0,
+      hasPreGameEditorPayload: false,
+      inaugurationImageCount: 0,
+      stadiumImageCount: 0,
+    },
+    teams: {},
+    players: [],
+    coaches: [],
+    clubLogos: { 롯데: 'data:image/png;base64,iVBORw0KGgo=' },
+    portraits: {},
+    inaugurationImages: {},
+    stadiumImages: {},
+  };
+  applyActiveRosterPatchVisuals(logoOnlyPatch);
+  const { nextCareer } = applyTeamNameEditToCareer(
+    career,
+    '롯데',
+    '롯데 자이언츠',
+    '롯데',
+    'INGAME',
+    '사직야구장'
+  );
+  setActiveCustomTeamNames(nextCareer.customTeamNames);
+  assert.equal(KBO_TEAMS['롯데'].name, '롯데 자이언츠');
+  assert.equal(KBO_TEAMS['롯데'].shortName, '롯데');
+  assert.equal(KBO_TEAMS['롯데'].stadium, '사직야구장');
+  assert.equal(applyBrandingText('롯데 자이언츠 승리 · 사직야구장'), '롯데 자이언츠 승리 · 사직야구장');
+  applyActiveRosterPatchVisuals(null);
+}
+
+// 8) subscribeCustomTeamNames 구독자가 실제 변경 시에만 호출되어야 함
+{
+  let calls = 0;
+  const unsub = subscribeCustomTeamNames(() => {
+    calls += 1;
+  });
+  setActiveCustomTeamNames({ 롯데: { name: '롯데 자이언츠', shortName: '롯데', stadium: '사직야구장' } });
+  assert.equal(calls, 1);
+  // 동일 값 재적용 시 불필요한 알림 없음
+  setActiveCustomTeamNames({ 롯데: { name: '롯데 자이언츠', shortName: '롯데', stadium: '사직야구장' } });
+  assert.equal(calls, 1);
+  setActiveCustomTeamNames(null);
+  assert.equal(calls, 2);
+  unsub();
+}
+
+// 9) ZIP 내 배열형 teams.json({ teams: [...] }) 및 별칭 필드(teamName/abbr/stadiumName) 파싱 검증
+{
+  const zipBytes = createZipBytes([
+    {
+      name: 'teams.json',
+      data: JSON.stringify({
+        teams: [
+          {
+            code: 'LOTTE',
+            teamName: '롯데 자이언츠',
+            abbr: '롯데',
+            stadiumName: '사직야구장',
+          },
+        ],
+      }),
+    },
+  ]);
+  const parsed = await parseRosterPatchZip(zipBytes, 'array-teams.zip');
+  assert.equal(parsed.meta.teamOverrideCount, 1);
+  assert.equal(parsed.teams['롯데']?.name, '롯데 자이언츠');
+  assert.equal(parsed.teams['롯데']?.shortName, '롯데');
+  assert.equal(parsed.teams['롯데']?.stadium, '사직야구장');
+  const map = extractPatchTeamNameMap(parsed);
+  setActiveCustomTeamNames(map);
+  assert.equal(KBO_TEAMS['롯데'].name, '롯데 자이언츠');
+  assert.equal(applyBrandingText('롯데 자이언츠 홈경기'), '롯데 자이언츠 홈경기');
+  setActiveCustomTeamNames(null);
 }
 
 console.log('teamNameEditor.test: ALL PASSED');

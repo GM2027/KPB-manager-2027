@@ -11,10 +11,7 @@ import {
 } from '../engine/rosterPatchEngine';
 import { setActiveCustomPatchPortraits } from '../engine/playerPortraitEngine';
 import { TeamId } from '../types/kbo';
-import {
-  buildDefaultBrandingRules,
-  refreshBrandingTextGuard,
-} from '../utils/brandingTextGuard';
+import { refreshBrandingTextGuard } from '../utils/brandingTextGuard';
 import { setActiveCustomTeamLogos } from '../utils/customTeamLogoRegistry';
 import { setActiveCustomTeamNames } from '../utils/customTeamNameRegistry';
 import { setActiveCustomInaugurationImages } from '../utils/customInaugurationRegistry';
@@ -260,7 +257,7 @@ export function applyActiveRosterPatchVisuals(patch: RosterPatchPackage | null):
   } else if (patch?.disableVirtualBranding) {
     refreshBrandingTextGuard([]);
   } else {
-    refreshBrandingTextGuard(buildDefaultBrandingRules());
+    refreshBrandingTextGuard();
   }
 }
 

@@ -69,6 +69,8 @@ import {
 import { StadiumImage } from './StadiumImage';
 import { TeamLogo } from './TeamLogo';
 import { setActiveCustomTeamNames, TEAM_NAME_LIMITS } from '../utils/customTeamNameRegistry';
+import { getActiveRosterPatch } from '../storage/rosterPatchStorage';
+import { extractPatchTeamNameMap } from '../engine/rosterPatchEngine';
 import { syncTeamStadiumNameInCareerInPlace } from '../engine/editorEngine';
 
 interface StadiumManagementViewProps {
@@ -687,7 +689,10 @@ const StadiumManagementViewInner: React.FC<StadiumManagementViewProps> = ({
                             stadium: trimmed,
                           };
                           syncTeamStadiumNameInCareerInPlace(next, inspectTeamId, trimmed);
-                          setActiveCustomTeamNames(next.customTeamNames);
+                          setActiveCustomTeamNames({
+                            ...extractPatchTeamNameMap(getActiveRosterPatch()),
+                            ...(next.customTeamNames ?? {}),
+                          });
                           next.updatedAt = new Date().toISOString();
                           onUpdateCareer(next, career);
                           setEditingStadiumName(false);
@@ -717,7 +722,10 @@ const StadiumManagementViewInner: React.FC<StadiumManagementViewProps> = ({
                           stadium: trimmed,
                         };
                         syncTeamStadiumNameInCareerInPlace(next, inspectTeamId, trimmed);
-                        setActiveCustomTeamNames(next.customTeamNames);
+                        setActiveCustomTeamNames({
+                          ...extractPatchTeamNameMap(getActiveRosterPatch()),
+                          ...(next.customTeamNames ?? {}),
+                        });
                         next.updatedAt = new Date().toISOString();
                         onUpdateCareer(next, career);
                         setEditingStadiumName(false);
