@@ -8,18 +8,50 @@ export const BATTER_TRAINING_FOCUSES: Focus[] = ['타격', '컨택', '파워', '
 export const PITCHER_TRAINING_FOCUSES: Focus[] = ['구위', '구속', '변화구', '제구', '체력'];
 
 export const TRAINING_FOCUS_DESCRIPTIONS: Record<Focus, string> = {
-  타격: '컨택·파워·선구안을 고르게 성장',
-  컨택: '안타 생산(BABIP)·삼진 회피 위주로 성장',
-  파워: '홈런·2루타 파워 위주로 성장',
-  선구안: '볼넷을 고르는 눈(선구안) 위주로 성장',
-  수비: '수비 범위·실책 방지(포수는 프레이밍·블로킹) 성장',
-  주루: '주력·주루 판단·도루 성장',
-  구위: '구위·피안타 억제 위주로 성장',
-  구속: '평균·최고 구속과 구위 성장 (25세 이하가 가장 잘 오름)',
-  변화구: '보유 변화구 완성도·무브먼트 위주로 성장',
-  제구: '제구력·피홈런 억제 위주로 성장',
+  타격: '컨택·파워·선구안을 고르게 성장 + 경기 타격 실전 보정',
+  컨택: '안타 생산(BABIP)·삼진 회피 위주로 성장 + 경기 타격 보정',
+  파워: '홈런·2루타 파워 위주로 성장 + 경기 타격 보정',
+  선구안: '볼넷을 고르는 눈(선구안) 위주로 성장 + 경기 타격 보정',
+  수비: '수비 범위·실책 방지(포수는 프레이밍·블로킹) 성장 + 경기 수비 보정',
+  주루: '주력·주루 판단·도루 성장 + 경기 주루·도루 보정',
+  구위: '구위·피안타 억제 위주로 성장 + 경기 구위 실전 보정',
+  구속: '평균·최고 구속과 구위 성장 (25세 이하가 가장 잘 오름) + 경기 구위 보정',
+  변화구: '보유 변화구 완성도·무브먼트 위주로 성장 + 경기 구위 보정',
+  제구: '제구력·피홈런 억제 위주로 성장 + 경기 제구 실전 보정',
   체력: '피로 회복이 빨라지고 투수는 스태미나 성장',
 };
+
+export const POTENTIAL_CAP_TRAINING_PREFIX = '[잠재력 도달 · 경기 실전 보정/감각 유지]';
+
+export const TRAINING_FOCUS_MAINTENANCE_DESCRIPTIONS: Record<Focus, string> = {
+  타격: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 타격 감각·안타/장타(OPS) 실전 보정 유지`,
+  컨택: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 타격 보정 유지 (세부 성장 완료 — 종합 타격과 실전 효과 동일)`,
+  파워: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 타격 보정 유지 (세부 성장 완료 — 종합 타격과 실전 효과 동일)`,
+  선구안: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 타격 보정 유지 (세부 성장 완료 — 종합 타격과 실전 효과 동일)`,
+  수비: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 수비력 보정·실책 억제 및 포지션 숙련도 유지`,
+  주루: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 주력·도루 시도 및 주루 판단 실전 보정 유지`,
+  구위: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 구위·탈삼진 실전 보정 유지`,
+  구속: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 구위 보정 유지 (세부 성장 완료 — 구위 훈련과 실전 효과 동일)`,
+  변화구: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 구위 보정 유지 (세부 성장 완료 — 구위 훈련과 실전 효과 동일)`,
+  제구: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 제구력·볼넷 억제(WHIP) 실전 보정 유지`,
+  체력: `${POTENTIAL_CAP_TRAINING_PREFIX} 일일 피로 회복 가속 및 시즌 컨디션·내구성 관리`,
+};
+
+/** 현재 능력치(OVR)가 잠재력(POT)에 도달했는지 여부 */
+export function isPlayerAtPotentialCap(player: Pick<Player, 'ability' | 'potential'>): boolean {
+  return player.ability >= player.potential;
+}
+
+/** 선수의 잠재력 도달 여부를 반영한 훈련 설명 반환 */
+export function getTrainingFocusDescription(
+  focus: Focus,
+  player?: Pick<Player, 'ability' | 'potential'>
+): string {
+  if (player && isPlayerAtPotentialCap(player)) {
+    return TRAINING_FOCUS_MAINTENANCE_DESCRIPTIONS[focus];
+  }
+  return TRAINING_FOCUS_DESCRIPTIONS[focus];
+}
 
 const BATTING = new Set<Focus>(['타격', '컨택', '파워', '선구안']);
 const STUFF = new Set<Focus>(['구위', '구속', '변화구']);
@@ -95,15 +127,59 @@ function recommendBattingFocus(p: Player): { focus: Focus; reason: string } {
 
 /** 선수 역할·포지션·연령·잠재력·피로도를 종합해 집중 훈련 항목을 추천합니다. */
 export function recommendTrainingFocus(player: Player): { focus: Focus; reason: string } {
+  const atCap = isPlayerAtPotentialCap(player);
+
   if (player.fatigue >= 55 || player.age >= 36) {
+    const baseReason =
+      player.fatigue >= 55
+        ? `누적 피로(${player.fatigue}%) 관리 및 부상 예방`
+        : `베테랑(${player.age}세) 내구성·컨디션 유지`;
     return {
       focus: '체력',
-      reason:
-        player.fatigue >= 55
-          ? `누적 피로(${player.fatigue}%) 관리 및 부상 예방`
-          : `베테랑(${player.age}세) 내구성·컨디션 유지`,
+      reason: atCap ? `${POTENTIAL_CAP_TRAINING_PREFIX} ${baseReason}` : baseReason,
     };
   }
+
+  // 잠재력 도달(OVR >= POT) 선수는 세부 성장 대신 경기 실전 효율이 높은 종합 유지(타격·수비·체력 / 투수 구위·제구·체력)로 안내
+  if (atCap) {
+    if (player.role === '투수') {
+      if (player.fatigue >= 40 || (player.pitchRole === '선발' && player.age >= 33)) {
+        return {
+          focus: '체력',
+          reason: `${POTENTIAL_CAP_TRAINING_PREFIX} 누적 피로 관리 및 일일 회복 가속`,
+        };
+      }
+      const pt = player.ootpRatings?.pitching;
+      const stuffLead = pt ? pt.stuff.cur >= pt.control.cur + 3 : false;
+      if (player.pitchRole === '마무리' || player.pitchRole === '필승조' || stuffLead) {
+        return {
+          focus: '구위',
+          reason: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 구위·탈삼진 실전 보정 유지`,
+        };
+      }
+      return {
+        focus: '제구',
+        reason: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 제구·이닝 소화·WHIP 실전 보정 유지`,
+      };
+    }
+    if (player.fatigue >= 42 || player.age >= 34) {
+      return {
+        focus: '체력',
+        reason: `${POTENTIAL_CAP_TRAINING_PREFIX} 일일 피로 회복 가속 및 컨디션 유지`,
+      };
+    }
+    if ((player.position === 'C' || player.position === 'SS' || player.position === '2B') && player.ability < 80) {
+      return {
+        focus: '수비',
+        reason: `${POTENTIAL_CAP_TRAINING_PREFIX} 센터라인(${player.position}) 경기 수비 보정 및 실책 억제`,
+      };
+    }
+    return {
+      focus: '타격',
+      reason: `${POTENTIAL_CAP_TRAINING_PREFIX} 경기 타격 감각·장타(OPS) 실전 보정 유지`,
+    };
+  }
+
   if (player.role === '투수') {
     const gap = player.potential - player.ability;
     const velo = player.ootpRatings?.pitching?.avgVelocityKmh;

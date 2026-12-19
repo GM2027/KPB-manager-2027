@@ -2895,6 +2895,11 @@ export function advanceFaCompetitionRoundInPlace(
       neg.pendingWinnerTeamId = next.playerTeamId;
       pendingUserApprovals.push(`${p.name} (${topBid.years}년 ${topBid.totalBillion.toFixed(1)}억)`);
     } else {
+      // 우리 구단 원소속 FA는 단장이 협상 창구를 확인하기 전 1라운드에 AI 타 구단이 곧바로 채가지 않도록 1라운드 우선 협상 유예
+      const userHasManualBid = neg.bids.some((b) => b.teamId === next.playerTeamId && !b.isAutoBid);
+      if (neg.formerTeamId === next.playerTeamId && neg.roundCount < 2 && !userHasManualBid) {
+        continue;
+      }
       finalizeAiClubFaSigningInPlace(next, state, neg, p, topBid, dateStr);
       signedSummaries.push(
         `${KBO_TEAMS[topBid.teamId].shortName} ← ${p.name} (${topBid.years}년 ${topBid.totalBillion.toFixed(1)}억)`

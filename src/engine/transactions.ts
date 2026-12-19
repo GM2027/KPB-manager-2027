@@ -7,6 +7,11 @@ import { extendUnresolvedCoachContractsInPlace, processCoachMarketOffseasonInPla
 import { cloneCareerState } from './cloneCareerState';
 import { processOffseasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import {
+  getPendingIncomingTradeOffers,
+  pruneInvalidPendingIncomingOffersInPlace,
+  refreshIncomingTradeOffers,
+} from './incomingTradeEngine';
+import {
   generateVirtualBirthDate,
   getCareerCurrentIsoDate,
   resolveAgeAtDate,
@@ -7958,7 +7963,10 @@ export function advanceToNextSeason(
   next.legendTradeBlockPlayerIds = undefined;
   // 이미 공시 완료된 시즌은 직전 종료 시즌(finishedSeasonNum)이며, 다가오는 nextSeasonNum을 미리 잠그지 않음!
   next.faReleasedSeason = enterOffseasonFirst ? finishedSeasonNum : undefined;
-  next.incomingTradeOffers = [];
+  // 오프시즌 우선 진입(연도 전환) 시에는 유효한 대기 트레이드 제안을 일괄 삭제하지 않고 정산 후 유효성만 검증해 보존
+  if (!enterOffseasonFirst) {
+    next.incomingTradeOffers = [];
+  }
   next.nextSeasonDraftOrder =
     enterOffseasonFirst && finishedStandings.length === activeTeams.length
       ? [...finishedStandings].reverse().map((r) => r.teamId)
@@ -10242,6 +10250,16 @@ export function advanceToNextSeason(
   syncSeasonRookieEligibilityInPlace(next);
   // 모든 오프시즌 계약·방출·입대·은퇴 정산 직후 AI 구단 샐러리캡 하한(Floor) 최종 준수 보정
   enforceAiClubSalaryCapFloorsInPlace(next, nextSeasonNum);
+
+  if (enterOffseasonFirst) {
+    // 연도 전환 전후 트레이드 시장 일원화: 은퇴·FA·이적 등으로 무효화된 제안만 정리하고 유효한 대기 제안은 보존,
+    // 대기 제안이 없으면 오프시즌 단장실 개장과 동시에 스토브리그 트레이드 제안을 1회 생성
+    pruneInvalidPendingIncomingOffersInPlace(next);
+    if (getPendingIncomingTradeOffers(next).length === 0) {
+      const tradeRng = new SeededRng((next.seed + nextSeasonNum * 9973 + 31) >>> 0);
+      refreshIncomingTradeOffers(next, tradeRng, `${next.season}-01-05`);
+    }
+  }
 
   next.rngState = rng.getState();
   next.version = bumpVersion(next.version);

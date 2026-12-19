@@ -3249,7 +3249,11 @@ export function applyAiClubCampDevelopmentInPlace(
  * - 시즌당 1회 실행 보장 (aiOffseasonProcessedSeason)
  * - 기존 선수·계약·누적 기록은 절대 파괴하지 않음
  */
-export function processAiClubsOffseasonInPlace(career: CareerSave, rng: SeededRng): string[] {
+export function processAiClubsOffseasonInPlace(
+  career: CareerSave,
+  rng: SeededRng,
+  options?: { runAutoFaRounds?: boolean }
+): string[] {
   const isRolledOverOff =
     career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason === career.season;
   const targetSeasonForAi = isRolledOverOff ? career.season : career.season + 1;
@@ -3349,9 +3353,10 @@ export function processAiClubsOffseasonInPlace(career: CareerSave, rng: SeededRn
     logs.push(fLog);
   }
 
-  // 3. AI 9개 구단 FA 경쟁·재계약·보상 자동 진행 (in-place 직접 호출로 보상선수·MLB 진출·해외복귀 상태 누락 원천 방지)
+  // 3. AI 9개 구단 FA 시장 동기화 (5단계 선수 계약 최초 진입 시에는 자동 FA 라운드 폭주를 막아
+  //    단장이 우리 구단 FA를 먼저 확인·협상할 시간을 보장하고, runAutoFaRounds가 명시된 경우에만 1라운드 진행)
   syncFaCompetitionMarketInPlace(career, today);
-  const autoRounds = 2;
+  const autoRounds = options?.runAutoFaRounds ? 1 : 0;
   for (let r = 0; r < autoRounds; r++) {
     const activeCount = Object.values(career.faCompetition?.negotiations ?? {}).filter(
       (n) => n.status === '입찰중'
@@ -3544,12 +3549,19 @@ export function completeAndAdvanceOffseason8Step(
     }
   }
 
-  // 오프시즌 단계가 최초 진입될 때만 FA 시장 1라운드 자동 진행 (탭 재방문 시 중복 진행 방지)
+  // 4단계(선수단 정리)·5단계(선수 계약) 진입 시에는 FA 시장을 동기화(개장)만 하고 자동 라운드를 돌리지 않아
+  // 단장이 5단계에서 우리 구단 FA를 먼저 확인·협상하기 전에 AI가 채가는 폭주를 원천 차단한다.
   if (
     isFirstVisitToTarget &&
-    (targetStep === 'ROSTER_CLEANUP' ||
-      targetStep === 'PLAYER_CONTRACTS' ||
-      targetStep === 'ROSTER_UPGRADE')
+    (targetStep === 'ROSTER_CLEANUP' || targetStep === 'PLAYER_CONTRACTS')
+  ) {
+    syncFaCompetitionMarketInPlace(next, next.currentDate);
+  }
+
+  // 6단계(전력 보강)·7단계(개막 준비) 최초 진입 시에만 FA 시장 1라운드 자동 진행 (탭 재방문 시 중복 진행 방지)
+  if (
+    isFirstVisitToTarget &&
+    (targetStep === 'ROSTER_UPGRADE' || targetStep === 'OPENING_PREP')
   ) {
     syncFaCompetitionMarketInPlace(next, next.currentDate);
     const hasOpenFa = Object.values(next.faCompetition?.negotiations ?? {}).some(
@@ -3560,7 +3572,7 @@ export function completeAndAdvanceOffseason8Step(
     }
   }
 
-  // 5단계 이후 진입 시 AI 타 구단 오프시즌 동시 진행 동기화 (시즌당 1회)
+  // 5단계 이후 진입 시 AI 타 구단 오프시즌 동시 진행 동기화 (시즌당 1회 · FA 자동 라운드는 별도 단계 제어로 중복 방지)
   let aiSummary: string[] = next.aiOffseasonLogSummary ?? [];
   if (
     targetStep === 'PLAYER_CONTRACTS' ||
@@ -3569,7 +3581,7 @@ export function completeAndAdvanceOffseason8Step(
     targetStep === 'NEXT_SEASON_START'
   ) {
     const rng = new SeededRng(next.rngState);
-    aiSummary = processAiClubsOffseasonInPlace(next, rng);
+    aiSummary = processAiClubsOffseasonInPlace(next, rng, { runAutoFaRounds: false });
     next.rngState = rng.getState();
   }
 

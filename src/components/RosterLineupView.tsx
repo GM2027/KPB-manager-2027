@@ -162,8 +162,9 @@ import {
 } from '../engine/pitcherRoleEngine';
 import {
   followsTrainingRecommendation,
+  getTrainingFocusDescription,
   getTrainingFocusOptions,
-  TRAINING_FOCUS_DESCRIPTIONS,
+  isPlayerAtPotentialCap,
 } from '../engine/trainingFocus';
 import {
   BatterStats,
@@ -3396,7 +3397,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                               <option
                                 key={opt ?? 'none'}
                                 value={opt ?? ''}
-                                title={opt ? TRAINING_FOCUS_DESCRIPTIONS[opt] : undefined}
+                                title={opt ? getTrainingFocusDescription(opt, p) : undefined}
                               >
                                 {opt ?? '미배정'}
                               </option>
@@ -3410,7 +3411,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                                 : 'text-slate-400'
                             }`}
                           >
-                            추천:{recTrain.focus}
+                            {isPlayerAtPotentialCap(p) ? `유지:${recTrain.focus}` : `추천:${recTrain.focus}`}
                           </span>
                         </div>
                       </td>
@@ -4689,7 +4690,14 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                     </div>
                   )}
                   <div className="space-y-1">
-                    <div className="font-bold">개별 집중 훈련</div>
+                    <div className="font-bold flex items-center justify-between gap-2">
+                      <span>개별 집중 훈련</span>
+                      {isPlayerAtPotentialCap(selectedPlayer) && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/60">
+                          잠재력 도달 · 실전 보정/감각 유지
+                        </span>
+                      )}
+                    </div>
                     <select
                       value={selectedPlayer.trainingFocus ?? ''}
                       onChange={(e) =>
@@ -4701,15 +4709,23 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                     >
                       {getTrainingOptionsFor(selectedPlayer).map((opt) => (
                         <option key={opt ?? 'none'} value={opt ?? ''}>
-                          {opt ? `${opt} 집중 훈련` : '미배정'}
+                          {opt
+                            ? isPlayerAtPotentialCap(selectedPlayer)
+                              ? `${opt} 실전 보정 · 감각 유지`
+                              : `${opt} 집중 훈련`
+                            : '미배정'}
                         </option>
                       ))}
                     </select>
-                    {selectedPlayer.trainingFocus && (
+                    {selectedPlayer.trainingFocus ? (
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {TRAINING_FOCUS_DESCRIPTIONS[selectedPlayer.trainingFocus]}
+                        {getTrainingFocusDescription(selectedPlayer.trainingFocus, selectedPlayer)}
                       </div>
-                    )}
+                    ) : isPlayerAtPotentialCap(selectedPlayer) ? (
+                      <div className="text-[11px] text-amber-700 dark:text-amber-300">
+                        {computeRecommendedTrainingFocus(selectedPlayer).reason}
+                      </div>
+                    ) : null}
                   </div>
                   {selectedPlayer.role === '타자' && (
                     <div className="space-y-1">

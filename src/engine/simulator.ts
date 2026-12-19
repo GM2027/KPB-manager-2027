@@ -5014,7 +5014,8 @@ export function simulateNextPostseasonGame(
         next.faReleasedSeason = undefined;
       }
       releaseExpiredFaPlayersToMarket(next, tradeReopenDate);
-      refreshIncomingTradeOffers(next, rng, tradeReopenDate);
+      // 한국시리즈 직후 시상식·연도 전환 전에는 트레이드 제안 팝업을 선행 발송하지 않고,
+      // 차기 시즌 오프시즌 단장실 진입(enterNextSeasonOffseason) 시점에 정산된 로스터 기준으로 일원화해 생성한다.
     }
   }
 
