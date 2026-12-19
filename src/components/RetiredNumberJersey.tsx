@@ -14,9 +14,40 @@ export interface RetiredNumberJerseyProps {
 
 const JERSEY_ASSET_URL = resolvePublicAssetUrl('/logos/retired_number_jersey.png');
 
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const cleaned = hex.trim().replace(/^#/, '');
+  if (cleaned.length === 3) {
+    const r = parseInt(cleaned[0] + cleaned[0], 16);
+    const g = parseInt(cleaned[1] + cleaned[1], 16);
+    const b = parseInt(cleaned[2] + cleaned[2], 16);
+    if ([r, g, b].every(Number.isFinite)) return [r, g, b];
+  } else if (cleaned.length === 6) {
+    const r = parseInt(cleaned.slice(0, 2), 16);
+    const g = parseInt(cleaned.slice(2, 4), 16);
+    const b = parseInt(cleaned.slice(4, 6), 16);
+    if ([r, g, b].every(Number.isFinite)) return [r, g, b];
+  }
+  return null;
+}
+
+function shadeHex(hex: string, factor: number): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return hex;
+  const toByte = (v: number) => Math.max(0, Math.min(255, Math.round(v * factor)));
+  const [r, g, b] = rgb.map(toByte);
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function relativeLuminance(hex: string): number {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return 0.5;
+  const [r, g, b] = rgb.map((v) => v / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /**
  * KPB 명예의 전당(HALL OF FAME) 영구결번 유니폼 렌더러
- * - 업로드된 공식 크림·네이비·골드 HALL OF FAME 유니폼 PNG 위에 KPB_Retired_Legends 폰트로 등번호와 선수명을 자수 스타일로 합성
+ * - 공식 크림·네이비·골드 HALL OF FAME 유니폼 PNG 상단 중앙에 구단 고유 색상과 KPB_Retired_Legends 폰트로 선수명·등번호 합성
  */
 export const RetiredNumberJersey: React.FC<RetiredNumberJerseyProps> = ({
   teamId,
@@ -28,6 +59,14 @@ export const RetiredNumberJersey: React.FC<RetiredNumberJerseyProps> = ({
 }) => {
   const uid = useId().replace(/:/g, '');
   const club = KBO_TEAMS[teamId];
+  const primary = club.primaryColor || '#102244';
+  const secondary = club.secondaryColor || '#0A1430';
+  const rawAccent = club.accentColor || '#C8962E';
+  // 크림 유니폼 위에서 너무 밝아 묻히는 보조색(예: KIA #F2F2F2)은 구단 보조 어두운 색(secondary)으로 테두리 보정
+  const trimColor = relativeLuminance(rawAccent) > 0.76 ? secondary : rawAccent;
+  const primaryTop = shadeHex(primary, 1.08);
+  const primaryBottom = shadeHex(primary, 0.8);
+
   const numberStr = String(number);
   const cleanName = (playerName ?? '').trim();
   const isLatinOnly = /^[A-Za-z0-9.\-\s]+$/.test(cleanName);
@@ -88,28 +127,23 @@ export const RetiredNumberJersey: React.FC<RetiredNumberJerseyProps> = ({
       >
         <defs>
           <linearGradient id={`hof-num-fill-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#1B325E" />
-            <stop offset="52%" stopColor="#0E2044" />
-            <stop offset="100%" stopColor="#091530" />
-          </linearGradient>
-          <linearGradient id={`hof-gold-trim-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F5D97E" />
-            <stop offset="50%" stopColor="#C8962E" />
-            <stop offset="100%" stopColor="#9C6F1C" />
+            <stop offset="0%" stopColor={primaryTop} />
+            <stop offset="58%" stopColor={primary} />
+            <stop offset="100%" stopColor={primaryBottom} />
           </linearGradient>
           <filter id={`hof-stitch-shadow-${uid}`} x="-18%" y="-18%" width="136%" height="136%">
-            <feDropShadow dx="0" dy="0.9" stdDeviation="0.65" floodColor="#091124" floodOpacity="0.32" />
+            <feDropShadow dx="0" dy="0.85" stdDeviation="0.6" floodColor="#091124" floodOpacity="0.28" />
           </filter>
         </defs>
 
-        {/* 선수명 (HALL OF FAME 자수 하단 크림 등판 상단) */}
+        {/* 선수명 (HALL OF FAME 자수 바로 아래 · 구단 고유 대표 색상) */}
         <text
           x="50"
-          y="33.5"
+          y="27.5"
           textAnchor="middle"
-          fill="#102244"
-          stroke="rgba(247,242,226,0.88)"
-          strokeWidth="0.9"
+          fill={primary}
+          stroke="rgba(247,242,226,0.9)"
+          strokeWidth="0.95"
           paintOrder="stroke"
           fontSize={nameFontSize}
           fontWeight="900"
@@ -120,14 +154,14 @@ export const RetiredNumberJersey: React.FC<RetiredNumberJerseyProps> = ({
           {displayName}
         </text>
 
-        {/* 영구결번 등번호 (KPB_Retired_Legends 전용 폰트 · 네이비 + 골드 테두리 자수) */}
+        {/* 영구결번 등번호 (KPB_Retired_Legends 폰트 · 구단 고유 대표/보조 색상 자수) */}
         <text
           x="50"
-          y="67"
+          y="57.5"
           textAnchor="middle"
           fill={`url(#hof-num-fill-${uid})`}
-          stroke={`url(#hof-gold-trim-${uid})`}
-          strokeWidth="1.9"
+          stroke={trimColor}
+          strokeWidth="1.65"
           strokeLinejoin="round"
           paintOrder="stroke"
           fontSize={numberFontSize}
