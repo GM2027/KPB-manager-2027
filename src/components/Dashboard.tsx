@@ -45,6 +45,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { audioManager, AudioSettings } from '../audio/audioManager';
+import { bgmManager } from '../audio/bgmManager';
 import { downloadCareerSaveJson } from '../utils/saveExport';
 import { COACH_ROLES } from '../data/coachesData';
 import { getActiveTeamIds, KBO_TEAMS, normalizeChampionHistory } from '../data/kboTeams';
@@ -517,6 +518,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
   useEffect(() => {
     return audioManager.subscribe((next) => setAudioSettings(next));
   }, []);
+
+  // 실시간 경기 화면 진입 시 배경음악(BGM) 자동 중지 · 경기 종료 후 자동 복귀
+  const isLiveGameActive = Boolean(liveSession);
+  useEffect(() => {
+    if (!isLiveGameActive) return;
+    bgmManager.suspend('live_session');
+    return () => {
+      bgmManager.resumeFromSuspend('live_session');
+    };
+  }, [isLiveGameActive]);
 
   const enqueueEventAnimations = useCallback((items: GameEventAnimationPayload[]) => {
     if (items.length === 0) return;

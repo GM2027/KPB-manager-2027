@@ -25,6 +25,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { audioManager, SoundEventId } from '../audio/audioManager';
+import { bgmManager } from '../audio/bgmManager';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { RealisticGameSimResult } from '../engine/gamePlayEngine';
 import {
@@ -622,6 +623,14 @@ const LOG_TONE_CLASS: Record<string, string> = {
 // ───────────────────────────── Main component ─────────────────────────────
 
 export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, season, onFinish, series }) => {
+  // 실시간 경기 화면에서는 배경음악(BGM) 자동 꺼짐 · 화면 이탈 시 이전 상태 복귀
+  useEffect(() => {
+    bgmManager.suspend('live_game_view');
+    return () => {
+      bgmManager.resumeFromSuspend('live_game_view');
+    };
+  }, []);
+
   const teamNames = useMemo(() => {
     const out: Record<string, string> = {};
     out[prepared.ctx.awayTeam] = teamShort(prepared.ctx.awayTeam);

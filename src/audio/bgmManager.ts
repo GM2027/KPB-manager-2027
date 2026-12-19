@@ -57,6 +57,7 @@ class BgmManager {
   private isPlaying = false;
   private waitingForGesture = false;
   private userPaused = false;
+  private suspendedReasons = new Set<string>();
   private history: number[] = [];
   private consecutiveErrors = 0;
   private listeners = new Set<BgmListener>();
@@ -138,6 +139,7 @@ class BgmManager {
   }
 
   private computeEffectiveVolume(): number {
+    if (this.suspendedReasons.size > 0) return 0;
     if (!this.enabled) return 0;
     if (!this.audioSettings.masterEnabled) return 0;
     const master = Math.max(0, Math.min(100, this.audioSettings.masterVolume)) / 100;
@@ -295,6 +297,35 @@ class BgmManager {
 
   public toggleEnabled(): void {
     this.setEnabled(!this.enabled);
+  }
+
+  /**
+   * 실시간 경기 화면 등 BGM을 잠시 꺼야 하는 구간 진입 시 일시 중단
+   * (사용자가 직접 일시정지한 상태 `userPaused`는 유지)
+   */
+  public suspend(reason: string): void {
+    this.suspendedReasons.add(reason);
+    if (this.audioEl && !this.audioEl.paused) {
+      this.audioEl.pause();
+    }
+    this.isPlaying = false;
+    this.notify();
+  }
+
+  /**
+   * 일시 중단 구간 종료 시 원래 재생 상태(활성 & 미정지)로 자동 복귀
+   */
+  public resumeFromSuspend(reason: string): void {
+    if (!this.suspendedReasons.delete(reason)) return;
+    if (this.suspendedReasons.size === 0 && this.enabled && !this.userPaused && this.computeEffectiveVolume() > 0) {
+      void this.playCurrent(false);
+    } else {
+      this.notify();
+    }
+  }
+
+  public isSuspended(): boolean {
+    return this.suspendedReasons.size > 0;
   }
 
   public setBgmVolume(volume: number): void {
