@@ -103,7 +103,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
         const next = structuredClone(career);
         const applied = applyRosterPatchToCareerInPlace(next, patch);
         onUpdateCareer(next, backup);
-        extraSummary = ` · 현재 세이브 즉시 반영(구단 ${applied.teamsUpdated}, 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}, 코치 ${applied.coachesUpdated}, 로고 ${applied.logosUpdated}, 프로필 ${applied.portraitsLinked})`;
+        extraSummary = ` · 현재 세이브 즉시 반영(구단 ${applied.teamsUpdated}, 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}${applied.overseasUpdated > 0 ? `, 해외파 ${applied.overseasUpdated}` : ''}, 코치 ${applied.coachesUpdated}, 로고 ${applied.logosUpdated}, 프로필 ${applied.portraitsLinked})`;
       }
 
       const modeLabel = existingPatch ? '병합 설치' : '설치';
@@ -130,7 +130,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
     const next = structuredClone(career);
     const applied = applyRosterPatchToCareerInPlace(next, patch);
     onUpdateCareer(next, backup);
-    const msg = `설치된 패치 [${patch.meta.name}]를 현재 세이브에 반영했습니다. (구단 ${applied.teamsUpdated} · 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated} · 코치 ${applied.coachesUpdated} · 로고 ${applied.logosUpdated} · 프로필 ${applied.portraitsLinked})`;
+    const msg = `설치된 패치 [${patch.meta.name}]를 현재 세이브에 반영했습니다. (구단 ${applied.teamsUpdated} · 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}${applied.overseasUpdated > 0 ? ` · 해외파 ${applied.overseasUpdated}` : ''} · 코치 ${applied.coachesUpdated} · 로고 ${applied.logosUpdated} · 프로필 ${applied.portraitsLinked})`;
     setStatusMessage(msg);
     onNotify?.(msg, 'success');
   };
@@ -286,7 +286,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                   : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                patch.json · teams.json · players.json/csv · coaches.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* 자동 인식
+                patch.json · teams.json · players.json/csv · foreign.json · overseas.json · coaches.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* 자동 인식
               </div>
             </div>
           </div>
@@ -342,6 +342,12 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                 <span>구단 {meta.teamOverrideCount}</span>
                 <span>·</span>
                 <span>선수 {meta.playerEntryCount}</span>
+                {(meta.overseasEntryCount ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>해외파 {meta.overseasEntryCount}</span>
+                  </>
+                )}
                 <span>·</span>
                 <span>코치 {meta.coachEntryCount}</span>
                 <span>·</span>
@@ -413,7 +419,8 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
           <ul className="list-disc pl-4 space-y-0.5">
             <li><code>patch.json</code> (선택): 패치 이름/버전/설명, <code>disableVirtualBranding</code>, <code>brandingRules</code></li>
             <li><code>teams.json</code> (선택): 구단명·약칭·구장명·팀 컬러 오버라이드</li>
-            <li><code>players.json</code> 또는 <code>players.csv</code>: 기존 선수 능력치·이름·소속 수정 및 신규 선수 추가</li>
+            <li><code>players.json</code> / <code>players.csv</code> / <code>foreign.json</code>: 국내·외국인·아시아쿼터 선수 이름·능력치·소속 수정 (ID·기존이름·생년월일 자동 매칭) 및 신규 선수 추가</li>
+            <li><code>overseas.json</code> / <code>overseas.csv</code> (선택): 해외파 한국인 선수 이름·소속·능력치 수정 (<code>KBO-OVR-*</code>·기존이름·생년월일 자동 매칭 · <code>players.json</code>에 함께 넣어도 인식)</li>
             <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code>, <code>logos/SM.png</code>(상무), <code>logos/UL.png</code>(울산) 등: 구단 로고 일괄 교체</li>
             <li>
