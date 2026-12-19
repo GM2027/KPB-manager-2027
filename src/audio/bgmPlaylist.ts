@@ -60,6 +60,18 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'summer-home-run', title: '여름날의 홈런 (Summer Home Run)', file: '50_summer_home_run.mp3', mood: '서머 · 경쾌' },
   { id: 'run-through-the-blue-wind', title: '푸른 바람을 달려서 (Run Through the Blue Wind)', file: '51_run_through_the_blue_wind.mp3', mood: '서머 · 경쾌' },
   { id: 'ping-pong-rally', title: '핑퐁 랠리 (Match Point)', file: '52_ping_pong_rally.mp3', mood: '서머 · 경쾌' },
+  { id: 'third-base-bleachers', title: '3루 외야석 (Third Base Bleachers)', file: '53_third_base_bleachers.mp3', mood: '감성 · 엔딩' },
+  { id: 'clear-lane', title: 'Clear Lane', file: '54_clear_lane.mp3', mood: '서머 · 경쾌' },
+  { id: 'fresh-steps', title: 'Fresh Steps (새 신발 증후군)', file: '55_fresh_steps.mp3', mood: '서머 · 경쾌' },
+  { id: 'full-count-2', title: 'Full Count', file: '56_full_count_2.mp3', mood: '열정 · 스피드' },
+  { id: 'trajectory', title: '궤적 (Trajectory)', file: '57_trajectory.mp3', mood: '메인 테마' },
+  { id: 'wind-smash', title: '바람을 타고 스매시', file: '58_wind_smash.mp3', mood: '서머 · 경쾌' },
+  { id: 'comeback-home-run', title: '역전 홈런 (Comeback Home Run)', file: '59_comeback_home_run.mp3', mood: '열정 · 스피드' },
+  { id: 'bleachers-and-dust', title: '운동장 뒤편 (Bleachers & Dust)', file: '60_bleachers_and_dust.mp3', mood: '감성 · 엔딩' },
+  { id: 'green-orbit', title: '초록의 궤도 (Green Orbit)', file: '61_green_orbit.mp3', mood: '메인 테마' },
+  { id: 'muddy-flow', title: '탁류 (Muddy Flow)', file: '62_muddy_flow.mp3', mood: '열정 · 스피드' },
+  { id: 'run-with-the-blue-breeze', title: '푸른 바람을 달려 (Run with the Blue Breeze)', file: '63_run_with_the_blue_breeze.mp3', mood: '서머 · 경쾌' },
+  { id: 'black-horizon', title: '흑야 (Black Horizon)', file: '64_black_horizon.mp3', mood: '열정 · 스피드' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
