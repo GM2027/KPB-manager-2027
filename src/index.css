@@ -1984,6 +1984,75 @@ html[data-mobile-frame="true"] .kbo-mobile-frame-viewport [class*="md:col-span-"
   }
 }
 
+/* 영구결번 아이콘 전용 구단 컬러 방사형 후광 효과 (CSS 가상 요소 · 원본 아이콘 불변) */
+@keyframes retiredNumberHaloBreath {
+  0%, 100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.retired-number-icon-glow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+
+.retired-number-icon-glow::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    var(--rn-glow-core, rgba(251, 191, 36, 0.68)) 0%,
+    var(--rn-glow-primary, rgba(245, 158, 11, 0.46)) 34%,
+    var(--rn-glow-secondary, rgba(250, 204, 21, 0.24)) 58%,
+    transparent 76%
+  );
+  filter: blur(7px);
+  animation: retiredNumberHaloBreath 3.6s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.retired-number-icon-glow::after {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    var(--rn-glow-rim, rgba(251, 191, 36, 0.42)) 42%,
+    var(--rn-glow-secondary, rgba(250, 204, 21, 0.18)) 64%,
+    transparent 78%
+  );
+  filter: blur(2.5px);
+  animation: retiredNumberHaloBreath 3.6s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.retired-number-icon-glow > img {
+  position: relative;
+  z-index: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retired-number-icon-glow::before,
+  .retired-number-icon-glow::after {
+    animation: none !important;
+    opacity: 0.72;
+  }
+}
+
 
 
 

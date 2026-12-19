@@ -14,6 +14,7 @@ import { GoldenGloveIcon } from './GoldenGloveIcon';
 import { GameEventAnimationPayload, GameEventAnimations } from './GameEventAnimations';
 import { ClubAchievementBadgeIcon, KboAllStarBadgeIcon, KboMvpTrophyIcon, KboRoyTrophyIcon } from './KboAwardTrophyIcons';
 import { KboOfficialTrophySvg } from './KoreanSeriesTrophyLogo';
+import { RetiredNumberIcon } from './RetiredNumberIcon';
 import { TeamLogo } from './TeamLogo';
 
 interface ClubTrophyHallShowcaseProps {
@@ -802,13 +803,16 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="text-[10px] font-black tracking-[0.2em] text-amber-300 uppercase">
-              WALL OF LEGENDS · RETIRED JERSEYS
+          <div className="flex items-center gap-3">
+            <RetiredNumberIcon teamId={selectedTeamId} size="md" />
+            <div>
+              <div className="text-[10px] font-black tracking-[0.2em] text-amber-300 uppercase">
+                WALL OF LEGENDS · RETIRED JERSEYS
+              </div>
+              <h3 className="text-sm sm:text-base font-black tracking-tight mt-0.5">
+                {club.name} 영구결번 유니폼 명예의 전당 ({clubRetiredNumbers.length}명)
+              </h3>
             </div>
-            <h3 className="text-sm sm:text-base font-black tracking-tight mt-0.5">
-              {club.name} 영구결번 유니폼 명예의 전당 ({clubRetiredNumbers.length}명)
-            </h3>
           </div>
           <span className="text-[11px] text-slate-400">
             유니폼을 클릭해 레전드 업적 동판을 확인하세요
@@ -881,22 +885,25 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
               transition={{ duration: 0.16 }}
               className="rounded-xl border border-amber-400/40 bg-gradient-to-r from-slate-900 via-amber-950/35 to-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
-              <div className="space-y-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="px-2 py-0.5 rounded font-mono-stats text-xs font-black text-white"
-                    style={{ backgroundColor: primary }}
-                  >
-                    영구결번 #{activeRetired.number}
-                  </span>
-                  <span className="text-base font-black text-white">{activeRetired.playerName}</span>
-                  <span className="text-xs font-bold text-amber-300">
-                    {club.name} · {activeRetired.position} · {activeRetired.retiredSeason}년 지정
-                  </span>
+              <div className="flex items-center gap-3.5 min-w-0">
+                <RetiredNumberIcon teamId={activeRetired.teamId} size="lg" />
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="px-2 py-0.5 rounded font-mono-stats text-xs font-black text-white"
+                      style={{ backgroundColor: primary }}
+                    >
+                      영구결번 #{activeRetired.number}
+                    </span>
+                    <span className="text-base font-black text-white">{activeRetired.playerName}</span>
+                    <span className="text-xs font-bold text-amber-300">
+                      {club.name} · {activeRetired.position} · {activeRetired.retiredSeason}년 지정
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    {activeRetired.careerSummary}
+                  </p>
                 </div>
-                <p className="text-xs text-slate-200 leading-relaxed">
-                  {activeRetired.careerSummary}
-                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button

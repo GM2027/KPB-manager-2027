@@ -9,6 +9,7 @@ import { Hash, Shirt } from 'lucide-react';
 import { REAL_KBO_HISTORICAL_LEGENDS, REAL_KBO_RETIRED_NUMBERS } from '../data/playerMetadata';
 import { changePlayerUniformNumber } from '../engine/deepFranchise';
 import type { CareerSave, Player, TeamId } from '../types/kbo';
+import { RetiredNumberIcon } from './RetiredNumberIcon';
 
 interface Props {
   career: CareerSave;
@@ -192,6 +193,11 @@ export const UniformNumberBoard: React.FC<Props> = ({ career, onUpdateCareer, te
               <span className="block truncate text-[9.5px] font-bold">
                 {isRetired ? `영구결번${retired.get(n) ? ` ${retired.get(n)}` : ''}` : ps.length ? ps[0].name : ''}
               </span>
+              {isRetired && (
+                <span className="absolute right-1 top-1 pointer-events-none">
+                  <RetiredNumberIcon teamId={tid} size="xs" />
+                </span>
+              )}
               {ps.length > 1 && <span className="absolute right-0.5 top-0.5 px-1 rounded bg-red-600 text-white text-[8px] font-black">중복</span>}
               {ps.length === 1 && (
                 <span className={`absolute right-0.5 top-0.5 px-1 rounded text-[8px] font-black ${tierTone[ps[0].rosterTier as string] ?? 'bg-slate-400 text-white'}`}>
@@ -285,8 +291,9 @@ export const PreseasonUniformReminder: React.FC<{ career: CareerSave; onUpdateCa
         </button>
       </div>
       <div className="flex flex-wrap gap-1.5 text-[11px]">
-        <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-          영구결번 {retired.size ? Array.from(retired.keys()).sort((a, b) => a - b).map((n) => `#${n}`).join(' · ') : '없음'}
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+          <RetiredNumberIcon teamId={tid} size="xs" />
+          <span>영구결번 {retired.size ? Array.from(retired.keys()).sort((a, b) => a - b).map((n) => `#${n}`).join(' · ') : '없음'}</span>
         </span>
         <span className={`px-2 py-0.5 rounded border ${unassigned ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}`}>
           미배정 {unassigned}명

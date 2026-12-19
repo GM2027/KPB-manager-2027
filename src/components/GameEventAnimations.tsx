@@ -7,6 +7,7 @@ import { AwardEntry, TeamId } from '../types/kbo';
 import { GoldenGloveIcon } from './GoldenGloveIcon';
 import { KboMvpTrophyIcon, KboRoyTrophyIcon } from './KboAwardTrophyIcons';
 import { KoreanSeriesTrophyLogo } from './KoreanSeriesTrophyLogo';
+import { RetiredNumberIcon } from './RetiredNumberIcon';
 import { TeamLogo } from './TeamLogo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
@@ -1590,7 +1591,7 @@ export const GameEventAnimations: React.FC<GameEventAnimationsProps> = ({
               transition={{ duration: 0.45 }}
               className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/45 text-amber-200 text-[11px] font-black tracking-[0.22em] uppercase"
             >
-              <Crown className="w-3.5 h-3.5 text-amber-300" />
+              <RetiredNumberIcon teamId={event.teamId} size="sm" />
               <span>FOREVER RETIRED · 영구결번 헌정식</span>
             </motion.div>
             <div className="flex items-center gap-2 text-xs font-bold text-slate-300">

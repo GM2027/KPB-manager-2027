@@ -66,6 +66,7 @@ import {
 } from '../engine/scoutingFogEngine';
 import { AllStarGamePanel } from './AllStarGamePanel';
 import { ClubTrophyHallShowcase } from './ClubTrophyHallShowcase';
+import { RetiredNumberIcon } from './RetiredNumberIcon';
 import { FuturesTeamLogo, TeamLogo } from './TeamLogo';
 import { UlsanPlayerPortrait } from './UlsanPlayerPortrait';
 
@@ -2404,8 +2405,9 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               onSubmit={handleRetireNumber}
               className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-2.5"
             >
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {KBO_TEAMS[myTeam].shortName} 신규 영구결번 지정 (단장 직권)
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <RetiredNumberIcon teamId={myTeam} size="sm" />
+                <span>{KBO_TEAMS[myTeam].shortName} 신규 영구결번 지정 (단장 직권)</span>
               </h3>
               <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2.5 py-1.5">
                 공식 기준: <strong>KBO 한 구단 원클럽맨</strong>(MLB 경력 무관 · KBO 타 구단 이적 선수 제외) ·{' '}
