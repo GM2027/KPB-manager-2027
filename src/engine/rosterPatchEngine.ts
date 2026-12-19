@@ -38,6 +38,14 @@ import {
   isStadiumAssetPath,
   resolveStadiumImageSlot,
 } from '../utils/customStadiumImageRegistry';
+import {
+  AWARD_ICON_EXPORT_FILENAMES,
+  AWARD_ICON_KEYS,
+  countCustomAwardIcons,
+  CustomAwardIconMap,
+  isAwardIconAssetPath,
+  resolveAwardIconKey,
+} from '../utils/customAwardIconRegistry';
 import { createZipBytes, decodeZipText, forEachZipEntry } from '../utils/zipArchive';
 import { applyPreGameEditorStoreToNewCareerInPlace } from './editorEngine';
 import { optimizeBattingLineup } from './lineupOptimizer';
@@ -124,6 +132,8 @@ export interface RosterPatchMeta {
   inaugurationImageCount?: number;
   /** 스타디움 이미지 수 (구 버전 패치에는 없음) */
   stadiumImageCount?: number;
+  /** 트로피·골든글러브·올스타·업적·MVP·신인왕·리그 로고 커스텀 아이콘 수 */
+  awardIconCount?: number;
 }
 
 export interface RosterPatchPackage {
@@ -143,6 +153,8 @@ export interface RosterPatchPackage {
   inaugurationImages?: CustomInaugurationImageMap;
   /** 스타디움 이미지 (구단별 · 슬롯별 Data URL, 구 버전 패치에는 없음) */
   stadiumImages?: CustomStadiumImageMap;
+  /** 시상·배지·리그 공식 아이콘 (우승 트로피 · 골든글러브 · 올스타 · 업적 · MVP · 신인왕 · 리그 로고) */
+  awardIcons?: CustomAwardIconMap;
   brandingRules?: BrandingTextRule[];
   disableVirtualBranding?: boolean;
   preGameEditorStore?: Partial<PreGameEditorStore>;
@@ -836,6 +848,7 @@ export async function parseRosterPatchZip(
   const uniquePortraitKeys = new Set<string>();
   const inaugurationImages: CustomInaugurationImageMap = {};
   const stadiumImages: CustomStadiumImageMap = {};
+  const awardIcons: CustomAwardIconMap = {};
   let preGameEditorStore: Partial<PreGameEditorStore> | undefined;
   const useBlobPortraits = isBrowserBlobRuntime();
 
@@ -901,7 +914,7 @@ export async function parseRosterPatchZip(
         }
       }
 
-      // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg — 상무 SM · 울산 UL 포함)
+      // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg — 상무 SM · 울산 UL 및 logos/ 내 시상 아이콘 포함)
       if (lowerPath.startsWith('logos/') || lowerPath.includes('/logos/')) {
         const mime = detectImageMime(entry.path);
         if (!mime) return;
@@ -915,8 +928,26 @@ export async function parseRosterPatchZip(
           if (isHdLogo || !clubLogos[tid]) {
             clubLogos[tid] = bytesToImageDataUrl(entry.data, mime);
           }
+          return;
+        }
+        const awardKey = resolveAwardIconKey(stem);
+        if (awardKey) {
+          awardIcons[awardKey] = bytesToImageDataUrl(entry.data, mime);
         }
         return;
+      }
+
+      // 1-b) 이미지 에셋: 우승 트로피 · 골든글러브 · 올스타 · 업적 · MVP · 신인왕 · 리그 로고 아이콘
+      //   - awards/*, icons/*, badges/*, trophies/* 또는 루트 직결 파일명
+      if (isAwardIconAssetPath(entry.path) || isAwardIconAssetPath(entry.rawPath)) {
+        const mime = detectImageMime(entry.path);
+        if (mime) {
+          const awardKey = resolveAwardIconKey(entry.path) ?? resolveAwardIconKey(entry.rawPath);
+          if (awardKey) {
+            awardIcons[awardKey] = bytesToImageDataUrl(entry.data, mime);
+            return;
+          }
+        }
       }
 
       // 2) 이미지 에셋: 선수 프로필 사진
@@ -1080,9 +1111,11 @@ export async function parseRosterPatchZip(
   }
   const inaugurationImageCount = countCustomInaugurationImages(inaugurationImages);
   const stadiumImageCount = countCustomStadiumImages(stadiumImages);
+  const awardIconCount = countCustomAwardIcons(awardIcons);
   const hasAnyContent =
     inaugurationImageCount > 0 ||
     stadiumImageCount > 0 ||
+    awardIconCount > 0 ||
     teamOverrideCount > 0 ||
     players.length > 0 ||
     coaches.length > 0 ||
@@ -1094,7 +1127,7 @@ export async function parseRosterPatchZip(
 
   if (!hasAnyContent) {
     throw new Error(
-      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json, players.csv, coaches.json, logos/*, portraits/*, public_portraits/*, inauguration/*, stadiums/* 중 하나 이상이 필요합니다)'
+      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json, players.csv, coaches.json, logos/*, awards/*, portraits/*, public_portraits/*, inauguration/*, stadiums/* 중 하나 이상이 필요합니다)'
     );
   }
 
@@ -1117,6 +1150,7 @@ export async function parseRosterPatchZip(
       disableVirtualBranding,
       ...(inaugurationImageCount > 0 ? { inaugurationImageCount } : {}),
       ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
+      ...(awardIconCount > 0 ? { awardIconCount } : {}),
     },
     teams,
     players,
@@ -1127,6 +1161,7 @@ export async function parseRosterPatchZip(
     ...(portraitAliasCount > 0 ? { portraitAliases } : {}),
     ...(inaugurationImageCount > 0 ? { inaugurationImages } : {}),
     ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
+    ...(awardIconCount > 0 ? { awardIcons } : {}),
     brandingRules,
     disableVirtualBranding,
     preGameEditorStore,
@@ -1197,6 +1232,11 @@ export function mergeRosterPatchPackages(
     }
   }
 
+  let awardIcons: CustomAwardIconMap | undefined;
+  if (base.awardIcons || incoming.awardIcons) {
+    awardIcons = { ...(base.awardIcons ?? {}), ...(incoming.awardIcons ?? {}) };
+  }
+
   const players = incoming.players.length > 0 ? incoming.players : base.players;
   const coaches = incoming.coaches.length > 0 ? incoming.coaches : base.coaches;
   const brandingRules =
@@ -1212,6 +1252,7 @@ export function mergeRosterPatchPackages(
   const portraitCount = uniquePortraitKeys.size;
   const inaugurationImageCount = countCustomInaugurationImages(inaugurationImages);
   const stadiumImageCount = countCustomStadiumImages(stadiumImages);
+  const awardIconCount = countCustomAwardIcons(awardIcons);
 
   const incomingHasOwnMeta =
     incoming.meta.teamOverrideCount > 0 ||
@@ -1239,6 +1280,7 @@ export function mergeRosterPatchPackages(
       disableVirtualBranding,
       ...(inaugurationImageCount > 0 ? { inaugurationImageCount } : {}),
       ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
+      ...(awardIconCount > 0 ? { awardIconCount } : {}),
     },
     teams,
     players,
@@ -1249,6 +1291,7 @@ export function mergeRosterPatchPackages(
     ...(Object.keys(portraitAliases).length > 0 ? { portraitAliases } : {}),
     ...(inaugurationImageCount > 0 ? { inaugurationImages } : {}),
     ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
+    ...(awardIconCount > 0 ? { awardIcons } : {}),
     brandingRules,
     disableVirtualBranding,
     preGameEditorStore,
@@ -1753,6 +1796,7 @@ export interface ExportRosterPatchZipResult {
   logoCount: number;
   stadiumImageCount: number;
   inaugurationImageCount: number;
+  awardIconCount: number;
   portraitCount: number;
   hasEditorStore: boolean;
 }
@@ -1919,6 +1963,19 @@ export function exportRosterPatchZipBytes(
     }
   }
 
+  // 6-b) 트로피 · 골든글러브 · 올스타 · 업적 · MVP · 신인왕 · 리그 로고 커스텀 아이콘
+  let awardIconCount = 0;
+  if (activePatch?.awardIcons) {
+    for (const key of AWARD_ICON_KEYS) {
+      const dataUrl = activePatch.awardIcons[key];
+      if (!dataUrl) continue;
+      const bin = dataUrlToBinary(dataUrl);
+      if (!bin) continue;
+      files.push({ name: `awards/${AWARD_ICON_EXPORT_FILENAMES[key]}.${bin.ext}`, data: bin.bytes });
+      awardIconCount += 1;
+    }
+  }
+
   // 7) 소규모 Data URL 프로필 사진 (대용량 Blob 팩은 용량 폭증 방지를 위해 별도 보관)
   let portraitCount = 0;
   if (activePatch?.portraits) {
@@ -2003,6 +2060,7 @@ export function exportRosterPatchZipBytes(
     `- 구단 로고: ${logoCount}개`,
     `- 스타디움 이미지: ${stadiumImageCount}장`,
     `- 단장 취임식 장면: ${inaugurationImageCount}장`,
+    `- 시상·배지 아이콘: ${awardIconCount}종`,
     `- 프로필 사진: ${portraitCount}장`,
     `- 프리게임 에디터 설정: ${hasEditorStore ? '포함' : '없음'}`,
     '',
@@ -2020,6 +2078,7 @@ export function exportRosterPatchZipBytes(
     logoCount,
     stadiumImageCount,
     inaugurationImageCount,
+    awardIconCount,
     portraitCount,
     hasEditorStore,
   };

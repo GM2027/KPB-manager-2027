@@ -286,7 +286,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                   : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                patch.json · teams.json · players.json/csv · coaches.json · logos/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* 자동 인식
+                patch.json · teams.json · players.json/csv · coaches.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* 자동 인식
               </div>
             </div>
           </div>
@@ -360,22 +360,16 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                     <span>스타디움 {meta.stadiumImageCount}</span>
                   </>
                 )}
+                {(meta.awardIconCount ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>아이콘 {meta.awardIconCount}</span>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              {meta && (
-        <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={mergeWithExisting}
-            onChange={(e) => setMergeWithExisting(e.target.checked)}
-            className="w-3.5 h-3.5 accent-orange-600"
-          />
-          <span>기존 패치 유지하고 추가 병합 (프로필·스타디움·로고 ZIP을 따로 올려도 이전 패치 유지)</span>
-        </label>
-      )}
-
-      {career && onUpdateCareer && (
+              {career && onUpdateCareer && (
                 <button
                   type="button"
                   disabled={busy}
@@ -422,6 +416,9 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li><code>players.json</code> 또는 <code>players.csv</code>: 기존 선수 능력치·이름·소속 수정 및 신규 선수 추가</li>
             <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code>, <code>logos/SM.png</code>(상무), <code>logos/UL.png</code>(울산) 등: 구단 로고 일괄 교체</li>
+            <li>
+              <code>awards/</code> (또는 <code>logos/</code> · <code>icons/</code>): 우승 트로피(<code>trophy.png</code> / <code>kbo_korean_series_trophy.png</code>), 골든글러브(<code>golden_glove.png</code>), 올스타(<code>allstar.png</code>), 업적(<code>achievement.png</code>), MVP(<code>mvp.png</code>), 신인왕(<code>roy.png</code>), 리그 로고(<code>league_logo.png</code> / <code>KBO.png</code>) 아이콘 교체
+            </li>
             <li>
               <code>portraits/LG/선수명.png</code>, <code>portraits/선수ID.png</code> 또는 <code>public_portraits</code> 폴더 전체
               (<code>kbo/*</code>·<code>ulsan/*</code>·<code>virtual/rookies/*</code>·<code>virtual-team/*</code>)를 그대로 압축해 넣으면

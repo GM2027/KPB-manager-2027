@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import {
+  getCustomAwardIconsSnapshot,
+  subscribeCustomAwardIcons,
+} from '../utils/customAwardIconRegistry';
 import { TeamLogo } from './TeamLogo';
 import { ChampionshipBadge } from './ChampionshipBadge';
 
@@ -28,7 +32,17 @@ export const KboOfficialTrophySvg: React.FC<{
   season?: number;
   ariaLabel?: string;
 }> = ({ className = 'w-12 h-14', ariaLabel }) => {
+  const customAwards = useSyncExternalStore(
+    subscribeCustomAwardIcons,
+    getCustomAwardIconsSnapshot,
+    getCustomAwardIconsSnapshot
+  );
+  const src = customAwards.trophy || resolvePublicAssetUrl(KBO_OFFICIAL_TROPHY_PNG_URL);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (failed) {
     return (
@@ -44,7 +58,7 @@ export const KboOfficialTrophySvg: React.FC<{
 
   return (
     <img
-      src={resolvePublicAssetUrl(KBO_OFFICIAL_TROPHY_PNG_URL)}
+      src={src}
       alt={ariaLabel ?? 'KBO 한국시리즈 공식 우승 트로피'}
       loading="lazy"
       decoding="async"

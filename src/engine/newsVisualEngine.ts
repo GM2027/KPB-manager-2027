@@ -19,6 +19,7 @@ import {
   TeamId,
 } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { getCustomAwardIcon } from '../utils/customAwardIconRegistry';
 import { getCustomTeamLogo } from '../utils/customTeamLogoRegistry';
 
 export type NewsVisualLayout =
@@ -507,13 +508,22 @@ function detectTrophyAsset(
     eventType === 'CHAMPIONSHIP_CELEBRATION' ||
     /(한국시리즈\s*우승|통합\s*우승|한국시리즈\s*챔피언|V\d+\s*달성)/.test(text)
   ) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_korean_series_trophy.png?v=3'), label: 'CHAMPION' };
+    return {
+      url: getCustomAwardIcon('trophy') || resolvePublicAssetUrl('/logos/kbo_korean_series_trophy.png?v=3'),
+      label: 'CHAMPION',
+    };
   }
   if (eventType === 'GOLDEN_GLOVE' || /골든글러브/.test(text)) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_golden_glove.png?v=3'), label: 'GOLDEN GLOVE' };
+    return {
+      url: getCustomAwardIcon('golden_glove') || resolvePublicAssetUrl('/logos/kbo_golden_glove.png?v=3'),
+      label: 'GOLDEN GLOVE',
+    };
   }
   if (eventType === 'ROOKIE_OF_THE_YEAR' || /(신인왕|신인상)/.test(text)) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_roy_trophy.png?v=3'), label: 'ROOKIE OF YEAR' };
+    return {
+      url: getCustomAwardIcon('roy') || resolvePublicAssetUrl('/logos/kbo_roy_trophy.png?v=3'),
+      label: 'ROOKIE OF YEAR',
+    };
   }
   if (
     eventType === 'MVP_AWARD' ||
@@ -525,7 +535,10 @@ function detectTrophyAsset(
       text
     )
   ) {
-    return { url: resolvePublicAssetUrl('/logos/kbo_mvp_trophy.png?v=3'), label: 'AWARDS' };
+    return {
+      url: getCustomAwardIcon('mvp') || resolvePublicAssetUrl('/logos/kbo_mvp_trophy.png?v=3'),
+      label: 'AWARDS',
+    };
   }
   return null;
 }
@@ -633,7 +646,7 @@ export function resolveNewsArticleVisual(
     specialEmblemUrl = getCustomTeamLogo('울산') || resolvePublicAssetUrl('/logos/UL.png');
     specialEmblemAlt = '울산 웨일즈';
   } else if (!primaryTeamId && !mlbTeam) {
-    specialEmblemUrl = resolvePublicAssetUrl('/logos/KPB.png');
+    specialEmblemUrl = getCustomAwardIcon('league_logo') || resolvePublicAssetUrl('/logos/KPB.png');
     specialEmblemAlt = 'KPB 리그';
   }
 

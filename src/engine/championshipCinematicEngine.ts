@@ -2,6 +2,7 @@ import { KBO_TEAMS, normalizeChampionHistory } from '../data/kboTeams';
 import { CLUB_CHAMPIONSHIP_BASELINE_2025 } from '../data/realKboHistories';
 import { CareerSave, ChampionEventState, ChampionRecord, TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { getCustomAwardIcon } from '../utils/customAwardIconRegistry';
 import {
   buildDefaultExpansionLogoDataUrl,
   getActiveExpansionProfile,
@@ -693,7 +694,7 @@ export function buildChampionshipCinematicData(
     gmName,
     stadiumName,
     stadiumImageUrl: resolvePublicAssetUrl(stadiumImagePath),
-    trophyImageUrl: resolvePublicAssetUrl(OFFICIAL_KS_TROPHY_ASSET_PATH),
+    trophyImageUrl: getCustomAwardIcon('trophy') || resolvePublicAssetUrl(OFFICIAL_KS_TROPHY_ASSET_PATH),
     clubLogoUrls,
     theme: resolveChampionshipClubTheme(championTeamId, career),
     isUserClub,

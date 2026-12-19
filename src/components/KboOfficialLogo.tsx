@@ -1,5 +1,9 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import {
+  getCustomAwardIconsSnapshot,
+  subscribeCustomAwardIcons,
+} from '../utils/customAwardIconRegistry';
 
 export const KBO_OFFICIAL_LOGO_PNG_URL = '/logos/KPB.png';
 
@@ -20,7 +24,12 @@ export const KboOfficialLogo: React.FC<KboOfficialLogoProps> = ({
   className = '',
   pill = true,
 }) => {
-  const logoSrc = resolvePublicAssetUrl(KBO_OFFICIAL_LOGO_PNG_URL);
+  const customAwards = useSyncExternalStore(
+    subscribeCustomAwardIcons,
+    getCustomAwardIconsSnapshot,
+    getCustomAwardIconsSnapshot
+  );
+  const logoSrc = customAwards.league_logo || resolvePublicAssetUrl(KBO_OFFICIAL_LOGO_PNG_URL);
 
   if (variant === 'full') {
     return (

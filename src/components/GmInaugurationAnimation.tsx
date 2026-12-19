@@ -23,6 +23,7 @@ import { getClubTitleCount } from '../engine/leagueLifeEngine';
 import { ChampionshipBadge } from './ChampionshipBadge';
 import { CareerSave } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { getCustomAwardIcon } from '../utils/customAwardIconRegistry';
 import { getCustomTeamLogo } from '../utils/customTeamLogoRegistry';
 import {
   buildDefaultExpansionLogoDataUrl,
@@ -154,7 +155,10 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
       : '신임 단장';
 
   const totalTitles = useMemo(() => getClubTitleCount(career, teamId), [career, teamId]);
-  const kboEmblemUrl = useMemo(() => resolvePublicAssetUrl('/logos/KPB.png'), []);
+  const kboEmblemUrl = useMemo(
+    () => getCustomAwardIcon('league_logo') || resolvePublicAssetUrl('/logos/KPB.png'),
+    []
+  );
 
   const { managerName, captainLabel, stadiumName, clubGoalLabel, logoUrls } = useMemo(() => {
     const teamCoaches = career.coaches?.[teamId] ?? [];

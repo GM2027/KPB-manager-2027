@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Award } from 'lucide-react';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import {
+  getCustomAwardIconsSnapshot,
+  subscribeCustomAwardIcons,
+} from '../utils/customAwardIconRegistry';
 
 /** KPB 골든글러브 트로피 투명 배경 이미지 (골든글러브 전용) */
 export const KBO_GOLDEN_GLOVE_PNG_URL = '/logos/kbo_golden_glove.png?v=3';
@@ -14,7 +18,17 @@ export const GoldenGloveIcon: React.FC<GoldenGloveIconProps> = ({
   size = 'sm',
   className = '',
 }) => {
+  const customAwards = useSyncExternalStore(
+    subscribeCustomAwardIcons,
+    getCustomAwardIconsSnapshot,
+    getCustomAwardIconsSnapshot
+  );
+  const src = customAwards.golden_glove || resolvePublicAssetUrl(KBO_GOLDEN_GLOVE_PNG_URL);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   const dims =
     size === 'xs'
@@ -31,7 +45,7 @@ export const GoldenGloveIcon: React.FC<GoldenGloveIconProps> = ({
 
   return (
     <img
-      src={resolvePublicAssetUrl(KBO_GOLDEN_GLOVE_PNG_URL)}
+      src={src}
       alt="KBO 골든글러브"
       loading="lazy"
       decoding="async"

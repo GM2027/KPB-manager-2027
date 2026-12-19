@@ -16,6 +16,7 @@ import { setActiveCustomTeamLogos } from '../utils/customTeamLogoRegistry';
 import { setActiveCustomTeamNames } from '../utils/customTeamNameRegistry';
 import { setActiveCustomInaugurationImages } from '../utils/customInaugurationRegistry';
 import { setActiveCustomStadiumImages } from '../utils/customStadiumImageRegistry';
+import { setActiveCustomAwardIcons } from '../utils/customAwardIconRegistry';
 
 const PATCH_IDB_NAME = 'kbo_gm_2027_roster_patch_idb_v1';
 const PATCH_IDB_VERSION = 2;
@@ -251,6 +252,7 @@ export function applyActiveRosterPatchVisuals(patch: RosterPatchPackage | null):
   );
   setActiveCustomInaugurationImages(patch?.inaugurationImages ?? null);
   setActiveCustomStadiumImages(patch?.stadiumImages ?? null);
+  setActiveCustomAwardIcons(patch?.awardIcons ?? null);
 
   if (patch?.brandingRules && patch.brandingRules.length > 0) {
     refreshBrandingTextGuard(patch.brandingRules);
