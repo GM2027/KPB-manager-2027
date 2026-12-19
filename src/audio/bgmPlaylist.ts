@@ -29,6 +29,12 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'level-up-the-field', title: 'Level Up The Field', file: '19_level_up_the_field.mp3', mood: '열정 · 스피드' },
   { id: 'full-count-bounce', title: 'Full Count Bounce', file: '20_full_count_bounce.mp3', mood: '서머 · 경쾌' },
   { id: 'full-count', title: '풀카운트 (Full Count)', file: '21_full_count.mp3', mood: '서머 · 경쾌' },
+  { id: 'running-our-season', title: '우리의 계절을 달려서', file: '22_running_our_season.mp3', mood: '감성 · 엔딩' },
+  { id: 'afternoon-on-the-pitch', title: '오후의 그라운드 (Afternoon on the Pitch)', file: '23_afternoon_on_the_pitch.mp3', mood: '서머 · 경쾌' },
+  { id: 'grand-slam', title: 'Grand Slam', file: '24_grand_slam.mp3', mood: '열정 · 스피드' },
+  { id: 'game-on-gear-change', title: 'GAME ON / ギアチェンジ', file: '25_game_on_gear_change.mp3', mood: '열정 · 스피드' },
+  { id: 'overdrive', title: 'OVERDRIVE', file: '26_overdrive.mp3', mood: '열정 · 스피드' },
+  { id: 'home-run-drive', title: 'Home Run Drive', file: '27_home_run_drive.mp3', mood: '열정 · 스피드' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {

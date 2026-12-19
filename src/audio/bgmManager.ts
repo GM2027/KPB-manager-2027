@@ -65,7 +65,7 @@ class BgmManager {
 
   constructor() {
     this.loadPrefs();
-    // 매 접속마다 전체 21곡을 무작위 셔플해 시작 곡부터 항상 랜덤 재생
+    // 매 접속마다 전체 곡을 무작위 셔플해 시작 곡부터 항상 랜덤 재생
     this.shuffleBag = buildShuffledIndices(BGM_PLAYLIST.length);
     this.currentIndex = this.shuffleBag.pop() ?? 0;
     this.cachedState = this.buildState();
@@ -295,6 +295,27 @@ class BgmManager {
 
   public toggleEnabled(): void {
     this.setEnabled(!this.enabled);
+  }
+
+  public setBgmVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(100, Math.round(volume)));
+    const wasSilent =
+      this.audioSettings.bgmVolume <= 0 || !this.audioSettings.masterEnabled || !this.enabled;
+    const patch: Partial<AudioSettings> = { bgmVolume: clamped };
+    if (clamped > 0 && !this.audioSettings.masterEnabled) {
+      patch.masterEnabled = true;
+    }
+    if (clamped > 0 && !this.enabled) {
+      this.enabled = true;
+      this.userPaused = false;
+      this.persistPrefs();
+    }
+    audioManager.updateSettings(patch);
+    if (clamped > 0 && wasSilent && !this.isPlaying) {
+      this.userPaused = false;
+      void this.playCurrent(true);
+    }
+    this.notify();
   }
 
   public toggleShuffle(): void {

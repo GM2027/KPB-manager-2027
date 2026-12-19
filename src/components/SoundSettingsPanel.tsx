@@ -11,6 +11,7 @@ import {
   SkipBack,
   SkipForward,
   Square,
+  Volume1,
   Volume2,
   VolumeX,
   X,
@@ -36,13 +37,19 @@ export const SoundSettingsPanel: React.FC<SoundSettingsPanelProps> = ({
 }) => {
   const [audio, setAudio] = useState<AudioSettings>(() => audioManager.getSettings());
   const bgm = useSyncExternalStore(subscribeBgm, getBgmSnapshot, getBgmSnapshot);
-  const [showPlaylist, setShowPlaylist] = useState(false);
+  const [showPlaylist, setShowPlaylist] = useState(true);
+  const lastBgmVolRef = useRef<number>(audio.bgmVolume > 0 ? audio.bgmVolume : 65);
   const [previewingId, setPreviewingId] = useState<SoundEventId | null>(null);
   const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   const previewTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const unsub = audioManager.subscribe((next) => setAudio(next));
+    const unsub = audioManager.subscribe((next) => {
+      setAudio(next);
+      if (next.bgmVolume > 0) {
+        lastBgmVolRef.current = next.bgmVolume;
+      }
+    });
     return () => {
       unsub();
       if (previewTimerRef.current !== null) {
@@ -51,6 +58,17 @@ export const SoundSettingsPanel: React.FC<SoundSettingsPanelProps> = ({
       }
     };
   }, []);
+
+  const effectiveBgmVolume = bgm.enabled && audio.masterEnabled ? audio.bgmVolume : 0;
+
+  const handleToggleBgmMute = () => {
+    if (effectiveBgmVolume > 0) {
+      lastBgmVolRef.current = audio.bgmVolume > 0 ? audio.bgmVolume : 65;
+      bgmManager.setBgmVolume(0);
+    } else {
+      bgmManager.setBgmVolume(lastBgmVolRef.current > 0 ? lastBgmVolRef.current : 65);
+    }
+  };
 
   const clearPreviewTimer = () => {
     if (previewTimerRef.current !== null) {
@@ -164,16 +182,21 @@ export const SoundSettingsPanel: React.FC<SoundSettingsPanelProps> = ({
               max={100}
               step={5}
               value={item.value}
-              onChange={(e) =>
-                audioManager.updateSettings({ [item.key]: Number(e.target.value) })
-              }
+              onChange={(e) => {
+                const nextVal = Number(e.target.value);
+                if (item.key === 'bgmVolume') {
+                  bgmManager.setBgmVolume(nextVal);
+                } else {
+                  audioManager.updateSettings({ [item.key]: nextVal });
+                }
+              }}
               className="w-full accent-orange-600 cursor-pointer"
             />
           </div>
         ))}
       </div>
 
-      {/* 배경음악(BGM) 플레이어 (17곡) */}
+      {/* 배경음악(BGM) 플레이어 */}
       <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -286,14 +309,50 @@ export const SoundSettingsPanel: React.FC<SoundSettingsPanelProps> = ({
                 onClick={() => setShowPlaylist((v) => !v)}
                 className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-0.5 cursor-pointer"
               >
-                <span>곡 목록</span>
+                <span>곡 목록 ({BGM_PLAYLIST.length})</span>
                 {showPlaylist ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
             </div>
           </div>
 
+          {/* 노래 음량 조절 */}
+          <div className="flex items-center gap-2 rounded-md border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 px-2.5 py-1.5">
+            <button
+              type="button"
+              data-no-click-sound="true"
+              onClick={handleToggleBgmMute}
+              title={effectiveBgmVolume > 0 ? '노래 음소거' : '노래 음량 복원'}
+              aria-label={effectiveBgmVolume > 0 ? '노래 음소거' : '노래 음량 복원'}
+              className="p-1 rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+            >
+              {effectiveBgmVolume <= 0 ? (
+                <VolumeX className="w-3.5 h-3.5 text-slate-400" />
+              ) : effectiveBgmVolume < 50 ? (
+                <Volume1 className="w-3.5 h-3.5 text-orange-500" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5 text-orange-500" />
+              )}
+            </button>
+            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+              노래 음량
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={effectiveBgmVolume}
+              aria-label="노래 음량 조절"
+              onChange={(e) => bgmManager.setBgmVolume(Number(e.target.value))}
+              className="flex-1 accent-orange-600 cursor-pointer"
+            />
+            <span className="font-mono-stats font-bold text-[11px] text-slate-600 dark:text-slate-300 w-9 text-right shrink-0">
+              {effectiveBgmVolume}%
+            </span>
+          </div>
+
           {showPlaylist && (
-            <div className="max-h-48 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="max-h-60 overflow-y-auto grid grid-cols-2 gap-1.5 p-1.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
               {BGM_PLAYLIST.map((track, idx) => {
                 const active = track.id === bgm.currentTrack.id;
                 return (
@@ -301,22 +360,29 @@ export const SoundSettingsPanel: React.FC<SoundSettingsPanelProps> = ({
                     key={track.id}
                     type="button"
                     data-no-click-sound="true"
+                    title={`${String(idx + 1).padStart(2, '0')}. ${track.title} · ${track.mood}`}
                     onClick={() => bgmManager.selectTrack(track.id)}
-                    className={`w-full px-2.5 py-1.5 text-left flex items-center justify-between gap-2 text-[11px] transition-colors cursor-pointer ${
+                    className={`min-w-0 px-2 py-1.5 rounded-md border text-left transition-colors cursor-pointer ${
                       active
-                        ? 'bg-orange-500/10 text-orange-700 dark:text-orange-300 font-bold'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'border-orange-500/50 bg-orange-500/10 text-orange-700 dark:text-orange-300 font-bold'
+                        : 'border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span className="truncate flex items-center gap-1.5">
-                      <span className="font-mono-stats text-[10px] text-slate-400 w-4 shrink-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-mono-stats text-[10px] text-slate-400 shrink-0">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <span className="truncate">{track.title}</span>
-                    </span>
-                    <span className="text-[10px] text-slate-400 shrink-0">
+                      <span className="truncate text-[11px] flex-1">{track.title}</span>
+                      {active && bgm.isPlaying && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse shrink-0"
+                          aria-label="재생 중"
+                        />
+                      )}
+                    </div>
+                    <div className="pl-5 text-[9px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
                       {active && bgm.isPlaying ? '재생 중' : track.mood}
-                    </span>
+                    </div>
                   </button>
                 );
               })}
@@ -455,7 +521,7 @@ export const SoundSettingsModal: React.FC<SoundSettingsModalProps> = ({ open, on
         }
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2 font-extrabold text-sm text-slate-900 dark:text-white">
             <Volume2 className="w-4 h-4 text-orange-500" />
