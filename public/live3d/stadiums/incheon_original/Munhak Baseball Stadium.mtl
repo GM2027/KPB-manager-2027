@@ -1,0 +1,416 @@
+# Alias Wavefront MTL File Exported from SketchUp
+# with OBJexporter (c) 2010/2011 TIG
+# Made for 'Munhak Baseball Stadium.obj'
+
+newmtl Default_Material
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl FloorMasonry6_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.756863 0.721569 0.658824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/FloorMasonry6_day.png
+
+newmtl parkinglot_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.470588 0.494118 0.501961
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/parkinglot_day.png
+
+newmtl grass_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.443137 0.584314 0.196078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/grass_day.png
+
+newmtl Asphalt_New
+Ka 0.000000 0.000000 0.000000
+Kd 0.262745 0.235294 0.243137
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Asphalt_New.jpg
+
+newmtl dirt1_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.537255 0.431373 0.380392
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/dirt1_day.png
+
+newmtl wall2
+Ka 0.000000 0.000000 0.000000
+Kd 0.454902 0.435294 0.411765
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/wall2.JPG
+
+newmtl luxury_box_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.282353 0.305882 0.313725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/luxury_box_2.png
+
+newmtl Concrete5_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.658824 0.658824 0.658824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Concrete5_day.png
+
+newmtl Concrete9_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.690196 0.623529
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Concrete9_day.png
+
+newmtl Concrete3_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.850980
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Concrete3_day.png
+
+newmtl newtex
+Ka 0.000000 0.000000 0.000000
+Kd 0.894118 0.905882 0.905882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/newtex.png
+
+newmtl MetalPanel4_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.854902 0.854902 0.843137
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/MetalPanel4_day.png
+
+newmtl lights_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.682353 0.682353 0.698039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/lights_day.png
+
+newmtl crowd_new_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.286275 0.349020 0.274510
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity1.jpg
+
+newmtl crowd_new_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.321569 0.360784 0.309804
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity2.jpg
+
+newmtl Crowd_new_3
+Ka 0.000000 0.000000 0.000000
+Kd 0.364706 0.376471 0.352941
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity3.jpg
+
+newmtl concrete11_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.717647 0.733333 0.709804
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/concrete11_day.png
+
+newmtl igl_det_tex_n_wall_b_lo_v02
+Ka 0.000000 0.000000 0.000000
+Kd 0.501961 0.521569 0.529412
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/igl_det_tex_n_wall_b_lo_v02.jpg
+
+newmtl wall_padding
+Ka 0.000000 0.000000 0.000000
+Kd 0.301961 0.341176 0.305882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/wall_padding.png
+
+newmtl foul_pole_color
+Ka 0.000000 0.000000 0.000000
+Kd 0.937255 0.905882 0.094118
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/foul_pole_color.jpg
+
+newmtl wall_padding2
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.325490 0.298039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/wall_padding2.png
+
+newmtl WallPadding4
+Ka 0.000000 0.000000 0.000000
+Kd 0.200000 0.215686 0.219608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/WallPadding4.jpg
+
+newmtl color1
+Ka 0.000000 0.000000 0.000000
+Kd 0.145098 0.137255 0.137255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/color1.png
+
+newmtl Baseball_grass
+Ka 0.000000 0.000000 0.000000
+Kd 0.254902 0.529412 0.274510
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Baseball_grass.JPG
+
+newmtl batterseye
+Ka 0.000000 0.000000 0.000000
+Kd 0.372549 0.474510 0.462745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/batterseye.png
+
+newmtl Material18
+Ka 0.000000 0.000000 0.000000
+Kd 0.274510 0.360784 0.498039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Material18.png
+
+newmtl Groundcover_Sand_Smooth1
+Ka 0.000000 0.000000 0.000000
+Kd 0.713725 0.580392 0.396078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Groundcover_Sand_Smooth1.jpg
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295.png
+
+newmtl pitchingrubber
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/pitchingrubber.png
+
+newmtl image_qv
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/image_qv.png
+
+newmtl home_plate1
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/home_plate1.png
+
+newmtl outfieldtarps
+Ka 0.000000 0.000000 0.000000
+Kd 0.435294 0.223529 0.231373
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/outfieldtarps.png
+
+newmtl Home_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.125490 0.054902 0.031373
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Home_Dugout.png
+
+newmtl Away_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.937255 0.521569 0.133333
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Away_Dugout.png
+
+newmtl sk_wyverns
+Ka 0.000000 0.000000 0.000000
+Kd 0.631373 0.250980 0.262745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/sk_wyverns.png
+
+newmtl OutfieldAd2
+Ka 0.000000 0.000000 0.000000
+Kd 0.996078 0.964706 0.960784
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/OutfieldAd2.png
+
+newmtl OutfieldAd1
+Ka 0.000000 0.000000 0.000000
+Kd 0.960784 0.960784 0.968627
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/OutfieldAd1.png
+
+newmtl OutfieldAd3
+Ka 0.000000 0.000000 0.000000
+Kd 0.929412 0.925490 0.937255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/OutfieldAd3.png
+
+newmtl KEPCO
+Ka 0.000000 0.000000 0.000000
+Kd 0.909804 0.858824 0.929412
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/KEPCO.png
+
+newmtl HiteJinro
+Ka 0.000000 0.000000 0.000000
+Kd 0.890196 0.933333 0.964706
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/HiteJinro.png
+
+newmtl Samsung
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.780392 0.882353
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Samsung.png
+
+newmtl LG
+Ka 0.000000 0.000000 0.000000
+Kd 0.878431 0.741176 0.803922
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/LG.png
+
+newmtl Oriental_Brewing_company
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.874510 0.917647
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Oriental_Brewing_company.png
+
+newmtl AmorePacificGroup
+Ka 0.000000 0.000000 0.000000
+Kd 0.956863 0.964706 0.972549
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/AmorePacificGroup.png
+
+newmtl Crown_Confectionary
+Ka 0.000000 0.000000 0.000000
+Kd 0.941176 0.862745 0.898039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Crown_Confectionary.png
+
+newmtl Samyang
+Ka 0.000000 0.000000 0.000000
+Kd 0.992157 0.937255 0.913725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Samyang.png
+
+newmtl SK0455web
+Ka 0.000000 0.000000 0.000000
+Kd 0.219608 0.211765 0.239216
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/SK0455web.jpg
+
+newmtl Side_Iron
+Ka 0.000000 0.000000 0.000000
+Kd 0.227451 0.231373 0.235294
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Side_Iron.jpg
+
+newmtl 1200pxSK_Hynixsvg
+Ka 0.000000 0.000000 0.000000
+Kd 0.203922 0.066667 0.039216
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/1200pxSK_Hynixsvg.png
+
+newmtl banner1
+Ka 0.000000 0.000000 0.000000
+Kd 0.043137 0.000000 0.007843
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/banner1.png
+
+newmtl banner2
+Ka 0.000000 0.000000 0.000000
+Kd 0.250980 0.243137 0.243137
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/banner2.png
+
+newmtl skyline_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.082353 0.082353 0.086275
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/skyline_day.png
+
+newmtl Material33
+Ka 0.000000 0.000000 0.000000
+Kd 0.662745 0.694118 0.615686
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Material33.png
+
+newmtl Metal_Aluminum_Anodized
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Metal_Aluminum_Anodized.jpg
+
+newmtl Wood_Bamboo
+Ka 0.000000 0.000000 0.000000
+Kd 0.694118 0.411765 0.168627
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Wood_Bamboo.jpg
+
+newmtl Formica_Blue1
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.380392 0.596078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Formica_Blue1.jpg
+
+newmtl Quartz_Light_Grey
+Ka 0.000000 0.000000 0.000000
+Kd 0.984314 0.984314 0.988235
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Munhak Baseball Stadium_Textures/Quartz_Light_Grey.jpg
+
+#EOF

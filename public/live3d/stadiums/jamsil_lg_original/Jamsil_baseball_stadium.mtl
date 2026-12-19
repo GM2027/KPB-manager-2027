@@ -1,0 +1,304 @@
+# Alias Wavefront MTL File Exported from SketchUp
+# with OBJexporter (c) 2010/2011 TIG
+# Made for 'Jamsil_baseball_stadium.obj'
+
+newmtl Default_Material
+Ka 0.000000 0.000000 0.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+
+newmtl road2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.509804 0.490196 0.454902
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/road2_day.png
+
+newmtl parkinglot_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.470588 0.494118 0.501961
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/parkinglot_day.png
+
+newmtl Concrete5_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.658824 0.658824 0.658824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Concrete5_day.png
+
+newmtl Concrete9_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.690196 0.690196 0.623529
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Concrete9_day.png
+
+newmtl crowd_new_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.286275 0.349020 0.274510
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity1.jpg
+
+newmtl crowd_new_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.321569 0.360784 0.309804
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity2.jpg
+
+newmtl Crowd_new_3
+Ka 0.000000 0.000000 0.000000
+Kd 0.364706 0.376471 0.352941
+Ks 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 1
+map_Kd ../attendance/seating_popularity3.jpg
+
+newmtl luxury_box_2
+Ka 0.000000 0.000000 0.000000
+Kd 0.282353 0.305882 0.313725
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/luxury_box_2.png
+
+newmtl MetalPanel2_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.733333 0.733333 0.737255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/MetalPanel2_day.png
+
+newmtl OriolePark_UpperBrace12
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.352941 0.368627
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/OriolePark_UpperBrace12.png
+
+newmtl igldettexewallalov01_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.380392 0.388235 0.384314
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/igldettexewallalov01_day.png
+
+newmtl Baseball_grass
+Ka 0.000000 0.000000 0.000000
+Kd 0.254902 0.529412 0.274510
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Baseball_grass.JPG
+
+newmtl wall_padding
+Ka 0.000000 0.000000 0.000000
+Kd 0.301961 0.341176 0.305882
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/wall_padding.png
+
+newmtl Foul_Pole_Yellow
+Ka 0.000000 0.000000 0.000000
+Kd 0.988235 0.894118 0.149020
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Foul_Pole_Yellow.jpg
+
+newmtl wall_padding2
+Ka 0.000000 0.000000 0.000000
+Kd 0.278431 0.325490 0.298039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/wall_padding2.png
+
+newmtl WallPadding6
+Ka 0.000000 0.000000 0.000000
+Kd 0.400000 0.415686 0.419608
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/WallPadding6.jpg
+
+newmtl color1
+Ka 0.000000 0.000000 0.000000
+Kd 0.145098 0.137255 0.137255
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/color1.png
+
+newmtl MetalAluminumAnodized_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/MetalAluminumAnodized_day.png
+
+newmtl Groundcover_Sand_Smooth1
+Ka 0.000000 0.000000 0.000000
+Kd 0.713725 0.580392 0.396078
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Groundcover_Sand_Smooth1.jpg
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295.png
+
+newmtl pitchingrubber
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/pitchingrubber.png
+
+newmtl image_qv
+Ka 0.000000 0.000000 0.000000
+Kd 0.847059 0.847059 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/image_qv.png
+
+newmtl home_plate1
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/home_plate1.png
+
+newmtl Metal_Aluminum_Anodized1
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.819608 0.858824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Metal_Aluminum_Anodized1.jpg
+
+newmtl lights_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.682353 0.682353 0.698039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/lights_day.png
+
+newmtl videoboard
+Ka 0.000000 0.000000 0.000000
+Kd 0.317647 0.380392 0.360784
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/videoboard.png
+
+newmtl Home_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.792157 0.741176 0.749020
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Home_Dugout.png
+
+newmtl Away_Dugout
+Ka 0.000000 0.000000 0.000000
+Kd 0.741176 0.262745 0.349020
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Away_Dugout.png
+
+newmtl lg_twins
+Ka 0.000000 0.000000 0.000000
+Kd 0.141176 0.039216 0.058824
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/lg_twins.png
+
+newmtl AmorePacificGroup
+Ka 0.000000 0.000000 0.000000
+Kd 0.956863 0.964706 0.972549
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/AmorePacificGroup.png
+
+newmtl AsianaAirlines
+Ka 0.000000 0.000000 0.000000
+Kd 0.972549 0.949020 0.952941
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/AsianaAirlines.png
+
+newmtl CoWon
+Ka 0.000000 0.000000 0.000000
+Kd 0.807843 0.807843 0.807843
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/CoWon.png
+
+newmtl Crown_Confectionary
+Ka 0.000000 0.000000 0.000000
+Kd 0.941176 0.862745 0.898039
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Crown_Confectionary.png
+
+newmtl Hankook_Tires
+Ka 0.000000 0.000000 0.000000
+Kd 0.992157 0.901961 0.847059
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/Hankook_Tires.png
+
+newmtl HiteJinro
+Ka 0.000000 0.000000 0.000000
+Kd 0.890196 0.933333 0.964706
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/HiteJinro.png
+
+newmtl OutfieldAd1
+Ka 0.000000 0.000000 0.000000
+Kd 0.603922 0.815686 0.862745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/OutfieldAd1.png
+
+newmtl LG
+Ka 0.000000 0.000000 0.000000
+Kd 0.878431 0.741176 0.803922
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/LG.png
+
+newmtl line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1
+Ka 0.000000 0.000000 0.000000
+Kd 0.831373 0.815686 0.792157
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1.png
+
+newmtl pitchingrubber1
+Ka 0.000000 0.000000 0.000000
+Kd 0.976471 0.976471 0.945098
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/pitchingrubber1.png
+
+newmtl home_plate2
+Ka 0.000000 0.000000 0.000000
+Kd 0.815686 0.756863 0.662745
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/home_plate2.png
+
+newmtl skyline_day
+Ka 0.000000 0.000000 0.000000
+Kd 0.117647 0.125490 0.125490
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+map_Kd Jamsil_baseball_stadium_Textures/skyline_day.png
+
+#EOF

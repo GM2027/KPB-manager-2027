@@ -725,8 +725,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     // GLB UV 는 위쪽이 v=0 (flipY=false) 인데 캔버스 텍스처는 flipY=true → 상하 반전 사본 사용
     //  (캔버스는 원본과 공유 · 사본의 갱신 표시는 ledCloneRef 로 전광판을 다시 그릴 때마다 올림)
     const tex = ledTex.clone();
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
     if (!shell.ledUvBottomUp) {
-      tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.y = -1;
       tex.offset.y = 1;
     }

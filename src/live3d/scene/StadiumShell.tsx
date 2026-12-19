@@ -82,6 +82,108 @@ const JAMSIL_FILES: [string, string, string] = ['jamsil_stadium', 'jamsil_stadiu
 const JAMSIL_ALT_FILES: [string, string, string] = ['jamsil_alt_2027', 'jamsil_alt_2027_lod1', 'jamsil_alt_2027_lod2'];
 
 /** 구장 모델 (홈플레이트 위치·방향은 위에서 내려다본 렌더로 측정) */
+// 서울 듀오스 스타디움(잠실 · 듀오스 홈): 사용자 제공 원본 모델 'Jamsil_baseball_stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+//  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
+const JAMSIL_LG_ORIGINAL: ShellConfig = {
+  file: 'jamsil_lg_original',
+  plate: [0, 0],
+  rotDeg: 0,
+  native: { lodFiles: ['jamsil_lg_original', 'jamsil_lg_original', 'jamsil_lg_original'] },
+  originalObj: {
+    dir: 'jamsil_lg_original',
+    obj: 'Jamsil_baseball_stadium.obj',
+    mtl: 'Jamsil_baseball_stadium.mtl',
+    rotYDeg: 45,
+    hideMaterials: [
+      'Baseball_grass', 'Groundcover_Sand_Smooth1', 'home_plate1', 'home_plate2', 'pitchingrubber', 'pitchingrubber1',
+      'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+      'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
+    ],
+    ledMaterial: 'videoboard',
+    textureOverrides: {
+      lg_twins: '/logos/hd/LG.png',
+      Home_Dugout: 'Jamsil_baseball_stadium_Textures/Home_Dugout.png',
+      Away_Dugout: 'Jamsil_baseball_stadium_Textures/Away_Dugout.png',
+      OutfieldAd1: 'Jamsil_baseball_stadium_Textures/OutfieldAd1.png',
+      LG: 'Jamsil_baseball_stadium_Textures/LG.png',
+    },
+    invisibleMaterials: ['skyline_day'],
+    seatSurfaces: {
+      slope: ['crowd_new_1', 'crowd_new_2', 'Crowd_new_3'],
+      flat: [],
+      palette: { upper: '#8e1b2e', behindHome: '#1c1c20', infieldSide: '#a82238', main: '#2d7a42' },
+    },
+    fenceAds: {
+      wallMaterial: 'wall_padding',
+      backstopMaterial: 'wall_padding2',
+      hideMaterials: ['AmorePacificGroup', 'AsianaAirlines', 'CoWon', 'Crown_Confectionary', 'Hankook_Tires', 'HiteJinro'],
+      dir: '/live3d/stadiums/sajik_original/fence_ads/',
+      panelY0: 0.35,
+      panelH: 1.9,
+      ads: [
+        'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+        'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+        'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+      ],
+    },
+  },
+};
+
+// 인천 익스플로러스 스타디움(문학 야구장): 사용자 제공 원본 모델 'Munhak Baseball Stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+//  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
+const INCHEON_ORIGINAL: ShellConfig = {
+  file: 'incheon_original',
+  plate: [0, 0],
+  rotDeg: 0,
+  native: { lodFiles: ['incheon_original', 'incheon_original', 'incheon_original'] },
+  bigboard: true,
+  originalObj: {
+    dir: 'incheon_original',
+    obj: 'Munhak Baseball Stadium.obj',
+    mtl: 'Munhak Baseball Stadium.mtl',
+    rotYDeg: 45,
+    hideMaterials: [
+      'Baseball_grass', 'Groundcover_Sand_Smooth1', 'home_plate1', 'pitchingrubber',
+      'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+    ],
+    ledMaterial: 'SK0455web',
+    textureOverrides: {
+      sk_wyverns: '/logos/hd/SK.png',
+      Home_Dugout: 'Munhak Baseball Stadium_Textures/Home_Dugout.png',
+      Away_Dugout: 'Munhak Baseball Stadium_Textures/Away_Dugout.png',
+      banner1: 'Munhak Baseball Stadium_Textures/banner1.png',
+      banner2: 'Munhak Baseball Stadium_Textures/banner2.png',
+      '1200pxSK_Hynixsvg': 'Munhak Baseball Stadium_Textures/1200pxSK_Hynixsvg.png',
+      outfieldtarps: 'Munhak Baseball Stadium_Textures/outfieldtarps.png',
+      LG: 'Munhak Baseball Stadium_Textures/LG.png',
+      Oriental_Brewing_company: 'Munhak Baseball Stadium_Textures/Oriental_Brewing_company.png',
+      AmorePacificGroup: 'Munhak Baseball Stadium_Textures/AmorePacificGroup.png',
+      Crown_Confectionary: 'Munhak Baseball Stadium_Textures/Crown_Confectionary.png',
+      Samyang: 'Munhak Baseball Stadium_Textures/Samyang.png',
+    },
+    cutoutMaterials: ['Material18', 'Material33'],
+    invisibleMaterials: ['skyline_day'],
+    seatSurfaces: {
+      slope: ['crowd_new_1', 'crowd_new_2', 'Crowd_new_3'],
+      flat: [],
+      palette: { upper: '#c8102e', behindHome: '#13254d', infieldSide: '#a61229', main: '#2b6e3f' },
+    },
+    fenceAds: {
+      wallMaterial: 'wall_padding',
+      backstopMaterial: 'wall_padding2',
+      hideMaterials: ['OutfieldAd1', 'OutfieldAd2', 'OutfieldAd3', 'KEPCO', 'HiteJinro', 'Samsung'],
+      dir: '/live3d/stadiums/sajik_original/fence_ads/',
+      panelY0: 0.35,
+      panelH: 1.9,
+      ads: [
+        'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+        'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+        'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+      ],
+    },
+  },
+};
+
 // 서울 그리즐리 스타디움(잠실 · 그리즐리스 홈): 사용자 제공 원본 모델 'Jamsil_baseball_stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
 //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
 const JAMSIL_DOOSAN_ORIGINAL: ShellConfig = {
@@ -130,7 +232,7 @@ const JAMSIL_DOOSAN_ORIGINAL: ShellConfig = {
 };
 
 const SHELLS: Record<string, ShellConfig> = {
-  lg: { file: 'lg', plate: [0.018, 0.284], rotDeg: 0 },
+  lg: JAMSIL_LG_ORIGINAL,
   doosan: JAMSIL_DOOSAN_ORIGINAL,
   // 서울 가디언즈 스타디움(고척 스카이돔): 사용자 제공 원본 모델 'Gocheok Sykdome.obj' 를 그대로 직접 로드 (변환·재제작 없음)
   //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
@@ -346,7 +448,7 @@ const SHELLS: Record<string, ShellConfig> = {
       },
     },
   },
-  ssg: { file: 'ssg', plate: [-0.065, 0.183], rotDeg: 15 },
+  ssg: INCHEON_ORIGINAL,
   // 광주 팬서스 스타디움(챔피언스 필드): 사용자 제공 원본 모델 'Gwangju-Kia Champions Field.obj' 를 그대로 직접 로드 (변환·재제작 없음)
   //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
   kia: {
@@ -426,7 +528,8 @@ const SHELLS: Record<string, ShellConfig> = {
         Oriental_Brewing_company: 'Suwon Baseball Stadium_Textures/Oriental_Brewing_company.png',
         Nongheim: 'Suwon Baseball Stadium_Textures/Nongheim.png',
       },
-      cutoutMaterials: ['skyline_day', 'outfieldsign_day', 'Material18'],
+      cutoutMaterials: ['outfieldsign_day', 'Material18'],
+      invisibleMaterials: ['skyline_day'],
       seatSurfaces: {
         slope: ['Crowd_new_3'],
         flat: ['crowd_new_2'],
@@ -497,36 +600,30 @@ const SHELLS: Record<string, ShellConfig> = {
       },
     },
   },
-  // 서울 잠실야구장: LG 홈은 Blender 절차 모델 · 두산(서울 그리즐리스) 홈은 원본 모델 'Jamsil_baseball_stadium.obj' 직접 로드 (2027~ 전 시즌 동일)
-  jamsil_lg: { file: 'jamsil_stadium', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_FILES }, theme: 'lg' },
+  // 서울 잠실야구장: LG(서울 듀오스)·두산(서울 그리즐리스) 모두 사용자 제공 원본 모델 'Jamsil_baseball_stadium.obj' 직접 로드 (2027~ 전 시즌 동일)
+  jamsil_lg: JAMSIL_LG_ORIGINAL,
   jamsil_doosan: JAMSIL_DOOSAN_ORIGINAL,
-  // 2027~2031 대체 구장 (LG 홈은 대체 구장 모델 유지 · 두산 홈은 원본 서울 그리즐리 스타디움 그대로 사용)
-  jamsil_alt_lg: { file: 'jamsil_alt_2027', plate: [0, 0], rotDeg: 0, native: { lodFiles: JAMSIL_ALT_FILES }, theme: 'lg' },
+  // 2027~2031 시즌도 LG·두산 모두 각각의 원본 서울 스타디움 그대로 사용
+  jamsil_alt_lg: JAMSIL_LG_ORIGINAL,
   jamsil_alt_doosan: JAMSIL_DOOSAN_ORIGINAL,
-  // 인천 SSG 랜더스필드: Blender 절차 모델 (blender/ssg_landers_field/generate_ssg_landers_field.py) — 기존 'ssg' 모델 파일은 그대로 둠
-  //  청라 돔구장은 개장 시즌 확정 후 별도 키(ssg_cheongna_dome)·모델 파일로 추가 (현재 미제작)
-  ssg_landers: {
-    file: 'ssg_landers_field',
-    plate: [0, 0],
-    rotDeg: 0,
-    native: { lodFiles: ['ssg_landers_field', 'ssg_landers_field_lod1', 'ssg_landers_field_lod2'] },
-    bigboard: true,
-  },
+  // 인천 익스플로러스 스타디움(문학 야구장): 사용자 제공 원본 모델 'Munhak Baseball Stadium.obj' 직접 로드 (초대형 빅보드 포함)
+  ssg_landers: INCHEON_ORIGINAL,
 };
 
 /**
  * 구장 이름(+홈 구단·시즌) → 모델 키. 제2구장·중립·신생 구단 구장은 null (절차 관중석)
- * 잠실: 홈팀(LG/두산)별 테마 · 2027~2031 시즌은 대체 구장 모델. (기존 'lg'·'doosan' 모델 파일은 그대로 둠)
+ * 잠실: 홈팀(LG/두산)별 원본 모델 사용.
  */
 export function stadiumShellKey(stadiumName: string, homeTeamId: string, season?: number): string | null {
   const n = stadiumNameForShellMatch(stadiumName);
   if (stadiumName.includes('그리즐리')) return 'jamsil_doosan';
+  if (stadiumName.includes('듀오스')) return 'jamsil_lg';
   if (n.includes('잠실')) return `${isJamsilAltParkSeason(season) ? 'jamsil_alt' : 'jamsil'}_${homeTeamId === '두산' ? 'doosan' : 'lg'}`;
   if (n.includes('고척')) return 'kiwoom';
   if (n.includes('한화생명') || n.includes('대전')) return 'hanwha';
   if (n.includes('창원NC') || n.includes('창원엔씨')) return 'nc';
   if (n.includes('사직')) return 'lotte';
-  if (n.includes('랜더스필드') || n.includes('문학')) return 'ssg_landers';
+  if (n.includes('랜더스필드') || n.includes('문학') || n.includes('인천')) return 'ssg_landers';
   if (n.includes('챔피언스필드') && n.includes('광주')) return 'kia';
   if (n.includes('위즈파크') || n.includes('수원')) return 'kt';
   if (n.includes('라이온즈파크') || n.includes('대구')) return 'samsung';
@@ -796,7 +893,27 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
             if (o.ledMaterial) {
               model.traverse((c) => {
                 const m = c as THREE.Mesh;
-                if (m.isMesh && !Array.isArray(m.material) && m.material.name === o.ledMaterial) m.name = 'LED_Main';
+                if (m.isMesh && !Array.isArray(m.material) && m.material.name === o.ledMaterial) {
+                  m.name = 'LED_Main';
+                  // 원본 OBJ 전광판 UV가 [0,1]을 벗어난 경우(예: 문학 빅보드 v∈[0.98,1.98]) [0,1]로 정규화해 화면이 정확히 꽉 차게 표시
+                  const uv = m.geometry.getAttribute('uv');
+                  if (uv && uv.count > 0) {
+                    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+                    for (let i = 0; i < uv.count; i++) {
+                      const u = uv.getX(i), v = uv.getY(i);
+                      if (u < minU) minU = u; if (u > maxU) maxU = u;
+                      if (v < minV) minV = v; if (v > maxV) maxV = v;
+                    }
+                    if (minU < -0.05 || maxU > 1.05 || minV < -0.05 || maxV > 1.05) {
+                      const spanU = Math.max(1e-5, maxU - minU);
+                      const spanV = Math.max(1e-5, maxV - minV);
+                      for (let i = 0; i < uv.count; i++) {
+                        uv.setXY(i, (uv.getX(i) - minU) / spanU, (uv.getY(i) - minV) / spanV);
+                      }
+                      uv.needsUpdate = true;
+                    }
+                  }
+                }
               });
             }
             root.rotation.y = THREE.MathUtils.degToRad(o.rotYDeg);

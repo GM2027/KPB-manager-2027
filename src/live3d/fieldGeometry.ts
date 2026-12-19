@@ -66,16 +66,15 @@ export const SAMSUNG_LIONS_PARK_DIMENSIONS: FieldDimensions = {
 };
 
 /**
- * 수원 KT 위즈 파크 (곡선 담장) — 3D 구장 모델(blender/kt_wiz_park)과 같은 규격.
- * 좌우 98m · 좌우중간 115m · 중앙 120m · 담장 4m (요청 사양)
+ * 수원 소서러스 스타디움(Suwon Baseball Stadium 원본 OBJ 실측 규격 · 좌 98.5 · 좌중 114.5 · 중앙 119.5 · 우중 110.5 · 우 91.5 · 담장 2.44m) — 표시 전용
  */
 export const KT_WIZ_PARK_DIMENSIONS: FieldDimensions = {
-  leftM: 98,
-  leftCenterM: 115,
-  centerM: 120,
-  rightCenterM: 115,
-  rightM: 98,
-  fenceHeightM: 4.0,
+  leftM: 98.5,
+  leftCenterM: 114.5,
+  centerM: 119.5,
+  rightCenterM: 110.5,
+  rightM: 91.5,
+  fenceHeightM: 2.44,
   trackTint: 'rgba(190,38,28,0.5)',
   homeDirtRadiusM: 5.2,
 };
@@ -93,16 +92,15 @@ export const KIA_CHAMPIONS_FIELD_DIMENSIONS: FieldDimensions = {
 };
 
 /**
- * 서울 잠실야구장 (곡선 담장) — 3D 구장 모델(blender/jamsil_stadium, jamsil_classic)과 같은 규격. 표시 전용.
- * 좌우 100m · 중앙 125m 는 공식 수치, 좌우중간 120m · 담장 2.65m 는 추정치 (jamsil_stadium_config.json 에 기록)
+ * 서울 잠실야구장(서울 듀오스·그리즐리스 원본 OBJ 실측 규격 · 좌 99.8 · 좌중 111.8 · 중앙 116.8 · 우중 107.2 · 우 93.2 · 담장 2.44m) — 표시 전용
  */
 export const JAMSIL_DIMENSIONS: FieldDimensions = {
-  leftM: 100,
-  leftCenterM: 120,
-  centerM: 125,
-  rightCenterM: 120,
-  rightM: 100,
-  fenceHeightM: 2.65,
+  leftM: 99.8,
+  leftCenterM: 111.8,
+  centerM: 116.8,
+  rightCenterM: 107.2,
+  rightM: 93.2,
+  fenceHeightM: 2.44,
 };
 
 /**
@@ -119,16 +117,15 @@ export const JAMSIL_ALT_2027_DIMENSIONS: FieldDimensions = {
 };
 
 /**
- * 인천 SSG 랜더스필드 (곡선 담장) — 3D 구장 모델(blender/ssg_landers_field)과 같은 규격. 표시 전용.
- * 좌우 95m · 좌우중간 115m · 중앙 120m (요청 사양) · 담장 2.42m (2017 보도 수치, 개장 설계값 2.8m)
+ * 인천 익스플로러스 스타디움(Munhak Baseball Stadium 원본 OBJ 실측 규격 · 좌 99.0 · 좌중 111.5 · 중앙 118.0 · 우중 111.0 · 우 98.0 · 담장 2.44m) — 표시 전용
  */
 export const SSG_LANDERS_FIELD_DIMENSIONS: FieldDimensions = {
-  leftM: 95,
-  leftCenterM: 115,
-  centerM: 120,
-  rightCenterM: 115,
-  rightM: 95,
-  fenceHeightM: 2.42,
+  leftM: 99.0,
+  leftCenterM: 111.5,
+  centerM: 118.0,
+  rightCenterM: 111.0,
+  rightM: 98.0,
+  fenceHeightM: 2.44,
 };
 
 /**
