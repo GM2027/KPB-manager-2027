@@ -19,6 +19,7 @@ import {
   TeamId,
 } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { getCustomTeamLogo } from '../utils/customTeamLogoRegistry';
 
 export type NewsVisualLayout =
   | 'player_spotlight'
@@ -626,10 +627,10 @@ export function resolveNewsArticleVisual(
   let specialEmblemUrl: string | undefined;
   let specialEmblemAlt: string | undefined;
   if (isSangmu) {
-    specialEmblemUrl = resolvePublicAssetUrl('/logos/SM.png');
+    specialEmblemUrl = getCustomTeamLogo('상무') || resolvePublicAssetUrl('/logos/SM.png');
     specialEmblemAlt = '상무 피닉스';
   } else if (isUlsanFutures) {
-    specialEmblemUrl = resolvePublicAssetUrl('/logos/UL.png');
+    specialEmblemUrl = getCustomTeamLogo('울산') || resolvePublicAssetUrl('/logos/UL.png');
     specialEmblemAlt = '울산 웨일즈';
   } else if (!primaryTeamId && !mlbTeam) {
     specialEmblemUrl = resolvePublicAssetUrl('/logos/KPB.png');

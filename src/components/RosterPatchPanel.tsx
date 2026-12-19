@@ -421,7 +421,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li><code>teams.json</code> (선택): 구단명·약칭·구장명·팀 컬러 오버라이드</li>
             <li><code>players.json</code> 또는 <code>players.csv</code>: 기존 선수 능력치·이름·소속 수정 및 신규 선수 추가</li>
             <li><code>coaches.json</code> (선택): 구단별 감독·코치 수정</li>
-            <li><code>logos/LG.png</code>, <code>logos/HH.png</code> 등: 구단 로고 일괄 교체</li>
+            <li><code>logos/LG.png</code>, <code>logos/HH.png</code>, <code>logos/SM.png</code>(상무), <code>logos/UL.png</code>(울산) 등: 구단 로고 일괄 교체</li>
             <li>
               <code>portraits/LG/선수명.png</code>, <code>portraits/선수ID.png</code> 또는 <code>public_portraits</code> 폴더 전체
               (<code>kbo/*</code>·<code>ulsan/*</code>·<code>virtual/rookies/*</code>·<code>virtual-team/*</code>)를 그대로 압축해 넣으면

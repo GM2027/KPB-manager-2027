@@ -232,18 +232,28 @@ interface FuturesTeamLogoProps {
 }
 
 export const FuturesTeamLogo: React.FC<FuturesTeamLogoProps> = ({ teamId, size = 'sm' }) => {
+  const customLogos = useSyncExternalStore(
+    subscribeCustomTeamLogos,
+    getCustomTeamLogosSnapshot,
+    getCustomTeamLogosSnapshot
+  );
+  const effectiveCustomUrl =
+    teamId === '상무' || teamId === '울산' ? customLogos[teamId] : undefined;
   const [urlIndex, setUrlIndex] = useState(0);
 
   useEffect(() => {
     preloadAllKboTeamLogos();
     setUrlIndex(0);
-  }, [teamId]);
+  }, [teamId, effectiveCustomUrl]);
 
   if (teamId !== '상무' && teamId !== '울산') {
     return <TeamLogo teamId={teamId} size={size} />;
   }
 
   const meta = SPECIAL_FUTURES_LOGOS[teamId];
+  const effectiveLogoUrls = effectiveCustomUrl
+    ? [effectiveCustomUrl, ...meta.logoUrls]
+    : meta.logoUrls;
   const dims =
     size === 'lg'
       ? 'w-12 h-12'
@@ -253,7 +263,7 @@ export const FuturesTeamLogo: React.FC<FuturesTeamLogoProps> = ({ teamId, size =
       ? 'w-6 h-6'
       : 'w-5 h-5';
   const padClass = size === 'lg' ? 'p-1' : size === 'md' ? 'p-0.5' : 'p-[1px]';
-  const currentUrl = meta.logoUrls[urlIndex];
+  const currentUrl = effectiveLogoUrls[urlIndex];
 
   if (currentUrl) {
     return (

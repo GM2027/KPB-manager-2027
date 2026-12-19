@@ -12,6 +12,7 @@ import {
   CareerSave,
   CoachRole,
   CoachTacticalStyle,
+  FuturesTeamId,
   Player,
   PlayerCategory,
   PlayerRole,
@@ -270,6 +271,28 @@ const VALID_COACH_ROLES = new Set<CoachRole>([
   '트레이닝코치',
 ]);
 
+const SPECIAL_FUTURES_LOGO_ALIAS_MAP: Record<string, '상무' | '울산'> = {
+  sm: '상무',
+  상무: '상무',
+  '상무 피닉스': '상무',
+  상무피닉스: '상무',
+  '상무 야구단': '상무',
+  상무야구단: '상무',
+  국군체육부대: '상무',
+  sangmu: '상무',
+  'sangmu phoenix': '상무',
+  sangmuphoenix: '상무',
+  ul: '울산',
+  울산: '울산',
+  '울산 웨일즈': '울산',
+  울산웨일즈: '울산',
+  웨일즈: '울산',
+  ulsan: '울산',
+  whales: '울산',
+  'ulsan whales': '울산',
+  ulsanwhales: '울산',
+};
+
 export function resolvePatchTeamId(raw: unknown): TeamId | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -277,6 +300,24 @@ export function resolvePatchTeamId(raw: unknown): TeamId | null {
   if (trimmed in KBO_TEAMS) return trimmed as TeamId;
   const lower = trimmed.toLowerCase();
   return TEAM_ALIAS_MAP[lower] ?? null;
+}
+
+/** 구단 로고 파일명 매칭 (10개 구단 + 신생 + 퓨처스 상무/SM · 울산 웨일즈/UL 포함) */
+export function resolvePatchLogoTeamKey(raw: unknown): FuturesTeamId | null {
+  if (typeof raw !== 'string') return null;
+  const normalized = raw.normalize('NFC').trim();
+  if (!normalized) return null;
+  const stripped = normalized.replace(/^(?:emblem|logo)[_\-\s]+/i, '').trim();
+  const candidates = stripped && stripped !== normalized ? [normalized, stripped] : [normalized];
+  for (const cand of candidates) {
+    const tid = resolvePatchTeamId(cand);
+    if (tid) return tid;
+    const lower = cand.toLowerCase();
+    if (SPECIAL_FUTURES_LOGO_ALIAS_MAP[lower]) {
+      return SPECIAL_FUTURES_LOGO_ALIAS_MAP[lower];
+    }
+  }
+  return null;
 }
 
 function normalizePosition(raw: unknown, role?: PlayerRole): Position | undefined {
@@ -860,7 +901,7 @@ export async function parseRosterPatchZip(
         }
       }
 
-      // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg)
+      // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg — 상무 SM · 울산 UL 포함)
       if (lowerPath.startsWith('logos/') || lowerPath.includes('/logos/')) {
         const mime = detectImageMime(entry.path);
         if (!mime) return;
@@ -868,9 +909,12 @@ export async function parseRosterPatchZip(
           .split('/')
           .pop()!
           .replace(/\.[^.]+$/, '');
-        const tid = resolvePatchTeamId(stem);
+        const tid = resolvePatchLogoTeamKey(stem);
         if (tid) {
-          clubLogos[tid] = bytesToImageDataUrl(entry.data, mime);
+          const isHdLogo = lowerPath.includes('/logos/hd/') || lowerPath.startsWith('logos/hd/');
+          if (isHdLogo || !clubLogos[tid]) {
+            clubLogos[tid] = bytesToImageDataUrl(entry.data, mime);
+          }
         }
         return;
       }
@@ -1370,11 +1414,11 @@ export function applyRosterPatchToCareerInPlace(
     teamsUpdated += 1;
   }
 
-  // 2) 구단 로고 오버라이드
+  // 2) 구단 로고 오버라이드 (1군 10개 구단 + 신생 + 상무·울산 퓨처스 구단 포함)
   if (Object.keys(patch.clubLogos).length > 0) {
     if (!career.customTeamLogos) career.customTeamLogos = {};
     for (const [tidRaw, dataUrl] of Object.entries(patch.clubLogos)) {
-      const tid = tidRaw as TeamId;
+      const tid = tidRaw as FuturesTeamId;
       if (typeof dataUrl === 'string' && dataUrl.length > 0) {
         career.customTeamLogos[tid] = dataUrl;
         logosUpdated += 1;
@@ -1664,7 +1708,7 @@ const TEAM_ID_TO_EXPORT_SLUG: Record<TeamId, string> = {
   신생: 'expansion',
 };
 
-const TEAM_ID_TO_LOGO_CODE: Record<TeamId, string> = {
+const TEAM_ID_TO_LOGO_CODE: Record<FuturesTeamId, string> = {
   LG: 'LG',
   두산: 'OB',
   키움: 'WO',
@@ -1676,6 +1720,8 @@ const TEAM_ID_TO_LOGO_CODE: Record<TeamId, string> = {
   롯데: 'LT',
   KIA: 'KIA',
   신생: 'EXP',
+  상무: 'SM',
+  울산: 'UL',
 };
 
 const INAUGURATION_SCENE_TO_FILENAME: Record<InaugurationSceneKey, string> = {
@@ -1822,7 +1868,7 @@ export function exportRosterPatchZipBytes(
     if (!dataUrl) continue;
     const bin = dataUrlToBinary(dataUrl);
     if (!bin) continue;
-    const code = TEAM_ID_TO_LOGO_CODE[tidRaw as TeamId] ?? tidRaw;
+    const code = TEAM_ID_TO_LOGO_CODE[tidRaw as FuturesTeamId] ?? tidRaw;
     files.push({ name: `logos/${code}.${bin.ext}`, data: bin.bytes });
     logoCount += 1;
   }

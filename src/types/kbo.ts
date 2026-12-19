@@ -4038,8 +4038,8 @@ export interface CareerSave {
     teamLogos?: Partial<Record<TeamId, string | null>>;
     teamNames?: Partial<Record<TeamId, { name: string; shortName: string; stadium?: string } | null>>;
   };
-  /** 에디터에서 사용자가 변경한 구단별 커스텀 로고 이미지 URL/Data URL */
-  customTeamLogos?: Partial<Record<TeamId, string>>;
+  /** 에디터·로스터 패치에서 사용자가 변경한 구단별 커스텀 로고 이미지 URL/Data URL (상무·울산 포함) */
+  customTeamLogos?: Partial<Record<FuturesTeamId, string>>;
   /** 에디터에서 사용자가 변경한 구단명·약칭·홈구장명 (10개 구단 + 창단 구단) */
   customTeamNames?: Partial<Record<TeamId, { name: string; shortName: string; stadium?: string }>>;
   /** 시즌 단위 구단 운영 투자 프로그램 (레거시 세이브 미존재 시 투자 없음) */

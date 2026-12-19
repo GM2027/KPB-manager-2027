@@ -95,6 +95,7 @@ import { RetiredCareerEditorPanel } from './RetiredCareerEditorPanel';
 import { ExpansionColorEditor } from './ExpansionColorEditor';
 import { TeamLogo } from './TeamLogo';
 import {
+  CustomTeamLogoMap,
   formatEditorImageSummary,
   isValidEditorImageUrl,
   processUploadedImageFile,
@@ -395,7 +396,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
   };
 
   const syncActiveTeamIdentityWithPatch = (
-    logos?: Partial<Record<TeamId, string>>,
+    logos?: CustomTeamLogoMap,
     names?: CustomTeamNameMap
   ) => {
     const activePatch = getActiveRosterPatch();

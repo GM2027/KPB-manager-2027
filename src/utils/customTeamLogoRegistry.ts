@@ -1,13 +1,13 @@
-import { TeamId } from '../types/kbo';
+import { FuturesTeamId } from '../types/kbo';
 
-export type CustomTeamLogoMap = Partial<Record<TeamId, string>>;
+export type CustomTeamLogoMap = Partial<Record<FuturesTeamId, string>>;
 
 let activeCustomTeamLogos: CustomTeamLogoMap = {};
 const listeners = new Set<() => void>();
 
 function shallowEqualLogoMaps(a: CustomTeamLogoMap, b: CustomTeamLogoMap): boolean {
-  const keysA = Object.keys(a) as TeamId[];
-  const keysB = Object.keys(b) as TeamId[];
+  const keysA = Object.keys(a) as FuturesTeamId[];
+  const keysB = Object.keys(b) as FuturesTeamId[];
   if (keysA.length !== keysB.length) return false;
   for (const k of keysA) {
     if (a[k] !== b[k]) return false;
@@ -17,14 +17,14 @@ function shallowEqualLogoMaps(a: CustomTeamLogoMap, b: CustomTeamLogoMap): boole
 
 /**
  * 현재 활성 화면(진행 중 커리어 또는 프리게임 에디터)의 커스텀 구단 로고 맵 동기화
- * - TeamLogo 컴포넌트 전체가 useSyncExternalStore로 구독하여 즉시 리렌더링됩니다.
+ * - TeamLogo / FuturesTeamLogo 컴포넌트 전체가 useSyncExternalStore로 구독하여 즉시 리렌더링됩니다.
  */
 export function setActiveCustomTeamLogos(logos?: CustomTeamLogoMap | null): void {
   const next: CustomTeamLogoMap = {};
   if (logos) {
     for (const [k, v] of Object.entries(logos)) {
       if (typeof v === 'string' && v.trim().length > 0) {
-        next[k as TeamId] = v.trim();
+        next[k as FuturesTeamId] = v.trim();
       }
     }
   }
@@ -43,7 +43,7 @@ export function getCustomTeamLogosSnapshot(): CustomTeamLogoMap {
   return activeCustomTeamLogos;
 }
 
-export function getCustomTeamLogo(teamId: TeamId): string | undefined {
+export function getCustomTeamLogo(teamId: FuturesTeamId): string | undefined {
   return activeCustomTeamLogos[teamId];
 }
 
