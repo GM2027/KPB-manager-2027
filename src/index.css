@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: 'KPB_Retired_Legends';
+  src:
+    url('./assets/fonts/KPB_Retired_Legends.woff') format('woff'),
+    url('./assets/fonts/KPB_Retired_Legends.ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   html {
     font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
@@ -15,6 +25,11 @@
   .font-mono-stats {
     font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
+  }
+
+  .font-retired-legends {
+    font-family: 'KPB_Retired_Legends', 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   button:not(:disabled) {

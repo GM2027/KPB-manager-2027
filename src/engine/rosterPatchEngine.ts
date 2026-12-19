@@ -1,4 +1,12 @@
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
+import { REAL_KBO_HISTORICAL_LEGENDS } from '../data/playerMetadata';
+import { KBO_OFFICIAL_ALL_TIME_RECORDS_2026 } from './franchiseSystems';
+import {
+  applyCustomHistoryNameWithMap,
+  buildRetiredNumberOverrideKey,
+  CustomHistoryNamesPayload,
+  normalizeArchiveRecordLabelKey,
+} from '../utils/customHistoryNameRegistry';
 import {
   extractNormalizedPortraitRelNoExt,
   normalizePortraitPatchPathKey,
@@ -158,6 +166,8 @@ export interface RosterPatchMeta {
   awardIconCount?: number;
   /** 새 게임 구단 선택 배너(CHOOSE YOUR CLUB) 커스텀 이미지 포함 여부 */
   hasClubSelectImage?: boolean;
+  /** 영구결번 레전드 · 역대 공식 기록 아카이브 이름 패치 항목 수 */
+  historyNameCount?: number;
 }
 
 export interface RosterPatchPackage {
@@ -183,6 +193,12 @@ export interface RosterPatchPackage {
   awardIcons?: CustomAwardIconMap;
   /** 새 게임 구단 선택 배너(CHOOSE YOUR CLUB) 커스텀 이미지 Data URL */
   clubSelectImage?: string;
+  /** 영구결번·역대 기록 이름 치환 맵 (`기존 가상 이름 -> 패치 이름`) */
+  historyNameMap?: Record<string, string>;
+  /** 구단+등번호 기반 영구결번 선수명 오버라이드 (`${teamId}::${number}` -> 선수명) */
+  retiredNumberNames?: Record<string, string>;
+  /** 역대 공식 기록 아카이브 보유자 오버라이드 (정규화된 기록 라벨 -> 보유자 문자열) */
+  recordHolderOverrides?: Record<string, string>;
   brandingRules?: BrandingTextRule[];
   disableVirtualBranding?: boolean;
   preGameEditorStore?: Partial<PreGameEditorStore>;
@@ -197,6 +213,7 @@ export interface RosterPatchApplySummary {
   coachesUpdated: number;
   logosUpdated: number;
   portraitsLinked: number;
+  historyNamesUpdated?: number;
   touchedTeams: TeamId[];
 }
 
@@ -1136,6 +1153,329 @@ function extractPortraitRelPathWithCase(entryPath: string, rawPath: string): str
   return null;
 }
 
+const OFFICIAL_RECORD_BY_NORM_LABEL = new Map(
+  KBO_OFFICIAL_ALL_TIME_RECORDS_2026.map((r) => [normalizeArchiveRecordLabelKey(r.label), r])
+);
+
+const HISTORICAL_LEGEND_BY_TEAM_NUM = new Map<string, string>(
+  REAL_KBO_HISTORICAL_LEGENDS.filter((l) => l.uniformNumber !== undefined).map((l) => [
+    buildRetiredNumberOverrideKey(l.teamId, l.uniformNumber!),
+    l.playerName,
+  ])
+);
+
+function extractLeadingHolderName(holder: string): string {
+  const idx = holder.indexOf('(');
+  return (idx >= 0 ? holder.slice(0, idx) : holder).normalize('NFC').trim();
+}
+
+function recordHistoryNamePair(
+  outNameMap: Record<string, string>,
+  fromRaw: unknown,
+  toRaw: unknown
+): void {
+  if (typeof fromRaw !== 'string' || typeof toRaw !== 'string') return;
+  const from = fromRaw.normalize('NFC').trim();
+  const to = toRaw.normalize('NFC').trim();
+  if (from && to && from !== to) {
+    outNameMap[from] = to;
+  }
+}
+
+function recordRetiredLegendOverride(
+  teamRaw: unknown,
+  numRaw: unknown,
+  newNameRaw: unknown,
+  matchNameRaw: unknown,
+  outNameMap: Record<string, string>,
+  outRetired: Record<string, string>
+): boolean {
+  const tid = resolvePatchTeamId(teamRaw);
+  const num =
+    typeof numRaw === 'number'
+      ? numRaw
+      : typeof numRaw === 'string' && numRaw.trim() !== ''
+        ? Number(numRaw.replace(/[^0-9-]/g, ''))
+        : NaN;
+  const newName = typeof newNameRaw === 'string' ? newNameRaw.normalize('NFC').trim() : '';
+  if (!tid || !Number.isFinite(num) || !newName) return false;
+
+  const key = buildRetiredNumberOverrideKey(tid, num);
+  outRetired[key] = newName;
+  if (typeof matchNameRaw === 'string' && matchNameRaw.trim()) {
+    recordHistoryNamePair(outNameMap, matchNameRaw, newName);
+  }
+  const canonicalLegendName = HISTORICAL_LEGEND_BY_TEAM_NUM.get(key);
+  if (canonicalLegendName && canonicalLegendName !== newName) {
+    outNameMap[canonicalLegendName] = newName;
+  }
+  return true;
+}
+
+function recordArchiveOverride(
+  labelRaw: unknown,
+  holderRaw: unknown,
+  nameRaw: unknown,
+  matchNameRaw: unknown,
+  outNameMap: Record<string, string>,
+  outRecords: Record<string, string>
+): boolean {
+  if (typeof labelRaw !== 'string' || !labelRaw.trim()) return false;
+  const normLabel = normalizeArchiveRecordLabelKey(labelRaw);
+  if (!normLabel) return false;
+  const canonical = OFFICIAL_RECORD_BY_NORM_LABEL.get(normLabel);
+  const holderStr = typeof holderRaw === 'string' ? holderRaw.normalize('NFC').trim() : '';
+  const nameStr = typeof nameRaw === 'string' ? nameRaw.normalize('NFC').trim() : '';
+
+  if (holderStr) {
+    if (!holderStr.includes('(') && canonical && canonical.holder.includes('(')) {
+      const canonicalLead = extractLeadingHolderName(canonical.holder);
+      if (canonicalLead && canonicalLead !== holderStr) {
+        outNameMap[canonicalLead] = holderStr;
+        outRecords[normLabel] = canonical.holder.replace(canonicalLead, holderStr);
+      } else {
+        outRecords[normLabel] = holderStr;
+      }
+    } else {
+      outRecords[normLabel] = holderStr;
+      if (canonical) {
+        const canonicalLead = extractLeadingHolderName(canonical.holder);
+        const nextLead = extractLeadingHolderName(holderStr);
+        if (canonicalLead && nextLead && canonicalLead !== nextLead) {
+          outNameMap[canonicalLead] = nextLead;
+        }
+      }
+    }
+    if (typeof matchNameRaw === 'string' && matchNameRaw.trim()) {
+      recordHistoryNamePair(outNameMap, matchNameRaw, extractLeadingHolderName(holderStr));
+    }
+    return true;
+  }
+
+  if (nameStr) {
+    if (typeof matchNameRaw === 'string' && matchNameRaw.trim()) {
+      recordHistoryNamePair(outNameMap, matchNameRaw, nameStr);
+    }
+    if (canonical) {
+      const canonicalLead = extractLeadingHolderName(canonical.holder);
+      if (canonicalLead && canonicalLead !== nameStr) {
+        outNameMap[canonicalLead] = nameStr;
+      }
+      outRecords[normLabel] = canonicalLead
+        ? canonical.holder.replace(canonicalLead, nameStr)
+        : nameStr;
+    } else {
+      outRecords[normLabel] = nameStr;
+    }
+    return true;
+  }
+
+  return false;
+}
+
+function ingestHistoryEntryObject(
+  rec: Record<string, unknown>,
+  outNameMap: Record<string, string>,
+  outRetired: Record<string, string>,
+  outRecords: Record<string, string>
+): void {
+  const label = rec.label ?? rec.record ?? rec.recordLabel ?? rec.title ?? rec.category ?? rec.부문 ?? rec.기록;
+  const holder = rec.holder ?? rec.holderName ?? rec.보유자 ?? rec.기록보유자;
+  const team = rec.teamId ?? rec.team ?? rec.club ?? rec.clubId ?? rec.구단;
+  const num = rec.number ?? rec.uniformNumber ?? rec.jerseyNumber ?? rec.no ?? rec.등번호 ?? rec.결번;
+  const matchName =
+    rec.matchName ??
+    rec.oldName ??
+    rec.from ??
+    rec.virtualName ??
+    rec.before ??
+    rec.기존이름 ??
+    rec.가상이름;
+  const newName =
+    rec.name ??
+    rec.playerName ??
+    rec.newName ??
+    rec.to ??
+    rec.realName ??
+    rec.after ??
+    rec.선수명 ??
+    rec.이름 ??
+    rec.실명;
+
+  if (label !== undefined && (holder !== undefined || newName !== undefined)) {
+    recordArchiveOverride(label, holder, newName, matchName, outNameMap, outRecords);
+    return;
+  }
+
+  if (team !== undefined && num !== undefined && newName !== undefined) {
+    recordRetiredLegendOverride(team, num, newName, matchName, outNameMap, outRetired);
+    return;
+  }
+
+  if (matchName !== undefined && newName !== undefined) {
+    recordHistoryNamePair(outNameMap, matchName, newName);
+  }
+}
+
+function ingestHistoryNamePayload(
+  raw: unknown,
+  outNameMap: Record<string, string>,
+  outRetired: Record<string, string>,
+  outRecords: Record<string, string>
+): void {
+  if (!raw || typeof raw !== 'object') return;
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (item && typeof item === 'object' && !Array.isArray(item)) {
+        ingestHistoryEntryObject(item as Record<string, unknown>, outNameMap, outRetired, outRecords);
+      }
+    }
+    return;
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const nestedKeys = [
+    'legends',
+    'retiredNumbers',
+    'retired_numbers',
+    'retired',
+    'hallOfFame',
+    'hall_of_fame',
+    'hof',
+    'records',
+    'clubRecords',
+    'club_records',
+    'archive',
+    'archiveRecords',
+    'officialRecords',
+    'historyNames',
+    'historyNameMap',
+    'nameMap',
+    'names',
+    'aliases',
+    '영구결번',
+    '역대기록',
+    '레전드',
+  ];
+  let handledNested = false;
+  for (const k of nestedKeys) {
+    if (obj[k] !== undefined) {
+      handledNested = true;
+      ingestHistoryNamePayload(obj[k], outNameMap, outRetired, outRecords);
+    }
+  }
+  if (handledNested) return;
+
+  // 단일 객체 엔트리 형태({ teamId, number, name } / { label, holder } / { from, to }) 체크
+  if (
+    ('label' in obj || 'record' in obj || 'from' in obj || 'matchName' in obj) &&
+    ('holder' in obj || 'name' in obj || 'playerName' in obj || 'to' in obj)
+  ) {
+    ingestHistoryEntryObject(obj, outNameMap, outRetired, outRecords);
+    return;
+  }
+  if (('teamId' in obj || 'team' in obj) && ('number' in obj || 'uniformNumber' in obj)) {
+    ingestHistoryEntryObject(obj, outNameMap, outRetired, outRecords);
+    return;
+  }
+
+  // 일반 사전 매핑 형태: { "이승열": "이승엽", "삼성::36": "이승엽", "KBO 통산 최다 홈런": "최정 (SSG · 현역)" }
+  for (const [k, v] of Object.entries(obj)) {
+    if (typeof v === 'string') {
+      const trimmedKey = k.normalize('NFC').trim();
+      const trimmedVal = v.normalize('NFC').trim();
+      if (!trimmedKey || !trimmedVal) continue;
+
+      const teamNumMatch = /^([^:]+)::(-?\d+)$/.exec(trimmedKey);
+      if (teamNumMatch) {
+        if (recordRetiredLegendOverride(teamNumMatch[1], Number(teamNumMatch[2]), trimmedVal, undefined, outNameMap, outRetired)) {
+          continue;
+        }
+      }
+
+      const normLabel = normalizeArchiveRecordLabelKey(trimmedKey);
+      if (OFFICIAL_RECORD_BY_NORM_LABEL.has(normLabel)) {
+        recordArchiveOverride(trimmedKey, trimmedVal, undefined, undefined, outNameMap, outRecords);
+        continue;
+      }
+
+      recordHistoryNamePair(outNameMap, trimmedKey, trimmedVal);
+    } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const sub = v as Record<string, unknown>;
+      const tid = resolvePatchTeamId(k);
+      if (tid) {
+        // { "삼성": { "36": "이승엽", "10": "양준혁" } } 형태 지원
+        for (const [subKey, subVal] of Object.entries(sub)) {
+          if (typeof subVal === 'string') {
+            recordRetiredLegendOverride(tid, subKey, subVal, undefined, outNameMap, outRetired);
+          } else if (subVal && typeof subVal === 'object') {
+            const subObj = subVal as Record<string, unknown>;
+            ingestHistoryEntryObject({ teamId: tid, number: subKey, ...subObj }, outNameMap, outRetired, outRecords);
+          }
+        }
+      } else {
+        ingestHistoryEntryObject({ label: k, matchName: k, ...sub }, outNameMap, outRetired, outRecords);
+      }
+    }
+  }
+}
+
+function countHistoryPatchEntries(
+  nameMap?: Record<string, string>,
+  retiredNumberNames?: Record<string, string>,
+  recordHolderOverrides?: Record<string, string>
+): number {
+  return (
+    Object.keys(nameMap ?? {}).length +
+    Object.keys(retiredNumberNames ?? {}).length +
+    Object.keys(recordHolderOverrides ?? {}).length
+  );
+}
+
+/**
+ * 활성 로스터 패치에서 영구결번·역대 공식 기록 아카이브에 즉시 반영할 이름 치환 맵을 추출합니다.
+ * - 명시적 legends.json/records.json 뿐 아니라 players/overseas/coaches의 matchName->name 및 brandingRules도 자동 연동
+ */
+export function extractPatchHistoryNames(
+  patch: RosterPatchPackage | null
+): CustomHistoryNamesPayload | null {
+  if (!patch) return null;
+  const nameMap: Record<string, string> = {};
+
+  for (const rule of patch.brandingRules ?? []) {
+    recordHistoryNamePair(nameMap, rule.from, rule.to);
+  }
+  for (const p of patch.players ?? []) {
+    if (p.matchName && p.name) recordHistoryNamePair(nameMap, p.matchName, p.name);
+  }
+  for (const ov of patch.overseasPlayers ?? []) {
+    if (ov.matchName && ov.name) recordHistoryNamePair(nameMap, ov.matchName, ov.name);
+  }
+  for (const c of patch.coaches ?? []) {
+    if (c.matchName && c.name) recordHistoryNamePair(nameMap, c.matchName, c.name);
+  }
+  for (const [k, v] of Object.entries(patch.historyNameMap ?? {})) {
+    recordHistoryNamePair(nameMap, k, v);
+  }
+
+  const retiredNumberNames: Record<string, string> = { ...(patch.retiredNumberNames ?? {}) };
+  for (const [key, newName] of Object.entries(retiredNumberNames)) {
+    const canonicalName = HISTORICAL_LEGEND_BY_TEAM_NUM.get(key);
+    if (canonicalName && newName && canonicalName !== newName && !nameMap[canonicalName]) {
+      nameMap[canonicalName] = newName;
+    }
+  }
+
+  const recordHolderOverrides: Record<string, string> = {
+    ...(patch.recordHolderOverrides ?? {}),
+  };
+
+  if (countHistoryPatchEntries(nameMap, retiredNumberNames, recordHolderOverrides) === 0) {
+    return null;
+  }
+  return { nameMap, retiredNumberNames, recordHolderOverrides };
+}
+
 export interface ParseRosterPatchZipOptions {
   onProgress?: (done: number, total: number) => void;
 }
@@ -1170,6 +1510,9 @@ export async function parseRosterPatchZip(
   const stadiumImages: CustomStadiumImageMap = {};
   const awardIcons: CustomAwardIconMap = {};
   let clubSelectImage: string | undefined;
+  const historyNameMap: Record<string, string> = {};
+  const retiredNumberNames: Record<string, string> = {};
+  const recordHolderOverrides: Record<string, string> = {};
   let preGameEditorStore: Partial<PreGameEditorStore> | undefined;
   const useBlobPortraits = isBrowserBlobRuntime();
 
@@ -1330,8 +1673,15 @@ export async function parseRosterPatchZip(
         return;
       }
 
-      // 3) CSV 선수 로스터 · 해외파 · 외국인 · 감독/코치 파일
+      // 3) CSV 선수 로스터 · 해외파 · 외국인 · 감독/코치 · 영구결번/역대기록 파일
       if (lowerPath.endsWith('.csv')) {
+        if (/(legend|retired|hof|hall[_-]?of[_-]?fame|record|archive|history|영구결번|역대기록|레전드)/i.test(baseName)) {
+          const csvRows = parseCsvRows(decodeZipText(entry.data));
+          for (const row of csvRows) {
+            ingestHistoryEntryObject(row, historyNameMap, retiredNumberNames, recordHolderOverrides);
+          }
+          return;
+        }
         if (/(coach|staff|manager|감독|코치)/i.test(baseName)) {
           const isManagerOnlyCsv = /(manager|감독)/i.test(baseName) && !/(coach|staff|코치)/i.test(baseName);
           const csvRows = parseCsvRows(decodeZipText(entry.data));
@@ -1399,6 +1749,29 @@ export async function parseRosterPatchZip(
           if (obj.coaches || obj.staff || obj.coachingStaff || obj.teamCoaches || obj.managers || obj.faCoaches || obj.fa_coaches) {
             coaches.push(...extractCoachesFromParsedJson(obj));
           }
+          if (
+            obj.legends ||
+            obj.retiredNumbers ||
+            obj.retired_numbers ||
+            obj.retired ||
+            obj.hallOfFame ||
+            obj.hall_of_fame ||
+            obj.hof ||
+            obj.records ||
+            obj.clubRecords ||
+            obj.club_records ||
+            obj.archive ||
+            obj.archiveRecords ||
+            obj.officialRecords ||
+            obj.historyNames ||
+            obj.historyNameMap ||
+            obj.nameMap ||
+            obj.영구결번 ||
+            obj.역대기록 ||
+            obj.레전드
+          ) {
+            ingestHistoryNamePayload(obj, historyNameMap, retiredNumberNames, recordHolderOverrides);
+          }
         }
         return;
       }
@@ -1431,6 +1804,13 @@ export async function parseRosterPatchZip(
       if (/(coach|staff|manager|감독|코치)/i.test(baseName)) {
         const isManagerOnlyJson = /(manager|감독)/i.test(baseName) && !/(coach|staff|코치)/i.test(baseName);
         coaches.push(...extractCoachesFromParsedJson(parsed, isManagerOnlyJson ? '감독' : undefined));
+        return;
+      }
+
+      // 영구결번 레전드 · KPB 역대 공식 기록 아카이브 JSON 파일
+      //   (legends.json, retired_numbers.json, retired.json, hof.json, records.json, archive.json, history.json, 영구결번.json, 역대기록.json, 레전드.json 등)
+      if (/(legend|retired|hof|hall[_-]?of[_-]?fame|record|archive|history|영구결번|역대기록|레전드)/i.test(baseName)) {
+        ingestHistoryNamePayload(parsed, historyNameMap, retiredNumberNames, recordHolderOverrides);
         return;
       }
 
@@ -1491,11 +1871,17 @@ export async function parseRosterPatchZip(
   const stadiumImageCount = countCustomStadiumImages(stadiumImages);
   const awardIconCount = countCustomAwardIcons(awardIcons);
   const overseasEntryCount = overseasPlayers.length;
+  const historyNameCount = countHistoryPatchEntries(
+    historyNameMap,
+    retiredNumberNames,
+    recordHolderOverrides
+  );
   const hasAnyContent =
     inaugurationImageCount > 0 ||
     stadiumImageCount > 0 ||
     awardIconCount > 0 ||
     Boolean(clubSelectImage) ||
+    historyNameCount > 0 ||
     teamOverrideCount > 0 ||
     players.length > 0 ||
     overseasEntryCount > 0 ||
@@ -1508,7 +1894,7 @@ export async function parseRosterPatchZip(
 
   if (!hasAnyContent) {
     throw new Error(
-      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json/csv, foreign.json, overseas.json, coaches.json, logos/*, awards/*, portraits/*, public_portraits/*, inauguration/*, stadiums/*, choose-your-club.* 중 하나 이상이 필요합니다)'
+      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json/csv, foreign.json, overseas.json, coaches.json, legends.json, records.json, logos/*, awards/*, portraits/*, public_portraits/*, inauguration/*, stadiums/*, choose-your-club.* 중 하나 이상이 필요합니다)'
     );
   }
 
@@ -1534,6 +1920,7 @@ export async function parseRosterPatchZip(
       ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
       ...(awardIconCount > 0 ? { awardIconCount } : {}),
       ...(clubSelectImage ? { hasClubSelectImage: true } : {}),
+      ...(historyNameCount > 0 ? { historyNameCount } : {}),
     },
     teams,
     players,
@@ -1547,6 +1934,9 @@ export async function parseRosterPatchZip(
     ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
     ...(awardIconCount > 0 ? { awardIcons } : {}),
     ...(clubSelectImage ? { clubSelectImage } : {}),
+    ...(Object.keys(historyNameMap).length > 0 ? { historyNameMap } : {}),
+    ...(Object.keys(retiredNumberNames).length > 0 ? { retiredNumberNames } : {}),
+    ...(Object.keys(recordHolderOverrides).length > 0 ? { recordHolderOverrides } : {}),
     brandingRules,
     disableVirtualBranding,
     preGameEditorStore,
@@ -1623,6 +2013,18 @@ export function mergeRosterPatchPackages(
   }
 
   const clubSelectImage = incoming.clubSelectImage ?? base.clubSelectImage;
+  const historyNameMap: Record<string, string> = {
+    ...(base.historyNameMap ?? {}),
+    ...(incoming.historyNameMap ?? {}),
+  };
+  const retiredNumberNames: Record<string, string> = {
+    ...(base.retiredNumberNames ?? {}),
+    ...(incoming.retiredNumberNames ?? {}),
+  };
+  const recordHolderOverrides: Record<string, string> = {
+    ...(base.recordHolderOverrides ?? {}),
+    ...(incoming.recordHolderOverrides ?? {}),
+  };
 
   const players = incoming.players.length > 0 ? incoming.players : base.players;
   let overseasPlayers: RosterPatchOverseasEntry[] | undefined;
@@ -1668,6 +2070,11 @@ export function mergeRosterPatchPackages(
   const stadiumImageCount = countCustomStadiumImages(stadiumImages);
   const awardIconCount = countCustomAwardIcons(awardIcons);
   const overseasEntryCount = overseasPlayers?.length ?? 0;
+  const historyNameCount = countHistoryPatchEntries(
+    historyNameMap,
+    retiredNumberNames,
+    recordHolderOverrides
+  );
 
   const incomingHasOwnMeta =
     incoming.meta.teamOverrideCount > 0 ||
@@ -1699,6 +2106,7 @@ export function mergeRosterPatchPackages(
       ...(stadiumImageCount > 0 ? { stadiumImageCount } : {}),
       ...(awardIconCount > 0 ? { awardIconCount } : {}),
       ...(clubSelectImage ? { hasClubSelectImage: true } : {}),
+      ...(historyNameCount > 0 ? { historyNameCount } : {}),
     },
     teams,
     players,
@@ -1712,6 +2120,9 @@ export function mergeRosterPatchPackages(
     ...(stadiumImageCount > 0 ? { stadiumImages } : {}),
     ...(awardIconCount > 0 ? { awardIcons } : {}),
     ...(clubSelectImage ? { clubSelectImage } : {}),
+    ...(Object.keys(historyNameMap).length > 0 ? { historyNameMap } : {}),
+    ...(Object.keys(retiredNumberNames).length > 0 ? { retiredNumberNames } : {}),
+    ...(Object.keys(recordHolderOverrides).length > 0 ? { recordHolderOverrides } : {}),
     brandingRules,
     disableVirtualBranding,
     preGameEditorStore,
@@ -1890,12 +2301,18 @@ function findMatchingOverseasPlayer(
 
 function applyOverseasEntryToCareerInPlace(
   career: CareerSave,
-  entry: RosterPatchOverseasEntry
+  entry: RosterPatchOverseasEntry,
+  runtimeNameMap?: Record<string, string>
 ): boolean {
   const target = findMatchingOverseasPlayer(career, entry);
   if (!target) return false;
   const prevName = target.name;
-  if (entry.name) target.name = entry.name;
+  if (entry.name) {
+    if (runtimeNameMap && prevName && prevName !== entry.name) {
+      recordHistoryNamePair(runtimeNameMap, prevName, entry.name);
+    }
+    target.name = entry.name;
+  }
   if (entry.birthDate) {
     target.birthDate = entry.birthDate;
     const yr = Number(entry.birthDate.slice(0, 4));
@@ -2005,6 +2422,11 @@ export function applyRosterPatchToCareerInPlace(
   let coachesUpdated = 0;
   let logosUpdated = 0;
   let portraitsLinked = 0;
+  let historyNamesUpdated = 0;
+  const runtimeNameMap: Record<string, string> = {};
+  for (const rule of patch.brandingRules ?? []) {
+    recordHistoryNamePair(runtimeNameMap, rule.from, rule.to);
+  }
 
   // 1) 구단명 · 구장명 · 컬러 오버라이드
   if (!career.customTeamNames) career.customTeamNames = {};
@@ -2075,7 +2497,7 @@ export function applyRosterPatchToCareerInPlace(
     const isExplicitOverseasId =
       /^kbo-ovr-/i.test(entry.permanentId ?? '') || /^kbo-ovr-/i.test(entry.id ?? '');
     if (isExplicitOverseasId) {
-      if (applyOverseasEntryToCareerInPlace(career, entry)) {
+      if (applyOverseasEntryToCareerInPlace(career, entry, runtimeNameMap)) {
         overseasUpdated += 1;
       }
       continue;
@@ -2084,6 +2506,7 @@ export function applyRosterPatchToCareerInPlace(
     const existing = findMatchingPlayer(career, entry);
     if (existing) {
       const prevTeam = existing.teamId;
+      const prevName = existing.name;
       if (entry.teamId && entry.teamId !== existing.teamId) {
         existing.formerTeamId = existing.teamId;
         existing.teamId = entry.teamId;
@@ -2092,7 +2515,12 @@ export function applyRosterPatchToCareerInPlace(
       } else {
         touchedTeams.add(existing.teamId);
       }
-      if (entry.name) existing.name = entry.name;
+      if (entry.name) {
+        if (prevName && prevName !== entry.name) {
+          recordHistoryNamePair(runtimeNameMap, prevName, entry.name);
+        }
+        existing.name = entry.name;
+      }
       if (entry.role) existing.role = entry.role;
       if (entry.position) existing.position = entry.position;
       if (entry.pitchRole) existing.pitchRole = entry.pitchRole;
@@ -2131,7 +2559,7 @@ export function applyRosterPatchToCareerInPlace(
         reconcilePlayerOotpRatingsWithOvrPotInPlace(existing);
       }
       playersUpdated += 1;
-    } else if (applyOverseasEntryToCareerInPlace(career, entry)) {
+    } else if (applyOverseasEntryToCareerInPlace(career, entry, runtimeNameMap)) {
       overseasUpdated += 1;
     } else if (
       career.ulsanWhales?.roster?.length &&
@@ -2143,7 +2571,12 @@ export function applyRosterPatchToCareerInPlace(
             (entry.birthDate && u.birthDate === entry.birthDate)
         );
         if (!ulsanHit) return false;
-        if (entry.name) ulsanHit.name = entry.name;
+        if (entry.name) {
+          if (ulsanHit.name && ulsanHit.name !== entry.name) {
+            recordHistoryNamePair(runtimeNameMap, ulsanHit.name, entry.name);
+          }
+          ulsanHit.name = entry.name;
+        }
         if (entry.ability !== undefined) ulsanHit.ability = clamp(Math.round(entry.ability), 35, 99);
         if (entry.potential !== undefined) {
           ulsanHit.potential = clamp(Math.round(entry.potential), ulsanHit.ability, 99);
@@ -2225,7 +2658,7 @@ export function applyRosterPatchToCareerInPlace(
 
   // 4-b) 해외파 한국인 선수 전용 패치 (overseas.json / overseas.csv / patch.json.overseasPlayers)
   for (const ovEntry of patch.overseasPlayers ?? []) {
-    if (applyOverseasEntryToCareerInPlace(career, ovEntry)) {
+    if (applyOverseasEntryToCareerInPlace(career, ovEntry, runtimeNameMap)) {
       overseasUpdated += 1;
     }
   }
@@ -2357,11 +2790,125 @@ export function applyRosterPatchToCareerInPlace(
   // 감독·코치 이름이 바뀐 경우 같은 구단 스태프의 경력 메모(예: "이강찬 감독 보좌")도 함께 갱신
   if (renamedCoaches.length > 0) {
     for (const { oldName, newName, teamId } of renamedCoaches) {
+      recordHistoryNamePair(runtimeNameMap, oldName, newName);
       if (teamId && teamId !== 'FA') {
         for (const mate of career.coaches?.[teamId] ?? []) {
           if (mate.careerNote?.includes(oldName)) {
             mate.careerNote = mate.careerNote.split(oldName).join(newName);
           }
+        }
+      }
+    }
+  }
+
+  // 6-b) 영구결번 레전드 · 명예의 전당 · KPB 역대 공식 기록 아카이브 이름 동기화
+  //   - players/overseas/coaches에서 이름이 바뀐 선수 + legends.json/records.json/brandingRules 명시 항목을 모두 반영
+  const explicitHistory = extractPatchHistoryNames(patch);
+  if (explicitHistory?.nameMap) {
+    for (const [from, to] of Object.entries(explicitHistory.nameMap)) {
+      recordHistoryNamePair(runtimeNameMap, from, to);
+    }
+  }
+  const retiredOverrides = explicitHistory?.retiredNumberNames ?? {};
+  const recordOverrides = explicitHistory?.recordHolderOverrides ?? {};
+  const sortedRuntimeNameEntries = Object.entries(runtimeNameMap).sort(
+    (a, b) => b[0].length - a[0].length
+  );
+  const hasAnyHistoryUpdates =
+    sortedRuntimeNameEntries.length > 0 ||
+    Object.keys(retiredOverrides).length > 0 ||
+    Object.keys(recordOverrides).length > 0;
+
+  if (hasAnyHistoryUpdates) {
+    if (career.leagueHistory?.retiredNumbers?.length) {
+      for (const rn of career.leagueHistory.retiredNumbers) {
+        const directName = retiredOverrides[buildRetiredNumberOverrideKey(rn.teamId, rn.number)];
+        const nextName = directName || applyCustomHistoryNameWithMap(rn.playerName, sortedRuntimeNameEntries);
+        if (nextName && nextName !== rn.playerName) {
+          recordHistoryNamePair(runtimeNameMap, rn.playerName, nextName);
+          rn.playerName = nextName;
+          historyNamesUpdated += 1;
+        }
+        if (rn.careerSummary) {
+          const nextSummary = applyCustomHistoryNameWithMap(rn.careerSummary, sortedRuntimeNameEntries);
+          if (nextSummary !== rn.careerSummary) rn.careerSummary = nextSummary;
+        }
+      }
+    }
+
+    // retiredNumbers 치환 결과까지 포함해 다시 정렬
+    const finalNameEntries = Object.entries(runtimeNameMap).sort(
+      (a, b) => b[0].length - a[0].length
+    );
+
+    if (career.leagueHistory?.hallOfFame?.length) {
+      for (const h of career.leagueHistory.hallOfFame) {
+        let directName: string | undefined;
+        const matchedLegend = REAL_KBO_HISTORICAL_LEGENDS.find(
+          (l) =>
+            l.teamId === h.teamId &&
+            l.uniformNumber !== undefined &&
+            (h.playerId === `hof-${l.playerName}` || h.playerName === l.playerName)
+        );
+        if (matchedLegend?.uniformNumber !== undefined) {
+          directName = retiredOverrides[buildRetiredNumberOverrideKey(matchedLegend.teamId, matchedLegend.uniformNumber)];
+        }
+        const nextName = directName || applyCustomHistoryNameWithMap(h.playerName, finalNameEntries);
+        if (nextName && nextName !== h.playerName) {
+          h.playerName = nextName;
+          historyNamesUpdated += 1;
+        }
+        if (h.careerSummary) {
+          const nextSummary = applyCustomHistoryNameWithMap(h.careerSummary, finalNameEntries);
+          if (nextSummary !== h.careerSummary) h.careerSummary = nextSummary;
+        }
+      }
+    }
+
+    if (career.clubLegendsHof?.length) {
+      for (const cl of career.clubLegendsHof) {
+        const directName =
+          cl.uniformNumber !== undefined
+            ? retiredOverrides[buildRetiredNumberOverrideKey(cl.teamId, cl.uniformNumber)]
+            : undefined;
+        const nextName = directName || applyCustomHistoryNameWithMap(cl.playerName, finalNameEntries);
+        if (nextName && nextName !== cl.playerName) {
+          cl.playerName = nextName;
+          historyNamesUpdated += 1;
+        }
+        if (cl.careerSummary) {
+          const nextSummary = applyCustomHistoryNameWithMap(cl.careerSummary, finalNameEntries);
+          if (nextSummary !== cl.careerSummary) cl.careerSummary = nextSummary;
+        }
+      }
+    }
+
+    if (career.leagueHistory?.clubRecords?.length) {
+      for (const rec of career.leagueHistory.clubRecords) {
+        const directHolder = recordOverrides[normalizeArchiveRecordLabelKey(rec.label)];
+        const nextHolder = directHolder
+          ? applyCustomHistoryNameWithMap(directHolder, finalNameEntries)
+          : applyCustomHistoryNameWithMap(rec.holder, finalNameEntries);
+        if (nextHolder && nextHolder !== rec.holder) {
+          rec.holder = nextHolder;
+          historyNamesUpdated += 1;
+        }
+      }
+    }
+
+    if (career.seasonHistory?.length) {
+      for (const sh of career.seasonHistory) {
+        if (sh.seasonMvpName) {
+          sh.seasonMvpName = applyCustomHistoryNameWithMap(sh.seasonMvpName, finalNameEntries);
+        }
+        if (sh.ksMvpName) {
+          sh.ksMvpName = applyCustomHistoryNameWithMap(sh.ksMvpName, finalNameEntries);
+        }
+        if (sh.hrLeader) {
+          sh.hrLeader = applyCustomHistoryNameWithMap(sh.hrLeader, finalNameEntries);
+        }
+        if (sh.winsLeader) {
+          sh.winsLeader = applyCustomHistoryNameWithMap(sh.winsLeader, finalNameEntries);
         }
       }
     }
@@ -2411,7 +2958,7 @@ export function applyRosterPatchToCareerInPlace(
     type: '엔트리',
     teamId: career.playerTeamId,
     summary: `ZIP 로스터 패치 [${patch.meta.name} v${patch.meta.version}] 적용 완료`,
-    detail: `구단 ${teamsUpdated}건 · 선수 수정 ${playersUpdated}명 · 신규 ${playersCreated}명${overseasUpdated > 0 ? ` · 해외파 ${overseasUpdated}명` : ''} · 코치 ${coachesUpdated}명 · 로고 ${logosUpdated}건 · 프로필 ${portraitsLinked}건`,
+    detail: `구단 ${teamsUpdated}건 · 선수 수정 ${playersUpdated}명 · 신규 ${playersCreated}명${overseasUpdated > 0 ? ` · 해외파 ${overseasUpdated}명` : ''} · 코치 ${coachesUpdated}명${historyNamesUpdated > 0 ? ` · 레전드/기록 ${historyNamesUpdated}건` : ''} · 로고 ${logosUpdated}건 · 프로필 ${portraitsLinked}건`,
   });
   career.updatedAt = new Date().toISOString();
 
@@ -2424,6 +2971,7 @@ export function applyRosterPatchToCareerInPlace(
     coachesUpdated,
     logosUpdated,
     portraitsLinked,
+    ...(historyNamesUpdated > 0 ? { historyNamesUpdated } : {}),
     touchedTeams: [...touchedTeams],
   };
 }
@@ -2516,6 +3064,7 @@ export interface ExportRosterPatchZipResult {
   inaugurationImageCount: number;
   awardIconCount: number;
   hasClubSelectImage: boolean;
+  historyNameCount: number;
   portraitCount: number;
   hasEditorStore: boolean;
 }
@@ -2828,6 +3377,52 @@ export function exportRosterPatchZipBytes(
     files.push({ name: 'coaches.json', data: JSON.stringify(coaches, null, 2) });
   }
 
+  // 9-b) 영구결번 레전드 · KPB 역대 공식 기록 아카이브 내보내기 (legends.json)
+  const exportedRetiredNumbers =
+    career?.leagueHistory?.retiredNumbers?.length
+      ? career.leagueHistory.retiredNumbers.map((rn) => {
+          const canonical = HISTORICAL_LEGEND_BY_TEAM_NUM.get(
+            buildRetiredNumberOverrideKey(rn.teamId, rn.number)
+          );
+          return {
+            teamId: rn.teamId,
+            number: rn.number,
+            ...(canonical && canonical !== rn.playerName ? { matchName: canonical } : {}),
+            name: rn.playerName,
+          };
+        })
+      : REAL_KBO_HISTORICAL_LEGENDS.filter((l) => l.uniformNumber !== undefined).map((l) => {
+          const key = buildRetiredNumberOverrideKey(l.teamId, l.uniformNumber!);
+          const patched = activePatch?.retiredNumberNames?.[key] ?? activePatch?.historyNameMap?.[l.playerName];
+          return {
+            teamId: l.teamId,
+            number: l.uniformNumber!,
+            matchName: l.playerName,
+            name: patched || l.playerName,
+          };
+        });
+  const exportedRecords =
+    career?.leagueHistory?.clubRecords?.length
+      ? career.leagueHistory.clubRecords.map((rec) => ({
+          label: rec.label,
+          holder: rec.holder,
+        }))
+      : KBO_OFFICIAL_ALL_TIME_RECORDS_2026.map((rec) => ({
+          label: rec.label,
+          holder:
+            activePatch?.recordHolderOverrides?.[normalizeArchiveRecordLabelKey(rec.label)] ??
+            rec.holder,
+        }));
+  const exportedLegendsPayload = {
+    retiredNumbers: exportedRetiredNumbers,
+    records: exportedRecords,
+    ...(activePatch?.historyNameMap && Object.keys(activePatch.historyNameMap).length > 0
+      ? { nameMap: activePatch.historyNameMap }
+      : {}),
+  };
+  files.push({ name: 'legends.json', data: JSON.stringify(exportedLegendsPayload, null, 2) });
+  const historyNameCount = exportedRetiredNumbers.length + exportedRecords.length;
+
   const readme = [
     `=== ${patchName} (v${patchVersion}) ===`,
     `내보내기 시각: ${manifest.exportedAt}`,
@@ -2841,6 +3436,7 @@ export function exportRosterPatchZipBytes(
     `- 단장 취임식 장면: ${inaugurationImageCount}장`,
     `- 시상·배지 아이콘: ${awardIconCount}종`,
     `- 구단 선택 배너: ${hasClubSelectImage ? '포함' : '없음'}`,
+    `- 영구결번·역대 기록(legends.json): ${historyNameCount}건`,
     `- 프로필 사진: ${portraitCount}장`,
     `- 프리게임 에디터 설정: ${hasEditorStore ? '포함' : '없음'}`,
     '',
@@ -2861,6 +3457,7 @@ export function exportRosterPatchZipBytes(
     inaugurationImageCount,
     awardIconCount,
     hasClubSelectImage,
+    historyNameCount,
     portraitCount,
     hasEditorStore,
   };
@@ -2926,6 +3523,22 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     },
   ];
 
+  const sampleLegends = {
+    retiredNumbers: [
+      { teamId: '삼성', number: 36, matchName: '이승열', name: '이승엽' },
+      { teamId: 'KIA', number: 18, matchName: '선동연', name: '선동열' },
+      { teamId: '한화', number: 21, matchName: '송진욱', name: '송진우' },
+    ],
+    records: [
+      { label: 'KBO 통산 최다 홈런', holder: '최정 (SSG · 현역)' },
+      { label: '한 시즌 최다 홈런', holder: '이승엽 (삼성)' },
+    ],
+    nameMap: {
+      이승열: '이승엽',
+      선동연: '선동열',
+    },
+  };
+
   const readme = [
     '=== KPB GM 2027 로스터 패치 ZIP 제작 가이드 ===',
     '',
@@ -2935,6 +3548,7 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     '  - players.json 또는 players.csv (foreign.json 포함): 국내·외국인·아시아쿼터 선수 능력치·포지션·소속팀·이름 변경 및 신규 등록 (id / matchName / birthDate 자동 매칭)',
     '  - overseas.json 또는 overseas.csv: 해외파 한국인 선수 이름·소속·능력치 수정 (permanentId 예: KBO-OVR-0001 또는 matchName / birthDate 매칭)',
     '  - coaches.json / coaches.csv / managers.json (또는 teams.json의 manager 필드): 10개 구단·FA 감독 및 코치 이름·능력치 수정 (id / matchName / 구단+보직 자동 매칭)',
+    '  - legends.json / retired_numbers.json / records.json / archive.json (또는 영구결번.json · 역대기록.json · CSV): 영구결번 레전드 및 KPB 역대 공식 기록 아카이브 이름 수정 (현역/코치 이름 변경 시에도 아카이브 자동 연동)',
     '  - logos/{팀코드}.png|svg|webp: 구단 로고 (예: logos/LG.png, logos/HH.png, logos/OB.png)',
     '  - portraits/{팀코드}/{선수명}.png 또는 portraits/{선수ID}.png: 선수 프로필 사진',
     '  - public_portraits/ (또는 kbo/*, ulsan/*, virtual/rookies/*, virtual-team/*): 대용량 통합 프로필 폴더 그대로 압축 지원',
@@ -2965,6 +3579,7 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     { name: 'overseas.json', data: JSON.stringify(sampleOverseas, null, 2) },
     { name: 'players_sample.csv', data: sampleCsv },
     { name: 'coaches.json', data: JSON.stringify(sampleCoaches, null, 2) },
+    { name: 'legends.json', data: JSON.stringify(sampleLegends, null, 2) },
     { name: 'README.txt', data: readme },
   ]);
 }

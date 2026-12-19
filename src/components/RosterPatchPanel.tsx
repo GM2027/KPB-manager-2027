@@ -103,7 +103,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
         const next = structuredClone(career);
         const applied = applyRosterPatchToCareerInPlace(next, patch);
         onUpdateCareer(next, backup);
-        extraSummary = ` · 현재 세이브 즉시 반영(구단 ${applied.teamsUpdated}, 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}${applied.overseasUpdated > 0 ? `, 해외파 ${applied.overseasUpdated}` : ''}, 코치 ${applied.coachesUpdated}, 로고 ${applied.logosUpdated}, 프로필 ${applied.portraitsLinked})`;
+        extraSummary = ` · 현재 세이브 즉시 반영(구단 ${applied.teamsUpdated}, 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}${applied.overseasUpdated > 0 ? `, 해외파 ${applied.overseasUpdated}` : ''}, 코치 ${applied.coachesUpdated}${(applied.historyNamesUpdated ?? 0) > 0 ? `, 레전드·기록 ${applied.historyNamesUpdated}` : ''}, 로고 ${applied.logosUpdated}, 프로필 ${applied.portraitsLinked})`;
       }
 
       const modeLabel = existingPatch ? '병합 설치' : '설치';
@@ -130,7 +130,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
     const next = structuredClone(career);
     const applied = applyRosterPatchToCareerInPlace(next, patch);
     onUpdateCareer(next, backup);
-    const msg = `설치된 패치 [${patch.meta.name}]를 현재 세이브에 반영했습니다. (구단 ${applied.teamsUpdated} · 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}${applied.overseasUpdated > 0 ? ` · 해외파 ${applied.overseasUpdated}` : ''} · 코치 ${applied.coachesUpdated} · 로고 ${applied.logosUpdated} · 프로필 ${applied.portraitsLinked})`;
+    const msg = `설치된 패치 [${patch.meta.name}]를 현재 세이브에 반영했습니다. (구단 ${applied.teamsUpdated} · 선수 수정 ${applied.playersUpdated}/신규 ${applied.playersCreated}${applied.overseasUpdated > 0 ? ` · 해외파 ${applied.overseasUpdated}` : ''} · 코치 ${applied.coachesUpdated}${(applied.historyNamesUpdated ?? 0) > 0 ? ` · 레전드·기록 ${applied.historyNamesUpdated}` : ''} · 로고 ${applied.logosUpdated} · 프로필 ${applied.portraitsLinked})`;
     setStatusMessage(msg);
     onNotify?.(msg, 'success');
   };
@@ -286,7 +286,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                   : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                patch.json · teams.json · players.json/csv · foreign.json · overseas.json · coaches.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* · choose-your-club.* 자동 인식
+                patch.json · teams.json · players.json/csv · foreign.json · overseas.json · coaches.json · legends.json/records.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* · choose-your-club.* 자동 인식
               </div>
             </div>
           </div>
@@ -378,6 +378,12 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                     <span>구단선택 배너</span>
                   </>
                 )}
+                {(meta.historyNameCount ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>레전드·기록 {meta.historyNameCount}</span>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -429,6 +435,10 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
             <li><code>overseas.json</code> / <code>overseas.csv</code> (선택): 해외파 한국인 선수 이름·소속·능력치 수정 (<code>KBO-OVR-*</code>·기존이름·생년월일 자동 매칭 · <code>players.json</code>에 함께 넣어도 인식)</li>
             <li>
               <code>coaches.json</code> / <code>coaches.csv</code> / <code>managers.json</code> (선택): 10개 구단·FA 감독 및 코치 이름·능력치 수정 (<code>id</code>·<code>matchName</code>·구단+보직·<code>teams.json</code>의 <code>manager</code> 필드 자동 매칭)
+            </li>
+            <li>
+              <code>legends.json</code> / <code>retired_numbers.json</code> / <code>records.json</code> /{' '}
+              <code>archive.json</code> (또는 <code>영구결번.json</code>·<code>역대기록.json</code>·CSV): 영구결번 레전드 및 KPB 역대 공식 기록 아카이브 이름 수정 (현역·코치 이름 패치 시에도 아카이브 자동 연동)
             </li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code>, <code>logos/SM.png</code>(상무), <code>logos/UL.png</code>(울산) 등: 구단 로고 일괄 교체</li>
             <li>

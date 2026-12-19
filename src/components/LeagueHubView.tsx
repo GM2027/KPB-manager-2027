@@ -1,4 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  getCustomHistoryNamesVersion,
+  subscribeCustomHistoryNames,
+} from '../utils/customHistoryNameRegistry';
 import {
   Award,
   BookOpen,
@@ -568,9 +572,14 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
     }
   };
 
+  const historyNamesVer = useSyncExternalStore(
+    subscribeCustomHistoryNames,
+    getCustomHistoryNamesVersion,
+    getCustomHistoryNamesVersion
+  );
   const clubRecords = useMemo(
     () => mergeOfficialAllTimeRecords(career.leagueHistory?.clubRecords),
-    [career.leagueHistory?.clubRecords]
+    [career.leagueHistory?.clubRecords, historyNamesVer]
   );
   const activeRules =
     career.activeKboRules && career.activeKboRules.length > 0

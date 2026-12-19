@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Award, Crown, Shield, Sparkles, Star, Trophy, UserCheck } from 'lucide-react';
 import { getActiveTeamIds, KBO_TEAMS, normalizeChampionHistory } from '../data/kboTeams';
@@ -10,11 +10,18 @@ import {
   TeamId,
   TrophyRecord,
 } from '../types/kbo';
+import {
+  applyCustomHistoryName,
+  getCustomHistoryNamesVersion,
+  resolveCustomRetiredLegendName,
+  subscribeCustomHistoryNames,
+} from '../utils/customHistoryNameRegistry';
 import { GoldenGloveIcon } from './GoldenGloveIcon';
 import { GameEventAnimationPayload, GameEventAnimations } from './GameEventAnimations';
 import { ClubAchievementBadgeIcon, KboAllStarBadgeIcon, KboMvpTrophyIcon, KboRoyTrophyIcon } from './KboAwardTrophyIcons';
 import { KboOfficialTrophySvg } from './KoreanSeriesTrophyLogo';
 import { RetiredNumberIcon } from './RetiredNumberIcon';
+import { RetiredNumberJersey } from './RetiredNumberJersey';
 import { TeamLogo } from './TeamLogo';
 
 interface ClubTrophyHallShowcaseProps {
@@ -50,141 +57,17 @@ interface ShowcaseTrophyItem {
 }
 
 /**
- * 구단 컬러 기반 SVG 영구결번 유니폼(등번호 & 선수명 아치)
- */
-const RetiredJerseySvg: React.FC<{
-  teamId: TeamId;
-  number: number;
-  playerName: string;
-  selected?: boolean;
-}> = ({ teamId, number, playerName, selected }) => {
-  const club = KBO_TEAMS[teamId];
-  const primary = club.primaryColor;
-  const accent = club.accentColor || '#FACC15';
-  // Clean home-white jersey base with club primary/accent collar, sleeves, number & name
-  return (
-    <svg
-      viewBox="0 0 120 132"
-      className="w-24 h-28 sm:w-28 sm:h-32 drop-shadow-[0_12px_20px_rgba(0,0,0,0.65)] select-none"
-      role="img"
-      aria-label={`${club.shortName} 영구결번 ${number}번 ${playerName} 유니폼`}
-    >
-      <defs>
-        <linearGradient id={`jerseyBody-${teamId}-${number}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#F8FAFC" />
-          <stop offset="65%" stopColor="#E2E8F0" />
-          <stop offset="100%" stopColor="#CBD5E1" />
-        </linearGradient>
-        <linearGradient id={`jerseySpot-${teamId}-${number}`} x1="50%" y1="0%" x2="50%" y2="100%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.34)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-        </linearGradient>
-      </defs>
-
-      {/* Subtle gold frame halo when selected */}
-      {selected && (
-        <rect
-          x="4"
-          y="4"
-          width="112"
-          height="124"
-          rx="12"
-          fill="none"
-          stroke="#FACC15"
-          strokeWidth="2"
-          strokeDasharray="4 3"
-          opacity="0.85"
-        />
-      )}
-
-      {/* Wooden Museum Hanger */}
-      <path d="M 60 8 Q 60 3 64 4 Q 67 6 63 9" fill="none" stroke="#D4AF37" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M 38 22 L 60 10 L 82 22" fill="none" stroke="#B48A3E" strokeWidth="2.2" strokeLinecap="round" />
-
-      {/* Main Baseball Jersey Silhouette */}
-      <path
-        d="M 42 18 L 22 28 L 10 52 L 26 60 L 31 48 L 31 118 Q 60 123 89 118 L 89 48 L 94 60 L 110 52 L 98 28 L 78 18 Q 60 27 42 18 Z"
-        fill={`url(#jerseyBody-${teamId}-${number})`}
-        stroke={primary}
-        strokeWidth="2"
-      />
-
-      {/* Shoulder & Sleeve Stripes in Club Primary + Accent */}
-      <path d="M 10 52 L 26 60 L 28 55 L 13 47 Z" fill={primary} />
-      <path d="M 110 52 L 94 60 L 92 55 L 107 47 Z" fill={primary} />
-      <path d="M 14 45 L 29 53" stroke={accent} strokeWidth="2" />
-      <path d="M 106 45 L 91 53" stroke={accent} strokeWidth="2" />
-
-      {/* Neck Collar Piping */}
-      <path
-        d="M 42 18 Q 60 28 78 18"
-        fill="none"
-        stroke={primary}
-        strokeWidth="4.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 44 21 Q 60 30 76 21"
-        fill="none"
-        stroke={accent}
-        strokeWidth="1.4"
-      />
-
-      {/* Side Club Panels */}
-      <path d="M 31 54 L 35 54 L 35 117 L 31 118 Z" fill={primary} opacity="0.85" />
-      <path d="M 85 54 L 89 54 L 89 118 L 85 117 Z" fill={primary} opacity="0.85" />
-
-      {/* Subtle Overhead Light Sheen */}
-      <path
-        d="M 42 18 L 22 28 L 10 52 L 26 60 L 31 48 L 31 118 Q 60 123 89 118 L 89 48 L 94 60 L 110 52 L 98 28 L 78 18 Q 60 27 42 18 Z"
-        fill={`url(#jerseySpot-${teamId}-${number})`}
-      />
-
-      {/* Player Name (Back Arch) */}
-      <text
-        x="60"
-        y="46"
-        textAnchor="middle"
-        fill={primary}
-        fontSize={playerName.length >= 4 ? '10.5' : '12'}
-        fontWeight="900"
-        letterSpacing="1.6"
-      >
-        {playerName}
-      </text>
-
-      {/* Bold Stitched Uniform Number */}
-      <text
-        x="60"
-        y="92"
-        textAnchor="middle"
-        fill={primary}
-        stroke={accent}
-        strokeWidth="1.2"
-        paintOrder="stroke"
-        fontSize="37"
-        fontWeight="900"
-        className="font-mono-stats"
-      >
-        {number}
-      </text>
-
-      {/* Authentic Lower Jock Tag */}
-      <rect x="47" y="106" width="26" height="7" rx="2" fill="#0F172A" opacity="0.85" />
-      <text x="60" y="111.5" textAnchor="middle" fill="#FDE047" fontSize="5.2" fontWeight="800" letterSpacing="0.8">
-        RETIRED
-      </text>
-    </svg>
-  );
-};
-
-/**
  * 구단 트로피 진열장 & 영구결번 유니폼 명예의 전당 쇼케이스
  */
 export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
   career,
   onSelectPlayer,
 }) => {
+  const historyNamesVer = useSyncExternalStore(
+    subscribeCustomHistoryNames,
+    getCustomHistoryNamesVersion,
+    getCustomHistoryNamesVersion
+  );
   const [selectedTeamId, setSelectedTeamId] = useState<TeamId>(career.playerTeamId);
   const [selectedTrophyId, setSelectedTrophyId] = useState<string | null>(null);
   const [selectedAwardCat, setSelectedAwardCat] = useState<'ALL' | 'MVP' | 'ROY' | 'GG' | 'ALLSTAR' | 'CLUB'>('ALL');
@@ -339,17 +222,26 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
     for (const rn of career.leagueHistory?.retiredNumbers ?? []) {
       if (rn.teamId !== selectedTeamId) continue;
       if (!map.has(rn.number)) {
-        map.set(rn.number, rn);
+        map.set(rn.number, {
+          ...rn,
+          playerName: resolveCustomRetiredLegendName(rn.teamId, rn.number, rn.playerName),
+          careerSummary: applyCustomHistoryName(rn.careerSummary),
+        });
       }
     }
     return Array.from(map.values()).sort((a, b) => a.number - b.number);
-  }, [career.leagueHistory?.retiredNumbers, selectedTeamId]);
+  }, [career.leagueHistory?.retiredNumbers, selectedTeamId, historyNamesVer]);
 
   const clubHof: HallOfFameRecord[] = useMemo(() => {
     return (career.leagueHistory?.hallOfFame ?? [])
       .filter((h) => h.teamId === selectedTeamId)
+      .map((h) => ({
+        ...h,
+        playerName: applyCustomHistoryName(h.playerName),
+        careerSummary: applyCustomHistoryName(h.careerSummary),
+      }))
       .sort((a, b) => b.inductedSeason - a.inductedSeason);
-  }, [career.leagueHistory?.hallOfFame, selectedTeamId]);
+  }, [career.leagueHistory?.hallOfFame, selectedTeamId, historyNamesVer]);
 
   const awardCategoryGroups = useMemo(() => {
     const groups = {
@@ -853,16 +745,17 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
                         'radial-gradient(ellipse at 50% 0%, rgba(254,240,138,0.45), transparent 72%)',
                     }}
                   />
-                  <RetiredJerseySvg
+                  <RetiredNumberJersey
                     teamId={rn.teamId}
                     number={rn.number}
                     playerName={rn.playerName}
                     selected={Boolean(isSelected)}
+                    size="card"
                   />
                   {/* Brass Museum Nameplate */}
                   <div className="mt-2 w-full rounded-md bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 px-2 py-1 text-center text-slate-950 shadow-inner">
                     <div className="text-[11px] font-black leading-tight truncate">
-                      #{rn.number} {rn.playerName}
+                      <span className="font-retired-legends">#{rn.number}</span> {rn.playerName}
                     </div>
                     <div className="text-[9px] font-bold opacity-85 font-mono-stats">
                       {rn.position} · {rn.retiredSeason} 결번
@@ -890,7 +783,7 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="px-2 py-0.5 rounded font-mono-stats text-xs font-black text-white"
+                      className="px-2 py-0.5 rounded font-retired-legends text-xs font-black text-white"
                       style={{ backgroundColor: primary }}
                     >
                       영구결번 #{activeRetired.number}

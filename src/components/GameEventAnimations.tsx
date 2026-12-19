@@ -8,6 +8,7 @@ import { GoldenGloveIcon } from './GoldenGloveIcon';
 import { KboMvpTrophyIcon, KboRoyTrophyIcon } from './KboAwardTrophyIcons';
 import { KoreanSeriesTrophyLogo } from './KoreanSeriesTrophyLogo';
 import { RetiredNumberIcon } from './RetiredNumberIcon';
+import { RetiredNumberJersey } from './RetiredNumberJersey';
 import { TeamLogo } from './TeamLogo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
@@ -1499,9 +1500,7 @@ export const GameEventAnimations: React.FC<GameEventAnimationsProps> = ({
   if (event.type === 'RETIRED_NUMBER_CEREMONY') {
     const rTeam = KBO_TEAMS[event.teamId];
     const primary = rTeam.primaryColor;
-    const accent = rTeam.accentColor || '#FACC15';
     const stadiumLabel = event.stadiumName || rTeam.stadium;
-    const svgGradId = `ceremony-jersey-${event.teamId}-${event.uniformNumber}`;
     return (
       <div
         className="fixed inset-0 z-[95] flex flex-col items-center justify-center overflow-hidden select-none text-white px-4 py-6"
@@ -1539,7 +1538,7 @@ export const GameEventAnimations: React.FC<GameEventAnimationsProps> = ({
           initial={{ opacity: 0, scale: 0.78 }}
           animate={{ opacity: [0, 0.14, 0.09], scale: [0.78, 1.04, 1] }}
           transition={{ duration: 2.2, ease: 'easeOut' }}
-          className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono-stats font-black text-[18rem] sm:text-[24rem] leading-none tracking-tighter text-amber-300/20"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center font-retired-legends font-black text-[18rem] sm:text-[24rem] leading-none tracking-tighter text-amber-300/20"
         >
           {event.uniformNumber}
         </motion.div>
@@ -1629,108 +1628,12 @@ export const GameEventAnimations: React.FC<GameEventAnimationsProps> = ({
               }}
               className="relative -mt-1 flex flex-col items-center"
             >
-              <svg
-                viewBox="0 0 120 136"
-                className="w-36 h-40 sm:w-44 sm:h-48 drop-shadow-[0_18px_36px_rgba(250,204,21,0.35)]"
-                role="img"
-                aria-label={`${rTeam.shortName} 영구결번 ${event.uniformNumber}번 ${event.playerName} 유니폼`}
-              >
-                <defs>
-                  <linearGradient id={svgGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#FFFFFF" />
-                    <stop offset="65%" stopColor="#E2E8F0" />
-                    <stop offset="100%" stopColor="#CBD5E1" />
-                  </linearGradient>
-                  <linearGradient id={`${svgGradId}-spot`} x1="50%" y1="0%" x2="50%" y2="100%">
-                    <stop offset="0%" stopColor="rgba(254,240,138,0.45)" />
-                    <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-                  </linearGradient>
-                </defs>
-                {/* Golden Hanger Hook & Bar */}
-                <path
-                  d="M 60 8 Q 60 2 65 3.5 Q 68 6 63.5 9.5"
-                  fill="none"
-                  stroke="#FACC15"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 36 22 L 60 10 L 84 22"
-                  fill="none"
-                  stroke="#EAB308"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                />
-                {/* Main Jersey Silhouette */}
-                <path
-                  d="M 42 18 L 22 28 L 10 52 L 26 60 L 31 48 L 31 120 Q 60 126 89 120 L 89 48 L 94 60 L 110 52 L 98 28 L 78 18 Q 60 27 42 18 Z"
-                  fill={`url(#${svgGradId})`}
-                  stroke={primary}
-                  strokeWidth="2.2"
-                />
-                {/* Sleeve Stripes */}
-                <path d="M 10 52 L 26 60 L 28 55 L 13 47 Z" fill={primary} />
-                <path d="M 110 52 L 94 60 L 92 55 L 107 47 Z" fill={primary} />
-                <path d="M 14 45 L 29 53" stroke={accent} strokeWidth="2.2" />
-                <path d="M 106 45 L 91 53" stroke={accent} strokeWidth="2.2" />
-                {/* Collar Piping */}
-                <path
-                  d="M 42 18 Q 60 28 78 18"
-                  fill="none"
-                  stroke={primary}
-                  strokeWidth="4.4"
-                  strokeLinecap="round"
-                />
-                <path d="M 44 21 Q 60 30 76 21" fill="none" stroke={accent} strokeWidth="1.5" />
-                {/* Side Panels */}
-                <path d="M 31 54 L 35.5 54 L 35.5 119 L 31 120 Z" fill={primary} opacity="0.88" />
-                <path d="M 84.5 54 L 89 54 L 89 120 L 84.5 119 Z" fill={primary} opacity="0.88" />
-                {/* Overhead Golden Sheen */}
-                <path
-                  d="M 42 18 L 22 28 L 10 52 L 26 60 L 31 48 L 31 120 Q 60 126 89 120 L 89 48 L 94 60 L 110 52 L 98 28 L 78 18 Q 60 27 42 18 Z"
-                  fill={`url(#${svgGradId}-spot)`}
-                />
-                {/* Back Name */}
-                <text
-                  x="60"
-                  y="46"
-                  textAnchor="middle"
-                  fill={primary}
-                  fontSize={event.playerName.length >= 4 ? '10.5' : '12.5'}
-                  fontWeight="900"
-                  letterSpacing="1.8"
-                >
-                  {event.playerName}
-                </text>
-                {/* Stitched Uniform Number */}
-                <text
-                  x="60"
-                  y="93"
-                  textAnchor="middle"
-                  fill={primary}
-                  stroke="#FACC15"
-                  strokeWidth="1.6"
-                  paintOrder="stroke"
-                  fontSize="38"
-                  fontWeight="900"
-                  className="font-mono-stats"
-                >
-                  {event.uniformNumber}
-                </text>
-                {/* Permanent Gold Jock Tag */}
-                <rect x="43" y="107" width="34" height="8" rx="2.5" fill="#0F172A" opacity="0.92" />
-                <text
-                  x="60"
-                  y="113"
-                  textAnchor="middle"
-                  fill="#FDE047"
-                  fontSize="5.4"
-                  fontWeight="900"
-                  letterSpacing="0.9"
-                >
-                  RETIRED
-                </text>
-              </svg>
+              <RetiredNumberJersey
+                teamId={event.teamId}
+                number={event.uniformNumber}
+                playerName={event.playerName}
+                size="ceremony"
+              />
             </motion.div>
           </div>
 
@@ -1743,7 +1646,7 @@ export const GameEventAnimations: React.FC<GameEventAnimationsProps> = ({
           >
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <span
-                className="px-3 py-1 rounded-md font-mono-stats text-sm sm:text-base font-black text-white shadow-lg ring-1 ring-amber-300/60"
+                className="px-3 py-1 rounded-md font-retired-legends text-sm sm:text-base font-black text-white shadow-lg ring-1 ring-amber-300/60"
                 style={{ backgroundColor: primary }}
               >
                 No.{event.uniformNumber}

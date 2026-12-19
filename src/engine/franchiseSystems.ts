@@ -1,4 +1,9 @@
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
+import {
+  applyCustomHistoryName,
+  resolveCustomArchiveHolder,
+  resolveCustomRetiredLegendName,
+} from '../utils/customHistoryNameRegistry';
 import { cloneCareerState } from './cloneCareerState';
 import { getActiveLineupPins } from './lineupPinEngine';
 import { applyYoungPitcherRolesInPlace } from './youngPitcherRoles';
@@ -451,7 +456,12 @@ function syncOfficialAllTimeRecordsInPlace(
     canonicalLabels.add(spec.label);
     const existing = byLabel.get(spec.label);
     if (!existing) {
-      ordered.push({ label: spec.label, value: spec.value, holder: spec.holder, season: spec.season });
+      ordered.push({
+        label: spec.label,
+        value: spec.value,
+        holder: resolveCustomArchiveHolder(spec.label, spec.holder),
+        season: spec.season,
+      });
       continue;
     }
     const existingNum = parseNumericRecordValue(existing.value);
@@ -460,19 +470,43 @@ function syncOfficialAllTimeRecordsInPlace(
       Number.isFinite(existingNum) &&
       Number.isFinite(specNum) &&
       (spec.lowerIsBetter ? existingNum < specNum : existingNum > specNum);
+    const existingMatchesOfficial =
+      Number.isFinite(existingNum) &&
+      Number.isFinite(specNum) &&
+      existingNum === specNum &&
+      existing.season === spec.season;
 
     if (existingBeatsOfficial) {
-      // 인게임 시뮬레이션으로 실제 2026 공식 기록을 이미 경신한 신기록은 그대로 보존
-      ordered.push(existing);
+      // 인게임 시뮬레이션으로 실제 2026 공식 기록을 이미 경신한 신기록은 그대로 보존 (패치 이름 치환만 반영)
+      ordered.push({
+        ...existing,
+        holder: resolveCustomArchiveHolder(spec.label, existing.holder),
+      });
+    } else if (existingMatchesOfficial && existing.holder) {
+      // 동일 수치·시즌의 기록은 로스터 패치로 수정된 보유자 이름을 덮어쓰지 않고 보존
+      ordered.push({
+        label: spec.label,
+        value: spec.value,
+        holder: resolveCustomArchiveHolder(spec.label, existing.holder),
+        season: spec.season,
+      });
     } else {
-      ordered.push({ label: spec.label, value: spec.value, holder: spec.holder, season: spec.season });
+      ordered.push({
+        label: spec.label,
+        value: spec.value,
+        holder: resolveCustomArchiveHolder(spec.label, spec.holder),
+        season: spec.season,
+      });
     }
   }
 
   // 혹시 커스텀/기타 라벨 기록이 있다면 하단에 보존
   for (const r of records) {
     if (r?.label && !canonicalLabels.has(r.label)) {
-      ordered.push(r);
+      ordered.push({
+        ...r,
+        holder: resolveCustomArchiveHolder(r.label, r.holder),
+      });
     }
   }
 
@@ -728,24 +762,24 @@ export function ensureFranchiseState(career: CareerSave): void {
       ).map((l) => ({
         teamId: l.teamId,
         number: l.uniformNumber!,
-        playerName: l.playerName,
+        playerName: resolveCustomRetiredLegendName(l.teamId, l.uniformNumber, l.playerName),
         position: resolveLegendPosition(l),
         retiredSeason: l.retiredYear ?? 2020,
-        careerSummary: `${l.notableStats} · ${l.careerSummary}`,
+        careerSummary: applyCustomHistoryName(`${l.notableStats} · ${l.careerSummary}`),
       })),
       hallOfFame: REAL_KBO_HISTORICAL_LEGENDS.map((l) => ({
         playerId: `hof-${l.playerName}`,
-        playerName: l.playerName,
+        playerName: resolveCustomRetiredLegendName(l.teamId, l.uniformNumber, l.playerName),
         teamId: l.teamId,
         position: resolveLegendPosition(l),
         inductedSeason: l.retiredYear ?? 2022,
-        careerSummary: `${l.notableStats} | ${l.careerSummary}`,
+        careerSummary: applyCustomHistoryName(`${l.notableStats} | ${l.careerSummary}`),
       })),
       trophies: [],
       clubRecords: KBO_OFFICIAL_ALL_TIME_RECORDS_2026.map((r) => ({
         label: r.label,
         value: r.value,
-        holder: r.holder,
+        holder: resolveCustomArchiveHolder(r.label, r.holder),
         season: r.season,
       })),
     };
@@ -758,14 +792,22 @@ export function ensureFranchiseState(career: CareerSave): void {
     syncOfficialAllTimeRecordsInPlace(career.leagueHistory.clubRecords);
     // Backfill complete verified KBO retired legends & Hall of Fame entries for older saves
     for (const l of REAL_KBO_HISTORICAL_LEGENDS) {
-      if (!career.leagueHistory.hallOfFame.some((h) => h.playerName === l.playerName)) {
+      const resolvedLegendName = resolveCustomRetiredLegendName(l.teamId, l.uniformNumber, l.playerName);
+      if (
+        !career.leagueHistory.hallOfFame.some(
+          (h) =>
+            h.playerId === `hof-${l.playerName}` ||
+            h.playerName === l.playerName ||
+            h.playerName === resolvedLegendName
+        )
+      ) {
         career.leagueHistory.hallOfFame.push({
           playerId: `hof-${l.playerName}`,
-          playerName: l.playerName,
+          playerName: resolvedLegendName,
           teamId: l.teamId,
           position: resolveLegendPosition(l),
           inductedSeason: l.retiredYear ?? 2022,
-          careerSummary: `${l.notableStats} | ${l.careerSummary}`,
+          careerSummary: applyCustomHistoryName(`${l.notableStats} | ${l.careerSummary}`),
         });
       }
       if (
@@ -777,10 +819,10 @@ export function ensureFranchiseState(career: CareerSave): void {
         career.leagueHistory.retiredNumbers.push({
           teamId: l.teamId,
           number: l.uniformNumber,
-          playerName: l.playerName,
+          playerName: resolvedLegendName,
           position: resolveLegendPosition(l),
           retiredSeason: l.retiredYear ?? 2020,
-          careerSummary: `${l.notableStats} · ${l.careerSummary}`,
+          careerSummary: applyCustomHistoryName(`${l.notableStats} · ${l.careerSummary}`),
         });
       }
     }

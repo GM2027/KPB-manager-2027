@@ -5,6 +5,7 @@
  */
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
 import {
+  extractPatchHistoryNames,
   extractPatchTeamNameMap,
   RosterPatchMeta,
   RosterPatchPackage,
@@ -18,6 +19,7 @@ import { setActiveCustomInaugurationImages } from '../utils/customInaugurationRe
 import { setActiveCustomStadiumImages } from '../utils/customStadiumImageRegistry';
 import { setActiveCustomAwardIcons } from '../utils/customAwardIconRegistry';
 import { setActiveCustomClubSelectImage } from '../utils/customClubSelectImageRegistry';
+import { setActiveCustomHistoryNames } from '../utils/customHistoryNameRegistry';
 
 const PATCH_IDB_NAME = 'kbo_gm_2027_roster_patch_idb_v1';
 const PATCH_IDB_VERSION = 2;
@@ -255,6 +257,7 @@ export function applyActiveRosterPatchVisuals(patch: RosterPatchPackage | null):
   setActiveCustomStadiumImages(patch?.stadiumImages ?? null);
   setActiveCustomAwardIcons(patch?.awardIcons ?? null);
   setActiveCustomClubSelectImage(patch?.clubSelectImage ?? null);
+  setActiveCustomHistoryNames(extractPatchHistoryNames(patch));
 
   if (patch?.brandingRules && patch.brandingRules.length > 0) {
     refreshBrandingTextGuard(patch.brandingRules);

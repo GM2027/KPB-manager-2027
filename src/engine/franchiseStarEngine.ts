@@ -1,4 +1,8 @@
 import { isMilitaryServing } from './militaryEngine';
+import {
+  applyCustomHistoryName,
+  resolveCustomRetiredLegendName,
+} from '../utils/customHistoryNameRegistry';
 import { ALL_TEAM_IDS, getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   allocateTeamUniformNumber,
@@ -1620,7 +1624,7 @@ export function ensureClubLegendsHallOfFameInPlace(career: CareerSave): ClubLege
       career.clubLegendsHof.push({
         id: `hof-base-${item.teamId}-${item.uniformNumber ?? item.playerName}`,
         playerId: `historical-${item.teamId}-${item.uniformNumber ?? item.playerName}`,
-        playerName: item.playerName,
+        playerName: resolveCustomRetiredLegendName(item.teamId, item.uniformNumber, item.playerName),
         teamId: item.teamId,
         position: item.role === '투수' ? 'SP' : '1B',
         uniformNumber: item.uniformNumber,
@@ -1628,7 +1632,7 @@ export function ensureClubLegendsHallOfFameInPlace(career: CareerSave): ClubLege
         tenureSeasons: 14,
         franchiseTier: '레전드',
         retiredNumberApproved: Boolean(item.uniformNumber),
-        careerSummary: `${item.careerSummary} (${item.notableStats})`,
+        careerSummary: applyCustomHistoryName(`${item.careerSummary} (${item.notableStats})`),
         isHistoricalBaseline: true,
       });
     }

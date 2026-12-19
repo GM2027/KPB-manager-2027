@@ -4,11 +4,16 @@
  *  · 시즌 중에는 변경은 가능하되 개막 전 정리를 권하는 안내만 표시 (능력치·사기·경기 결과에는 영향 없음)
  * 저장 구조 변경 없음 (기존 Player.uniformNumber · leagueHistory.retiredNumbers 사용)
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { Hash, Shirt } from 'lucide-react';
 import { REAL_KBO_HISTORICAL_LEGENDS, REAL_KBO_RETIRED_NUMBERS } from '../data/playerMetadata';
 import { changePlayerUniformNumber } from '../engine/deepFranchise';
 import type { CareerSave, Player, TeamId } from '../types/kbo';
+import {
+  getCustomHistoryNamesVersion,
+  resolveCustomRetiredLegendName,
+  subscribeCustomHistoryNames,
+} from '../utils/customHistoryNameRegistry';
 import { RetiredNumberIcon } from './RetiredNumberIcon';
 
 interface Props {
@@ -27,10 +32,15 @@ export function getRetiredNumberMap(career: CareerSave, teamId: TeamId): Map<num
   for (const n of REAL_KBO_RETIRED_NUMBERS[teamId] ?? []) map.set(n, '');
   for (const l of REAL_KBO_HISTORICAL_LEGENDS) {
     const n = l.uniformNumber;
-    if (l.teamId === teamId && n !== undefined && map.has(n) && !map.get(n)) map.set(n, l.playerName);
+    if (l.teamId === teamId && n !== undefined && map.has(n) && !map.get(n)) {
+      map.set(n, resolveCustomRetiredLegendName(teamId, n, l.playerName));
+    }
   }
   for (const r of career.leagueHistory?.retiredNumbers ?? []) {
-    if (r.teamId === teamId) map.set(r.number, r.playerName || map.get(r.number) || '');
+    if (r.teamId === teamId) {
+      const baseName = r.playerName || map.get(r.number) || '';
+      map.set(r.number, baseName ? resolveCustomRetiredLegendName(teamId, r.number, baseName) : '');
+    }
   }
   return map;
 }
@@ -66,7 +76,12 @@ export const UniformNumberBoard: React.FC<Props> = ({ career, onUpdateCareer, te
     }
     return m;
   }, [players]);
-  const retired = useMemo(() => getRetiredNumberMap(career, tid), [career, tid]);
+  const historyNamesVer = useSyncExternalStore(
+    subscribeCustomHistoryNames,
+    getCustomHistoryNamesVersion,
+    getCustomHistoryNamesVersion
+  );
+  const retired = useMemo(() => getRetiredNumberMap(career, tid), [career, tid, historyNamesVer]);
   const unassigned = players.filter((p) => p.uniformNumber === undefined);
   const devNumbered = players
     .filter((p) => (p.uniformNumber ?? -1) >= 100)

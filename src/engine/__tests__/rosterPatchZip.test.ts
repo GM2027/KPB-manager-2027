@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { ensureBenchCoachesInPlace } from '../../data/coachesData';
 import { createNewCareer } from '../../data/newGameTemplate';
 import { KBO_TEAMS } from '../../data/kboTeams';
+import { ensureFranchiseState, mergeOfficialAllTimeRecords } from '../franchiseSystems';
+import {
+  resolveCustomArchiveHolder,
+  resolveCustomRetiredLegendName,
+} from '../../utils/customHistoryNameRegistry';
 import { createZipBytes, readZipEntries } from '../../utils/zipArchive';
 import {
   applyRosterPatchToCareerInPlace,
@@ -527,6 +532,114 @@ async function runTests() {
     assert.ok(reimp.coaches.some((c) => c.teamId === 'LG' && c.role === '감독' && c.name === '염경엽'));
     assert.ok(reimp.coaches.some((c) => c.teamId === 'FA' && c.name === '김경문테스트'));
     console.log('✓ Coach & manager name patching (patch.json map, teams.json.manager, managers.json, coaches.csv, FA coaches, merge, reload dedup, export round-trip)');
+  }
+
+  // 15) KPB 역대 공식 기록 아카이브 + 영구결번 레전드 이름 패치 (자동 현역 연동 + legends.json/records.json/CSV + 재로딩 보존 + 내보내기 왕복 + 원복)
+  {
+    const career = createNewCareer({ teamId: '삼성', gmName: '테스트단장', seed: 2027444, skipPreGameEditor: true });
+    ensureFranchiseState(career);
+
+    const choiJin = Object.values(career.players).find((p) => p.name === '최진' && p.teamId === 'SSG');
+    const yangHyunJung = Object.values(career.players).find((p) => p.name === '양현중' && p.teamId === 'KIA');
+    assert.ok(choiJin && yangHyunJung, 'expected 최진 and 양현중 in base roster');
+
+    const legendZip = createZipBytes([
+      {
+        name: 'players.json',
+        data: JSON.stringify([
+          { id: choiJin!.id, name: '최정' },
+          { id: yangHyunJung!.id, name: '양현종' },
+        ]),
+      },
+      {
+        name: 'legends.json',
+        data: JSON.stringify({
+          retiredNumbers: [
+            { teamId: '삼성', number: 36, name: '이승엽' },
+            { teamId: '롯데', number: 11, matchName: '최동완', name: '최동원' },
+          ],
+          nameMap: {
+            선동연: '선동열',
+            오승훈: '오승환',
+          },
+        }),
+      },
+      {
+        name: 'records.json',
+        data: JSON.stringify([
+          { label: 'KPB 통산 최다승', holder: '송진우 (한화 · 영구결번)' },
+        ]),
+      },
+      {
+        name: '영구결번.csv',
+        data: ['teamId,number,matchName,name', 'LG,33,박용태,박용택'].join('\n'),
+      },
+    ]);
+
+    const parsedHist = await parseRosterPatchZip(legendZip, 'legends_archive_patch.zip');
+    assert.ok((parsedHist.meta.historyNameCount ?? 0) >= 6, 'historyNameCount populated');
+
+    await saveActiveRosterPatch(parsedHist);
+    assert.equal(resolveCustomRetiredLegendName('삼성', 36, '이승열'), '이승엽');
+    assert.equal(resolveCustomRetiredLegendName('LG', 33, '박용태'), '박용택');
+    assert.equal(
+      resolveCustomArchiveHolder('KBO 통산 최다승', '송진욱 (한화 · 영구결번)'),
+      '송진우 (한화 · 영구결번)'
+    );
+
+    const appliedHist = applyRosterPatchToCareerInPlace(career, parsedHist);
+    assert.ok((appliedHist.historyNamesUpdated ?? 0) >= 8, `expected >=8 history updates, got ${appliedHist.historyNamesUpdated}`);
+
+    // 현역 선수 리네임(최진->최정, 양현중->양현종)이 KPB 역대 공식 기록 아카이브에 자동 반영
+    const hrRec = career.leagueHistory?.clubRecords.find((r) => r.label === 'KBO 통산 최다 홈런');
+    const soRec = career.leagueHistory?.clubRecords.find((r) => r.label === 'KBO 통산 최다 탈삼진');
+    const seasonHrRec = career.leagueHistory?.clubRecords.find((r) => r.label === '한 시즌 최다 홈런');
+    const winsRec = career.leagueHistory?.clubRecords.find((r) => r.label === 'KBO 통산 최다승');
+    const eraRec = career.leagueHistory?.clubRecords.find((r) => r.label === 'KBO 통산 최저 ERA (1000IP+)');
+    const svRec = career.leagueHistory?.clubRecords.find((r) => r.label === 'KBO 통산 최다 세이브');
+    assert.equal(hrRec?.holder, '최정 (SSG · 현역)');
+    assert.equal(soRec?.holder, '양현종 (KIA · 현역)');
+    assert.equal(seasonHrRec?.holder, '이승엽 (삼성)');
+    assert.equal(winsRec?.holder, '송진우 (한화 · 영구결번)');
+    assert.equal(eraRec?.holder, '선동열 (KIA · 영구결번)');
+    assert.equal(svRec?.holder, '오승환 (삼성 · 영구결번)');
+
+    // 영구결번 · 명예의 전당 · 구단 레전드 HOF 모두 반영 확인
+    const ss36 = career.leagueHistory?.retiredNumbers.find((r) => r.teamId === '삼성' && r.number === 36);
+    const lt11 = career.leagueHistory?.retiredNumbers.find((r) => r.teamId === '롯데' && r.number === 11);
+    const lg33 = career.leagueHistory?.retiredNumbers.find((r) => r.teamId === 'LG' && r.number === 33);
+    const hof36 = career.leagueHistory?.hallOfFame.find((h) => h.playerId === 'hof-이승열');
+    const clubHof36 = career.clubLegendsHof?.find((c) => c.teamId === '삼성' && c.uniformNumber === 36);
+    assert.equal(ss36?.playerName, '이승엽');
+    assert.equal(lt11?.playerName, '최동원');
+    assert.equal(lg33?.playerName, '박용택');
+    assert.equal(hof36?.playerName, '이승엽');
+    assert.equal(clubHof36?.playerName, '이승엽');
+
+    // 재로딩(ensureFranchiseState + mergeOfficialAllTimeRecords) 후에도 패치 이름이 원복되거나 HOF 중복 생성되지 않아야 함
+    const hofCountBefore = career.leagueHistory!.hallOfFame.length;
+    ensureFranchiseState(career);
+    assert.equal(career.leagueHistory!.hallOfFame.length, hofCountBefore, 'HOF must not duplicate renamed legend on reload');
+    const mergedRecords = mergeOfficialAllTimeRecords(career.leagueHistory!.clubRecords);
+    assert.equal(mergedRecords.find((r) => r.label === 'KBO 통산 최다 홈런')?.holder, '최정 (SSG · 현역)');
+    assert.equal(mergedRecords.find((r) => r.label === '한 시즌 최다 홈런')?.holder, '이승엽 (삼성)');
+
+    // 내보내기 -> 재파싱 왕복 검증
+    const exported = exportRosterPatchZipBytes({ career, activePatch: parsedHist });
+    assert.ok(exported.historyNameCount >= 30, 'exported legends.json entries included');
+    const reparsed = await parseRosterPatchZip(exported.bytes, exported.fileName);
+    assert.equal(reparsed.retiredNumberNames?.['삼성::36'], '이승엽');
+    assert.equal(reparsed.retiredNumberNames?.['LG::33'], '박용택');
+    assert.equal(reparsed.recordHolderOverrides?.['kbo 통산 최다 홈런'], '최정 (SSG · 현역)');
+
+    // 패치 해제 시 전역 레지스트리 원복 확인
+    await clearActiveRosterPatch();
+    assert.equal(resolveCustomRetiredLegendName('삼성', 36, '이승열'), '이승열');
+    assert.equal(
+      resolveCustomArchiveHolder('KBO 통산 최다승', '송진욱 (한화 · 영구결번)'),
+      '송진욱 (한화 · 영구결번)'
+    );
+    console.log('✓ Archive & retired legend name patching (active auto-sync, legends/records/CSV, reload preservation, export round-trip, reset)');
   }
 
   console.log('rosterPatchZip.test: ALL PASSED');
