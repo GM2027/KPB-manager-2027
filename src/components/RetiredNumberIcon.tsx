@@ -4,8 +4,8 @@ import { KBO_TEAMS } from '../data/kboTeams';
 import { TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
-/** KPB 영구결번 블랙·골드 원형 아이콘 (투명 배경 PNG 원본 유지) */
-export const KBO_RETIRED_NUMBER_PNG_URL = '/logos/retired_number_icon.png';
+/** KPB 영구결번 골드·네이비 원형 아이콘 (투명 배경 PNG 원본 유지) */
+export const KBO_RETIRED_NUMBER_PNG_URL = '/logos/retired_number_icon.png?v=2';
 
 interface Rgb {
   r: number;
