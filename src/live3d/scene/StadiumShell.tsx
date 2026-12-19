@@ -347,12 +347,52 @@ const SHELLS: Record<string, ShellConfig> = {
     },
   },
   ssg: { file: 'ssg', plate: [-0.065, 0.183], rotDeg: 15 },
-  // 광주-기아 챔피언스 필드: Blender 절차 모델 (blender/kia_champions_field/generate_kia_champions_field.py)
+  // 광주 팬서스 스타디움(챔피언스 필드): 사용자 제공 원본 모델 'Gwangju-Kia Champions Field.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+  //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
   kia: {
-    file: 'kia',
-    plate: [-0.076, 0.32],
-    rotDeg: 8.5,
-    native: { lodFiles: ['kia_champions_field', 'kia_champions_field_lod1', 'kia_champions_field_lod2'] },
+    file: 'gwangju_original',
+    plate: [0, 0],
+    rotDeg: 0,
+    native: { lodFiles: ['gwangju_original', 'gwangju_original', 'gwangju_original'] },
+    originalObj: {
+      dir: 'gwangju_original',
+      obj: 'Gwangju-Kia Champions Field.obj',
+      mtl: 'Gwangju-Kia Champions Field.mtl',
+      rotYDeg: 45,
+      hideMaterials: [
+        'Baseball_grass', 'Groundcover_Sand_Smooth1', 'home_plate1', 'home_plate2', 'pitchingrubber', 'pitchingrubber1',
+        'image_qv', 'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_46810295',
+        'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
+      ],
+      ledMaterial: 'vidoeboard',
+      textureOverrides: {
+        kia_tigers: '/logos/hd/HT.png',
+        Home_Dugout: 'Gwangju-Kia Champions Field_Textures/Home_Dugout.png',
+        Away_Dugout: 'Gwangju-Kia Champions Field_Textures/Away_Dugout.png',
+        banner1: 'Gwangju-Kia Champions Field_Textures/banner1.png',
+        '580b57fcd9996e24bc43c485': 'Gwangju-Kia Champions Field_Textures/580b57fcd9996e24bc43c485.png',
+      },
+      cutoutMaterials: ['Material18', 'Metal_Truss'],
+      invisibleMaterials: ['skyline_day'],
+      seatSurfaces: {
+        slope: ['Crowd_new_3'],
+        flat: ['crowd_new_2'],
+        palette: { upper: '#a81028', behindHome: '#1c1f26', infieldSide: '#c8102e', main: '#2b6b3f' },
+      },
+      fenceAds: {
+        wallMaterial: 'wall_padding',
+        backstopMaterial: 'wall_padding2',
+        hideMaterials: ['OutfieldAd1', 'OutfieldAd2', 'KEPCO', 'KoreanTobaccoGinseng', 'Samsung'],
+        dir: '/live3d/stadiums/sajik_original/fence_ads/',
+        panelY0: 0.35,
+        panelH: 1.9,
+        ads: [
+          'vad_01_haeseong_bank.jpg', 'vad_06_speed_motors.jpg', 'vad_03_cheongun_soda.jpg', 'vad_08_bexon_sports.jpg', 'vad_05_oceanlink_logistics.jpg',
+          'vad_02_bluewave_mobile.jpg', 'vad_11_velos_mobility.jpg', 'vad_04_hanmaru_food.jpg', 'vad_09_nexora_energy.jpg', 'vad_12_rexon_sports.jpg',
+          'vad_07_nexonic_sports.jpg', 'vad_10_nexora_tech.jpg', 'vad_13_vantis_sports.jpg', 'vad_14_vextron_tech.jpg',
+        ],
+      },
+    },
   },
   // 수원 소서러스 스타디움(소서러스 필드): 사용자 제공 원본 모델 'Suwon Baseball Stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
   //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z

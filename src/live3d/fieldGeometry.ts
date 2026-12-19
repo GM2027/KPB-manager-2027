@@ -81,16 +81,15 @@ export const KT_WIZ_PARK_DIMENSIONS: FieldDimensions = {
 };
 
 /**
- * 광주-기아 챔피언스 필드 (곡선 담장) — 3D 구장 모델(blender/kia_champions_field)과 같은 규격.
- * 좌우 99m · 좌우중간 117m · 중앙 121m · 담장 3.4m (요청 사양) — 표시 전용
+ * 광주 팬서스 스타디움(광주-기아 챔피언스 필드 원본 OBJ 실측 규격 · 좌 98.5 · 좌중 111 · 중앙 115 · 우중 109.5 · 우 96.7 · 담장 2.74m) — 표시 전용
  */
 export const KIA_CHAMPIONS_FIELD_DIMENSIONS: FieldDimensions = {
-  leftM: 99,
-  leftCenterM: 117,
-  centerM: 121,
-  rightCenterM: 117,
-  rightM: 99,
-  fenceHeightM: 3.4,
+  leftM: 98.5,
+  leftCenterM: 111,
+  centerM: 115,
+  rightCenterM: 109.5,
+  rightM: 96.7,
+  fenceHeightM: 2.74,
 };
 
 /**
