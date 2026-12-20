@@ -25,6 +25,7 @@ import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './typ
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_BASE, LIVE3D_ASSET_CREDITS } from './assetRegistry';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { resolveRestoredLive3DRate, type Live3DNonZeroRate } from '../utils/liveSpectatorPrefs';
 
 export type Live3DMode = 'pitch' | 'pa' | 'highlight';
 export type Live3DCamera = 'auto' | CameraShot | 'free';
@@ -93,6 +94,8 @@ interface Settings {
   quality: Live3DQuality;
   camera: Live3DCamera;
   rate: 0 | 1 | 2 | 4 | 8;
+  /** 일시정지(0x) 상태에서 경기를 종료/이탈해도 다음 경기에서 직전 배속을 복원 */
+  lastRate: Live3DNonZeroRate;
   lighting: Lighting;
   replay: boolean;
   showFps: boolean;
@@ -103,12 +106,27 @@ interface Settings {
 const SETTINGS_KEY = 'kbo-live3d-settings-v1';
 
 function loadSettings(): Settings {
-  const def: Settings = { quality: defaultLive3DQuality(), camera: 'auto', rate: 1, lighting: 'auto', replay: true, showFps: false, model: 'glb' };
+  const def: Settings = {
+    quality: defaultLive3DQuality(),
+    camera: 'auto',
+    rate: 1,
+    lastRate: 1,
+    lighting: 'auto',
+    replay: true,
+    showFps: false,
+    model: 'glb',
+  };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return def;
     const p = JSON.parse(raw) as Partial<Settings>;
-    return { ...def, ...p, rate: p.rate === 0 ? 1 : (p.rate ?? def.rate) };
+    const restoredRate = resolveRestoredLive3DRate(p.rate, p.lastRate, 1);
+    return {
+      ...def,
+      ...p,
+      rate: restoredRate,
+      lastRate: restoredRate,
+    };
   } catch {
     return def;
   }
@@ -752,7 +770,14 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const dprFloor = settings.quality === 'low' ? 0.5 : Math.min(1, dpr0);
   const dpr = Math.max(dprFloor, Math.min(dpr0, dprCap) * dprScale);
 
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }));
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) =>
+    setSettings((s) => {
+      if (k === 'rate') {
+        const nextRate = v as Settings['rate'];
+        return { ...s, rate: nextRate, lastRate: nextRate === 0 ? s.lastRate : nextRate };
+      }
+      return { ...s, [k]: v };
+    });
 
   const lp = snapshot.lastPitch;
   const bb = showBatted;

@@ -51,6 +51,13 @@ import { buildLive3DSnapshot } from '../live3d/snapshot';
 import { isWebGLAvailable } from '../live3d/webgl';
 import type { Live3DHud, Live3DMode } from '../live3d/Live3DStage';
 import type { SoundCue } from '../live3d/types';
+import {
+  loadLiveSpectatorPrefs,
+  saveLiveSpectatorPrefs,
+  type LiveRightTab,
+  type LiveSpectatorPrefs,
+  type LiveSpeed,
+} from '../utils/liveSpectatorPrefs';
 
 /** 3D 중계 화면 (three.js 묶음은 3D 중계를 열 때만 지연 로딩) */
 const Live3DStage = React.lazy(() => import('../live3d/Live3DStage'));
@@ -120,7 +127,7 @@ interface LiveGameViewProps {
 
 export type LiveFinishAction = 'report' | 'next' | 'quick';
 
-type Speed = 'slow' | 'normal' | 'fast';
+type Speed = LiveSpeed;
 const SPEED_MS: Record<Speed, number> = { slow: 1600, normal: 900, fast: 420 };
 const SPEED_LABEL: Record<Speed, string> = { slow: '느리게', normal: '보통', fast: '빠르게' };
 
@@ -637,20 +644,37 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     out[prepared.ctx.homeTeam] = teamShort(prepared.ctx.homeTeam);
     return out;
   }, [prepared]);
+  const initialPrefsRef = useRef<LiveSpectatorPrefs | null>(null);
+  if (!initialPrefsRef.current) {
+    initialPrefsRef.current = loadLiveSpectatorPrefs();
+  }
+  const initialPrefs = initialPrefsRef.current;
+
   const engineRef = useRef<LiveBaseballGame | null>(null);
   const seenPlayersRef = useRef(new Map<string, Player>());
   if (!engineRef.current) {
-    engineRef.current = new LiveBaseballGame(prepared.input, userTeam, prepared.seed, teamNames);
+    const game = new LiveBaseballGame(prepared.input, userTeam, prepared.seed, teamNames);
+    if (initialPrefs.autoManageUser !== game.autoManageUser) {
+      game.setAutoManageUser(initialPrefs.autoManageUser);
+    }
+    if (initialPrefs.greenLight !== game.greenLight) {
+      game.setGreenLight(initialPrefs.greenLight);
+    }
+    engineRef.current = game;
   }
   const g = engineRef.current;
 
   const [tick, setTick] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false);
-  const [speed, setSpeed] = useState<Speed>('normal');
-  const [pauseOnKey, setPauseOnKey] = useState(true);
+  const [speed, setSpeed] = useState<Speed>(initialPrefs.speed);
+  const [pauseOnKey, setPauseOnKey] = useState<boolean>(initialPrefs.pauseOnKey);
   const [ackKey, setAckKey] = useState<string | null>(null);
-  const [soundOn, setSoundOn] = useState(true);
-  const [rightTab, setRightTab] = useState<'log' | 'box' | 'lineup'>('log');
+  const [soundOn, setSoundOn] = useState<boolean>(initialPrefs.soundOn);
+  const [rightTab, setRightTab] = useState<LiveRightTab>(initialPrefs.rightTab);
+
+  useEffect(() => {
+    saveLiveSpectatorPrefs({ speed, pauseOnKey, soundOn, rightTab });
+  }, [speed, pauseOnKey, soundOn, rightTab]);
   const [modal, setModal] = useState<SubModal>(null);
   const [pinchRunBase, setPinchRunBase] = useState<1 | 2 | 3 | null>(null);
   const [dismissedDefNoticeSeq, setDismissedDefNoticeSeq] = useState(0);
@@ -2190,7 +2214,17 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   <Repeat2 className="w-3.5 h-3.5" /> 대주자
                 </button>
                 <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 font-semibold cursor-pointer ml-1">
-                  <input type="checkbox" checked={g.greenLight} onChange={(e) => { g.setGreenLight(e.target.checked); bump(); }} className="accent-amber-400" />
+                  <input
+                    type="checkbox"
+                    checked={g.greenLight}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      g.setGreenLight(next);
+                      saveLiveSpectatorPrefs({ greenLight: next });
+                      bump();
+                    }}
+                    className="accent-amber-400"
+                  />
                   주자 그린라이트
                 </label>
               </>
@@ -2226,7 +2260,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               type="button"
               disabled={g.isFinal}
               onClick={() => {
-                g.setAutoManageUser(!g.autoManageUser);
+                const next = !g.autoManageUser;
+                g.setAutoManageUser(next);
+                saveLiveSpectatorPrefs({ autoManageUser: next });
                 bump();
               }}
               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black inline-flex items-center gap-1 border disabled:opacity-40 cursor-pointer ${g.autoManageUser ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
