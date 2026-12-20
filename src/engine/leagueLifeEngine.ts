@@ -28,6 +28,7 @@ import {
   Coach,
   CoachRole,
   DraftPickProvenance,
+  TradeDraftPickAsset,
   LiveAwardCandidate,
   LiveAwardRaces,
   MilitaryEnlistmentCandidate,
@@ -904,8 +905,41 @@ export function ensureDraftPickProvenanceInPlace(career: CareerSave): void {
   }
 }
 
+/** 트레이드에서 거래 가능한 차기 신인 드래프트 최대 라운드 (1~5라운드) */
+export const TRADEABLE_DRAFT_PICK_MAX_ROUND = 5;
+
+function resolveUpcomingDraftSeason(career: CareerSave): number {
+  return career.draftState
+    ? career.draftState.completed
+      ? career.draftState.season + 1
+      : career.draftState.season
+    : career.draftClassYear ?? career.season + 1;
+}
+
 /**
- * 구단이 차기 드래프트 해당 라운드 지명권을 현재 보유하고 있는지 확인
+ * 특정 구단이 차기 드래프트의 특정 (round, originalTeamId) 지명권을 현재 실제로 보유하고 있는지 확인
+ */
+export function doesTeamOwnSpecificDraftPick(
+  career: CareerSave,
+  teamId: TeamId,
+  round: number,
+  originalTeamId: TeamId
+): boolean {
+  const targetDraftSeason = resolveUpcomingDraftSeason(career);
+  const entry = (career.tradedDraftPicks ?? []).find(
+    (p) =>
+      p.round === round &&
+      p.originalTeamId === originalTeamId &&
+      (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
+  );
+  if (entry) {
+    return entry.ownerTeamId === teamId;
+  }
+  return originalTeamId === teamId;
+}
+
+/**
+ * 구단이 차기 드래프트 해당 라운드 지명권을 1장 이상 현재 보유하고 있는지 확인
  * - 원소속 지명권을 이미 타 구단에 트레이드했고 타 구단으로부터 획득한 동일 라운드 지명권도 없으면 false
  */
 export function doesTeamOwnUpcomingDraftPick(
@@ -913,11 +947,7 @@ export function doesTeamOwnUpcomingDraftPick(
   teamId: TeamId,
   round: number
 ): boolean {
-  const targetDraftSeason = career.draftState
-    ? career.draftState.completed
-      ? career.draftState.season + 1
-      : career.draftState.season
-    : career.draftClassYear ?? career.season + 1;
+  const targetDraftSeason = resolveUpcomingDraftSeason(career);
 
   const relevant = (career.tradedDraftPicks ?? []).filter(
     (p) =>
@@ -934,90 +964,130 @@ export function doesTeamOwnUpcomingDraftPick(
 }
 
 /**
- * 차기 신인 드래프트 1~3라운드 지명권 구단별 보유 현황 (트레이드 이동 반영)
+ * 차기 신인 드래프트 1~5라운드 지명권 구단별 보유 현황 (트레이드 이동 반영)
  */
-export function getUpcomingDraftPickHoldings(career: CareerSave): {
+export function getUpcomingDraftPickHoldings(
+  career: CareerSave,
+  maxRound: number = TRADEABLE_DRAFT_PICK_MAX_ROUND
+): {
   draftSeason: number;
-  holdings: Record<TeamId, { round: number; originalTeamId: TeamId }[]>;
+  holdings: Record<TeamId, TradeDraftPickAsset[]>;
 } {
-  const draftSeason = career.draftState
-    ? career.draftState.completed
-      ? career.draftState.season + 1
-      : career.draftState.season
-    : career.draftClassYear ?? career.season + 1;
+  const draftSeason = resolveUpcomingDraftSeason(career);
   const relevant = (career.tradedDraftPicks ?? []).filter(
     (p) => p.targetDraftSeason === undefined || p.targetDraftSeason === draftSeason
   );
   const teams = Object.keys(career.teams) as TeamId[];
-  const holdings = {} as Record<TeamId, { round: number; originalTeamId: TeamId }[]>;
+  const holdings = {} as Record<TeamId, TradeDraftPickAsset[]>;
   for (const t of teams) holdings[t] = [];
   for (const t of teams) {
-    for (const round of [1, 2, 3]) {
+    for (let round = 1; round <= maxRound; round += 1) {
       const tradedAway = relevant.some((p) => p.round === round && p.originalTeamId === t && p.ownerTeamId !== t);
       if (!tradedAway) holdings[t].push({ round, originalTeamId: t });
     }
   }
   for (const p of relevant) {
-    if (p.ownerTeamId !== p.originalTeamId && holdings[p.ownerTeamId as TeamId] && p.round <= 3) {
-      holdings[p.ownerTeamId as TeamId].push({ round: p.round, originalTeamId: p.originalTeamId as TeamId });
+    if (p.ownerTeamId !== p.originalTeamId && holdings[p.ownerTeamId as TeamId] && p.round >= 1 && p.round <= maxRound) {
+      const list = holdings[p.ownerTeamId as TeamId];
+      if (!list.some((x) => x.round === p.round && x.originalTeamId === p.originalTeamId)) {
+        list.push({ round: p.round, originalTeamId: p.originalTeamId as TeamId });
+      }
     }
   }
-  for (const t of teams) holdings[t].sort((a, b) => a.round - b.round);
+  for (const t of teams) {
+    holdings[t].sort(
+      (a, b) =>
+        a.round - b.round ||
+        (a.originalTeamId === t ? -1 : b.originalTeamId === t ? 1 : a.originalTeamId.localeCompare(b.originalTeamId))
+    );
+  }
   return { draftSeason, holdings };
 }
+
+/**
+ * 특정 구단이 현재 보유 중인 차기 신인 드래프트 거래 가능 지명권 목록 (자체 + 타팀 양수)
+ */
+export function getTeamOwnedUpcomingDraftPicks(
+  career: CareerSave,
+  teamId: TeamId,
+  maxRound: number = TRADEABLE_DRAFT_PICK_MAX_ROUND
+): TradeDraftPickAsset[] {
+  return getUpcomingDraftPickHoldings(career, maxRound).holdings[teamId] ?? [];
+}
+
 /**
  * 지명권 트레이드 기록 (#13)
+ * - originalTeamIdOverride가 지정되면 해당 원소속 구단의 지명권(타팀 양수 지명권 포함)을 정확히 지정해 이전한다.
  */
 export function recordDraftPickTradeInPlace(
   career: CareerSave,
   round: number,
   fromTeamId: TeamId,
   toTeamId: TeamId,
-  date: string
+  date: string,
+  originalTeamIdOverride?: TeamId
 ): void {
   if (fromTeamId === toTeamId) return;
-  if (!doesTeamOwnUpcomingDraftPick(career, fromTeamId, round)) {
-    throw new Error(`${KBO_TEAMS[fromTeamId].shortName}은(는) 차기 드래프트 ${round}라운드 지명권을 보유하고 있지 않습니다.`);
-  }
   if (!career.tradedDraftPicks) career.tradedDraftPicks = [];
-  const targetDraftSeason = career.draftState
-    ? career.draftState.completed
-      ? career.draftState.season + 1
-      : career.draftState.season
-    : career.draftClassYear ?? career.season + 1;
-  const fromStillOwnsOwnOriginal = !career.tradedDraftPicks.some(
-    (p) =>
-      p.round === round &&
-      p.originalTeamId === fromTeamId &&
-      p.ownerTeamId !== fromTeamId &&
-      (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
-  );
-  const existing = fromStillOwnsOwnOriginal
-    ? career.tradedDraftPicks.find(
-        (p) =>
-          p.round === round &&
-          p.originalTeamId === fromTeamId &&
-          p.ownerTeamId === fromTeamId &&
-          (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
-      )
-    : (career.tradedDraftPicks.find(
-        (p) =>
-          p.round === round &&
-          p.ownerTeamId === fromTeamId &&
-          p.originalTeamId !== toTeamId &&
-          (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
-      ) ??
-        career.tradedDraftPicks.find(
+  const targetDraftSeason = resolveUpcomingDraftSeason(career);
+
+  let existing: DraftPickProvenance | undefined;
+  let originalTeamId: TeamId;
+
+  if (originalTeamIdOverride) {
+    if (!doesTeamOwnSpecificDraftPick(career, fromTeamId, round, originalTeamIdOverride)) {
+      throw new Error(
+        `${KBO_TEAMS[fromTeamId].shortName}은(는) ${KBO_TEAMS[originalTeamIdOverride].shortName} 원소속 ${round}라운드 지명권을 보유하고 있지 않습니다.`
+      );
+    }
+    originalTeamId = originalTeamIdOverride;
+    existing = career.tradedDraftPicks.find(
+      (p) =>
+        p.round === round &&
+        p.originalTeamId === originalTeamIdOverride &&
+        (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
+    );
+  } else {
+    if (!doesTeamOwnUpcomingDraftPick(career, fromTeamId, round)) {
+      throw new Error(`${KBO_TEAMS[fromTeamId].shortName}은(는) 차기 드래프트 ${round}라운드 지명권을 보유하고 있지 않습니다.`);
+    }
+    const fromStillOwnsOwnOriginal = !career.tradedDraftPicks.some(
+      (p) =>
+        p.round === round &&
+        p.originalTeamId === fromTeamId &&
+        p.ownerTeamId !== fromTeamId &&
+        (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
+    );
+    existing = fromStillOwnsOwnOriginal
+      ? career.tradedDraftPicks.find(
+          (p) =>
+            p.round === round &&
+            p.originalTeamId === fromTeamId &&
+            p.ownerTeamId === fromTeamId &&
+            (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
+        )
+      : (career.tradedDraftPicks.find(
           (p) =>
             p.round === round &&
             p.ownerTeamId === fromTeamId &&
+            p.originalTeamId !== toTeamId &&
             (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
-        ));
-  const originalTeamId = existing ? existing.originalTeamId : fromTeamId;
+        ) ??
+          career.tradedDraftPicks.find(
+            (p) =>
+              p.round === round &&
+              p.ownerTeamId === fromTeamId &&
+              (p.targetDraftSeason === undefined || p.targetDraftSeason === targetDraftSeason)
+          ));
+    originalTeamId = existing ? existing.originalTeamId : fromTeamId;
+  }
+
   const note =
     originalTeamId === toTeamId
       ? undefined
-      : `${originalTeamId}→${toTeamId} 트레이드 획득 (${date})`;
+      : originalTeamId === fromTeamId
+      ? `${KBO_TEAMS[originalTeamId].shortName}→${KBO_TEAMS[toTeamId].shortName} 트레이드 획득 (${date})`
+      : `${KBO_TEAMS[originalTeamId].shortName} 원소속 (${KBO_TEAMS[fromTeamId].shortName}→${KBO_TEAMS[toTeamId].shortName} 재트레이드, ${date})`;
 
   if (existing) {
     existing.ownerTeamId = toTeamId;

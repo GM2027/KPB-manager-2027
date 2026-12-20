@@ -2511,6 +2511,12 @@ export interface DraftPickProvenance {
   targetDraftSeason?: number;
 }
 
+/** 트레이드에서 주고받는 개별 신인 드래프트 지명권 (자체 + 타팀 양수 지명권 구분) */
+export interface TradeDraftPickAsset {
+  round: number; // 1..5 (차기 신인 드래프트 1~5라운드)
+  originalTeamId: TeamId; // 원소속 구단 ID
+}
+
 export interface PendingDraftedRookieEntry {
   /** 정식 합류 대상 시즌 (예: 2027년 9월 지명된 2028 신인은 2027 시즌 종료 시 합류) */
   joinSeason: number;

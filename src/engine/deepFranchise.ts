@@ -23,10 +23,12 @@ import {
 import { findRealPlayerClubProfile } from '../data/realKboHistories';
 import {
   appendPlayerTeamHistoryInPlace,
+  doesTeamOwnSpecificDraftPick,
   doesTeamOwnUpcomingDraftPick,
   getAwardSalaryDemandMultiplier,
   getDefendingChampionTeamId,
   syncActingCaptainInPlace,
+  TRADEABLE_DRAFT_PICK_MAX_ROUND,
 } from './leagueLifeEngine';
 import {
   buildTeamFaProtectionPool,
@@ -73,6 +75,7 @@ import {
   StaffPoachingOffer,
   TeamId,
   TeamLeadershipState,
+  TradeDraftPickAsset,
 } from '../types/kbo';
 import {
   ensureClubLegendsHallOfFameInPlace,
@@ -3129,6 +3132,8 @@ export function validateTradeCompliance(
     theirPlayerIds: string[];
     draftPickRound?: number | null;
     receiveDraftPickRound?: number | null;
+    giveDraftPicks?: TradeDraftPickAsset[];
+    receiveDraftPicks?: TradeDraftPickAsset[];
   }
 ): { valid: boolean; reason?: string } {
   ensureDeepFranchiseState(career);
@@ -3218,7 +3223,31 @@ export function validateTradeCompliance(
       reason: `상대 구단 소속이 아닌 선수가 포함되어 있어 거래가 차단되었습니다. (${notTheirs.map((p) => p.name).join(', ')})`,
     };
   }
-  if (
+  const givePicks = params.giveDraftPicks ?? [];
+  const receivePicks = params.receiveDraftPicks ?? [];
+
+  if (givePicks.length > 0) {
+    const seenGive = new Set<string>();
+    for (const pk of givePicks) {
+      if (pk.round < 1 || pk.round > TRADEABLE_DRAFT_PICK_MAX_ROUND) {
+        return {
+          valid: false,
+          reason: `트레이드 가능한 신인 드래프트 지명권은 1~${TRADEABLE_DRAFT_PICK_MAX_ROUND}라운드입니다.`,
+        };
+      }
+      const key = `${pk.round}:${pk.originalTeamId}`;
+      if (seenGive.has(key)) {
+        return { valid: false, reason: '중복된 지명권이 양도 목록에 포함되어 있습니다.' };
+      }
+      seenGive.add(key);
+      if (!doesTeamOwnSpecificDraftPick(career, career.playerTeamId, pk.round, pk.originalTeamId)) {
+        return {
+          valid: false,
+          reason: `우리 구단은 ${KBO_TEAMS[pk.originalTeamId].shortName} 원소속 ${pk.round}라운드 지명권을 보유하고 있지 않습니다.`,
+        };
+      }
+    }
+  } else if (
     params.draftPickRound &&
     !doesTeamOwnUpcomingDraftPick(career, career.playerTeamId, params.draftPickRound)
   ) {
@@ -3227,7 +3256,29 @@ export function validateTradeCompliance(
       reason: `우리 구단은 차기 드래프트 ${params.draftPickRound}라운드 지명권을 보유하고 있지 않습니다.`,
     };
   }
-  if (
+
+  if (receivePicks.length > 0) {
+    const seenRecv = new Set<string>();
+    for (const pk of receivePicks) {
+      if (pk.round < 1 || pk.round > TRADEABLE_DRAFT_PICK_MAX_ROUND) {
+        return {
+          valid: false,
+          reason: `트레이드 가능한 신인 드래프트 지명권은 1~${TRADEABLE_DRAFT_PICK_MAX_ROUND}라운드입니다.`,
+        };
+      }
+      const key = `${pk.round}:${pk.originalTeamId}`;
+      if (seenRecv.has(key)) {
+        return { valid: false, reason: '중복된 지명권이 요청 목록에 포함되어 있습니다.' };
+      }
+      seenRecv.add(key);
+      if (!doesTeamOwnSpecificDraftPick(career, params.targetTeamId, pk.round, pk.originalTeamId)) {
+        return {
+          valid: false,
+          reason: `${KBO_TEAMS[params.targetTeamId].shortName}은(는) ${KBO_TEAMS[pk.originalTeamId].shortName} 원소속 ${pk.round}라운드 지명권을 보유하고 있지 않습니다.`,
+        };
+      }
+    }
+  } else if (
     params.receiveDraftPickRound &&
     !doesTeamOwnUpcomingDraftPick(career, params.targetTeamId, params.receiveDraftPickRound)
   ) {

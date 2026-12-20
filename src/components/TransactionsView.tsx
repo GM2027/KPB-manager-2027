@@ -42,12 +42,14 @@ import {
   computeSuggestedTradeCashAdjustment,
   evaluateTradeProposal,
   executeTradeProposal,
+  formatDraftPickAssetLabel,
   generateAiDomesticContract,
   getExternalFaMarket,
   getForeignMarketRefreshStatus,
   getForeignScoutMarket,
   getForeignSlotCounts,
   getMyDepartedFaPlayers,
+  projectedDraftSlotForTeam,
   quoteForeignPlayerRenewal,
   quoteWinterDomesticSalaryRenewal,
   refreshVirtualForeignMarket,
@@ -134,13 +136,21 @@ import {
   quoteNonFaMultiYearContract,
 } from '../engine/franchiseStarEngine';
 import { findRivalryBetween } from '../engine/rivalryEngine';
+import { getTeamOwnedUpcomingDraftPicks, TRADEABLE_DRAFT_PICK_MAX_ROUND } from '../engine/leagueLifeEngine';
 import { isMilitaryServing } from '../engine/militaryEngine';
 import {
   formatFoggedRatingRange,
   getScoutedRatingDisplay,
   getScoutedSortValues,
 } from '../engine/scoutingFogEngine';
-import { CareerSave, Player, ScoutDispatchMission, TeamId, VirtualForeignPoolItem } from '../types/kbo';
+import {
+  CareerSave,
+  Player,
+  ScoutDispatchMission,
+  TeamId,
+  TradeDraftPickAsset,
+  VirtualForeignPoolItem,
+} from '../types/kbo';
 import { CoachesManagementPanel } from './CoachesManagementPanel';
 import { ContractApprovalModal } from './ContractApprovalModal';
 import { PlayerCategoryTag } from './PlayerCategoryTag';
@@ -658,9 +668,40 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [receiveIds, setReceiveIds] = useState<string[]>([]);
   const [cashInclude, setCashInclude] = useState<number>(0);
   const [receiveCashInclude, setReceiveCashInclude] = useState<number>(0);
-  const [draftPickRound, setDraftPickRound] = useState<1 | 2 | 3 | null>(null);
-  const [receiveDraftPickRound, setReceiveDraftPickRound] = useState<1 | 2 | 3 | null>(null);
+  const [giveDraftPicks, setGiveDraftPicks] = useState<TradeDraftPickAsset[]>([]);
+  const [receiveDraftPicks, setReceiveDraftPicks] = useState<TradeDraftPickAsset[]>([]);
   const [tradeEval, setTradeEval] = useState<TradeEvaluationResult | null>(null);
+
+  const myOwnedDraftPicks = useMemo(
+    () => getTeamOwnedUpcomingDraftPicks(career, career.playerTeamId, TRADEABLE_DRAFT_PICK_MAX_ROUND),
+    [career]
+  );
+  const targetOwnedDraftPicks = useMemo(
+    () => getTeamOwnedUpcomingDraftPicks(career, targetTeam, TRADEABLE_DRAFT_PICK_MAX_ROUND),
+    [career, targetTeam]
+  );
+
+  const toggleDraftPickAsset = (
+    list: TradeDraftPickAsset[],
+    pick: TradeDraftPickAsset
+  ): TradeDraftPickAsset[] => {
+    const exists = list.some((p) => p.round === pick.round && p.originalTeamId === pick.originalTeamId);
+    if (exists) {
+      return list.filter((p) => !(p.round === pick.round && p.originalTeamId === pick.originalTeamId));
+    }
+    return [...list, pick].sort(
+      (a, b) => a.round - b.round || a.originalTeamId.localeCompare(b.originalTeamId)
+    );
+  };
+
+  const resolveOwnedPickForRound = (
+    owned: TradeDraftPickAsset[],
+    ownerTeamId: TeamId,
+    round: number
+  ): TradeDraftPickAsset | null => {
+    const matches = owned.filter((p) => p.round === round);
+    return matches.find((p) => p.originalTeamId === ownerTeamId) ?? matches[0] ?? null;
+  };
   const [protectedSelection, setProtectedSelection] = useState<string[]>([]);
   const [pendingContract, setPendingContract] = useState<{
     preview: ContractCapPreviewResult;
@@ -1189,10 +1230,11 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       giveIds,
       receiveIds,
       cashInclude,
-      draftPickRound,
+      null,
       {
         receiveCashBillion: receiveCashInclude,
-        receiveDraftPickRound,
+        giveDraftPicks,
+        receiveDraftPicks,
         fogOfWarScouting,
       }
     );
@@ -1205,9 +1247,13 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       targetTeam,
       giveIds,
       receiveIds,
-      draftPickRound,
-      receiveDraftPickRound,
-      { fogOfWarScouting }
+      null,
+      null,
+      {
+        fogOfWarScouting,
+        giveDraftPicks,
+        receiveDraftPicks,
+      }
     );
     setCashInclude(adj.giveCashBillion);
     setReceiveCashInclude(adj.receiveCashBillion);
@@ -1224,7 +1270,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       let finalGive = [...giveIds];
       let finalCash = cashInclude;
       let finalReceiveCash = receiveCashInclude;
-      let finalPick = draftPickRound;
+      let finalGivePicks = [...giveDraftPicks];
       if (forceAcceptCounter && tradeEval?.counterOffer) {
         if (tradeEval.counterOffer.extraCashBillion) {
           const extraNeed = tradeEval.counterOffer.extraCashBillion;
@@ -1238,7 +1284,14 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           }
         }
         if (tradeEval.counterOffer.requestedPickRound) {
-          finalPick = tradeEval.counterOffer.requestedPickRound;
+          const reqRound = tradeEval.counterOffer.requestedPickRound;
+          const reqPick = resolveOwnedPickForRound(myOwnedDraftPicks, career.playerTeamId, reqRound);
+          if (
+            reqPick &&
+            !finalGivePicks.some((p) => p.round === reqPick.round && p.originalTeamId === reqPick.originalTeamId)
+          ) {
+            finalGivePicks = [...finalGivePicks, reqPick];
+          }
         }
         if (
           tradeEval.counterOffer.requestedPlayerId &&
@@ -1254,11 +1307,12 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         finalGive,
         receiveIds,
         finalCash,
-        finalPick,
+        null,
         forceAcceptCounter,
         {
           receiveCashBillion: finalReceiveCash,
-          receiveDraftPickRound,
+          giveDraftPicks: finalGivePicks,
+          receiveDraftPicks,
         }
       );
       onUpdateCareer(nextCareer, backupSnapshot);
@@ -1266,8 +1320,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       setReceiveIds([]);
       setCashInclude(0);
       setReceiveCashInclude(0);
-      setDraftPickRound(null);
-      setReceiveDraftPickRound(null);
+      setGiveDraftPicks([]);
+      setReceiveDraftPicks([]);
       setTradeEval(null);
       setNotice({
         type: 'ok',
@@ -4074,8 +4128,22 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                               setReceiveIds([...offer.offerPlayerIds]);
                               setCashInclude(0);
                               setReceiveCashInclude(Number((offer.offerCashBillion ?? 0).toFixed(1)));
-                              setDraftPickRound(null);
-                              setReceiveDraftPickRound(offer.offerDraftPickRound ?? null);
+                              setGiveDraftPicks([]);
+                              if (offer.offerDraftPickRound) {
+                                const theirOwned = getTeamOwnedUpcomingDraftPicks(
+                                  career,
+                                  offer.fromTeamId,
+                                  TRADEABLE_DRAFT_PICK_MAX_ROUND
+                                );
+                                const matched = resolveOwnedPickForRound(
+                                  theirOwned,
+                                  offer.fromTeamId,
+                                  offer.offerDraftPickRound
+                                );
+                                setReceiveDraftPicks(matched ? [matched] : []);
+                              } else {
+                                setReceiveDraftPicks([]);
+                              }
                               setTradeEval(null);
                               setNotice({
                                 type: 'ok',
@@ -4202,7 +4270,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   setTargetTeam(e.target.value as TeamId);
                   setReceiveIds([]);
                   setReceiveCashInclude(0);
-                  setReceiveDraftPickRound(null);
+                  setReceiveDraftPicks([]);
                   setTradeEval(null);
                 }}
                 className="px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
@@ -4529,23 +4597,81 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-orange-200/70 dark:border-orange-900/40">
-                      <span className="font-semibold text-slate-700 dark:text-slate-200 shrink-0">
-                        {myShort} 지명권 양도:
-                      </span>
-                      <select
-                        value={draftPickRound ?? ''}
-                        onChange={(e) => {
-                          setTradeEval(null);
-                          setDraftPickRound(e.target.value ? (Number(e.target.value) as 1 | 2 | 3) : null);
-                        }}
-                        className="px-2 py-1 rounded border border-orange-300 dark:border-orange-800 bg-white dark:bg-slate-950 font-semibold max-w-[230px]"
-                      >
-                        <option value="">양도 안 함</option>
-                        <option value="1">우리 구단 차기 1R 지명권 양도</option>
-                        <option value="2">우리 구단 차기 2R 지명권 양도</option>
-                        <option value="3">우리 구단 차기 3R 지명권 양도</option>
-                      </select>
+                    <div className="space-y-1.5 pt-1.5 border-t border-orange-200/70 dark:border-orange-900/40">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                          {myShort} 보유 지명권 양도 (다중 · 타팀 양수 포함):
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {giveDraftPicks.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setGiveDraftPicks([]);
+                                setTradeEval(null);
+                              }}
+                              className="text-[10px] px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                            >
+                              초기화 ({giveDraftPicks.length})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {myOwnedDraftPicks.length === 0 ? (
+                        <div className="text-[11px] text-slate-400">보유 중인 거래 가능 지명권(1~5R)이 없습니다.</div>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {myOwnedDraftPicks.map((pk) => {
+                            const selected = giveDraftPicks.some(
+                              (x) => x.round === pk.round && x.originalTeamId === pk.originalTeamId
+                            );
+                            const isAcquired = pk.originalTeamId !== career.playerTeamId;
+                            const projSlot = projectedDraftSlotForTeam(career, pk.originalTeamId);
+                            return (
+                              <button
+                                key={`give-pk-${pk.round}-${pk.originalTeamId}`}
+                                type="button"
+                                onClick={() => {
+                                  setTradeEval(null);
+                                  setGiveDraftPicks((prev) => toggleDraftPickAsset(prev, pk));
+                                }}
+                                className={`px-2 py-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                                  selected
+                                    ? 'bg-orange-600 border-orange-600 text-white shadow-xs'
+                                    : isAcquired
+                                    ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
+                                    : 'bg-white dark:bg-slate-900 border-orange-300/80 dark:border-orange-800/80 text-slate-700 dark:text-slate-200 hover:bg-orange-100/60 dark:hover:bg-orange-950/40'
+                                }`}
+                                title={`${KBO_TEAMS[pk.originalTeamId].name} 원소속 ${pk.round}라운드 (예상 라운드 내 ${projSlot}순위)`}
+                              >
+                                <span>
+                                  {isAcquired
+                                    ? `${KBO_TEAMS[pk.originalTeamId].shortName} ${pk.round}R`
+                                    : `${pk.round}R`}
+                                </span>
+                                {isAcquired && (
+                                  <span
+                                    className={`text-[9px] px-1 rounded ${
+                                      selected
+                                        ? 'bg-white/20 text-white'
+                                        : 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                                    }`}
+                                  >
+                                    양수
+                                  </span>
+                                )}
+                                <span
+                                  className={`font-mono-stats text-[10px] ${
+                                    selected ? 'text-orange-100' : 'text-slate-400'
+                                  }`}
+                                >
+                                  #{projSlot}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -4599,25 +4725,83 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-200/70 dark:border-emerald-900/40">
-                      <span className="font-semibold text-slate-700 dark:text-slate-200 shrink-0">
-                        {targetShort} 지명권 요청:
-                      </span>
-                      <select
-                        value={receiveDraftPickRound ?? ''}
-                        onChange={(e) => {
-                          setTradeEval(null);
-                          setReceiveDraftPickRound(
-                            e.target.value ? (Number(e.target.value) as 1 | 2 | 3) : null
-                          );
-                        }}
-                        className="px-2 py-1 rounded border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-950 font-semibold max-w-[230px]"
-                      >
-                        <option value="">요청 안 함</option>
-                        <option value="1">{targetShort} 차기 1R 지명권 요청</option>
-                        <option value="2">{targetShort} 차기 2R 지명권 요청</option>
-                        <option value="3">{targetShort} 차기 3R 지명권 요청</option>
-                      </select>
+                    <div className="space-y-1.5 pt-1.5 border-t border-emerald-200/70 dark:border-emerald-900/40">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                          {targetShort} 보유 지명권 요청 (다중 · 타팀 양수 포함):
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {receiveDraftPicks.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReceiveDraftPicks([]);
+                                setTradeEval(null);
+                              }}
+                              className="text-[10px] px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                            >
+                              초기화 ({receiveDraftPicks.length})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {targetOwnedDraftPicks.length === 0 ? (
+                        <div className="text-[11px] text-slate-400">
+                          {targetShort}에 보유 중인 거래 가능 지명권(1~5R)이 없습니다.
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {targetOwnedDraftPicks.map((pk) => {
+                            const selected = receiveDraftPicks.some(
+                              (x) => x.round === pk.round && x.originalTeamId === pk.originalTeamId
+                            );
+                            const isAcquired = pk.originalTeamId !== targetTeam;
+                            const projSlot = projectedDraftSlotForTeam(career, pk.originalTeamId);
+                            return (
+                              <button
+                                key={`recv-pk-${pk.round}-${pk.originalTeamId}`}
+                                type="button"
+                                onClick={() => {
+                                  setTradeEval(null);
+                                  setReceiveDraftPicks((prev) => toggleDraftPickAsset(prev, pk));
+                                }}
+                                className={`px-2 py-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                                  selected
+                                    ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                                    : isAcquired
+                                    ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
+                                    : 'bg-white dark:bg-slate-900 border-emerald-300/80 dark:border-emerald-800/80 text-slate-700 dark:text-slate-200 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/40'
+                                }`}
+                                title={`${KBO_TEAMS[pk.originalTeamId].name} 원소속 ${pk.round}라운드 (예상 라운드 내 ${projSlot}순위)`}
+                              >
+                                <span>
+                                  {isAcquired
+                                    ? `${KBO_TEAMS[pk.originalTeamId].shortName} ${pk.round}R`
+                                    : `${pk.round}R`}
+                                </span>
+                                {isAcquired && (
+                                  <span
+                                    className={`text-[9px] px-1 rounded ${
+                                      selected
+                                        ? 'bg-white/20 text-white'
+                                        : 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                                    }`}
+                                  >
+                                    양수
+                                  </span>
+                                )}
+                                <span
+                                  className={`font-mono-stats text-[10px] ${
+                                    selected ? 'text-emerald-100' : 'text-slate-400'
+                                  }`}
+                                >
+                                  #{projSlot}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -4637,21 +4821,31 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     ) : (
                       <span className="text-slate-500">현금 이동 없음</span>
                     )}
-                    {draftPickRound && (
-                      <span className="px-2 py-0.5 rounded bg-orange-500/10 text-orange-700 dark:text-orange-300 font-semibold">
-                        {myShort} {draftPickRound}R 양도
+                    {giveDraftPicks.map((pk) => (
+                      <span
+                        key={`sum-g-${pk.round}-${pk.originalTeamId}`}
+                        className="px-2 py-0.5 rounded bg-orange-500/10 text-orange-700 dark:text-orange-300 font-semibold"
+                      >
+                        {formatDraftPickAssetLabel(pk, career.playerTeamId)} 양도
                       </span>
-                    )}
-                    {receiveDraftPickRound && (
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
-                        {targetShort} {receiveDraftPickRound}R 수취
+                    ))}
+                    {receiveDraftPicks.map((pk) => (
+                      <span
+                        key={`sum-r-${pk.round}-${pk.originalTeamId}`}
+                        className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold"
+                      >
+                        {formatDraftPickAssetLabel(pk, targetTeam)} 수취
                       </span>
-                    )}
+                    ))}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={isTradeClosed || giveIds.length + receiveIds.length === 0}
+                      disabled={
+                        isTradeClosed ||
+                        (giveIds.length + receiveIds.length === 0 &&
+                          !(giveDraftPicks.length > 0 && receiveDraftPicks.length > 0))
+                      }
                       onClick={handleAutoAdjustTradeCash}
                       className="px-3 py-1.5 rounded border border-indigo-500/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-40 disabled:cursor-not-allowed font-bold cursor-pointer"
                       title="선택한 선수·지명권의 가치 차액을 계산해 지급 또는 수취 현금을 자동 조정합니다"
@@ -4813,7 +5007,20 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           }
                         }
                         if (co.requestedPickRound) {
-                          setDraftPickRound(co.requestedPickRound);
+                          const reqPick = resolveOwnedPickForRound(
+                            myOwnedDraftPicks,
+                            career.playerTeamId,
+                            co.requestedPickRound
+                          );
+                          if (reqPick) {
+                            setGiveDraftPicks((prev) =>
+                              prev.some(
+                                (p) => p.round === reqPick.round && p.originalTeamId === reqPick.originalTeamId
+                              )
+                                ? prev
+                                : [...prev, reqPick]
+                            );
+                          }
                         }
                         if (co.requestedPlayerId && !giveIds.includes(co.requestedPlayerId)) {
                           setGiveIds((prev) => [...prev, co.requestedPlayerId!]);

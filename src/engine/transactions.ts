@@ -155,6 +155,7 @@ import {
   SeasonAwards,
   TeamId,
   TicketPricePolicy,
+  TradeDraftPickAsset,
   TradePlayerValuationBreakdown,
   TrainingFocus,
   VirtualForeignPoolItem,
@@ -217,6 +218,7 @@ import {
   doesTeamOwnUpcomingDraftPick,
   ensureDraftPickProvenanceInPlace,
   getOffseason8StepReadiness,
+  getTeamOwnedUpcomingDraftPicks,
   markReleasedPlayerSignedInPlace,
   processOffseasonReleasedPlayersInPlace,
   processOffseasonRetiredCareersInPlace,
@@ -224,6 +226,7 @@ import {
   recordRookieSigningBonusTop10InPlace,
   selectAnnualTopAmateurProspectsInPlace,
   syncActingCaptainInPlace,
+  TRADEABLE_DRAFT_PICK_MAX_ROUND,
   unveilAnnualClubUniformsInPlace,
 } from './leagueLifeEngine';
 import {
@@ -2597,10 +2600,12 @@ function scorePlayerTradeValue(p: Player, preferYouth: boolean): number {
   return Math.round(p.ability * (preferYouth ? 1.25 : 1.48) + potBonus + ageFactor + categoryPenalty);
 }
 
-const DRAFT_PICK_TRADE_VALUE: Record<1 | 2 | 3, number> = {
+const DRAFT_PICK_TRADE_VALUE: Record<number, number> = {
   1: 48,
   2: 24,
   3: 13,
+  4: 7,
+  5: 4,
 };
 
 /**
@@ -2608,7 +2613,7 @@ const DRAFT_PICK_TRADE_VALUE: Record<1 | 2 | 3, number> = {
  * 하위권 구단의 1라운드 지명권(전체 1~3순위급)은 훨씬 귀하게 평가한다.
  * slot: 1 = 전체 1순위 (해당 라운드 첫 번째 지명)
  */
-function draftPickSlotMultiplier(round: 1 | 2 | 3, slot: number): number {
+function draftPickSlotMultiplier(round: number, slot: number): number {
   if (round === 1) {
     const table = [2.0, 1.8, 1.6, 1.42, 1.27, 1.15, 1.07];
     return table[slot - 1] ?? 1.0;
@@ -2617,11 +2622,15 @@ function draftPickSlotMultiplier(round: 1 | 2 | 3, slot: number): number {
     const table = [1.2, 1.14, 1.08, 1.04];
     return table[slot - 1] ?? 1.0;
   }
+  if (round === 3) {
+    const table = [1.12, 1.08, 1.04];
+    return table[slot - 1] ?? 1.0;
+  }
   return 1.0;
 }
 
 /** 구단 원소속 차기 지명권의 예상 순번 (현재 순위 역순, 시즌 전에는 직전 시즌 최종 순위 역순) */
-function projectedDraftSlotForTeam(career: CareerSave, teamId: TeamId): number {
+export function projectedDraftSlotForTeam(career: CareerSave, teamId: TeamId): number {
   // 개막 전·오프시즌(정규시즌 0경기)에는 저장된 차기 드래프트 순서(직전 시즌 역순)를 우선 사용
   const hasRegularGames = (career.gamesLedger ?? []).some((g) => !g.isPostseason);
   const order =
@@ -2630,6 +2639,63 @@ function projectedDraftSlotForTeam(career: CareerSave, teamId: TeamId): number {
       : computeReverseDraftOrder(career);
   const idx = order.indexOf(teamId);
   return idx >= 0 ? idx + 1 : Math.ceil(order.length / 2);
+}
+
+/** 지명권 표시 라벨 (자체 지명권 vs 타팀 양수 지명권 구분) */
+export function formatDraftPickAssetLabel(pick: TradeDraftPickAsset, currentOwnerTeamId: TeamId): string {
+  const origShort = KBO_TEAMS[pick.originalTeamId].shortName;
+  return pick.originalTeamId === currentOwnerTeamId
+    ? `${origShort} ${pick.round}R`
+    : `${origShort} ${pick.round}R(양수)`;
+}
+
+function dedupeDraftPickAssets(picks: TradeDraftPickAsset[] | undefined): TradeDraftPickAsset[] {
+  if (!picks || picks.length === 0) return [];
+  const seen = new Set<string>();
+  const out: TradeDraftPickAsset[] = [];
+  for (const pk of picks) {
+    const key = `${pk.round}:${pk.originalTeamId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ round: pk.round, originalTeamId: pk.originalTeamId });
+  }
+  return out;
+}
+
+function resolveSideDraftPicks(
+  career: CareerSave,
+  ownerTeamId: TeamId,
+  legacyRound: 1 | 2 | 3 | null | undefined,
+  explicitPicks: TradeDraftPickAsset[] | undefined
+): TradeDraftPickAsset[] {
+  if (explicitPicks && explicitPicks.length > 0) {
+    return dedupeDraftPickAssets(explicitPicks);
+  }
+  if (!legacyRound) return [];
+  const owned = getTeamOwnedUpcomingDraftPicks(career, ownerTeamId, TRADEABLE_DRAFT_PICK_MAX_ROUND).filter(
+    (p) => p.round === legacyRound
+  );
+  const preferred = owned.find((p) => p.originalTeamId === ownerTeamId) ?? owned[0];
+  return [preferred ?? { round: legacyRound, originalTeamId: ownerTeamId }];
+}
+
+function evaluateSingleDraftPickTradeValue(
+  career: CareerSave,
+  pick: TradeDraftPickAsset,
+  side: 'GIVE' | 'RECEIVE',
+  preferYouth: boolean,
+  isContender: boolean
+): number {
+  const baseVal = DRAFT_PICK_TRADE_VALUE[pick.round] ?? 4;
+  const slot = projectedDraftSlotForTeam(career, pick.originalTeamId);
+  const slotMult = draftPickSlotMultiplier(pick.round, slot);
+  if (side === 'GIVE') {
+    return Math.round(baseVal * slotMult * (preferYouth ? 1.28 : isContender ? 0.78 : 0.95));
+  }
+  return Math.round(
+    baseVal * slotMult * (preferYouth ? 1.38 : isContender ? 0.98 : 1.15) +
+      (pick.round === 1 && slot <= 3 ? 14 : 0)
+  );
 }
 
 /** KBO 현실적 단일 트레이드 현금 포함 상한 (억 원) */
@@ -2748,15 +2814,20 @@ function deterministicTradeReluctance(seed: number, key: string): number {
 export interface TradeExtraAssets {
   /** 상대 구단으로부터 트레이드 대가로 수취할 현금 (억 원, 최대 10억) */
   receiveCashBillion?: number;
-  /** 상대 구단으로부터 수취할 차기 신인 드래프트 지명권 (1~3라운드) */
+  /** 상대 구단으로부터 수취할 차기 신인 드래프트 지명권 (단일 레거시 호환, 1~3라운드) */
   receiveDraftPickRound?: 1 | 2 | 3 | null;
+  /** 우리 구단이 양도할 다중 드래프트 지명권 목록 (자체 + 타팀 양수 지명권, 1~5라운드) */
+  giveDraftPicks?: TradeDraftPickAsset[];
+  /** 상대 구단으로부터 수취할 다중 드래프트 지명권 목록 (자체 + 타팀 양수 지명권, 1~5라운드) */
+  receiveDraftPicks?: TradeDraftPickAsset[];
   /** 리얼 스카우팅(전장의 안개) 활성 시 미정찰 상대 선수 OVR/요구점수 텍스트 마스킹 */
   fogOfWarScouting?: boolean;
 }
 
 /**
- * 트레이드 양측 구성 검증: 최소 1명의 선수가 포함되어야 하며, 양 구단 모두 선수·지명권·현금 중 하나 이상을 내놓아야 한다.
- * (선수 ↔ 지명권, 선수 ↔ 현금, 지명권 ↔ 선수 트레이드 허용)
+ * 트레이드 양측 구성 검증:
+ * - 최소 1명의 선수가 포함되거나, 양 구단 모두 드래프트 지명권을 포함(지명권 트레이드 업·다운·픽 스왑)해야 한다.
+ * - 양 구단 모두 선수·지명권·현금 중 하나 이상을 내놓아야 한다.
  */
 function describeTradeSidesProblem(
   givePlayerIds: string[],
@@ -2765,12 +2836,14 @@ function describeTradeSidesProblem(
   draftPickRound: 1 | 2 | 3 | null | undefined,
   extras?: TradeExtraAssets
 ): string | null {
-  if (givePlayerIds.length + receivePlayerIds.length === 0) {
-    return '트레이드에는 최소 1명 이상의 선수가 포함되어야 합니다.';
+  const giveHasPick = Boolean(draftPickRound) || (extras?.giveDraftPicks?.length ?? 0) > 0;
+  const receiveHasPick = Boolean(extras?.receiveDraftPickRound) || (extras?.receiveDraftPicks?.length ?? 0) > 0;
+  if (givePlayerIds.length + receivePlayerIds.length === 0 && !(giveHasPick && receiveHasPick)) {
+    return '트레이드에는 최소 1명 이상의 선수가 포함되거나, 양 구단 모두 지명권을 교환(픽 트레이드)해야 합니다.';
   }
-  const giveHasAsset = givePlayerIds.length > 0 || Boolean(draftPickRound) || (giveCashBillion ?? 0) > 0;
+  const giveHasAsset = givePlayerIds.length > 0 || giveHasPick || (giveCashBillion ?? 0) > 0;
   const receiveHasAsset =
-    receivePlayerIds.length > 0 || Boolean(extras?.receiveDraftPickRound) || (extras?.receiveCashBillion ?? 0) > 0;
+    receivePlayerIds.length > 0 || receiveHasPick || (extras?.receiveCashBillion ?? 0) > 0;
   if (!giveHasAsset) return '우리 구단이 내줄 선수·지명권·현금 중 하나 이상을 선택하세요.';
   if (!receiveHasAsset) return '상대 구단에서 받을 선수·지명권·현금 중 하나 이상을 선택하세요.';
   return null;
@@ -2819,6 +2892,18 @@ export function evaluateTradeProposal(
 
   const givePlayers = givePlayerIds.map((id) => career.players[id]).filter(Boolean);
   const receivePlayers = receivePlayerIds.map((id) => career.players[id]).filter(Boolean);
+  const resolvedGivePicks = resolveSideDraftPicks(
+    career,
+    career.playerTeamId,
+    draftPickRound,
+    extras?.giveDraftPicks
+  );
+  const resolvedReceivePicks = resolveSideDraftPicks(
+    career,
+    targetTeamId,
+    extras?.receiveDraftPickRound ?? null,
+    extras?.receiveDraftPicks
+  );
 
   // #29, #30, #33: Official KBO trade deadline, eligibility audit & duplicate contract/pick guard
   const compliance = validateTradeCompliance(career, {
@@ -2827,6 +2912,8 @@ export function evaluateTradeProposal(
     theirPlayerIds: receivePlayerIds,
     draftPickRound,
     receiveDraftPickRound: extras?.receiveDraftPickRound ?? null,
+    giveDraftPicks: extras?.giveDraftPicks?.length ? extras.giveDraftPicks : undefined,
+    receiveDraftPicks: extras?.receiveDraftPicks?.length ? extras.receiveDraftPicks : undefined,
   });
   if (!compliance.valid) {
     return {
@@ -2843,32 +2930,23 @@ export function evaluateTradeProposal(
   // - 우승 경쟁 구단(즉시전력 보호) vs 리빌딩 구단(차세대 코어 유망주 보호)
   // - 직접 순위 경쟁 구단 및 라이벌 구단 프리미엄
   // - 포지션 필요도·대체 자원 부재·프랜차이즈 상징성 보호
+  // - 다중 지명권 및 타팀 양수 지명권은 각 원소속 구단 예상 드래프트 순번으로 정밀 가치 평가
   const giveBreakdowns = givePlayers.map((p) => evaluatePlayerTradeValuationDetailed(career, p));
   const receiveBreakdowns = receivePlayers.map((p) => evaluatePlayerTradeValuationDetailed(career, p));
   const givePosNeeds = givePlayers.map((p) => computeTradePositionalNeed(career, targetTeamId, p));
 
   const giveCashBillion = Math.max(0, Number((cashIncludeBillion || 0).toFixed(1)));
   const receiveCashBillion = Math.max(0, Number((extras?.receiveCashBillion || 0).toFixed(1)));
-  const receiveDraftPickRound = extras?.receiveDraftPickRound ?? null;
 
-  const pickVal = draftPickRound
-    ? Math.round(
-        DRAFT_PICK_TRADE_VALUE[draftPickRound] *
-          draftPickSlotMultiplier(draftPickRound, projectedDraftSlotForTeam(career, career.playerTeamId)) *
-          (preferYouth ? 1.28 : isContender ? 0.78 : 0.95)
-      )
-    : 0;
+  const pickVal = resolvedGivePicks.reduce(
+    (sum, pk) => sum + evaluateSingleDraftPickTradeValue(career, pk, 'GIVE', preferYouth, isContender),
+    0
+  );
   const cashVal = computeDiminishingCashTradeValue(giveCashBillion, preferYouth);
-  const receivePickSlot = receiveDraftPickRound ? projectedDraftSlotForTeam(career, targetTeamId) : 0;
-  const receivePickVal = receiveDraftPickRound
-    ? Math.round(
-        DRAFT_PICK_TRADE_VALUE[receiveDraftPickRound] *
-          draftPickSlotMultiplier(receiveDraftPickRound, receivePickSlot) *
-          (preferYouth ? 1.38 : isContender ? 0.98 : 1.15) +
-          // 전체 1~3순위급 1라운드 지명권은 구단 미래 자산으로 추가 보호
-          (receiveDraftPickRound === 1 && receivePickSlot <= 3 ? 14 : 0)
-      )
-    : 0;
+  const receivePickVal = resolvedReceivePicks.reduce(
+    (sum, pk) => sum + evaluateSingleDraftPickTradeValue(career, pk, 'RECEIVE', preferYouth, isContender),
+    0
+  );
   const receiveCashVal =
     receiveCashBillion > 0
       ? Math.round(
@@ -3094,8 +3172,34 @@ export function evaluateTradeProposal(
 
   // 구조적 거래 불가 조건 검사 (트레이드 지수가 높아도 현실 KBO 기준에 어긋나면 거절)
   const maxReceiveMarket = Math.max(0, ...receiveBreakdowns.map((b) => b.skillMarketIndex));
-  // 지명권만 제시하는 경우 지명권 가치를 핵심 카드 지표로 환산 (1R ≈ 상위 유망주급)
-  const maxGiveMarket = Math.max(draftPickRound ? Math.round(pickVal * 0.9) : 0, ...giveBreakdowns.map((b) => b.skillMarketIndex));
+  // 지명권이 포함된 경우 최상위/합산 지명권 가치를 핵심 카드 지표로 환산 (1R ≈ 상위 유망주급)
+  const maxGiveMarket = Math.max(
+    resolvedGivePicks.length > 0 ? Math.round(pickVal * 0.9) : 0,
+    ...giveBreakdowns.map((b) => b.skillMarketIndex)
+  );
+  // 순수 지명권 교환 시 최상위 1R(예상 전체 1~3순위)을 4~5R 하위 지명권 묶음만으로 가져오는 악용 차단
+  const receivingTop3FirstRound = resolvedReceivePicks.some(
+    (pk) => pk.round === 1 && projectedDraftSlotForTeam(career, pk.originalTeamId) <= 3
+  );
+  if (
+    givePlayers.length === 0 &&
+    receivePlayers.length === 0 &&
+    receivingTop3FirstRound &&
+    !resolvedGivePicks.some((pk) => pk.round <= 2)
+  ) {
+    return {
+      decision: '거절',
+      giveScore,
+      receiveScore,
+      giveMarketScore,
+      receiveMarketScore,
+      franchiseSymbolicGap,
+      giveBreakdowns,
+      receiveBreakdowns,
+      aiStance,
+      reason: `${KBO_TEAMS[targetTeamId].shortName} 프런트[${aiStance}]는 최상위 1라운드 지명권(예상 전체 1~3순위)을 하위 라운드 지명권 묶음만으로는 양도할 수 없다며 거절했습니다. 1~2라운드 지명권이나 선수를 포함해 주세요.`,
+    };
+  }
   const targetHasStarOrYoungCore = receivePlayers.some(
     (p, idx) =>
       (p.ability >= 79 ||
@@ -3130,7 +3234,12 @@ export function evaluateTradeProposal(
   }
 
   // (2-A) 미검증 2군/저능력 유망주만으로 1군 검증 스타·에이스 영입 차단 (예: 2군 OVR 63 유망주 -> 노시훈/김서훈/안우준)
-  const allGiveUnproven = givePlayers.every((p) => p.rosterTier !== '1군' || p.ability < 72);
+  // 단, 리빌딩 구단에 1라운드 지명권(또는 지명권 합산 가치 75+)을 핵심 카드로 제시하는 경우는 예외 허용
+  const hasPremiumDraftCapitalForRebuild =
+    preferYouth && (resolvedGivePicks.some((pk) => pk.round === 1) || pickVal >= 75);
+  const allGiveUnproven =
+    !hasPremiumDraftCapitalForRebuild &&
+    givePlayers.every((p) => p.rosterTier !== '1군' || p.ability < 72);
   const targetHasProvenStarOrAce = receivePlayers.some(
     (p) =>
       !p.tradeRequested &&
@@ -3346,7 +3455,9 @@ export function evaluateTradeProposal(
   const ratio = giveScore / Math.max(1, receiveScore);
 
   // 트레이드 지수가 수락 기준선을 근소하게 넘더라도, 핵심 주전/프랜차이즈 매각 시 구단 내부 신중 검토(역제안 전환)
-  const reluctanceKey = `${career.season}:${career.gamesPlayed}:${targetTeamId}:${givePlayerIds.join(',')}:${receivePlayerIds.join(',')}:${giveCashBillion}:${receiveCashBillion}:${draftPickRound ?? 0}:${receiveDraftPickRound ?? 0}`;
+  const givePickKey = resolvedGivePicks.map((p) => `${p.round}-${p.originalTeamId}`).join(',') || '0';
+  const recvPickKey = resolvedReceivePicks.map((p) => `${p.round}-${p.originalTeamId}`).join(',') || '0';
+  const reluctanceKey = `${career.season}:${career.gamesPlayed}:${targetTeamId}:${givePlayerIds.join(',')}:${receivePlayerIds.join(',')}:${giveCashBillion}:${receiveCashBillion}:${givePickKey}:${recvPickKey}`;
   const reluctanceRoll = deterministicTradeReluctance(career.seed, reluctanceKey);
   const hasProtectedCore = coreNamesReceiving.length > 0 || starNamesReceiving.length > 0;
   const borderlineCoreHoldback =
@@ -3415,7 +3526,8 @@ export function evaluateTradeProposal(
         : '';
 
     const userOwnsSuggestedPick =
-      !draftPickRound && doesTeamOwnUpcomingDraftPick(career, career.playerTeamId, suggestedPick);
+      !resolvedGivePicks.some((pk) => pk.round === suggestedPick) &&
+      doesTeamOwnUpcomingDraftPick(career, career.playerTeamId, suggestedPick);
 
     const counterOffer: TradeCounterOffer =
       (preferYouth || targetHasStarOrYoungCore) && userOwnsSuggestedPick
@@ -3504,19 +3616,26 @@ export function computeSuggestedTradeCashAdjustment(
   receivePlayerIds: string[],
   giveDraftPickRound?: 1 | 2 | 3 | null,
   receiveDraftPickRound?: 1 | 2 | 3 | null,
-  options?: { fogOfWarScouting?: boolean }
+  options?: {
+    fogOfWarScouting?: boolean;
+    giveDraftPicks?: TradeDraftPickAsset[];
+    receiveDraftPicks?: TradeDraftPickAsset[];
+  }
 ): {
   giveCashBillion: number;
   receiveCashBillion: number;
   accepted: boolean;
   message: string;
 } {
-  if (givePlayerIds.length + receivePlayerIds.length === 0) {
+  const hasBothPicks =
+    (Boolean(giveDraftPickRound) || (options?.giveDraftPicks?.length ?? 0) > 0) &&
+    (Boolean(receiveDraftPickRound) || (options?.receiveDraftPicks?.length ?? 0) > 0);
+  if (givePlayerIds.length + receivePlayerIds.length === 0 && !hasBothPicks) {
     return {
       giveCashBillion: 0,
       receiveCashBillion: 0,
       accepted: false,
-      message: '트레이드할 선수를 먼저 선택해야 현금 자동 조정이 가능합니다.',
+      message: '트레이드할 선수 또는 양 구단 지명권을 먼저 선택해야 현금 자동 조정이 가능합니다.',
     };
   }
 
@@ -3527,7 +3646,13 @@ export function computeSuggestedTradeCashAdjustment(
     receivePlayerIds,
     0,
     giveDraftPickRound,
-    { receiveCashBillion: 0, receiveDraftPickRound, fogOfWarScouting: options?.fogOfWarScouting }
+    {
+      receiveCashBillion: 0,
+      receiveDraftPickRound,
+      giveDraftPicks: options?.giveDraftPicks,
+      receiveDraftPicks: options?.receiveDraftPicks,
+      fogOfWarScouting: options?.fogOfWarScouting,
+    }
   );
 
   // 1) 이미 수락 가능한 경우: 상대 구단으로부터 받을 수 있는 최대 현금 탐색 (0.5억 단위)
@@ -3541,7 +3666,12 @@ export function computeSuggestedTradeCashAdjustment(
         receivePlayerIds,
         0,
         giveDraftPickRound,
-        { receiveCashBillion: cash, receiveDraftPickRound }
+        {
+          receiveCashBillion: cash,
+          receiveDraftPickRound,
+          giveDraftPicks: options?.giveDraftPicks,
+          receiveDraftPicks: options?.receiveDraftPicks,
+        }
       );
       if (test.decision === '수락') {
         bestReceive = cash;
@@ -3573,7 +3703,12 @@ export function computeSuggestedTradeCashAdjustment(
       receivePlayerIds,
       cash,
       giveDraftPickRound,
-      { receiveCashBillion: 0, receiveDraftPickRound }
+      {
+        receiveCashBillion: 0,
+        receiveDraftPickRound,
+        giveDraftPicks: options?.giveDraftPicks,
+        receiveDraftPicks: options?.receiveDraftPicks,
+      }
     );
     if (test.decision === '수락') {
       return {
@@ -3628,12 +3763,26 @@ export function executeTradeProposal(
 
   // 역제안 수락(forceAcceptCounter) 경로에서도 KBO 규정·현금 상한·지명권 소유·레전드 보호는 반드시 재검증
   const receiveDraftPickRound = extras?.receiveDraftPickRound ?? null;
+  const resolvedGivePicks = resolveSideDraftPicks(
+    career,
+    career.playerTeamId,
+    draftPickRound,
+    extras?.giveDraftPicks
+  );
+  const resolvedReceivePicks = resolveSideDraftPicks(
+    career,
+    targetTeamId,
+    receiveDraftPickRound,
+    extras?.receiveDraftPicks
+  );
   const compliance = validateTradeCompliance(career, {
     targetTeamId,
     myPlayerIds: givePlayerIds,
     theirPlayerIds: receivePlayerIds,
     draftPickRound,
     receiveDraftPickRound,
+    giveDraftPicks: extras?.giveDraftPicks?.length ? extras.giveDraftPicks : undefined,
+    receiveDraftPicks: extras?.receiveDraftPicks?.length ? extras.receiveDraftPicks : undefined,
   });
   if (!compliance.valid) {
     throw new Error(compliance.reason ?? 'KBO 트레이드 승인 규정에 위배되어 거래가 차단되었습니다.');
@@ -3667,7 +3816,12 @@ export function executeTradeProposal(
     receivePlayerIds,
     giveCashBillion,
     draftPickRound,
-    { receiveCashBillion, receiveDraftPickRound }
+    {
+      receiveCashBillion,
+      receiveDraftPickRound,
+      giveDraftPicks: extras?.giveDraftPicks,
+      receiveDraftPicks: extras?.receiveDraftPicks,
+    }
   );
   if (evalRes.decision !== '수락' && !forceAcceptCounter) {
     throw new Error(evalRes.reason);
@@ -3986,12 +4140,12 @@ export function executeTradeProposal(
       { pushNewsAlert: false }
     );
   }
-  // 지명권 포함 트레이드 시 양방향 지명권 출처 기록 (#13)
-  if (draftPickRound) {
-    recordDraftPickTradeInPlace(next, draftPickRound, myTeam, targetTeamId, today);
+  // 지명권 포함 트레이드 시 양방향 다중·타팀 지명권 출처 일괄 기록 (#13)
+  for (const pk of resolvedGivePicks) {
+    recordDraftPickTradeInPlace(next, pk.round, myTeam, targetTeamId, today, pk.originalTeamId);
   }
-  if (receiveDraftPickRound) {
-    recordDraftPickTradeInPlace(next, receiveDraftPickRound, targetTeamId, myTeam, today);
+  for (const pk of resolvedReceivePicks) {
+    recordDraftPickTradeInPlace(next, pk.round, targetTeamId, myTeam, today, pk.originalTeamId);
   }
   syncActingCaptainInPlace(next, myTeam, true);
   syncActingCaptainInPlace(next, targetTeamId, false);
@@ -4012,15 +4166,21 @@ export function executeTradeProposal(
     }
   }
 
-  const giveNames = givePlayerIds.map((id) => career.players[id]?.name).join('·');
-  const recNames = receivePlayerIds.map((id) => career.players[id]?.name).join('·');
   const myShort = KBO_TEAMS[myTeam].shortName;
   const targetShort = KBO_TEAMS[targetTeamId].shortName;
+  const givePickLabels = resolvedGivePicks.map((pk) => formatDraftPickAssetLabel(pk, myTeam));
+  const receivePickLabels = resolvedReceivePicks.map((pk) => formatDraftPickAssetLabel(pk, targetTeamId));
+  const givePlayerNames = givePlayerIds.map((id) => career.players[id]?.name).filter(Boolean).join('·');
+  const recPlayerNames = receivePlayerIds.map((id) => career.players[id]?.name).filter(Boolean).join('·');
+  const giveNames =
+    givePlayerNames || (givePickLabels.length > 0 ? `지명권(${givePickLabels.join(', ')})` : '현금');
+  const recNames =
+    recPlayerNames || (receivePickLabels.length > 0 ? `지명권(${receivePickLabels.join(', ')})` : '현금');
   const extraSummary = [
     giveCashBillion > 0 ? `${myShort}→${targetShort} 현금 ${giveCashBillion.toFixed(1)}억 지급` : '',
     receiveCashBillion > 0 ? `${targetShort}→${myShort} 현금 +${receiveCashBillion.toFixed(1)}억 수취` : '',
-    draftPickRound ? `${myShort} 차기 ${draftPickRound}R 지명권 양도` : '',
-    receiveDraftPickRound ? `${targetShort} 차기 ${receiveDraftPickRound}R 지명권 수취` : '',
+    givePickLabels.length > 0 ? `${myShort} 지명권 양도(${givePickLabels.join(', ')})` : '',
+    receivePickLabels.length > 0 ? `${targetShort} 지명권 수취(${receivePickLabels.join(', ')})` : '',
     uniformChangeLogs.length > 0 ? `등번호 자동 변경: ${uniformChangeLogs.join(', ')}` : '',
   ]
     .filter(Boolean)
@@ -4030,13 +4190,16 @@ export function executeTradeProposal(
   if (recTop >= 80) {
     next.teams[myTeam].fanSentiment = Math.min(100, (next.teams[myTeam].fanSentiment ?? 65) + 4);
   }
+  const hasPlayersMoved = givePlayerIds.length + receivePlayerIds.length > 0;
   next.transactionLogs.unshift({
     id: `tx-trade-${Date.now()}`,
     date: today,
     type: '트레이드',
     teamId: myTeam,
-    summary: `${myTeam} ↔ ${targetTeamId} 트레이드 성사: ${recNames} 영입 / ${giveNames} 이적`,
-    detail: `${extraSummary || '현금·지명권 이동 없음'} · 기존 계약·기록 100% 승계`,
+    summary: hasPlayersMoved
+      ? `${myTeam} ↔ ${targetTeamId} 트레이드 성사: ${recNames} 영입 / ${giveNames} 이적`
+      : `${myTeam} ↔ ${targetTeamId} 지명권 트레이드 성사: ${recNames} 획득 / ${giveNames} 양도`,
+    detail: `${extraSummary || '현금·지명권 이동 없음'}${hasPlayersMoved ? ' · 기존 계약·기록 100% 승계' : ''}`,
   });
 
   const movedPeakOvr = Math.max(
@@ -4044,14 +4207,20 @@ export function executeTradeProposal(
     ...givePlayerIds.map((id) => career.players[id]?.ability ?? 70)
   );
   const isBlockbusterTrade =
-    movedPeakOvr >= 78 || draftPickRound === 1 || receiveDraftPickRound === 1;
+    movedPeakOvr >= 78 ||
+    resolvedGivePicks.some((pk) => pk.round === 1) ||
+    resolvedReceivePicks.some((pk) => pk.round === 1);
   pushNews(next, {
     date: today,
     category: '이적·계약',
     eventType: isBlockbusterTrade ? 'BLOCKBUSTER_TRADE' : 'TRADE',
     importance: isBlockbusterTrade ? 'special' : 'major',
-    headline: `[트레이드 성사] ${KBO_TEAMS[myTeam].shortName} ${recNames} 영입 ↔ ${KBO_TEAMS[targetTeamId].shortName} ${giveNames}`,
-    body: `양 구단 단장 협상 끝에 빅딜이 타결되었습니다. 이적 선수들의 기존 계약 조건과 통산·시즌 기록은 그대로 승계됩니다.${extraSummary ? ` (추가 조건: ${extraSummary})` : ''}`,
+    headline: hasPlayersMoved
+      ? `[트레이드 성사] ${myShort} ${recNames} 영입 ↔ ${targetShort} ${giveNames}`
+      : `[지명권 트레이드] ${myShort} ${recNames} ↔ ${targetShort} ${giveNames}`,
+    body: hasPlayersMoved
+      ? `양 구단 단장 협상 끝에 빅딜이 타결되었습니다. 이적 선수들의 기존 계약 조건과 통산·시즌 기록은 그대로 승계됩니다.${extraSummary ? ` (추가 조건: ${extraSummary})` : ''}`
+      : `양 구단 단장 협상 끝에 차기 신인 드래프트 지명권 교환 트레이드가 타결되었습니다.${extraSummary ? ` (${extraSummary})` : ''}`,
     teamId: myTeam,
     secondaryTeamId: targetTeamId,
     fromTeamId: targetTeamId,
