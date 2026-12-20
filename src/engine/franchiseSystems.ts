@@ -2904,7 +2904,7 @@ export function processSeriesEventsAndComplaints(
             !isInactiveRosterTier(p.rosterTier) &&
             !isMilitaryServing(p.militaryStatus) &&
             !p.overseasTrainingLocation &&
-            p.rosterTier !== 'FA' &&
+            !isPlayerActiveFaStatus(p) &&
             Math.max(p.serviceYears ?? 0, Math.floor((p.registrationDays ?? 0) / 145)) >= 7 &&
             (p.ability >= 85 || (p.overseasInterest === '적극희망' && p.ability >= 84)) &&
             p.age >= 24 &&
@@ -3333,6 +3333,17 @@ export function resolvePlayerComplaint(
       p.form = Math.min(5, p.form + 1);
       p.tradeRequested = false;
     } else if (action === '포스팅지원') {
+      if (p.category !== '국내') {
+        throw new Error(`${p.name} 선수는 국내 선수가 아니므로 MLB 포스팅 지원 대상이 아닙니다.`);
+      }
+      if (isPlayerActiveFaStatus(p)) {
+        throw new Error(
+          `${p.name} 선수는 현재 FA 신분이므로 포스팅이 아닌 [이적·계약 → FA 시장](국내·해외 FA) 절차로 진행됩니다.`
+        );
+      }
+      if (hasPlayerAttemptedMlbPosting(next, p)) {
+        throw new Error(`${p.name} 선수는 이미 MLB 포스팅 신청 이력이 있어 재지원이 불가합니다.`);
+      }
       p.postingRequested = true;
       p.morale = '만족';
       p.dissatisfaction = Math.max(8, (p.dissatisfaction ?? 30) - 20);
@@ -8292,9 +8303,15 @@ export function recordMlbExportPlayer(
     const existing = next.amateurAndOverseas.overseasPlayers.find(
       (o) => o.permanentId === permId || o.sourceKboPlayerId === player.id || o.name === player.name
     );
+    const resolvedOriginCategory =
+      exportRoute === '해외FA' ? ('KBO출신(해외FA)' as const) : ('KBO출신(포스팅)' as const);
+    const resolvedReturnRestrictionNote =
+      exportRoute === '해외FA'
+        ? `KBO 해외 FA MLB 진출 (${KBO_TEAMS[fromTeamId].shortName} 출신) — 국내 복귀 시 전 구단 자유 계약(해외 FA 복귀)`
+        : `KBO 포스팅 MLB 진출 (${KBO_TEAMS[fromTeamId].shortName} 원소속) — 국내 복귀 시 원소속 구단 복귀 규정 적용`;
     const annualSalaryUsdThousands = Math.round((guaranteedUsdMillions / Math.max(1, years)) * 1000);
     const startCfg = determineInitialOverseasLeague({
-      originCategory: 'KBO출신(포스팅·FA)',
+      originCategory: resolvedOriginCategory,
       age: player.age,
       ability: player.ability,
       potential: player.potential,
@@ -8305,6 +8322,8 @@ export function recordMlbExportPlayer(
     const cleanTransferNote = `MLB ${routeLabel} ${years}년 $${guaranteedUsdMillions}M 계약`;
     const mappedMilitary = mapKboPlayerMilitaryToOverseas(player);
     if (existing) {
+      existing.originCategory = resolvedOriginCategory;
+      existing.returnRestrictionNote = resolvedReturnRestrictionNote;
       existing.league = startCfg.league;
       existing.clubName = mlbTeam;
       existing.contractYearsRemaining = years;
@@ -8368,7 +8387,7 @@ export function recordMlbExportPlayer(
         position: player.position,
         ability: player.ability,
         potential: player.potential,
-        originCategory: 'KBO출신(포스팅·FA)' as const,
+        originCategory: resolvedOriginCategory,
         originalKboTeamId: fromTeamId,
         league: startCfg.league,
         clubName: mlbTeam,
@@ -8380,10 +8399,7 @@ export function recordMlbExportPlayer(
         rosterCompetition: startCfg.rosterCompetition,
         status: '현역' as const,
         returnRestrictionActive: false,
-        returnRestrictionNote:
-          exportRoute === '해외FA'
-            ? `KBO 해외 FA MLB 진출 (${KBO_TEAMS[fromTeamId].shortName} 출신) — 국내 복귀 시 KBO FA 규약 적용`
-            : `KBO 포스팅 MLB 진출 (${KBO_TEAMS[fromTeamId].shortName} 원소속) — 국내 복귀 시 원소속 구단 복귀 규정 적용`,
+        returnRestrictionNote: resolvedReturnRestrictionNote,
         currentSeasonStats: {
           season: exportSeason,
           league: startCfg.league,
@@ -9062,6 +9078,23 @@ export function formatKrwContractSummary(params: {
 // #2: 시즌 종료 시 소속 스타 선수 MLB 포스팅 직접 신청 요구
 // ============================================================================
 
+export function hasPlayerAttemptedMlbPosting(career: CareerSave, player: Player): boolean {
+  if (player.mlbPostingAttempted) return true;
+  return (career.postingRecords ?? []).some((r) => r.playerId === player.id);
+}
+
+/**
+ * 현재 FA 신분(FA 시장 대상)인지 판정 — 포스팅 대상(구단 보유 계약 선수)과 엄격 구분
+ */
+export function isPlayerActiveFaStatus(player: Player): boolean {
+  if (player.rosterTier === 'FA') return true;
+  if (player.contract?.status === 'FA') return true;
+  if (Boolean(player.contract?.isFAEligible) && (player.contract?.yearsRemaining ?? 0) <= 0) {
+    return true;
+  }
+  return false;
+}
+
 export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
   ensureFranchiseState(next);
   const myTeam = next.playerTeamId;
@@ -9094,6 +9127,7 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
         p.teamId !== myTeam ||
         p.category !== '국내' ||
         p.rosterTier !== '1군' ||
+        isPlayerActiveFaStatus(p) ||
         isMilitaryServing(p.militaryStatus) ||
         p.postedThisYear ||
         p.postingRequested ||

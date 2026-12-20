@@ -5,13 +5,18 @@ import {
   isPlayerActiveFaStatus,
   submitMlbPosting,
 } from '../transactions';
-import { recordMlbExportPlayer } from '../franchiseSystems';
+import {
+  generateEndOfSeasonPostingRequests,
+  recordMlbExportPlayer,
+  resolvePlayerComplaint,
+} from '../franchiseSystems';
 import {
   ensureAmateurAndOverseasStateInPlace,
   signEligibleKboAlumniReturnee,
 } from '../amateurOverseasEngine';
 import {
   getOverseasReturneeContractTerms,
+  runAiClubsOverseasReturneeMarketInPlace,
   signOverseasReturnee,
   syncEligibleAlumniToOverseasReturnPoolInPlace,
 } from '../deepFranchise';
@@ -124,6 +129,86 @@ import {
     (p) => p.name === overseasFaPlayer.name && p.teamId === 'LG' && p.rosterTier !== '해외이적'
   );
   assert.ok(signedFa2, 'Non-original club (LG) must be able to sign Overseas FA returnee via alumni panel');
+}
+
+// 3. 실제 게임플레이 순서(amateurAndOverseas가 이미 초기화된 상태에서 recordMlbExportPlayer 호출)에서도
+//    포스팅 vs 해외FA originCategory 분리 + FA 신분 선수 포스팅 면담/요청 차단 검증
+{
+  const career = createNewCareer({ teamId: 'LG', gmName: '실전순서검증', seed: 20271223 });
+  // 실제 게임처럼 amateurAndOverseas가 먼저 초기화된 상태
+  const ovState = ensureAmateurAndOverseasStateInPlace(career);
+  const hhPlayers = Object.values(career.players).filter(
+    (p) => p.teamId === '한화' && p.category === '국내' && p.rosterTier === '1군'
+  );
+  const postedPlayer = hhPlayers[0];
+  const overseasFaPlayer = hhPlayers[1];
+
+  postedPlayer.formerTeamId = '한화';
+  postedPlayer.rosterTier = '해외이적';
+  recordMlbExportPlayer(career, postedPlayer, '뉴욕 양키스', 4, 52, '2027-12-03', '포스팅');
+
+  overseasFaPlayer.formerTeamId = '한화';
+  overseasFaPlayer.rosterTier = '해외이적';
+  recordMlbExportPlayer(career, overseasFaPlayer, '시애틀 매리너스', 3, 30, '2027-12-04', '해외FA');
+
+  const postedOv = ovState.overseasPlayers.find((o) => o.name === postedPlayer.name)!;
+  const faOv = ovState.overseasPlayers.find((o) => o.name === overseasFaPlayer.name)!;
+  assert.equal(postedOv.originCategory, 'KBO출신(포스팅)', 'Pre-initialized overseas state must tag Posting as KBO출신(포스팅)');
+  assert.equal(faOv.originCategory, 'KBO출신(해외FA)', 'Pre-initialized overseas state must tag Overseas FA as KBO출신(해외FA)');
+
+  // 해외 FA 선수가 방출대기일 때 AI 해외복귀 fallback이 원소속 강제 복귀를 실행하지 않고
+  // overseasReturnPool의 자유복귀 경로를 유지하는지 확인 (cand.signed=true로 풀 루프를 격리해 fallback 루프만 검증)
+  faOv.contractYearsRemaining = 0;
+  faOv.status = '방출대기';
+  faOv.league = 'FA/방출';
+  syncEligibleAlumniToOverseasReturnPoolInPlace(career);
+  const cand = (career.overseasReturnPool ?? []).find((c) => c.playerName === overseasFaPlayer.name)!;
+  assert.equal(cand.returnPath, '해외FA자유복귀');
+  cand.signed = true;
+  runAiClubsOverseasReturneeMarketInPlace(career, { maxSignings: 5, forceSign: true, roundSeed: 3 });
+  assert.notEqual(
+    faOv.status,
+    'KBO복귀완료',
+    'Overseas FA alumni must not be force-returned exclusively to original club via fallback loop'
+  );
+
+  // FA 신분 선수는 시즌말 자동 포스팅 요청 대상 제외 + 면담 포스팅지원 차단
+  const lgStar = Object.values(career.players).find(
+    (p) => p.teamId === 'LG' && p.category === '국내' && p.rosterTier === '1군'
+  )!;
+  lgStar.serviceYears = 8;
+  lgStar.registrationDays = 1160;
+  lgStar.ability = 90;
+  lgStar.age = 27;
+  lgStar.contract.isFAEligible = true;
+  lgStar.contract.yearsRemaining = 0;
+  lgStar.contract.status = '만료';
+  const generated = generateEndOfSeasonPostingRequests(career);
+  assert.equal(
+    generated.some((p) => p.id === lgStar.id),
+    false,
+    'FA-status player must not receive end-of-season posting request'
+  );
+  career.complaints = [
+    ...(career.complaints ?? []),
+    {
+      id: 'cmp-fa-test',
+      playerId: lgStar.id,
+      playerName: lgStar.name,
+      position: lgStar.position,
+      reason: '출장기회',
+      severity: '경고',
+      message: '테스트',
+      createdDate: '2027-10-01',
+      unresolvedSeries: 0,
+      resolved: false,
+    },
+  ];
+  assert.throws(
+    () => resolvePlayerComplaint(career, 'cmp-fa-test', '포스팅지원'),
+    /FA 신분/,
+    'resolvePlayerComplaint(포스팅지원) must reject FA-status players'
+  );
 }
 
 console.log('postingVsFaSeparation.test.ts: ALL PASSED');

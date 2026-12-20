@@ -2688,10 +2688,13 @@ export function advanceAmateurAndOverseasSeasonInPlace(
     // =========================================================================
     // PATH C: 방출대기 선수 -> AI 원소속 구단 KBO 자동 복귀 (또는 젊은 선수의 막판 MLB 마이너 계약)
     //   (사용자 구단 원소속 해외파는 '국내 복귀 · 제107조' 및 '해외 복귀 시장'에서 사용자가 직접 영입!)
+    //   (해외 FA 진출자는 원소속 독점 귀속이 아니므로 AI 원소속 자동 복귀에서 제외하여
+    //    전 구단 자유 복귀 시장(overseasReturnPool)에서 사용자·AI가 공정하게 영입 가능하도록 유지)
     // =========================================================================
     if (ov.status === '방출대기') {
       if (
         ov.originCategory !== '아마추어직행' &&
+        ov.originCategory !== 'KBO출신(해외FA)' &&
         !ov.returnRestrictionActive &&
         ov.originalKboTeamId &&
         ov.originalKboTeamId !== career.playerTeamId &&

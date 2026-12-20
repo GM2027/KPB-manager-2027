@@ -26,9 +26,12 @@ import {
   applyToNewTeamAsGm,
   buildInitialOwnerEval,
   computeLiveOwnerEvaluationReport,
+  hasPlayerAttemptedMlbPosting,
+  isPlayerActiveFaStatus,
   resolveClubEventChoice,
   resolvePlayerComplaint,
 } from '../engine/franchiseSystems';
+import { isMilitaryServing } from '../engine/militaryEngine';
 import { computeStandings } from '../engine/stats';
 import {
   canHoldPlayerMeeting,
@@ -1062,10 +1065,11 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
           {(career.mlbExports ?? []).length > 0 && (() => {
             const renderMlbExportCard = (ex: MlbExportPlayerRecord, isForeign: boolean) => {
               const matchedRosterPlayer =
+                (ex.permanentId ? mlbExportPlayerMap.byId.get(ex.permanentId) : undefined) ??
                 mlbExportPlayerMap.byId.get(ex.id) ??
                 mlbExportPlayerMap.byName.get(ex.playerName);
               const licensedPhoto = !matchedRosterPlayer
-                ? resolveLicensedPortraitByPermanentId(ex.id, ex.playerName)
+                ? resolveLicensedPortraitByPermanentId(ex.permanentId ?? ex.id, ex.playerName)
                 : null;
               return (
               <div
@@ -1119,6 +1123,16 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         {ex.exportRoute === '아시아쿼터역수출' && (
                           <span className="px-1 py-px rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[9px] font-black shrink-0">
                             아쿼
+                          </span>
+                        )}
+                        {!isForeign && ex.exportRoute === '포스팅' && (
+                          <span className="px-1 py-px rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[9px] font-black shrink-0">
+                            포스팅
+                          </span>
+                        )}
+                        {!isForeign && ex.exportRoute === '해외FA' && (
+                          <span className="px-1 py-px rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-black shrink-0">
+                            해외 FA
                           </span>
                         )}
                       </div>
@@ -1597,14 +1611,15 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                   .slice(0, 12)
                   .map((cmp) => {
                     const cmpPlayer = career.players[cmp.playerId];
-                    const canSupportPosting =
-                      cmp.reason === '포스팅희망' ||
-                      Boolean(
-                        cmpPlayer &&
-                          cmpPlayer.category === '국내' &&
-                          (cmpPlayer.serviceYears ?? 0) >= 7 &&
-                          !cmpPlayer.postedThisYear
-                      );
+                    const canSupportPosting = Boolean(
+                      cmpPlayer &&
+                        cmpPlayer.category === '국내' &&
+                        !isPlayerActiveFaStatus(cmpPlayer) &&
+                        !isMilitaryServing(cmpPlayer.militaryStatus) &&
+                        !hasPlayerAttemptedMlbPosting(career, cmpPlayer) &&
+                        (cmp.reason === '포스팅희망' ||
+                          ((cmpPlayer.serviceYears ?? 0) >= 7 && !cmpPlayer.postedThisYear))
+                    );
                     return (
                   <div key={cmp.id} className="py-3 first:pt-0 last:pb-0 space-y-2">
                     <div className="flex items-center justify-between text-xs">

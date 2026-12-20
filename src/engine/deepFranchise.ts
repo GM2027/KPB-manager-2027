@@ -4752,8 +4752,13 @@ function evaluateAiClubNeedForReturnee(
   const upgradeDelta = cand.ability - benchmarkOvr;
   let score = 48 + upgradeDelta * 2.4 + (cand.ability - 70) * 1.1;
 
-  if (isOrig) score += 36;
-  else if (cand.originalKboTeamId !== null) score -= 12;
+  if (cand.returnPath === '해외FA자유복귀') {
+    if (isOrig) score += 10;
+  } else if (isOrig) {
+    score += 36;
+  } else if (cand.originalKboTeamId !== null) {
+    score -= 12;
+  }
 
   if (projectedPayroll <= capBillion * 0.95) score += 10;
   else if (projectedPayroll <= capBillion * 1.05) score += 2;
@@ -4835,11 +4840,12 @@ export function runAiClubsOverseasReturneeMarketInPlace(
   }
 
   // 추가로 amateurAndOverseas에 방출/복귀자격 보유한 AI 구단 출신 해외파도 자동 복귀 처리
+  // (해외 FA 진출자는 전 구단 자유 복귀 대상이므로 위 overseasReturnPool 시장에서만 경쟁 영입)
   const ovList = career.amateurAndOverseas?.overseasPlayers ?? [];
   for (const ov of ovList) {
     if (signedSummaries.length >= maxSignings) break;
     if (ov.status === '은퇴' || ov.status === 'KBO복귀완료') continue;
-    if (ov.originCategory === '아마추어직행') continue;
+    if (ov.originCategory === '아마추어직행' || ov.originCategory === 'KBO출신(해외FA)') continue;
     if (!ov.originalKboTeamId || ov.originalKboTeamId === career.playerTeamId) continue;
 
     const audit = evaluateOverseasReturnEligibility(ov, dateStr);

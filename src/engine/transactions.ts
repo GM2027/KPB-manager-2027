@@ -186,7 +186,10 @@ import {
   syncMlbExportsWithOverseasInPlace,
   unlockTrophy,
   isPlayerOnNationalTeamDuty,
+  hasPlayerAttemptedMlbPosting,
+  isPlayerActiveFaStatus,
 } from './franchiseSystems';
+export { hasPlayerAttemptedMlbPosting, isPlayerActiveFaStatus };
 import { buildInitialPlayerTeamHistory } from './leagueLifeEngine';
 import {
   buildLeagueEnvironment,
@@ -6130,11 +6133,6 @@ export function getMlbPostingCycleSeason(career: CareerSave): number {
   return career.season;
 }
 
-export function hasPlayerAttemptedMlbPosting(career: CareerSave, player: Player): boolean {
-  if (player.mlbPostingAttempted) return true;
-  return (career.postingRecords ?? []).some((r) => r.playerId === player.id);
-}
-
 /** 이번 시즌 해당 구단의 MLB 포스팅 신청 기록 (성사·결렬·협상중 모두 한도에 포함) */
 export function getClubSeasonMlbPostingRecords(
   career: CareerSave,
@@ -6150,18 +6148,6 @@ export function getClubSeasonMlbPostingRecords(
         : Number(r.requestedDate?.slice(0, 4) ?? NaN);
     return recCycle === cycleSeason;
   });
-}
-
-/**
- * 현재 FA 신분(FA 시장 대상)인지 판정 — 포스팅 대상(구단 보유 계약 선수)과 엄격 구분
- */
-export function isPlayerActiveFaStatus(player: Player): boolean {
-  if (player.rosterTier === 'FA') return true;
-  if (player.contract?.status === 'FA') return true;
-  if (Boolean(player.contract?.isFAEligible) && (player.contract?.yearsRemaining ?? 0) <= 0) {
-    return true;
-  }
-  return false;
 }
 
 export function evaluateMlbPostingReadiness(
