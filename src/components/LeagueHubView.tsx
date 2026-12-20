@@ -50,7 +50,7 @@ import {
   transferPlayerFromUlsanWhales,
 } from '../engine/specialFuturesEngine';
 import { getUlsanWhalesDivisionRank, getUlsanWhalesLeaders } from '../engine/ulsanWhalesSeasonEngine';
-import { canPlayerEnlistMilitary, isMilitaryServing } from '../engine/militaryEngine';
+import { canPlayerEnlistMilitary, isMilitaryServing, isSangmuServing } from '../engine/militaryEngine';
 import { CareerSave, FuturesTeamId, Position, TeamId } from '../types/kbo';
 import { ClubUniformCard } from './ClubUniformCard';
 import { NationalityBadge } from './CountryFlag';
@@ -1767,7 +1767,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                   현실 국가대표 국제대회 일정 · 자동 차출 (WBC · 아시안게임 · 프리미어12 · 올림픽 · APBC)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  실제 4년 주기 국제대회 일정에 도달하면 해당 시점에 국가대표가 자동 차출·진행됩니다. <strong>아시안게임(U-25)과 올림픽은 병역 미필 핵심 선수 위주</strong>로 선발되며, <strong>아시안게임 금메달</strong> 및 <strong>올림픽 동메달 이상(금·은·동)</strong> 획득 시 미필 선수 병역 면제가 자동 부여되어 상무에 입대하지 않아도 됩니다.
+                  실제 4년 주기 국제대회 일정에 도달하면 해당 시점에 국가대표가 자동 차출·진행됩니다. <strong>아시안게임(U-25)과 올림픽은 병역 미필 및 상무 피닉스 복무 핵심 선수 위주</strong>로 선발되며, <strong>아시안게임 금메달</strong> 및 <strong>올림픽 동메달 이상(금·은·동)</strong> 획득 시 병역 면제(예술·체육요원)가 부여되고 <strong>상무 복무 선수는 즉시 조기 전역하여 원소속팀으로 복귀</strong>합니다.
                 </p>
               </div>
               <button
@@ -1809,7 +1809,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                               : 'border-blue-300 dark:border-blue-800 text-slate-700 dark:text-slate-300'
                           }`}
                         >
-                          🇰🇷 {p.name} ({p.teamId}·{p.position})
+                          🇰🇷 {p.name} ({isSangmuServing(p) ? `상무/${p.teamId}` : p.teamId}·{p.position})
                         </button>
                       ))}
                   </div>
@@ -2082,7 +2082,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                                       : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                                   }`}
                                 >
-                                  {sp.playerName} ({sp.teamId}·{sp.position}
+                                  {sp.playerName} ({sp.fromSangmu ? `상무/${sp.teamId}` : sp.teamId}·{sp.position}
                                   {sp.isWildcard ? '·WC' : ''})
                                 </button>
                               ))}

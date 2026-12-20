@@ -3241,6 +3241,8 @@ export interface NationalTeamEvent {
     position: Position;
     rosterGroup?: NationalTeamRosterGroup;
     isWildcard?: boolean;
+    /** 상무 피닉스 복무 중 국가대표로 발탁된 선수 여부 */
+    fromSangmu?: boolean;
   }[];
   /** 포지션별 차출 정원 요약 (예: 총 24명 — 선발 5 · 불펜 7 · 포수 2 · 내야 6 · 외야 4) */
   rosterBreakdownSummary?: string;
