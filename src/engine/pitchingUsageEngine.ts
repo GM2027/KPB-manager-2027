@@ -3,7 +3,13 @@ import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
 import { syncPlayerMoraleFromDissatisfaction } from './dissatisfactionEngine';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
-import { getGameDayActiveLimitForCareer, getKboFirstTeamLimits, getTeamForeignQuotaLimits } from './expansionRules';
+import {
+  freeGameDayActiveSlotInPlace,
+  getGameDayActiveLimitForCareer,
+  getKboFirstTeamLimits,
+  getScheduledAndRestingRotationStarters,
+  getTeamForeignQuotaLimits,
+} from './expansionRules';
 import { isInjuryPlayingTimeExcused } from './injuryRecallEngine';
 import {
   BoxscorePitcherLine,
@@ -46,16 +52,18 @@ export interface PitcherGamePlan {
 const BULLPEN_REST_ROTATION_GAMES = 5;
 
 /**
- * 1군 등록(30명)과 당일 출장(28명) 차이로 '출장 제외'에 묶인 불펜 투수를 교대로 출장 명단에 넣는다.
- * - 한번 제외된 투수가 시즌 내내 한 번도 등판하지 못하던 문제 방지 (전 구단 공통 · 정규시즌)
- * - 출장 정원에 여유가 있으면 바로 등록, 가득 찼으면 많이 던진 비필승 불펜 1명과 교대 (정원 유지)
- * - 마무리·셋업맨은 즉시 등록. 단장이 직접 제외한 투수는 건드리지 않음
+ * 1군 등록(30명)과 당일 출장(28명) 정원을 KBO 실제 운영에 맞게 조율합니다.
+ * - 당일 등판 선발은 반드시 출장 명단에 포함시키고, 비등판 휴식 선발(직전 등판 / 다음 등판까지 가장 먼 순)을 우선 미출장 지정
+ * - 이를 통해 불펜 투수 2명이 강제로 출장 제외에 묶이지 않고 전원 등판 가능 상태를 유지
+ * - 모든 휴식 선발을 이미 미출장으로 돌린 뒤에도 초과 인원이 남으면 많이 던진 비필승 불펜과 교대
+ * - 단장이 직접 제외한 불펜/야수(gameDayExcludedByUser)는 건드리지 않음
  */
 export function rotateBullpenGameDayActiveInPlace(
   career: CareerSave,
   teamId: TeamId,
   round: number,
-  isOnNationalDuty: (p: Player) => boolean
+  isOnNationalDuty: (p: Player) => boolean,
+  todayStarterId?: string | null
 ): void {
   const team = career.teams[teamId];
   if (!team || career.phase !== 'REGULAR_SEASON') return;
@@ -69,18 +77,58 @@ export function rotateBullpenGameDayActiveInPlace(
   // 1군 투수인데 선발·불펜 어느 명단에도 없으면 불펜에 편입
   for (const p of pen) if (!team.bullpenOrder.includes(p.id)) team.bullpenOrder.push(p.id);
 
+  const limit = getGameDayActiveLimitForCareer(career);
+  const { scheduledStarterId, restingStarters } = getScheduledAndRestingRotationStarters(career, teamId, {
+    todayStarterId,
+    isUnavailable: isOnNationalDuty,
+  });
+  let activeCount = firstTeam.filter((p) => p.gameDayActive).length;
+
+  // 1) 당일 등판 선발은 반드시 출장 명단 포함 (필요 시 비등판 휴식 선발과 교대)
+  if (scheduledStarterId) {
+    const todayStarter = career.players[scheduledStarterId];
+    if (
+      todayStarter &&
+      todayStarter.teamId === teamId &&
+      todayStarter.rosterTier === '1군' &&
+      !todayStarter.injury &&
+      !isOnNationalDuty(todayStarter) &&
+      !todayStarter.gameDayActive
+    ) {
+      if (activeCount >= limit) {
+        const swapOutSp = restingStarters.find((p) => p.gameDayActive);
+        if (swapOutSp) {
+          swapOutSp.gameDayActive = false;
+          activeCount -= 1;
+        } else if (freeGameDayActiveSlotInPlace(career, teamId, todayStarter.id, limit)) {
+          activeCount = firstTeam.filter((p) => p.gameDayActive).length;
+        }
+      }
+      if (activeCount < limit) {
+        todayStarter.gameDayActive = true;
+        todayStarter.gameDayExcludedByUser = undefined;
+        activeCount += 1;
+      }
+    }
+  }
+
+  // 2) 불펜 투수 출장 활성화: 여유 자리 → 비등판 휴식 선발과 즉시 교대 → 휴식 선발이 모두 제외된 경우 기존 불펜 로테이션
   const isKeyRole = (p: Player) => p.pitchRole === '마무리' || p.pitchRole === '셋업맨';
   const idleGames = (p: Player) => round - Math.max(p.lastPitchedRound, 0);
   const excluded = pen
     .filter((p) => !p.gameDayActive && !p.gameDayExcludedByUser)
     .sort((a, b) => Number(isKeyRole(b)) - Number(isKeyRole(a)) || idleGames(b) - idleGames(a));
-  const limit = getGameDayActiveLimitForCareer(career);
-  let activeCount = firstTeam.filter((p) => p.gameDayActive).length;
 
   for (const inP of excluded) {
     if (activeCount < limit) {
       inP.gameDayActive = true;
       activeCount += 1;
+      continue;
+    }
+    const swapOutSp = restingStarters.find((p) => p.gameDayActive);
+    if (swapOutSp) {
+      swapOutSp.gameDayActive = false;
+      inP.gameDayActive = true;
       continue;
     }
     if (!isKeyRole(inP) && idleGames(inP) < BULLPEN_REST_ROTATION_GAMES) continue;
@@ -100,6 +148,45 @@ export function rotateBullpenGameDayActiveInPlace(
     if (!outP) continue;
     outP.gameDayActive = false;
     inP.gameDayActive = true;
+  }
+
+  // 3) 비등판 휴식 선발이 출장 자리를 차지해 건강한 벤치 야수가 제외된 경우도 휴식 선발과 교대
+  const excludedBatters = firstTeam
+    .filter(
+      (p) =>
+        p.role === '타자' &&
+        !p.gameDayActive &&
+        !p.gameDayExcludedByUser &&
+        !p.injury &&
+        !isOnNationalDuty(p)
+    )
+    .sort((a, b) => b.ability - a.ability);
+  for (const bat of excludedBatters) {
+    if (activeCount < limit) {
+      bat.gameDayActive = true;
+      activeCount += 1;
+      continue;
+    }
+    const swapOutSp = restingStarters.find((p) => p.gameDayActive);
+    if (!swapOutSp) break;
+    swapOutSp.gameDayActive = false;
+    bat.gameDayActive = true;
+  }
+
+  // 4) 휴식 선발 간 순서 정비: 직전 등판 선발이 출장이고 다음 등판이 가까운 선발이 제외돼 있으면 자리 교대
+  while (true) {
+    const firstActiveIdx = restingStarters.findIndex((p) => p.gameDayActive);
+    let lastInactiveIdx = -1;
+    for (let i = restingStarters.length - 1; i >= 0; i--) {
+      const sp = restingStarters[i];
+      if (!sp.gameDayActive && !sp.gameDayExcludedByUser) {
+        lastInactiveIdx = i;
+        break;
+      }
+    }
+    if (firstActiveIdx < 0 || lastInactiveIdx < 0 || firstActiveIdx >= lastInactiveIdx) break;
+    restingStarters[firstActiveIdx].gameDayActive = false;
+    restingStarters[lastInactiveIdx].gameDayActive = true;
   }
 }
 
@@ -445,7 +532,6 @@ export function buildRealisticPitchingPlan(
 
   const tState = career.teams[teamId];
   const { isPostseason, isDoubleheaderGame2 = false, isOnNationalDuty } = options;
-  if (!isPostseason) rotateBullpenGameDayActiveInPlace(career, teamId, round, isOnNationalDuty);
 
   const eligibleFirstTeam = Object.values(career.players).filter(
     (p) =>
@@ -766,6 +852,11 @@ export function buildRealisticPitchingPlan(
 
   if (!starter) {
     throw new Error(`No available pitcher for team ${teamId}`);
+  }
+
+  // 당일 실제 등판 선발을 기준으로 출장 28인 조율 (당일 선발 + 불펜 전원 출장 보장, 비등판 휴식 선발 우선 미출장)
+  if (!isPostseason) {
+    rotateBullpenGameDayActiveInPlace(career, teamId, round, isOnNationalDuty, starter.id);
   }
 
   // Build available bullpen pool (정규시즌 3연투·과피로 불펜 보호: 2연투 이상이거나 피로 44+ 투수는 가용 인원 충분 시 휴식 부여)

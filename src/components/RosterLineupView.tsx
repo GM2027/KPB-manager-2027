@@ -2126,6 +2126,14 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                                 · 다음 등판
                               </span>
                             )}
+                            {!p.gameDayActive && !isNext && (
+                              <span
+                                className="text-[10px] text-slate-400 shrink-0"
+                                title="당일 미출장(휴식 선발) — 등판 차례가 되면 자동으로 당일 출장 명단에 복귀합니다"
+                              >
+                                · 미출장(휴식)
+                              </span>
+                            )}
                           </button>
                           <div className="mt-0.5 flex flex-col @min-[480px]:flex-row @min-[480px]:items-center overflow-hidden whitespace-nowrap gap-x-2 gap-y-0.5 text-[10px] font-mono-stats text-slate-500 dark:text-slate-400">
                             <span className="shrink-0 font-semibold text-slate-700 dark:text-slate-200" data-testid="pitcher-season-stats">
@@ -3437,13 +3445,26 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                                 onClick={() =>
                                   handleRosterAction(p.id, { gameDayActive: !p.gameDayActive })
                                 }
+                                title={
+                                  p.gameDayActive
+                                    ? '당일 출장 명단 포함 (클릭 시 미출장 전환)'
+                                    : teamState.rotationOrder.includes(p.id) && !p.gameDayExcludedByUser && !p.injury
+                                      ? '당일 미출장 (휴식 선발 · 등판일 자동 복귀 · 클릭 시 출장 전환)'
+                                      : '당일 출장 제외 (클릭 시 출장 명단 포함)'
+                                }
                                 className={`px-2 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${
                                   p.gameDayActive
                                     ? 'bg-emerald-600 border-emerald-600 text-white'
-                                    : 'border-slate-300 dark:border-slate-700 text-slate-500'
+                                    : teamState.rotationOrder.includes(p.id) && !p.gameDayExcludedByUser && !p.injury
+                                      ? 'border-sky-300 dark:border-sky-700/80 text-sky-600 dark:text-sky-300 bg-sky-50/70 dark:bg-sky-950/30'
+                                      : 'border-slate-300 dark:border-slate-700 text-slate-500'
                                 }`}
                               >
-                                {p.gameDayActive ? '출장' : '제외'}
+                                {p.gameDayActive
+                                  ? '출장'
+                                  : teamState.rotationOrder.includes(p.id) && !p.gameDayExcludedByUser && !p.injury
+                                    ? '휴식제외'
+                                    : '제외'}
                               </button>
                               <button
                                 type="button"

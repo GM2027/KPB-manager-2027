@@ -5187,7 +5187,7 @@ export function updateRosterPlacement(
           type: '엔트리',
           teamId: next.playerTeamId,
           summary: `당일 출장 교체: ${p.name} 출장 ↔ ${swappedOut.name} 출장 제외 (1군 등록 유지)`,
-          detail: `당일 출장 정원 ${limits.maxGameDayActive}명 유지를 위해 같은 역할 비주전 선수를 출장 제외로 전환`,
+          detail: `당일 출장 정원 ${limits.maxGameDayActive}명 유지를 위해 비등판 휴식 선발 또는 비주전 선수를 출장 제외로 전환`,
         });
       }
     }

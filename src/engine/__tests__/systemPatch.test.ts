@@ -164,9 +164,19 @@ function testFirstTeamRegisteredAndActiveLimits(): void {
   assert.equal(lg.reg, 30, res.summary);
   assert.equal(lg.act, 28, res.summary);
   assert.match(res.summary, /등록 30\/30명 · 당일 출장 28\/28명/);
-  for (const id of [...c.teams.LG.lineupOrder, ...c.teams.LG.rotationOrder]) {
+  // 선발 타순 9명 + 당일 예정 선발 + 불펜 전원 출장 보장 (30명 중 2명 미출장은 비등판 휴식 선발에 배정)
+  const scheduledStarterId =
+    c.teams.LG.rotationOrder[c.teams.LG.nextStarterIdx % Math.max(1, c.teams.LG.rotationOrder.length)];
+  for (const id of [...c.teams.LG.lineupOrder, ...(scheduledStarterId ? [scheduledStarterId] : [])]) {
     assert.equal(c.players[id].gameDayActive, true, c.players[id].name);
   }
+  for (const id of c.teams.LG.bullpenOrder) {
+    if (!c.players[id].injury) {
+      assert.equal(c.players[id].gameDayActive, true, `불펜 전원 출장 유지: ${c.players[id].name}`);
+    }
+  }
+  const inactiveRotationCount = c.teams.LG.rotationOrder.filter((id) => !c.players[id].gameDayActive).length;
+  assert.equal(inactiveRotationCount, 2, '30명 등록·28명 출장 시 비등판 휴식 선발 2명이 미출장 배정');
   // 한 번 더 눌러도 변화 없음
   const again = countOf(autoRebalanceUserClubRoster(c).nextCareer, 'LG');
   assert.deepEqual([again.reg, again.act], [30, 28]);
