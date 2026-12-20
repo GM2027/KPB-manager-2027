@@ -30,6 +30,90 @@ export function isAssumedMilitaryStatus(player: Pick<Player, 'militaryStatus' | 
 /** 공개 보도로 전역이 알려졌으나 출전 기록 공백만으로는 판정되지 않는 선수 */
 const KNOWN_DISCHARGED_PLAYER_NAMES: ReadonlySet<string> = new Set(['안현문', '문정범']);
 
+/**
+ * 2027시즌 개막 기준 병역 이행 완료(현역·상무·사회복무·산업기능요원 만기 전역 또는 병역면제)가
+ * 공식 확인되었으나 원자료 누락으로 미필 처리되었던 선수 보정 테이블 (player.id 기준)
+ */
+export const VERIFIED_COMPLETED_MILITARY_BY_ID: Readonly<
+  Record<string, { status: '군필' | '면제'; note: string }>
+> = {
+  // LG (11명)
+  'v15-0026': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-LG-전경완': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'reserve2027-LG-김윤석': { status: '군필', note: '군필 확인 (사회복무요원 소집해제)' },
+  'reserve2027-LG-이상용': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-LG-36': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-LG-15': { status: '군필', note: '군필 확인 (산업기능요원 복무 만료)' },
+  'reserve2027-LG-이종진': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0062': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-LG-20': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-LG-48': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-LG-63': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  // 두산 (9명)
+  'v15-0504': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'v15-0557': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0528': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-두산-김동진': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-OB-11': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-두산-김영훈': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'reserve2027-두산-박성제': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-OB-65': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0249': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  // 삼성 (4명)
+  'v15-0239': { status: '군필', note: '군필 확인 (산업기능요원 복무 만료)' },
+  '2026-SS-3': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-SSG-57': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-SS-14': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  // SSG (6명)
+  '2026-SSG-63': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0151': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-SSG-97': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-SSG-최용진': { status: '면제', note: '병역면제 확인' },
+  'v15-0144': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'reserve2027-SSG-김정문': { status: '군필', note: '군필 확인 (병역 이행 완료)' },
+  // KT (5명)
+  '2026-KT-5': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-KT-한승준': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'v15-0358': { status: '군필', note: '군필 확인 (사회복무요원 소집해제)' },
+  'reserve2027-KT-정준용': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'reserve2027-KT-손민식': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  // 롯데 (4명)
+  '2026-LT-35': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-LT-50': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-LT-60': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-롯데-정대성': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  // 한화 (6명)
+  'v15-0077': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'v15-0098': { status: '면제', note: '병역면제 확인 (전시근로역)' },
+  'reserve2027-한화-장유후': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'v15-0125': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-HH-PJY-2002': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-HH-65': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  // NC (9명)
+  'reserve2027-NC-송명규': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-NC-13': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-NC-35': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0302': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-NC-이용진': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-NC-6': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  '2026-NC-40': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0275': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0257': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  // KIA (6명)
+  'v15-0443': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0455': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'v15-0465': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-KIA-강효중': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'reserve2027-KIA-권다겸': { status: '군필', note: '군필 확인 (현역·상근 복무 완료)' },
+  'v15-0501': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  // 키움 (5명)
+  '2026-WO-25': { status: '군필', note: '군필 확인 (상근예비역 소집해제)' },
+  '2026-WO-2': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  '2026-WO-23': { status: '군필', note: '군필 확인 (현역 만기 전역)' },
+  'reserve2027-키움-이강진': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+  'reserve2027-키움-김시준': { status: '군필', note: '군필 확인 (상무 야구단 전역)' },
+};
+
 /** 1군 기록 사이에 2시즌 이상 공백이 있으면 그 기간에 병역을 마친 것으로 본다 */
 function hasServiceLengthRecordGap(player: Pick<Player, 'historicalSeasons'>): boolean {
   const seasons = [...new Set((player.historicalSeasons ?? []).map((h) => h.season))]
@@ -39,12 +123,25 @@ function hasServiceLengthRecordGap(player: Pick<Player, 'historicalSeasons'>): b
 }
 
 /**
- * 병역 '미확인' 국내 선수의 게임 내 병역 상태 확정.
- * - 2027년 기준 만 28세 이상, 1군 기록 공백 2시즌 이상, 전역 보도가 있는 선수 → '군필'
- * - 나머지 → '미필' (상무 지원·만 28세 현역 입대·대표팀 병역특례 대상)
+ * 병역 '미확인' 국내 선수의 게임 내 병역 상태 확정 + 검증된 군필/면제 선수 안전 교정.
+ * - 게임 내 에디터 수정 또는 입대·전역 이벤트가 이미 적용된 선수(militaryChangedInGame)는 건드리지 않음.
+ * - 2027년 기준 검증된 군필/면제 선수는 기존 세이브에서 '미필'/'미확인'이었더라도 자동 보정.
+ * - 나머지 '미확인' 선수는 2027년 기준 만 28세 이상, 1군 기록 공백 2시즌 이상, 전역 보도가 있으면 '군필', 아니면 '미필'.
  */
 export function assumeUnknownMilitaryStatusInPlace(player: Player, season: number): void {
   if (player.category !== '국내') return;
+  const verifiedCompleted = VERIFIED_COMPLETED_MILITARY_BY_ID[player.id];
+  if (
+    verifiedCompleted &&
+    !player.militaryChangedInGame &&
+    (!player.militaryStatus ||
+      player.militaryStatus === '미확인' ||
+      player.militaryStatus === '미필')
+  ) {
+    player.militaryStatus = verifiedCompleted.status;
+    player.militaryNote = verifiedCompleted.note;
+    return;
+  }
   if (player.militaryStatus && player.militaryStatus !== '미확인') return;
   const ageIn2027 = player.age - Math.max(0, season - 2027);
   const served =
