@@ -297,8 +297,8 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
           mode === 'own' ? 'py-2.5' : 'py-3'
         } flex flex-col lg:flex-row lg:items-center justify-between gap-3`}
       >
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 whitespace-nowrap min-w-0">
+        <div className="space-y-1 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
             <PlayerPortrait
               player={p}
               season={career.season}
@@ -310,7 +310,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
             <button
               type="button"
               onClick={() => onSelectPlayer?.(p.id)}
-              className="font-extrabold text-slate-900 dark:text-white hover:underline truncate"
+              className="font-extrabold text-[13px] sm:text-xs text-slate-900 dark:text-white hover:underline shrink-0 whitespace-nowrap"
             >
               {p.name}
             </button>
@@ -357,7 +357,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
                 : p.ability}
             </span>
             {mode === 'external' && (
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 · 에이전트 {p.agent?.persona ?? '표준'}
               </span>
             )}
@@ -2652,14 +2652,14 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5"
                         >
                           <div className="space-y-0.5 min-w-0">
-                            <div className="flex items-center gap-1.5 whitespace-nowrap min-w-0 flex-wrap">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
                               <span className="font-mono-stats text-[10px] text-amber-700/70 dark:text-amber-300/70 font-bold w-5 shrink-0">
                                 {idx + 1}.
                               </span>
                               <button
                                 type="button"
                                 onClick={() => onSelectPlayer?.(p.id)}
-                                className="font-extrabold text-slate-900 dark:text-white hover:underline truncate"
+                                className="font-extrabold text-slate-900 dark:text-white hover:underline shrink-0 whitespace-nowrap"
                               >
                                 {p.name}
                               </button>
@@ -5265,11 +5265,11 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   const lock = getReWaiverRestrictionStatus(p, currentDateIso);
                   return (
                     <div key={p.id} className="py-2 flex items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
                         <button
                           type="button"
                           onClick={() => onSelectPlayer?.(p.id)}
-                          className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 hover:underline truncate"
+                          className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 hover:underline shrink-0 whitespace-nowrap"
                         >
                           {p.name}
                         </button>
