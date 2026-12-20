@@ -1881,10 +1881,19 @@ export function updateBatterWorkloadAndMoraleAfterGameInPlace(
       p.consecutiveAppearances = 0;
 
       // Track consecutive games sitting idle on 1군 bench
+      // 일반 백업/후보(OVR 70~75)는 벤치 대기만으로 불만이 폭주하지 않도록 +1·상한 36 제한, 주전급(OVR 76+)만 완만하게 상승
       p.benchIdleGames = (p.benchIdleGames ?? 0) + 1;
-      if (!isRegular && p.benchIdleGames >= 8 && p.ability >= 66) {
-        p.dissatisfaction = Math.min(100, (p.dissatisfaction ?? 20) + 3);
-        if (p.dissatisfaction >= 68) {
+      if (!isRegular && p.benchIdleGames >= 8 && p.ability >= 70) {
+        const curDis = p.dissatisfaction ?? 20;
+        if (p.ability >= 78) {
+          const add = p.benchIdleGames >= 12 ? 2 : 1;
+          p.dissatisfaction = Math.min(75, curDis + add);
+        } else if (p.ability >= 76) {
+          p.dissatisfaction = Math.min(52, curDis + 1);
+        } else if (curDis < 36) {
+          p.dissatisfaction = Math.min(36, curDis + 1);
+        }
+        if ((p.dissatisfaction ?? 0) >= 68) {
           p.morale = '불만';
         }
       }

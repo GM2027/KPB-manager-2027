@@ -2850,20 +2850,36 @@ export function processSeriesEventsAndComplaints(
     }
   }
 
-  if (existingOpen.length < 2 && rng.next() < 0.24) {
+  if (existingOpen.length < 2 && rng.next() < 0.12) {
     const alreadyIds = new Set(existingOpen.map((c) => c.playerId));
-    // Check benched/2군 good player (playing time), underpaid star, or 7yr star wanting posting
-    const benchStar = Object.values(next.players).find(
-      (p) =>
-        p.teamId === myTeam &&
-        !alreadyIds.has(p.id) &&
-        p.ability >= 74 &&
-        !isInjuryPlayingTimeExcused(next, p) &&
-        !p.overseasTrainingLocation &&
-        !isInactiveRosterTier(p.rosterTier) &&
-        !isMilitaryServing(p.militaryStatus) &&
-        (p.rosterTier === '2군' || tState.benchOrder.includes(p.id))
+    const recentPlayingTimeIds = new Set(
+      (next.complaints ?? [])
+        .filter((c) => {
+          if (c.reason !== '출장기회') return false;
+          const tA = new Date(`${c.createdDate ?? '1970-01-01'}T00:00:00Z`).getTime();
+          const tB = new Date(`${dateStr}T00:00:00Z`).getTime();
+          return !Number.isNaN(tA) && !Number.isNaN(tB) && Math.abs(tB - tA) < 30 * 86_400_000;
+        })
+        .map((c) => c.playerId)
     );
+    // Check benched/2군 starter-caliber player (OVR 78+, 실제 장기 결장 및 불만 누적 시에만), underpaid star, or 7yr star wanting posting
+    const benchStar =
+      next.gamesPlayed >= 20
+        ? Object.values(next.players).find(
+            (p) =>
+              p.teamId === myTeam &&
+              !alreadyIds.has(p.id) &&
+              !recentPlayingTimeIds.has(p.id) &&
+              p.ability >= 78 &&
+              (p.dissatisfaction ?? 0) >= 42 &&
+              !isInjuryPlayingTimeExcused(next, p) &&
+              !p.overseasTrainingLocation &&
+              !isInactiveRosterTier(p.rosterTier) &&
+              !isMilitaryServing(p.militaryStatus) &&
+              (p.rosterTier === '2군' ||
+                (tState.benchOrder.includes(p.id) && (p.benchIdleGames ?? 0) >= 10))
+          )
+        : undefined;
     const userPostingCycleSeason =
       next.phase === 'OFFSEASON' && next.offseasonRolledOverSeason === next.season
         ? next.season - 1

@@ -204,20 +204,20 @@ export function getPlayerDissatisfactionProfile(
 
   if (isFranchiseStar) {
     roleLabel = '프랜차이즈 스타';
-    gainMult = 1.15;
+    gainMult = 1.12;
     decayMult = 1.05;
-  } else if (p.ability >= 80 || (inStarterSlot && p.ability >= 76)) {
+  } else if (p.ability >= 80 || (inStarterSlot && p.ability >= 77)) {
     roleLabel = '핵심 주전';
-    gainMult = 1.25;
+    gainMult = 1.2;
     decayMult = 0.95;
-  } else if (p.ability >= 72 || p.rosterTier === '1군') {
+  } else if (p.ability >= 76 || (inStarterSlot && p.ability >= 72)) {
     roleLabel = '1군 로테이션';
-    gainMult = 1.0;
-    decayMult = 1.0;
+    gainMult = 0.92;
+    decayMult = 1.05;
   } else {
     roleLabel = '백업·유망주';
-    gainMult = 0.72;
-    decayMult = 1.15;
+    gainMult = 0.65;
+    decayMult = 1.25;
   }
 
   // 나이 보정: 전성기(25~32세)는 출전·연봉에 가장 민감, 22세 이하 신예는 인내심 높음
@@ -336,8 +336,8 @@ export function diagnosePlayerDissatisfaction(
   const causes: DissatisfactionCause[] = [];
   let rawIncrease = 0;
 
-  const isStarterCaliber = p.ability >= 76;
-  const isFirstTeamCaliber = p.ability >= 72 && p.age >= 23;
+  const isStarterCaliber = p.ability >= 78;
+  const isFirstTeamCaliber = p.ability >= 75 && p.age >= 24;
   // 시즌 중 트레이드·영입 직후 12경기는 새 구단 적응 유예(이전 소속팀에서의 결장으로 즉시 불만 재발 방지)
   const recentlyAcquiredThisSeason =
     p.acquiredSeason === career.season &&
@@ -350,48 +350,64 @@ export function diagnosePlayerDissatisfaction(
     p.injuryMissedGames?.season === career.season ? p.injuryMissedGames.games : 0;
   const availableGames = Math.max(0, gamesPlayedSeason - missedByInjury);
 
-  // 1. 출전 기회 부족 (실제 경기 출전 수 반영)
-  if (availableGames >= 12 && p.rosterTier === '1군' && !recentlyAcquiredThisSeason && !injuryExcused) {
+  // 1. 출전 기회 부족 (실제 경기 출전 수 반영 · OVR 72~75 1군 백업/플래툰은 후보 역할을 자연스럽게 수용)
+  if (availableGames >= 18 && p.rosterTier === '1군' && !recentlyAcquiredThisSeason && !injuryExcused) {
     const playRate = actualG / Math.max(1, availableGames);
     const inLineupOrRot =
       teamState.lineupOrder.includes(p.id) || teamState.rotationOrder.includes(p.id);
 
     if (p.role === '타자') {
-      const expectedRate = isStarterCaliber ? 0.55 : isFirstTeamCaliber ? 0.3 : 0.08;
-      if (!inLineupOrRot && playRate < expectedRate && p.ability >= 73) {
+      const expectedRate = isStarterCaliber ? 0.42 : isFirstTeamCaliber ? 0.22 : 0.06;
+      // 동일 포지션 주전이 본인보다 확실히 앞서는 경우(OVR +3 이상) 백업 대기를 자연스럽게 수용
+      const samePosRegular = teamState.lineupOrder
+        .map((id) => career.players[id])
+        .find((rp) => {
+          if (!rp || rp.id === p.id) return false;
+          const assignedPos = teamState.lineupPositions?.[rp.id] ?? rp.position;
+          return assignedPos === p.position || rp.position === p.position;
+        });
+      const blockedByClearlyBetterStarter = Boolean(
+        samePosRegular && samePosRegular.ability >= p.ability + 3
+      );
+      if (
+        !inLineupOrRot &&
+        playRate < expectedRate &&
+        p.ability >= 76 &&
+        !(blockedByClearlyBetterStarter && p.ability < 79)
+      ) {
         causes.push('출전 기회 부족');
-        rawIncrease += isStarterCaliber ? 10 : 6;
+        rawIncrease += isStarterCaliber ? (blockedByClearlyBetterStarter ? 4 : 6) : 3;
       }
     } else {
       const expectedRate =
         p.pitchRole === '선발'
-          ? 0.12
+          ? 0.1
           : p.pitchRole === '마무리'
-          ? 0.14
+          ? 0.12
           : p.pitchRole === '셋업맨' || p.pitchRole === '필승조'
-          ? 0.18
+          ? 0.14
           : isStarterCaliber
-          ? 0.2
+          ? 0.15
           : isFirstTeamCaliber
-          ? 0.13
+          ? 0.1
           : 0.04;
       // 현재 선발 로테이션에 들어 있으면 정상 기용 중 (시즌 중 콜업·불펜→선발 전환으로 시즌 전체 경기 대비 등판 수가 적을 뿐)
-      if (playRate < expectedRate && p.ability >= 74 && !teamState.rotationOrder.includes(p.id)) {
+      if (playRate < expectedRate && p.ability >= 76 && !teamState.rotationOrder.includes(p.id)) {
         causes.push('출전 기회 부족');
-        rawIncrease += isStarterCaliber ? 8 : 5;
+        rawIncrease += isStarterCaliber ? 5 : 3;
       }
     }
   }
 
-  // 2. 2군 강등
+  // 2. 2군 강등 (실제 1군 주전급·최근 강등된 준주전 위주 · OVR 72~75 정상 2군 대기는 불만 억제)
   if (p.rosterTier === '2군' && !injuryExcused) {
     const recentlyDemoted =
       typeof p.lastDemotedRound === 'number' &&
       career.gamesPlayed >= p.lastDemotedRound &&
       career.gamesPlayed - p.lastDemotedRound <= 24;
-    if (p.ability >= 75 || (recentlyDemoted && p.ability >= 70) || (p.age >= 27 && p.ability >= 73)) {
+    if (p.ability >= 77 || (recentlyDemoted && p.ability >= 74) || (p.age >= 28 && p.ability >= 76)) {
       causes.push('2군 강등');
-      rawIncrease += p.ability >= 79 ? 13 : 8;
+      rawIncrease += p.ability >= 80 ? 10 : p.ability >= 77 ? 6 : 4;
     }
   }
 
@@ -1031,16 +1047,25 @@ export function evaluateLeagueWeeklyDissatisfactionInPlace(
           }
         }
 
-        // 불만 40+ & 활성 원인이 있을 때 동일 원인 중복 없이 최대 1건 등록
-        if (score >= 40 && diag.causes.length > 0) {
+        // 불만 알림 등록 (출장기회·2군강등은 불만도 48+ 기준, 최근 21일 내 해결된 동일 원인 쿨다운, 동시 최대 5건)
+        const complaintTriggerThreshold =
+          diag.causes[0] === '출전 기회 부족' || diag.causes[0] === '2군 강등' ? 48 : 40;
+        if (score >= complaintTriggerThreshold && diag.causes.length > 0) {
           const primaryCause = diag.causes[0];
           const mappedReason = mapCauseToComplaintReason(primaryCause);
           const duplicateExists = career.complaints.some(
             (c) => !c.resolved && c.playerId === p.id && c.reason === mappedReason
           );
-          if (!duplicateExists) {
+          const recentlyResolvedSame = career.complaints.some(
+            (c) =>
+              c.resolved &&
+              c.playerId === p.id &&
+              c.reason === mappedReason &&
+              daysBetweenIso(c.createdDate, today) < 21
+          );
+          if (!duplicateExists && !recentlyResolvedSame) {
             const openCount = career.complaints.filter((c) => !c.resolved).length;
-            if (openCount < 10) {
+            if (openCount < 5) {
               const lvl = getDissatisfactionLevel(score);
               career.complaints.unshift({
                 id: `cmp-wk-${career.gamesPlayed}-${p.id}-${mappedReason}`,
