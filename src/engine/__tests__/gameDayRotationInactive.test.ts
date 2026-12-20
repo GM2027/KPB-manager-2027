@@ -133,6 +133,34 @@ function run() {
     '선발 타순에 포함된 투타겸업 선발은 휴식 미출장 후보에서 제외되어야 함'
   );
 
+  // 5. 휴식 선발이 모두 이미 제외된 상태에서도 당일 예정 선발이 제외돼 있으면 비주전과 교대해 반드시 복귀
+  const shortRot = structuredClone(career);
+  const sps = shortRot.teams.LG.rotationOrder.map((id) => shortRot.players[id]);
+  for (const sp of sps) sp.gameDayActive = false;
+  const nonSpFirst = Object.values(shortRot.players).filter(
+    (p) => p.teamId === 'LG' && p.rosterTier === '1군' && !shortRot.teams.LG.rotationOrder.includes(p.id)
+  );
+  for (const p of nonSpFirst) p.gameDayActive = true;
+  // 비선발 25명 + 다른 선수로 28명 꽉 채움 (임시로 3명 추가)
+  const extra2nd = Object.values(shortRot.players)
+    .filter((p) => p.teamId === 'LG' && p.rosterTier === '2군' && !p.injury)
+    .slice(0, 3);
+  for (const e of extra2nd) {
+    e.rosterTier = '1군';
+    e.gameDayActive = true;
+  }
+  const schedSpId = shortRot.teams.LG.rotationOrder[shortRot.teams.LG.nextStarterIdx % shortRot.teams.LG.rotationOrder.length];
+  normalizeGameDayActiveInPlace(shortRot, 'LG', { fill: true });
+  assert.equal(
+    shortRot.players[schedSpId].gameDayActive,
+    true,
+    '휴식 선발이 모두 제외돼 있어도 당일 예정 선발은 반드시 출장 명단에 복귀해야 함'
+  );
+  assert.ok(
+    Object.values(shortRot.players).filter((p) => p.teamId === 'LG' && p.rosterTier === '1군' && p.gameDayActive).length <= 28,
+    '당일 예정 선발 복귀 후에도 28명 상한 유지'
+  );
+
   console.log('gameDayRotationInactive tests passed');
 }
 

@@ -1021,6 +1021,7 @@ export function quoteExpansionOfficialFa(
       isMegaFranchise: val.isMegaFranchise,
       franchiseScore: val.franchiseScore,
       potential: player.potential,
+      isReliever: player.role === '투수' && player.position !== 'SP' && player.pitchRole !== '선발',
     });
   const expectedYears = Math.min(maxRealisticYears, Math.max(1, val.fairYears));
   const expectedTotalBillion = Number(Math.max(1.5, val.fairTotalBillion).toFixed(1));

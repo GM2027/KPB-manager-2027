@@ -94,6 +94,18 @@ processMandatorySangmuEnlistments(uc, new SeededRng(101), `${Y}-05-05`, fixedScr
 const lgAccepted = uc.lastSangmuSelectionReport!.selected.filter((s) => s.teamId === 'LG');
 assert.ok(lgAccepted.length >= 3, `구단별 합격 인원 제한 없음 — 단일 구단 3명 이상 동시 합격 가능 (got ${lgAccepted.length})`);
 
+// 3c) '입대 예정' 상태 선수가 2차 선발에 지원해도 누락되지 않고 정상 심사됨
+const plannedCheck = structuredClone(base);
+plannedCheck.currentDate = `${Y}-03-28`;
+const plannedPlayer = plannedCheck.players[eligible[0].id];
+plannedPlayer.militaryStatus = '입대 예정';
+const pcApplied = toggleSangmuApplication(plannedCheck, plannedPlayer.id).nextCareer;
+processMandatorySangmuEnlistments(pcApplied, new SeededRng(202), `${Y}-05-05`, undefined, { round: 2 });
+assert.ok(
+  pcApplied.lastSangmuSelectionReport!.applicants?.some((a) => a.playerId === plannedPlayer.id),
+  '입대 예정 지원자가 2차 선발 심사에서 누락되면 안 됨'
+);
+
 // 4) 2차 이후 지원은 다음 1차(이듬해 3월 입대)로
 const info1 = getSangmuNextRoundInfo(run);
 assert.equal(info1.round, 1);

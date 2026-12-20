@@ -3885,7 +3885,7 @@ export function processMandatorySangmuEnlistments(
   const applicantIds = new Set<string>();
   for (const id of next.sangmuApplicantIds ?? []) {
     const p = next.players[id];
-    if (p && p.teamId === next.playerTeamId && canPlayerEnlistMilitary(p, { allowPlanned: false, maxAge: 27 })) {
+    if (p && p.teamId === next.playerTeamId && canPlayerEnlistMilitary(p, { allowPlanned: true, maxAge: 27 })) {
       applicantIds.add(p.id);
     }
   }

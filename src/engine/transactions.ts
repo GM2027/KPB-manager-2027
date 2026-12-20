@@ -10932,6 +10932,7 @@ export function signExternalFaPlayer(
       isMegaFranchise: listing.isMegaFranchise,
       franchiseScore: listing.franchiseScore,
       potential: p.potential,
+      isReliever: p.role === '투수' && p.position !== 'SP' && p.pitchRole !== '선발',
     });
     const effectiveMaxYears =
       isPendingGmApproval && pendingUserBid

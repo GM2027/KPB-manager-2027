@@ -230,13 +230,17 @@ export function normalizeGameDayActiveInPlace(
 
   if (!opts.fill) return;
 
-  // 당일(또는 다음) 예정 선발이 제외 상태이면 우선 복귀 (필요 시 휴식 선발과 교대)
+  // 당일(또는 다음) 예정 선발이 제외 상태이면 우선 복귀 (필요 시 휴식 선발 → 비주전 순으로 교대)
   if (scheduledStarterId) {
     const sched = career.players[scheduledStarterId];
     if (sched && sched.teamId === teamId && sched.rosterTier === '1군' && !unavailable(sched) && !sched.gameDayActive) {
       if (active().length >= limit) {
         const swapOutSp = restingStarters.find((p) => p.gameDayActive);
-        if (swapOutSp) swapOutSp.gameDayActive = false;
+        if (swapOutSp) {
+          swapOutSp.gameDayActive = false;
+        } else {
+          freeGameDayActiveSlotInPlace(career, teamId, scheduledStarterId, limit);
+        }
       }
       if (active().length < limit) {
         sched.gameDayActive = true;
