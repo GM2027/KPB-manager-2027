@@ -323,12 +323,25 @@ export function buildRetiredNumberCeremonyData(
   input: RetiredNumberCeremonyInput
 ): RetiredNumberCeremonyData {
   const club = KBO_TEAMS[input.teamId];
+  const resolvedClubName =
+    (input.teamId === '신생' ? career.expansion?.profile?.name : undefined) ||
+    club?.name ||
+    input.teamId;
+  const resolvedClubShortName =
+    (input.teamId === '신생' ? career.expansion?.profile?.shortName : undefined) ||
+    club?.shortName ||
+    input.teamId;
+  const resolvedPlayerName = resolveCustomRetiredLegendName(
+    input.teamId,
+    input.uniformNumber,
+    input.playerName
+  );
   const theme = getRetiredCeremonyClubTheme(input.teamId, career);
   const effectiveStad = getEffectiveTeamStadium(career, input.teamId);
   const stadiumName = input.stadiumName || effectiveStad?.stadiumName || club?.stadium || '홈 구장';
   const player = findMatchingPlayer(career, input);
   const isPitcher = isPitcherPos(input.position, player);
-  const careerSummary = (input.careerSummary ?? '').trim() || `${club.name} 구단의 역사를 빛낸 영원한 전설`;
+  const careerSummary = (input.careerSummary ?? '').trim() || `${resolvedClubName} 구단의 역사를 빛낸 영원한 전설`;
 
   let portraitUrl: string | null = null;
   if (player) {
@@ -366,7 +379,9 @@ export function buildRetiredNumberCeremonyData(
 
   // 구단 소속 기간
   const tenureSeasons = player ? Math.max(1, getPlayerClubTenureSeasons(player)) : null;
-  const clubTenureLabel = tenureSeasons ? `${club.shortName} ${tenureSeasons}시즌` : `${club.shortName} 레전드`;
+  const clubTenureLabel = tenureSeasons
+    ? `${resolvedClubShortName} ${tenureSeasons}시즌`
+    : `${resolvedClubShortName} 레전드`;
 
   // 수상 및 한국시리즈 우승 기록 (실제 커리어 히스토리 기반)
   let mvpCount = 0;
@@ -425,12 +440,12 @@ export function buildRetiredNumberCeremonyData(
 
   return {
     teamId: input.teamId,
-    clubName: club?.name ?? input.teamId,
-    clubShortName: club?.shortName ?? input.teamId,
+    clubName: resolvedClubName,
+    clubShortName: resolvedClubShortName,
     stadiumName,
     theme,
     playerId: player?.id ?? input.playerId,
-    playerName: input.playerName,
+    playerName: resolvedPlayerName,
     uniformNumber: input.uniformNumber,
     position: input.position,
     isPitcher,

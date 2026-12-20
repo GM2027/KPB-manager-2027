@@ -39,7 +39,10 @@ import {
   TeamId,
   TicketPricePolicy,
 } from '../types/kbo';
-import { ensurePlayerUniformNumberUniqueInPlace } from '../data/playerMetadata';
+import {
+  allocateTeamUniformNumber,
+  ensurePlayerUniformNumberUniqueInPlace,
+} from '../data/playerMetadata';
 import {
   detachDepartedPlayerFromClubInPlace,
   isDepartedOrNonClubTier,
@@ -1123,7 +1126,9 @@ export function applyPlayerEditToCareer(
         : 0;
     p.militaryNote = `에디터 ${p.militaryServiceBranch} 복무 설정 (${p.militaryDischargeDate ? `${p.militaryDischargeDate} 전역 예정` : '군보류'})`;
   } else {
-    p.rosterTier = draft.rosterTier;
+    const wasServing = isMilitaryServing(original.militaryStatus);
+    // 복무 중 선수를 에디터에서 면제/예술·체육요원/군필 등으로 해제할 때 로스터가 '대기'에 고착되지 않도록 자동 2군 복귀
+    p.rosterTier = wasServing && draft.rosterTier === '대기' ? '2군' : draft.rosterTier;
     p.militaryServiceBranch = undefined;
     p.militaryEnlistDate = undefined;
     p.militaryDischargeDate = undefined;
@@ -1131,6 +1136,18 @@ export function applyPlayerEditToCareer(
     p.militaryEnlistedRound = undefined;
     p.militaryReturnSeason = undefined;
     p.militaryReturnRound = undefined;
+    if (next.sangmuApplicantIds?.includes(p.id)) {
+      next.sangmuApplicantIds = next.sangmuApplicantIds.filter((id) => id !== p.id);
+    }
+    if (wasServing && (p.uniformNumber === undefined || p.uniformNumber >= 100)) {
+      p.uniformNumber = allocateTeamUniformNumber(
+        next.players,
+        p.teamId,
+        false,
+        undefined,
+        getTeamRetiredNumbers(next, p.teamId)
+      );
+    }
     if (p.militaryStatus === '군필' && !p.militaryNote) {
       p.militaryNote = '에디터 병역 필 설정';
     }

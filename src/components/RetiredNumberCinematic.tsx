@@ -127,6 +127,10 @@ export const RetiredNumberCinematic: React.FC<RetiredNumberCinematicProps> = ({
     audioRef.current?.setLocalMuted(muted);
   }, [muted]);
 
+  useEffect(() => {
+    audioRef.current?.setPaused(paused);
+  }, [paused]);
+
   // 타임라인 진행 루프 (requestAnimationFrame 기반 부드러운 60fps 진행)
   useEffect(() => {
     if (paused || isFinished) {
@@ -157,7 +161,8 @@ export const RetiredNumberCinematic: React.FC<RetiredNumberCinematicProps> = ({
   const handleSkipToEnd = useCallback(() => {
     setElapsedMs(TOTAL_DURATION_MS);
     setPaused(false);
-    audioRef.current?.stop();
+    // 모달이 닫히기 전까지는 일반 게임 BGM이 겹쳐 재생되지 않도록 suspend 유지
+    audioRef.current?.stop({ resumeBgm: false });
   }, []);
 
   const handleJumpScene = useCallback((scene: SceneDef) => {
@@ -201,7 +206,6 @@ export const RetiredNumberCinematic: React.FC<RetiredNumberCinematicProps> = ({
     ? data.playerName.toUpperCase()
     : data.playerName;
   const numStr = String(data.uniformNumber);
-  const sceneElapsedMs = Math.max(0, elapsedMs - currentScene.startMs);
 
   const awardsBadges: { icon: 'trophy' | 'award'; label: string }[] = [];
   if (data.championshipCount > 0) {
@@ -812,7 +816,7 @@ export const RetiredNumberCinematic: React.FC<RetiredNumberCinematicProps> = ({
                 {/* 하단 클로징 락업 */}
                 <div
                   className="rc-fade-up absolute bottom-3 sm:bottom-5 inset-x-0 z-20 flex flex-col items-center text-center px-4 gap-1"
-                  style={{ animationDelay: `${sceneElapsedMs > 1000 ? 0 : 1.0}s` }}
+                  style={{ animationDelay: '1.0s' }}
                 >
                   <div className="flex items-center gap-2 text-xs sm:text-base font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                     <RetiredNumberIcon teamId={data.teamId} size="sm" />

@@ -5,6 +5,7 @@ import {
   executeNationalTeamTournament,
   getScheduledNationalTournamentsForSeason,
 } from '../franchiseSystems';
+import { applyPlayerEditToCareer, playerToEditorDraft } from '../editorEngine';
 import { isMilitaryServing, isSangmuServing } from '../militaryEngine';
 import { SeededRng } from '../rng';
 import { Player } from '../../types/kbo';
@@ -193,6 +194,29 @@ function makeSangmuStar(
     emitNews: true,
   });
   assert.equal(dischargedSecond, false, 'Idempotent when already resolved');
+}
+
+// 4. 에디터에서 상무 복무 선수를 '면제'로 변경 시 '대기'에 고착되지 않고 자동 '2군' 복귀 + 정식 등번호 배정
+{
+  const career = setupCareerForYear(2027);
+  const p = makeSangmuStar(career, 'test-editor-exempt', {
+    name: '에디터면제복귀',
+    teamId: 'LG',
+    role: '투수',
+    position: 'RP',
+    uniformNumber: 118,
+  });
+  const draft = playerToEditorDraft(p);
+  draft.militaryStatus = '면제';
+  // 사용자가 rosterTier('대기')를 수동 변경하지 않았더라도 자동 '2군' 복귀해야 함
+  const { nextCareer } = applyPlayerEditToCareer(career, draft, 'INGAME');
+  const edited = nextCareer.players[p.id];
+  assert.equal(edited.militaryStatus, '면제');
+  assert.equal(edited.rosterTier, '2군', 'Editor exemption must auto-return from 대기 to 2군');
+  assert.ok(
+    typeof edited.uniformNumber === 'number' && edited.uniformNumber <= 99,
+    'Editor exemption must restore official 0~99 uniform number'
+  );
 }
 
 console.log('sangmuNationalTeamCallup.test.ts: ALL PASSED');

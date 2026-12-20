@@ -23,7 +23,7 @@ export class RetiredCeremonyAudioController {
   private running = false;
 
   start(localMuted = false): void {
-    this.stop();
+    this.stop({ resumeBgm: false });
     this.localMuted = localMuted;
     bgmManager.suspend(BGM_SUSPEND_REASON);
 
@@ -67,6 +67,20 @@ export class RetiredCeremonyAudioController {
   setLocalMuted(muted: boolean): void {
     this.localMuted = muted;
     this.applyVolumes();
+  }
+
+  setPaused(paused: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    try {
+      if (paused && ctx.state === 'running') {
+        void ctx.suspend().catch(() => undefined);
+      } else if (!paused && ctx.state === 'suspended') {
+        void ctx.resume().catch(() => undefined);
+      }
+    } catch {
+      // ignore
+    }
   }
 
   private applyVolumes(): void {
@@ -294,7 +308,8 @@ export class RetiredCeremonyAudioController {
     scheduleCrowdSwell(17.7, 5.1, 0.22, 820, 0.7, 1.1);   // 웅장한 경기장 함성 (중저역)
   }
 
-  stop(): void {
+  stop(options?: { resumeBgm?: boolean }): void {
+    const resumeBgm = options?.resumeBgm ?? true;
     if (this.unsubSettings) {
       this.unsubSettings();
       this.unsubSettings = null;
@@ -336,6 +351,8 @@ export class RetiredCeremonyAudioController {
     if (this.running) {
       this.running = false;
     }
-    bgmManager.resumeFromSuspend(BGM_SUSPEND_REASON);
+    if (resumeBgm) {
+      bgmManager.resumeFromSuspend(BGM_SUSPEND_REASON);
+    }
   }
 }

@@ -1705,6 +1705,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
       !hasPendingChampionCinematic &&
       !showMatchAnim
   );
+  const activeEventAnim = showEventAnim ? eventAnimQueue[0] : null;
+  const activeRetiredCeremonyData = useMemo(() => {
+    if (!activeEventAnim || activeEventAnim.type !== 'RETIRED_NUMBER_CEREMONY') return null;
+    return buildRetiredNumberCeremonyData(career, {
+      teamId: activeEventAnim.teamId,
+      uniformNumber: activeEventAnim.uniformNumber,
+      playerName: activeEventAnim.playerName,
+      position: activeEventAnim.position,
+      retiredSeason: activeEventAnim.retiredSeason,
+      careerSummary: activeEventAnim.careerSummary,
+      stadiumName: activeEventAnim.stadiumName,
+    });
+  }, [activeEventAnim, career]);
 
   const currentCalendarDate = useMemo(() => getCurrentCareerDate(career), [career]);
   const tradeWindow = useMemo(() => getTradeWindowStatus(career), [career]);
@@ -4284,18 +4297,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* KBO Event Animations Overlay Queue (Opening Day / Mega FA / Blockbuster Trade / Manager Change / Golden Glove / MVP·ROY / Retirement) */}
       {/* 한국시리즈 우승 애니메이션(showChampionCinematic / hasPendingChampionCinematic)이 완전히 종료된 뒤에만 시상식 등 후속 이벤트 애니메이션 재생 */}
       {showEventAnim &&
-        (eventAnimQueue[0].type === 'RETIRED_NUMBER_CEREMONY' ? (
+        (eventAnimQueue[0].type === 'RETIRED_NUMBER_CEREMONY' && activeRetiredCeremonyData ? (
           <RetiredNumberCinematic
             key={eventAnimQueue[0].id}
-            data={buildRetiredNumberCeremonyData(career, {
-              teamId: eventAnimQueue[0].teamId,
-              uniformNumber: eventAnimQueue[0].uniformNumber,
-              playerName: eventAnimQueue[0].playerName,
-              position: eventAnimQueue[0].position,
-              retiredSeason: eventAnimQueue[0].retiredSeason,
-              careerSummary: eventAnimQueue[0].careerSummary,
-              stadiumName: eventAnimQueue[0].stadiumName,
-            })}
+            data={activeRetiredCeremonyData}
             mode="replay"
             onClose={() => handleCompleteEventAnim(eventAnimQueue[0].id)}
           />

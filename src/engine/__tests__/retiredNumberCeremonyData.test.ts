@@ -104,6 +104,15 @@ const mockCareer = createMockCareer();
 const expTheme = getRetiredCeremonyClubTheme('신생', mockCareer);
 assert.equal(expTheme.primary, '#0E7490');
 assert.equal(expTheme.secondary, '#F59E0B');
+const expCeremony = buildRetiredNumberCeremonyData(mockCareer, {
+  teamId: '신생',
+  uniformNumber: 7,
+  playerName: '창단전설',
+  position: 'SS',
+  retiredSeason: 2032,
+});
+assert.equal(expCeremony.clubName, '울산 돌핀스');
+assert.equal(expCeremony.clubShortName, '돌핀스');
 
 // 2. 타자 실제 누적 기록 + 수상 + 우승 + 중복 방지 + 기존 영구결번 명판 필터링 검증
 const batterPlayer = {

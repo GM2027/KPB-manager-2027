@@ -1277,8 +1277,15 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                           onClick={() => {
                             try {
                               const { nextCareer, backupSnapshot } = acknowledgeRetirementCeremony(career, c.id, true, !canRetireNum);
+                              const updatedCer = (nextCareer.retirementCeremonies ?? []).find((x) => x.id === c.id);
                               const resolvedUniformNum =
-                                c.uniformNumber ?? career.players[c.playerId]?.uniformNumber ?? 0;
+                                updatedCer?.uniformNumber ??
+                                (c.uniformNumber !== undefined && c.uniformNumber <= 99
+                                  ? c.uniformNumber
+                                  : career.players[c.playerId]?.uniformNumber);
+                              if (resolvedUniformNum === undefined || resolvedUniformNum > 99) {
+                                throw new Error('정식 등번호(0~99)가 없어 영구결번 지정이 불가합니다.');
+                              }
                               const ceremonyData = buildRetiredNumberCeremonyData(career, {
                                 teamId: c.teamId,
                                 uniformNumber: resolvedUniformNum,

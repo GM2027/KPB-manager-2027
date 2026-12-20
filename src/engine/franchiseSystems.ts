@@ -1220,7 +1220,9 @@ export function simulateFuturesSeriesAndRehab(
   const getFuturesRoster = (fid: FuturesTeamId): Player[] => {
     if (fid === '상무') {
       return Object.values(next.players).filter(
-        (p) => isMilitaryServing(p.militaryStatus) && p.militaryServiceBranch !== '현역'
+        (p) =>
+          isSangmuServing(p) &&
+          !isPlayerOnNationalTeamDuty(p, next.gamesPlayed)
       );
     }
     if (fid === '울산') {
@@ -5405,7 +5407,7 @@ export function executeNationalTeamTournament(
     rosterBreakdownSummary,
     resultTitle,
     mvpName: mvp ? `${mvp.name} (${KBO_TEAMS[mvp.teamId]?.shortName ?? mvp.teamId})` : '대표팀 주장',
-    summary: `[${spec.monthLabel} ${isAutoCalledUp ? '자동 차출' : '차출 완료'}] 대한민국 대표팀(${rosterBreakdownSummary})이 ${spec.tournamentName}에서 [${resultTitle}] 성적을 거뒀습니다.${isMilitaryExemptionTournament ? ` (미필·상무 병역 미해결 중심 ${unfulfilledSelectedCount}/${squad.length}명 선발)` : ''} 우리 구단 ${mySelected.length}명 차출 · 대표 전원 FA 포상 포인트 +${compInfo.days}pt(${compInfo.ruleLabel})${earlyFaUnlockedNames.length > 0 ? ` · 포상 포인트로 FA 조기 자격 달성: ${earlyFaUnlockedNames.join(', ')}` : ''}${overseasText}${dutyDurationGames > 0 ? ` · 소집 기간(${dutyDurationGames}경기, R${dutyEndRound}까지) 정규시즌 출장 제외 후 자동 복귀` : ''}${militaryExemptionGranted ? ' · 미필 대표 선수 병역 특례(면제) 획득!' : ''}${earlyDischargeText}`,
+    summary: `[${spec.monthLabel} ${isAutoCalledUp ? '자동 차출' : '차출 완료'}] 대한민국 대표팀(${rosterBreakdownSummary})이 ${spec.tournamentName}에서 [${resultTitle}] 성적을 거뒀습니다.${isMilitaryExemptionTournament ? ` (미필·병역 미해결 중심 ${unfulfilledSelectedCount}/${squad.length}명 선발)` : ''} 우리 구단 ${mySelected.length}명 차출 · 대표 전원 FA 포상 포인트 +${compInfo.days}pt(${compInfo.ruleLabel})${earlyFaUnlockedNames.length > 0 ? ` · 포상 포인트로 FA 조기 자격 달성: ${earlyFaUnlockedNames.join(', ')}` : ''}${overseasText}${dutyDurationGames > 0 ? ` · 소집 기간(${dutyDurationGames}경기, R${dutyEndRound}까지) 정규시즌 출장 제외 후 자동 복귀` : ''}${militaryExemptionGranted ? ' · 미필 대표 선수 병역 특례(면제) 획득!' : ''}${earlyDischargeText}`,
     militaryExemptionGranted,
     compensationDaysAwarded: compInfo.days,
     compensationRuleLabel: compInfo.ruleLabel,

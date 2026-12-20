@@ -4078,19 +4078,34 @@ export function acknowledgeRetirementCeremony(
     }
   }
 
+  const resolvedRetireUniform =
+    cer.uniformNumber !== undefined && cer.uniformNumber <= 99
+      ? cer.uniformNumber
+      : (() => {
+          const pNum = next.players[cer.playerId]?.uniformNumber;
+          return pNum !== undefined && pNum <= 99 ? pNum : undefined;
+        })();
+
+  if (retireUniformNumber && resolvedRetireUniform === undefined) {
+    throw new Error(
+      `${cer.playerName} 선수는 정식 등번호(0~99)가 없어 영구결번 지정이 불가합니다. 은퇴식만 진행해 주세요.`
+    );
+  }
+
   cer.acknowledged = true;
-  if (retireUniformNumber && cer.uniformNumber !== undefined && cer.uniformNumber <= 99) {
+  if (retireUniformNumber && resolvedRetireUniform !== undefined) {
+    cer.uniformNumber = resolvedRetireUniform;
     cer.numberRetired = true;
     if (!next.leagueHistory) {
       next.leagueHistory = { retiredNumbers: [], hallOfFame: [], trophies: [], clubRecords: [] };
     }
     const already = next.leagueHistory.retiredNumbers.some(
-      (r) => r.teamId === cer.teamId && r.number === cer.uniformNumber
+      (r) => r.teamId === cer.teamId && r.number === resolvedRetireUniform
     );
     if (!already) {
       next.leagueHistory.retiredNumbers.push({
         teamId: cer.teamId,
-        number: cer.uniformNumber,
+        number: resolvedRetireUniform,
         playerName: cer.playerName,
         position: cer.position,
         retiredSeason: cer.season,
