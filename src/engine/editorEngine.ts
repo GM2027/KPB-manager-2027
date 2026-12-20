@@ -331,15 +331,15 @@ export function playerToEditorDraft(p: Player): PlayerEditorDraft {
     role: p.role,
     ability: p.ability,
     potential: p.potential,
-    contactProxy: Math.round(bat?.contact ?? p.ability),
-    powerProxy: Math.round(bat?.power ?? p.ability),
-    eyeProxy: Math.round(bat?.discipline ?? p.ability),
-    speedProxy: Math.round(bat?.speed ?? Math.max(35, p.ability - 5)),
-    defenseProxy: Math.round(bat?.fielding ?? p.ability),
-    stuffProxy: Math.round(pit?.stuff ?? p.ability),
-    controlProxy: Math.round(pit?.control ?? p.ability),
-    movementProxy: Math.round(pit?.hr_prevention ?? p.ability),
-    staminaProxy: Math.round(pit?.stamina_proxy ?? (p.position === 'SP' ? 68 : 50)),
+    contactProxy: clamp(Math.round(bat?.contact ?? p.ability), 1, 100),
+    powerProxy: clamp(Math.round(bat?.power ?? p.ability), 1, 100),
+    eyeProxy: clamp(Math.round(bat?.discipline ?? p.ability), 1, 100),
+    speedProxy: clamp(Math.round(bat?.speed ?? Math.max(35, p.ability - 5)), 1, 100),
+    defenseProxy: clamp(Math.round(bat?.fielding ?? p.ability), 1, 100),
+    stuffProxy: clamp(Math.round(pit?.stuff ?? p.ability), 1, 100),
+    controlProxy: clamp(Math.round(pit?.control ?? p.ability), 1, 100),
+    movementProxy: clamp(Math.round(pit?.hr_prevention ?? p.ability), 1, 100),
+    staminaProxy: clamp(Math.round(pit?.stamina_proxy ?? (p.position === 'SP' ? 68 : 50)), 1, 100),
     ootpRatings: ootpCopy,
     position: p.position,
     secondaryPositions: [...(p.secondaryPositions ?? [])],
@@ -441,7 +441,7 @@ export function validatePlayerEditorDraft(
         ];
   for (const [label, val] of subChecks) {
     const numVal = Number(val);
-    if (!Number.isFinite(numVal) || numVal < 1 || numVal > 99) errors.push(`${label} 세부 능력치는 1~99 범위여야 합니다.`);
+    if (!Number.isFinite(numVal) || numVal < 1 || numVal > 100) errors.push(`${label} 세부 능력치는 1~100 범위여야 합니다.`);
   }
 
   if (!Number.isFinite(draft.years) || draft.years < 1 || draft.years > 15) errors.push('계약 기간은 1~15년 범위여야 합니다.');
@@ -955,53 +955,53 @@ export function applyPlayerEditToCareer(
     const hasDiffField = (field: string) => check.diffs.some((d) => d.field === field);
     if (draft.role === '타자' && editedOotp.batting) {
       if (hasDiffField('contactProxy') && !hasDiffField('ootp.bat.babip') && !hasDiffField('ootp.bat.avoidK')) {
-        const v = clamp(Math.round(draft.contactProxy), 1, 99);
+        const v = clamp(Math.round(draft.contactProxy), 1, 100);
         editedOotp.batting.babip.cur = v;
         editedOotp.batting.babip.pot = Math.max(editedOotp.batting.babip.pot, v);
         editedOotp.batting.avoidK.cur = v;
         editedOotp.batting.avoidK.pot = Math.max(editedOotp.batting.avoidK.pot, v);
       }
       if (hasDiffField('powerProxy') && !hasDiffField('ootp.bat.hrPower') && !hasDiffField('ootp.bat.gapPower')) {
-        const v = clamp(Math.round(draft.powerProxy), 1, 99);
+        const v = clamp(Math.round(draft.powerProxy), 1, 100);
         editedOotp.batting.hrPower.cur = v;
         editedOotp.batting.hrPower.pot = Math.max(editedOotp.batting.hrPower.pot, v);
         editedOotp.batting.gapPower.cur = v;
         editedOotp.batting.gapPower.pot = Math.max(editedOotp.batting.gapPower.pot, v);
       }
       if (hasDiffField('eyeProxy') && !hasDiffField('ootp.bat.eye')) {
-        const v = clamp(Math.round(draft.eyeProxy), 1, 99);
+        const v = clamp(Math.round(draft.eyeProxy), 1, 100);
         editedOotp.batting.eye.cur = v;
         editedOotp.batting.eye.pot = Math.max(editedOotp.batting.eye.pot, v);
       }
       if (hasDiffField('speedProxy') && !hasDiffField('ootp.run.speed')) {
-        const v = clamp(Math.round(draft.speedProxy), 1, 99);
+        const v = clamp(Math.round(draft.speedProxy), 1, 100);
         editedOotp.baserunning.speed = v;
       }
       if (hasDiffField('defenseProxy') && !hasDiffField('ootp.def.infieldRange') && !hasDiffField('ootp.def.outfieldRange')) {
-        const v = clamp(Math.round(draft.defenseProxy), 1, 99);
+        const v = clamp(Math.round(draft.defenseProxy), 1, 100);
         editedOotp.defense.infieldRange = v;
         editedOotp.defense.outfieldRange = v;
       }
     } else if (draft.role === '투수' && editedOotp.pitching) {
       if (hasDiffField('stuffProxy') && !hasDiffField('ootp.pit.stuff')) {
-        const v = clamp(Math.round(draft.stuffProxy), 1, 99);
+        const v = clamp(Math.round(draft.stuffProxy), 1, 100);
         editedOotp.pitching.stuff.cur = v;
         editedOotp.pitching.stuff.pot = Math.max(editedOotp.pitching.stuff.pot, v);
       }
       if (hasDiffField('controlProxy') && !hasDiffField('ootp.pit.control')) {
-        const v = clamp(Math.round(draft.controlProxy), 1, 99);
+        const v = clamp(Math.round(draft.controlProxy), 1, 100);
         editedOotp.pitching.control.cur = v;
         editedOotp.pitching.control.pot = Math.max(editedOotp.pitching.control.pot, v);
       }
       if (hasDiffField('movementProxy') && !hasDiffField('ootp.pit.movement') && !hasDiffField('ootp.pit.hrPrevent')) {
-        const v = clamp(Math.round(draft.movementProxy), 1, 99);
+        const v = clamp(Math.round(draft.movementProxy), 1, 100);
         editedOotp.pitching.movement.cur = v;
         editedOotp.pitching.movement.pot = Math.max(editedOotp.pitching.movement.pot, v);
         editedOotp.pitching.hrPrevent.cur = v;
         editedOotp.pitching.hrPrevent.pot = Math.max(editedOotp.pitching.hrPrevent.pot, v);
       }
       if (hasDiffField('staminaProxy') && !hasDiffField('ootp.pit.stamina')) {
-        editedOotp.pitching.stamina = clamp(Math.round(draft.staminaProxy), 1, 99);
+        editedOotp.pitching.stamina = clamp(Math.round(draft.staminaProxy), 1, 100);
       }
     }
   }

@@ -2830,10 +2830,14 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                               value={ootp.baserunning[key]}
                               onChange={(e) => {
                                 const v = Number(e.target.value);
-                                updateOotp((prev) => ({
-                                  ...prev,
-                                  baserunning: { ...prev.baserunning, [key]: v },
-                                }));
+                                setPlayerDraft({
+                                  ...playerDraft,
+                                  ...(key === 'speed' ? { speedProxy: Math.max(1, Math.min(100, v)) } : {}),
+                                  ootpRatings: {
+                                    ...ootp,
+                                    baserunning: { ...ootp.baserunning, [key]: v },
+                                  },
+                                });
                               }}
                               className="w-full accent-sky-600"
                             />

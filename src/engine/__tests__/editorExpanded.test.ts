@@ -200,6 +200,19 @@ function run() {
   career = undoLastEditorChangeInCareer(career).nextCareer;
   assert.equal(countLgRet(career), origRetCount);
 
+  // 2-b. Regression: player with v18Ratings.batting.speed === 100 can be edited & saved cleanly
+  const speed100Player = career.players[targetBatter.id];
+  if (speed100Player.v18Ratings?.batting) {
+    speed100Player.v18Ratings.batting.speed = 100;
+  }
+  const speedDraft = playerToEditorDraft(speed100Player);
+  speedDraft.ootpRatings.baserunning.speed = 100;
+  speedDraft.speedProxy = 100;
+  speedDraft.ootpRatings.baserunning.stealAbility = 95;
+  const savedSpeed100 = applyPlayerEditToCareer(career, speedDraft, 'INGAME');
+  assert.equal(savedSpeed100.nextCareer.players[targetBatter.id].ootpRatings?.baserunning.speed, 100);
+  assert.equal(savedSpeed100.nextCareer.players[targetBatter.id].ootpRatings?.baserunning.stealAbility, 95);
+
   console.log('ALL EXPANDED EDITOR TESTS PASSED');
 }
 
