@@ -1297,7 +1297,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               {KBO_TEAMS[myTeam].shortName} 상무 지원 가능 미필 국내 선수 (만 27세 이하 · {sangmuEligible.length}명)
             </h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              상무는 <strong>연 2회</strong>(1차: 시즌 종료 후 심사 → 3월 입대 · 2차: 시즌 초 심사 → 5월 입대) <strong>정기 지원</strong>한 선수만 대상으로 <strong>원서 마감 → 서류전형(1·2군 성적 심사) → 체력검정 → 최종 합격 발표 → 입대</strong> 순서로 선발합니다. 장기 부상 재활 중인 선수는 체력검정을 통과하지 못합니다. 불합격 시 미필로 남아 다음 회차에 재지원할 수 있고, 만 28세 도달 시 미해결 선수는 자동으로 현역 입대합니다. <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (다음 선발: <strong>{sangmuNextRound.label}</strong> · 원서 마감 {sangmuNextRound.applyDeadline}{sangmuNextRound.applicationsClosed ? ' · 접수 마감(심사 중)' : ''} · 지원 {(career.sangmuApplicantIds ?? []).length}/4명)
+              상무는 <strong>전체 선수단 25~35명</strong> · <strong>연간 신규 선발 15~25명 내외</strong> 규모로 <strong>연 2회</strong>(1차: 시즌 종료 후 심사 → 3월 입대 · 2차: 시즌 초 심사 → 5월 입대) 선발하며, <strong>구단별 지원·합격 인원 제한은 없습니다</strong>. <strong>정기 지원</strong>한 선수만 대상으로 <strong>원서 마감 → 서류전형(1·2군 성적 심사) → 체력검정 → 최종 합격 발표 → 입대</strong> 순서로 심사합니다. 장기 부상 재활 중인 선수는 체력검정을 통과하지 못합니다. 불합격 시 미필로 남아 다음 회차에 재지원할 수 있고, 만 28세 도달 시 미해결 선수는 자동으로 현역 입대합니다. <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (다음 선발: <strong>{sangmuNextRound.label}</strong> · 원서 마감 {sangmuNextRound.applyDeadline}{sangmuNextRound.applicationsClosed ? ' · 접수 마감(심사 중)' : ''} · 지원 {(career.sangmuApplicantIds ?? []).length}명 / 제한 없음)
             </p>
             <div className="divide-y divide-slate-200 dark:divide-slate-800 max-h-[460px] overflow-y-auto">
               {sangmuEligible.map((p) => {

@@ -3727,8 +3727,53 @@ export function computeSangmuScreening(p: Player): SangmuScreening {
   };
 }
 
+/** 상무 피닉스(국군체육부대) 현실 운영 기준 */
+export const SANGMU_ROSTER_MIN = 25;
+export const SANGMU_ROSTER_MAX = 35;
+export const SANGMU_ROSTER_TARGET = 30;
+export const SANGMU_ANNUAL_INTAKE_MIN = 15;
+export const SANGMU_ANNUAL_INTAKE_MAX = 25;
+
 /**
- * 차기 오프시즌 상무 정기 선발 사전 지원 신청 / 취소 토글
+ * 상무 전체 선수단(25~35명)과 연간 신규 선발(15~25명 내외)을 함께 유지하기 위한 회차별 선발 정원 산출
+ */
+export function computeSangmuRoundTargetIntake(params: {
+  currentSangmuCount: number;
+  imminentDischargeCount: number;
+  round: 1 | 2;
+  firstRoundSelectedThisYear?: number | null;
+}): number {
+  const { currentSangmuCount, imminentDischargeCount, round, firstRoundSelectedThisYear } = params;
+  const projectedCount = Math.max(0, currentSangmuCount - imminentDischargeCount);
+  const desiredAnnual = Math.max(
+    SANGMU_ANNUAL_INTAKE_MIN,
+    Math.min(SANGMU_ANNUAL_INTAKE_MAX, Math.round(SANGMU_ROSTER_TARGET - projectedCount * 0.45))
+  );
+
+  if (round === 1) {
+    const rawR1 = Math.ceil(desiredAnnual * 0.55); // 9~14명
+    const maxSafe = Math.max(8, SANGMU_ROSTER_MAX - projectedCount);
+    return Math.max(8, Math.min(14, Math.min(rawR1, maxSafe)));
+  }
+
+  // 2차 선발: 당해 1차 인원과 합쳐 연간 15~25명 유지 + 상무 전체 선수단 25~35명 유지
+  if (typeof firstRoundSelectedThisYear === 'number' && firstRoundSelectedThisYear > 0) {
+    const minForAnnual = Math.max(6, SANGMU_ANNUAL_INTAKE_MIN - firstRoundSelectedThisYear);
+    const maxForAnnual = Math.max(minForAnnual, SANGMU_ANNUAL_INTAKE_MAX - firstRoundSelectedThisYear);
+    const rosterNeed = SANGMU_ROSTER_TARGET - projectedCount;
+    const roomToMax = Math.max(minForAnnual, SANGMU_ROSTER_MAX - projectedCount);
+    return Math.max(minForAnnual, Math.min(maxForAnnual, Math.min(roomToMax, Math.max(minForAnnual, rosterNeed))));
+  }
+
+  // 1차 기록이 없는 첫 시즌(예: 2027년 5월 2차): 임박 전역자를 반영해 25~35명 중앙값(30명)에 맞춤
+  const rawR2 = Math.max(7, desiredAnnual - Math.ceil(desiredAnnual * 0.55));
+  const rosterNeed = Math.max(7, Math.min(13, SANGMU_ROSTER_TARGET - projectedCount));
+  const roomToMax = Math.max(7, SANGMU_ROSTER_MAX - projectedCount);
+  return Math.max(7, Math.min(13, Math.min(roomToMax, Math.round((rawR2 + rosterNeed) / 2))));
+}
+
+/**
+ * 차기 상무 정기 선발 사전 지원 신청 / 취소 토글 (구단별 지원 인원 제한 없음)
  */
 export function toggleSangmuApplication(
   career: CareerSave,
@@ -3755,9 +3800,6 @@ export function toggleSangmuApplication(
     current.delete(playerId);
     applied = false;
   } else {
-    if (current.size >= 4) {
-      throw new Error(`상무 ${roundInfo.label} 선발 구단 지원은 회차당 최대 4명까지 신청할 수 있습니다.`);
-    }
     current.add(playerId);
     applied = true;
   }
@@ -3769,8 +3811,8 @@ export function toggleSangmuApplication(
 /**
  * 매년 정례 상무 피닉스(국군체육부대) 선발 + 만 28세 이상 미필 강제 현역 입대 엔진
  * - 1단계: 만 28세 이상 병역 미해결(미필/입대 예정) 국내 선수는 예외 없이 강제 현역 입대 (특례·군필·면제·미확인 제외)
- * - 2단계: 매년 오프시즌 정례 상무 선발 라운드(연간 약 15~18명)를 통해 10~11개 구단 유망주/미필자를 균형 선발하여
- *          상무 피닉스 상시 인원(22~32명)을 현실적으로 유지합니다.
+ * - 2단계: 매년 정례 상무 선발(연 2회 · 연간 신규 선발 15~25명 내외 · 구단별 지원/합격 인원 제한 없음)을 통해
+ *          상무 피닉스 전체 선수단(25~35명)을 현실적으로 유지합니다.
  */
 export function processMandatorySangmuEnlistments(
   next: CareerSave,
@@ -3806,8 +3848,7 @@ export function processMandatorySangmuEnlistments(
     }
   }
 
-  // 2단계: 매년 정례 상무 피닉스 선발 (만 27세 이하 미필/입대 예정 대상, 연간 목표 16명 · 구단당 최대 3명)
-  const teamSelectedCount = new Map<TeamId, number>();
+  // 2단계: 매년 정례 상무 피닉스 선발 (만 27세 이하 미필/입대 예정 대상 · 연간 신규 15~25명 · 전체 선수단 25~35명 · 구단별 지원/합격 제한 없음)
   const enlistYearForReturn = Number(dStr.slice(0, 4)) || next.season;
   // 2차(5월) 입대자는 1년 6개월 뒤 11월 전역 → 다다음 시즌 개막 때 원소속팀 복귀
   const roundReturn =
@@ -3817,7 +3858,6 @@ export function processMandatorySangmuEnlistments(
   const addSelected = (p: Player, isAutoMandatory: boolean) => {
     const res = enlistPlayerToSangmuInternal(next, p.id, isAutoMandatory, dStr, roundReturn);
     if (!res) return false;
-    teamSelectedCount.set(res.teamId, (teamSelectedCount.get(res.teamId) ?? 0) + 1);
     selectedReport.push({
       playerId: res.id,
       name: res.name,
@@ -3866,20 +3906,39 @@ export function processMandatorySangmuEnlistments(
   }
   for (const list of aiByTeam.values()) {
     list.sort((a, b) => b.pref - a.pref);
-    for (const item of list.slice(0, 4)) {
+    // 구단별 지원 인원 제한 없음: 지원 의사 기준 충족 선수 전원 지원
+    for (const item of list) {
       if (item.p.age >= 27 || item.pref >= 22) applicantIds.add(item.p.id);
     }
   }
   next.sangmuApplicantIds = [];
 
-  const currentSangmuCount = Object.values(next.players).filter(
+  const servingSangmu = Object.values(next.players).filter(
     (p) => isMilitaryServing(p.militaryStatus) && p.militaryServiceBranch !== '현역'
+  );
+  const currentSangmuCount = servingSangmu.length;
+  const enlistYear = Number(dStr.slice(0, 4)) || next.season;
+  // 입대 직후(60일 내외) 전역 예정 인원을 감안해 상무 선수단이 25~35명 범위를 유지하도록 정원 산출
+  const imminentDischargeCount = servingSangmu.filter(
+    (p) =>
+      (p.militaryReturnSeason ?? enlistYear + 2) < enlistYear ||
+      ((p.militaryReturnSeason ?? enlistYear + 2) === enlistYear &&
+        (p.militaryReturnRound ?? 0) <= (round === 2 ? 85 : 30))
   ).length;
-  // 연간 선발 규모(16~19명)는 유지하고 1차·2차로 나눠 선발 (1차 약 55% · 2차 나머지)
-  const annualIntake = currentSangmuCount < 14 ? 19 : 16;
-  const firstRoundIntake = Math.ceil(annualIntake * 0.55);
-  const targetAnnualIntake = round === 2 ? Math.max(5, annualIntake - firstRoundIntake) : firstRoundIntake;
-  const perTeamRoundCap = 2;
+  const prevReport = next.lastSangmuSelectionReport;
+  const firstRoundSelectedThisYear =
+    round === 2 &&
+    prevReport &&
+    prevReport.round === 1 &&
+    (Number(String(prevReport.date ?? '').slice(0, 4)) === enlistYear || prevReport.season === enlistYear)
+      ? prevReport.selected.length
+      : null;
+  const targetAnnualIntake = computeSangmuRoundTargetIntake({
+    currentSangmuCount,
+    imminentDischargeCount,
+    round,
+    firstRoundSelectedThisYear,
+  });
 
   const ranked = Array.from(applicantIds)
     .map((id) => next.players[id])
@@ -3898,8 +3957,7 @@ export function processMandatorySangmuEnlistments(
   const rejectedUser: string[] = [];
   const passedUser: string[] = [];
 
-  // [패치 2026.12.16-20] 실제 국군체육부대 선발처럼 단계별 심사: 1차 서류전형(최종 인원의 약 2배) → 2차 체력검정 → 최종 합격 → 입대
-  const enlistYear = Number(dStr.slice(0, 4)) || next.season;
+  // [패치 2026.12.16-20] 실제 국군체육부대 선발처럼 단계별 심사: 1차 서류전형(최종 인원의 약 1.75배) → 2차 체력검정 → 최종 합격 → 입대
   const stages: NonNullable<NonNullable<CareerSave['lastSangmuSelectionReport']>['stages']> =
     round === 2
       ? [
@@ -3956,22 +4014,19 @@ export function processMandatorySangmuEnlistments(
     let picked = false;
     let finalFailReason = `최종 선발 정원(${targetAnnualIntake}명) 마감 · 심사 점수 순위 밀림`;
     if (selectedReport.length < targetAnnualIntake) {
-      const tid = item.p.teamId;
       const isPitcher = item.p.role === '투수';
-      const teamFull = (teamSelectedCount.get(tid) ?? 0) >= perTeamRoundCap;
       const roleFull =
         (isPitcher && pitchersPicked >= maxPitchers && battersPicked < maxBatters - 2) ||
         (!isPitcher && battersPicked >= maxBatters && pitchersPicked < maxPitchers - 2);
-      if (!teamFull && !roleFull && addSelected(item.p, false)) {
+      // 구단별 합격 인원 제한 없음 — 순수 심사 점수 및 투타 균형 기준 선발
+      if (!roleFull && addSelected(item.p, false)) {
         picked = true;
         if (isPitcher) pitchersPicked += 1;
         else battersPicked += 1;
       } else {
-        finalFailReason = teamFull
-          ? `구단별 회차당 최대 ${perTeamRoundCap}명 합격 제한`
-          : roleFull
-            ? `${isPitcher ? '투수' : '야수'} 포지션 정원 마감`
-            : '입대 요건 미충족';
+        finalFailReason = roleFull
+          ? `${isPitcher ? '투수' : '야수'} 포지션 정원 마감`
+          : '입대 요건 미충족';
       }
     }
     pushApplicantResult(item, picked ? '최종 합격' : '최종 불합격', picked ? undefined : finalFailReason);
