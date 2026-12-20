@@ -471,8 +471,12 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
     const clubName = mlbRec?.mlbTeam ?? lastMlbHist?.mlbTeamName ?? lastMlbHist?.teamLabel;
     if (!clubName) continue; // 실제 MLB 계약 구단 기록 없이 임의 구단(예: LA 다저스) 이력 생성 금지
     const annualUsdK = Math.round(((mlbRec?.guaranteedUsdMillions ?? 12) / Math.max(1, mlbRec?.contractYears ?? 3)) * 1000);
+    const isOverseasFa = mlbRec?.exportRoute === '해외FA';
+    const resolvedOriginCategory: OverseasPlayerRecord['originCategory'] = isOverseasFa
+      ? 'KBO출신(해외FA)'
+      : 'KBO출신(포스팅)';
     const startCfg = determineInitialOverseasLeague({
-      originCategory: 'KBO출신(포스팅·FA)',
+      originCategory: resolvedOriginCategory,
       age: p.age,
       ability: p.ability,
       potential: p.potential,
@@ -480,11 +484,13 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
       guaranteedUsdMillions: mlbRec?.guaranteedUsdMillions,
       clubName,
     });
-    const routeLabel = mlbRec?.exportRoute === '해외FA' ? '해외 FA' : '포스팅';
+    const routeLabel = isOverseasFa ? '해외 FA' : '포스팅';
     const transferNote = mlbRec
       ? `MLB ${routeLabel} ${mlbRec.contractYears}년 $${mlbRec.guaranteedUsdMillions}M 계약`
       : '';
     const mappedMilitary = mapKboPlayerMilitaryToOverseas(p);
+    const origTeamId = p.formerTeamId ?? p.teamId;
+    const origShort = KBO_TEAMS[origTeamId]?.shortName ?? origTeamId;
     state.overseasPlayers.push({
       permanentId: permId,
       sourceKboPlayerId: p.id,
@@ -496,8 +502,8 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
       position: p.position,
       ability: p.ability,
       potential: p.potential,
-      originCategory: 'KBO출신(포스팅·FA)',
-      originalKboTeamId: p.formerTeamId ?? p.teamId,
+      originCategory: resolvedOriginCategory,
+      originalKboTeamId: origTeamId,
       league: startCfg.league,
       clubName,
       contractYearsRemaining: mlbRec?.contractYears ?? 3,
@@ -509,7 +515,9 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
       militaryStatus: mappedMilitary.militaryStatus,
       militaryNote: mappedMilitary.militaryNote,
       returnRestrictionActive: false,
-      returnRestrictionNote: `KBO 출신 해외 진출 (${KBO_TEAMS[p.formerTeamId ?? p.teamId].shortName} 원소속) — 국내 복귀 시 원소속 구단 복귀 규정 적용`,
+      returnRestrictionNote: isOverseasFa
+        ? `KBO 해외 FA 진출(전 소속 ${origShort}) — 완전 FA 신분으로 국내 복귀 시 원소속 제한 없이 전 구단 자유 계약 가능`
+        : `KBO 포스팅 진출(${origShort} 원소속) — 임의탈퇴 신분으로 국내 복귀 시 원소속 구단(${origShort}) 단독 복귀권 적용`,
       currentSeasonStats: {
         season: career.season,
         league: startCfg.league,
@@ -666,6 +674,7 @@ export function evaluateOverseasReturnEligibility(
         reason: ov.status === '은퇴' ? '현역 은퇴 선수' : '이미 KBO 복귀 완료',
       };
     }
+    const isOverseasFaOrigin = ov.originCategory === 'KBO출신(해외FA)';
     const stillUnderOverseasContract = ov.contractYearsRemaining > 0 && ov.status !== '방출대기' && ov.league !== 'FA/방출';
     if (stillUnderOverseasContract) {
       return {
@@ -678,7 +687,9 @@ export function evaluateOverseasReturnEligibility(
         militaryRequirementNote: null,
         daysRemaining: 0,
         domesticEligibleDate: ov.overseasContractEndDate ?? null,
-        reason: `해외 구단(${ov.clubName}) 계약 기간 중 (잔여 ${ov.contractYearsRemaining}년) — 계약 종료 또는 방출 시 원소속 구단(${ov.originalKboTeamId ? KBO_TEAMS[ov.originalKboTeamId].shortName : '자유'}) 복귀 가능`,
+        reason: isOverseasFaOrigin
+          ? `해외 구단(${ov.clubName}) 계약 기간 중 (잔여 ${ov.contractYearsRemaining}년) — 해외 FA 진출자로 계약 종료·방출 시 KBO 전 구단 자유 복귀 가능`
+          : `해외 구단(${ov.clubName}) 계약 기간 중 (잔여 ${ov.contractYearsRemaining}년) — 계약 종료 또는 방출 시 원소속 구단(${ov.originalKboTeamId ? KBO_TEAMS[ov.originalKboTeamId].shortName : '자유'}) 단독 복귀 가능`,
       };
     }
     return {
@@ -691,9 +702,11 @@ export function evaluateOverseasReturnEligibility(
       militaryRequirementNote: null,
       daysRemaining: 0,
       domesticEligibleDate: currentIsoDate,
-      reason: ov.originalKboTeamId
-        ? `KBO 출신 해외파 복귀 자격 충족 — 원소속 구단 ${KBO_TEAMS[ov.originalKboTeamId].name} 복귀 계약 가능 (신인 드래프트 불필요)`
-        : 'KBO 출신 해외파 복귀 자격 충족 — 자유 계약 가능',
+      reason: isOverseasFaOrigin
+        ? 'KBO 해외 FA 진출 선수 복귀 자격 충족 — 원소속 제한 없이 KBO 전 구단 자유 계약 가능 (신인 드래프트 불필요)'
+        : ov.originalKboTeamId
+          ? `KBO 포스팅 진출 선수 복귀 자격 충족 — 원소속 구단 ${KBO_TEAMS[ov.originalKboTeamId].name} 단독 복귀 계약 가능 (신인 드래프트 불필요)`
+          : 'KBO 출신 해외파 복귀 자격 충족 — 자유 계약 가능',
     };
   }
 
@@ -1378,9 +1391,11 @@ export function signEligibleKboAlumniReturnee(
   if (!audit.canSignOriginalClub) {
     throw new Error(audit.reason);
   }
-  if (ov.originalKboTeamId && ov.originalKboTeamId !== next.playerTeamId) {
+  // 포스팅·임의탈퇴 진출자는 원소속 구단 단독 복귀권 적용 / 해외 FA 진출자는 KBO 전 구단 자유 계약 허용
+  const isOverseasFaOrigin = ov.originCategory === 'KBO출신(해외FA)';
+  if (!isOverseasFaOrigin && ov.originalKboTeamId && ov.originalKboTeamId !== next.playerTeamId) {
     throw new Error(
-      `${ov.name} 선수의 KBO 원소속 구단은 ${KBO_TEAMS[ov.originalKboTeamId].name}입니다. 타 구단은 임의 영입할 수 없습니다.`
+      `포스팅 진출 선수 ${ov.name}의 KBO 원소속 구단은 ${KBO_TEAMS[ov.originalKboTeamId].name}입니다. 타 구단은 임의 영입할 수 없습니다.`
     );
   }
 
@@ -2305,7 +2320,10 @@ export function advanceAmateurAndOverseasSeasonInPlace(
     } else {
       ov.domesticEligibleDate = isoDate;
       ov.returnRestrictionActive = false;
-      ov.returnRestrictionNote = `해외 계약 종료(${endDate}) — KBO 원소속 구단(${ov.originalKboTeamId ? KBO_TEAMS[ov.originalKboTeamId].shortName : '자유'}) 복귀 가능`;
+      ov.returnRestrictionNote =
+        ov.originCategory === 'KBO출신(해외FA)'
+          ? `해외 계약 종료(${endDate}) — 해외 FA 진출자로 KBO 전 구단 자유 복귀 가능`
+          : `해외 계약 종료(${endDate}) — 포스팅 원소속 구단(${ov.originalKboTeamId ? KBO_TEAMS[ov.originalKboTeamId].shortName : '자유'}) 단독 복귀 가능`;
     }
     ov.transferHistory.unshift({
       date: endDate,

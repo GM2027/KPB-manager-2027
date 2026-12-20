@@ -173,6 +173,7 @@ interface TransactionsViewProps {
   onUpdateCareer: (next: CareerSave, backup?: CareerSave) => void;
   onSelectPlayer?: (playerId: string) => void;
   onOpenLeagueAcquisitions?: () => void;
+  onOpenPosting?: () => void;
 }
 
 interface FaMarketOfferRowProps {
@@ -620,6 +621,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   onUpdateCareer,
   onSelectPlayer,
   onOpenLeagueAcquisitions,
+  onOpenPosting,
 }) => {
   const fmtScoutOvrPot = (pl: Player) => {
     const sv = getScoutedRatingDisplay(career, pl, fogOfWarScouting);
@@ -1538,6 +1540,22 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         const aiClubCount = Math.max(1, leagueClubCount - 1);
         return (
         <div className="space-y-4 text-xs">
+          {/* FA 시장 vs MLB 포스팅 구분 안내 배너 */}
+          <div className="px-3.5 py-2.5 rounded-md border border-sky-500/35 bg-sky-500/5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="text-slate-700 dark:text-slate-300">
+              <strong className="text-sky-700 dark:text-sky-300">FA 시장 (자유계약 · 해외 FA)</strong>은 FA 자격 취득 선수의 국내/MLB 자유 협상(이적료 없음 · 해외 FA 복귀 시 전 구단 자유 계약) 공간입니다. 구단 보유 7시즌 선수의 <strong>MLB 포스팅(구단 승인 · 이적료 수취 · 복귀 시 원소속 단독)</strong>은 별도 메뉴에서 진행합니다.
+            </div>
+            {onOpenPosting && (
+              <button
+                type="button"
+                onClick={onOpenPosting}
+                className="px-2.5 py-1 rounded border border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 dark:text-orange-300 font-bold shrink-0 cursor-pointer"
+              >
+                MLB 포스팅 관리 →
+              </button>
+            )}
+          </div>
+
           {/* 리그 전체 구단 FA 영입 경쟁 컨트롤 & 외부 FA 한도 현황 */}
           <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2365,7 +2383,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto overscroll-contain pr-1">
                 {overseasReturnees.map((cand) => {
                   const terms = getOverseasReturneeContractTerms(cand, career.playerTeamId);
-                  const { hasOriginalClub: hasOrig, isOriginalClub: isOrig, years, finalTotal, signingBonus: bonus, annualSalary: annual } = terms;
+                  const { hasOriginalClub: hasExclusiveOrig, isOriginalClub: isOrig, years, finalTotal, signingBonus: bonus, annualSalary: annual } = terms;
+                  const isFreeOverseasFa = cand.returnPath === '해외FA자유복귀';
                   const candPortrait = resolveLicensedPortraitByPermanentId(cand.permanentId, cand.playerName);
                   return (
                     <div key={cand.id} className="p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
@@ -2391,9 +2410,13 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         </div>
                         <div className="text-[11px] text-slate-500 mt-0.5">
                           {cand.overseasClub} ·{' '}
-                          {hasOrig ? (
+                          {isFreeOverseasFa ? (
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              해외 FA 복귀 (전 구단 자유 계약{cand.originalKboTeamId ? ` · 전 ${KBO_TEAMS[cand.originalKboTeamId].shortName}` : ''})
+                            </span>
+                          ) : hasExclusiveOrig ? (
                             <span className="font-semibold text-amber-700 dark:text-amber-300">
-                              원소속 {KBO_TEAMS[cand.originalKboTeamId!].shortName} (포스팅)
+                              포스팅 복귀 · 원소속 {KBO_TEAMS[cand.originalKboTeamId!].shortName} 단독
                             </span>
                           ) : (
                             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
@@ -2405,9 +2428,9 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                       </div>
                       <button
                         type="button"
-                        disabled={hasOrig && !isOrig}
+                        disabled={hasExclusiveOrig && !isOrig}
                         onClick={() => {
-                          if (hasOrig && !isOrig) return;
+                          if (hasExclusiveOrig && !isOrig) return;
                           const preview = previewContractSalaryCapImpact(career, {
                             title: `${cand.playerName} 해외 복귀 계약 승인 (${years}년 총액 ${finalTotal}억 원)`,
                             items: [
@@ -2437,14 +2460,20 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           });
                         }}
                         className={`w-full py-1.5 rounded font-bold ${
-                          hasOrig && !isOrig
+                          hasExclusiveOrig && !isOrig
                             ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                             : 'bg-slate-900 dark:bg-indigo-600 text-white cursor-pointer'
                         }`}
                       >
-                        {hasOrig && !isOrig
-                          ? `원소속 ${KBO_TEAMS[cand.originalKboTeamId!].shortName} 단독 복귀권 (타구단 영입 불가)`
-                          : `${years}년 ${finalTotal}억 영입 ${!hasOrig ? '(동등 조건)' : '(원소속 복귀 12% 할인)'}`}
+                        {hasExclusiveOrig && !isOrig
+                          ? `포스팅 원소속 ${KBO_TEAMS[cand.originalKboTeamId!].shortName} 단독 복귀권 (타구단 영입 불가)`
+                          : `${years}년 ${finalTotal}억 영입 ${
+                              isFreeOverseasFa
+                                ? '(해외 FA 자유 계약)'
+                                : !hasExclusiveOrig
+                                  ? '(동등 조건)'
+                                  : '(포스팅 원소속 12% 할인)'
+                            }`}
                       </button>
                     </div>
                   );

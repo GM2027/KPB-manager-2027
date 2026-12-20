@@ -504,6 +504,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [replayChampionCinematic, setReplayChampionCinematic] =
     useState<ChampionshipCinematicData | null>(null);
   const [draftFocusNonce, setDraftFocusNonce] = useState(0);
+  const [postingFocusNonce, setPostingFocusNonce] = useState(0);
   const [soundModalOpen, setSoundModalOpen] = useState(false);
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => audioManager.getSettings());
   const [pendingMatchMode, setPendingMatchMode] = useState<'game' | 'series' | 'postseason'>('game');
@@ -3936,6 +3937,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onUpdateCareer={applyCareerUpdate}
               onSelectPlayer={setSelectedPlayerId}
               onOpenLeagueAcquisitions={() => setActiveTab('acquisitions')}
+              onOpenPosting={() => {
+                setPostingFocusNonce((n) => n + 1);
+                setActiveTab('draft');
+              }}
             />
           )}
 
@@ -3953,7 +3958,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onUpdateCareer={applyCareerUpdate}
               onSelectPlayer={setSelectedPlayerId}
               onOpenAwardsCeremony={() => setActiveTab('awards')}
+              onOpenFaMarket={() => {
+                setContractsSubTab('fa');
+                setActiveTab('contracts');
+              }}
               focusDraftNonce={draftFocusNonce}
+              focusPostingNonce={postingFocusNonce}
             />
           )}
 

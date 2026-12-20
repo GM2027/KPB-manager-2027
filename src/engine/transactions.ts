@@ -6152,6 +6152,18 @@ export function getClubSeasonMlbPostingRecords(
   });
 }
 
+/**
+ * 현재 FA 신분(FA 시장 대상)인지 판정 — 포스팅 대상(구단 보유 계약 선수)과 엄격 구분
+ */
+export function isPlayerActiveFaStatus(player: Player): boolean {
+  if (player.rosterTier === 'FA') return true;
+  if (player.contract?.status === 'FA') return true;
+  if (Boolean(player.contract?.isFAEligible) && (player.contract?.yearsRemaining ?? 0) <= 0) {
+    return true;
+  }
+  return false;
+}
+
 export function evaluateMlbPostingReadiness(
   player: Player,
   career?: CareerSave
@@ -6161,7 +6173,7 @@ export function evaluateMlbPostingReadiness(
     player.rosterTier === '해외이적' ||
     player.rosterTier === '은퇴' ||
     player.rosterTier === '제외후보';
-  const isAlreadyFa = player.rosterTier === 'FA';
+  const isAlreadyFa = isPlayerActiveFaStatus(player);
   const isIneligibleStatus =
     player.rosterTier === '육성' || isMilitaryServing(player.militaryStatus);
   const attemptedEver = career
@@ -6310,9 +6322,9 @@ export function submitMlbPosting(
   if (isMilitaryServing(p.militaryStatus)) {
     throw new Error(`${p.name} 선수는 현재 군 복무 중이므로 MLB 포스팅을 신청할 수 없습니다.`);
   }
-  if (p.rosterTier === 'FA') {
+  if (isPlayerActiveFaStatus(p)) {
     throw new Error(
-      `${p.name} 선수는 이미 FA 신분입니다. 포스팅 대신 [FA 시장]의 해외 FA 경로로 MLB에 진출할 수 있습니다.`
+      `${p.name} 선수는 현재 FA 신분입니다. 포스팅(구단 승인·이적료) 대상이 아니며, [계약 · FA → FA 시장]에서 국내/해외 FA로 진행해야 합니다.`
     );
   }
   const existingActive = (career.postingRecords ?? []).find(

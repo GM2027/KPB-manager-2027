@@ -2,8 +2,6 @@ import { getMlbPostingSeasonLimit } from '../engine/mlbPostingLimit';
 import React, { useEffect, useState } from 'react';
 import { Lock, Plane, Sparkles, Trophy, Wallet } from 'lucide-react';
 import { getRookieDraftScheduleInfo } from '../engine/calendarEngine';
-import { isOverseasFaEligible } from '../engine/faCompetitionEngine';
-import { getScoutedRatingDisplay, getScoutedSortValues } from '../engine/scoutingFogEngine';
 import {
   calculateMlbPostingFeeUsd,
   claimPostingFeeToCash,
@@ -12,6 +10,7 @@ import {
   getMlbPostingCycleSeason,
   getPlayerPostingQualification,
   hasPlayerAttemptedMlbPosting,
+  isPlayerActiveFaStatus,
   resolveMlbPosting,
   submitMlbPosting,
 } from '../engine/transactions';
@@ -25,7 +24,9 @@ interface DraftPostingAwardsViewProps {
   onUpdateCareer: (next: CareerSave, backup?: CareerSave) => void;
   onSelectPlayer?: (playerId: string) => void;
   onOpenAwardsCeremony?: () => void;
+  onOpenFaMarket?: () => void;
   focusDraftNonce?: number;
+  focusPostingNonce?: number;
 }
 
 export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
@@ -34,7 +35,9 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
   onUpdateCareer,
   onSelectPlayer,
   onOpenAwardsCeremony,
+  onOpenFaMarket,
   focusDraftNonce,
+  focusPostingNonce,
 }) => {
   const [subTab, setSubTab] = useState<'draft' | 'posting'>('draft');
   const [notice, setNotice] = useState<string | null>(null);
@@ -47,12 +50,19 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
     }
   }, [focusDraftNonce]);
 
+  useEffect(() => {
+    if (focusPostingNonce && focusPostingNonce > 0) {
+      setSubTab('posting');
+    }
+  }, [focusPostingNonce]);
+
   const postingCycleSeason = getMlbPostingCycleSeason(career);
   const clubSeasonPostings = getClubSeasonMlbPostingRecords(career, career.playerTeamId);
   const postingLimit = getMlbPostingSeasonLimit(career);
   const postingUsed = clubSeasonPostings.length;
   const isPostingQuotaFull = postingUsed >= postingLimit;
 
+  // 포스팅 전용 후보: 구단 보유 계약 선수만 표시 (FA 신분 선수는 FA 시장으로 완전 분리)
   const postingCandidates = Object.values(career.players)
     .filter(
       (p) =>
@@ -60,7 +70,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
         p.category === '국내' &&
         p.rosterTier !== '은퇴' &&
         p.rosterTier !== '해외이적' &&
-        p.rosterTier !== 'FA'
+        !isPlayerActiveFaStatus(p)
     )
     .sort(
       (a, b) =>
@@ -70,32 +80,18 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
         b.ability - a.ability
     );
 
-  const overseasFaRoutePlayers = Object.values(career.players)
-    .filter((p) => {
-      const belongsToClub =
-        p.teamId === career.playerTeamId ||
-        (p.rosterTier === 'FA' && p.formerTeamId === career.playerTeamId);
-      if (!belongsToClub || p.category !== '국내') return false;
-      if (p.rosterTier === '은퇴' || p.rosterTier === '해외이적') return false;
-      const qual = getPlayerPostingQualification(p);
-      return (
-        isOverseasFaEligible(p) ||
-        p.rosterTier === 'FA' ||
-        (qual.qualifiedSeasons >= 7 &&
-          (hasPlayerAttemptedMlbPosting(career, p) || (isPostingQuotaFull && !clubSeasonPostings.some((r) => r.playerId === p.id))))
-      );
-    })
-    .sort((a, b) => {
-      const faDiff = (a.rosterTier === 'FA' ? 0 : 1) - (b.rosterTier === 'FA' ? 0 : 1);
-      if (faDiff !== 0) return faDiff;
-      if (fogOfWarScouting) {
-        const sa = getScoutedSortValues(career, a, true);
-        const sb = getScoutedSortValues(career, b, true);
-        return sb.ovr - sa.ovr || a.name.localeCompare(b.name, 'ko');
-      }
-      return b.ability - a.ability;
-    })
-    .slice(0, 8);
+  const clubActiveFaCount = Object.values(career.players).filter((p) => {
+    const belongs =
+      p.teamId === career.playerTeamId ||
+      (p.rosterTier === 'FA' && p.formerTeamId === career.playerTeamId);
+    return (
+      belongs &&
+      p.category === '국내' &&
+      p.rosterTier !== '은퇴' &&
+      p.rosterTier !== '해외이적' &&
+      isPlayerActiveFaStatus(p)
+    );
+  }).length;
 
   const activePostingPlayerIds = new Set(
     (career.postingRecords ?? [])
@@ -463,52 +459,41 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
               </table>
             </div>
 
-            {overseasFaRoutePlayers.length > 0 && (
-              <div className="p-3 rounded border border-sky-500/35 bg-sky-500/5 space-y-2 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-extrabold text-sky-800 dark:text-sky-300">
-                    FA(해외 FA)로 MLB 진출 가능 · 대기 선수 ({overseasFaRoutePlayers.length}명)
-                  </div>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    포스팅 외 나머지 선수들은 FA 취득 시 [선수 이동 · 계약 → FA 시장]에서 MLB 오퍼를 받아 직접 진출합니다
-                  </span>
+            {/* 포스팅 vs FA 명확한 제도 구분 카드 (FA 선수는 별도 FA 시장에서 관리) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded border border-orange-500/40 bg-orange-500/5 space-y-1">
+                <div className="font-extrabold text-orange-700 dark:text-orange-300 flex items-center gap-1.5">
+                  <Plane className="w-3.5 h-3.5" />
+                  <span>MLB 포스팅 (현재 화면 · 구단 승인제)</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {overseasFaRoutePlayers.map((fp) => {
-                    const neg = career.faCompetition?.negotiations[fp.id];
-                    const qual = getPlayerPostingQualification(fp);
-                    return (
-                      <div
-                        key={fp.id}
-                        className="px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2"
-                      >
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => onSelectPlayer?.(fp.id)}
-                            className="font-bold hover:underline truncate"
-                          >
-                            {fp.name}
-                          </button>{' '}
-                          <span className="text-[11px] font-mono-stats text-slate-500">
-                            {fp.position} · {fp.age}세 · OVR{' '}
-                            {getScoutedRatingDisplay(career, fp, fogOfWarScouting).ovrText} ·{' '}
-                            {qual.qualifiedSeasons}시즌
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 bg-sky-500/15 text-sky-700 dark:text-sky-300">
-                          {neg?.mlbOffer && neg.mlbStatus === 'MLB제안접수'
-                            ? `MLB ${getMlbClubMeta(neg.mlbOffer.mlbTeam).koreanName} $${neg.mlbOffer.guaranteedUsdMillions}M`
-                            : fp.rosterTier === 'FA'
-                            ? 'FA 시장 · MLB 협상 가능'
-                            : 'FA 취득 시 MLB 진출'}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+                <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 leading-snug">
+                  <li>• 대상: <strong>1군 등록 7시즌(1,015일)</strong> 충족 · 구단 보유 계약 선수</li>
+                  <li>• 방식: <strong>구단 승인 필수</strong> · 계약 성사 시 구단 <strong>이적료 수취</strong></li>
+                  <li>• 복귀 규정: 국내 복귀 시 <strong>원소속 구단 단독 복귀권</strong> 적용</li>
+                </ul>
               </div>
-            )}
+              <div className="p-3 rounded border border-sky-500/40 bg-sky-500/5 flex flex-col justify-between gap-2">
+                <div className="space-y-1">
+                  <div className="font-extrabold text-sky-700 dark:text-sky-300">
+                    FA · 해외 FA (별도 [FA 시장]에서 관리)
+                  </div>
+                  <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 leading-snug">
+                    <li>• 대상: <strong>FA 자격 취득</strong> (고졸 8 · 대졸 7시즌+) 완료 선수</li>
+                    <li>• 방식: 구단 승인 불필요 · 이적료 없음 · 국내/MLB 자유 협상</li>
+                    <li>• 복귀 규정: 해외 계약 종료 시 <strong>KBO 전 구단 자유 계약</strong></li>
+                  </ul>
+                </div>
+                {onOpenFaMarket && (
+                  <button
+                    type="button"
+                    onClick={onOpenFaMarket}
+                    className="self-start px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    FA 시장으로 이동{clubActiveFaCount > 0 ? ` (우리 구단 FA ${clubActiveFaCount}명)` : ''} →
+                  </button>
+                )}
+              </div>
+            </div>
 
             {career.postingRecords.filter((rec) => rec.teamId === career.playerTeamId).length > 0 && (
               <div className="space-y-2 pt-2">

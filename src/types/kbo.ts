@@ -1740,9 +1740,9 @@ export interface OverseasReturnCandidate {
   id: string;
   permanentId?: string;
   playerName: string;
-  /** KBO 포스팅·임의탈퇴 진출자는 원소속 구단 ID, 고교 졸업 후 해외 직행 선수는 null (원소속팀 없음) */
+  /** KBO 포스팅·임의탈퇴 진출자는 원소속 구단 ID, 해외 FA 진출자는 이전 소속 구단 참고용(자유 복귀), 고교 졸업 후 해외 직행 선수는 null */
   originalKboTeamId: TeamId | null;
-  returnPath?: '포스팅·임의탈퇴복귀' | '해외직행(원소속없음)';
+  returnPath?: '포스팅·임의탈퇴복귀' | '해외FA자유복귀' | '해외직행(원소속없음)';
   role: PlayerRole;
   position: Position;
   age: number;
@@ -3530,8 +3530,13 @@ export interface OverseasPlayerRecord {
   position: Position;
   ability: number;
   potential: number;
-  /** 아마추어 해외 직행 vs 기존 KBO 소속 해외 진출 구분 */
-  originCategory: '아마추어직행' | 'KBO출신(포스팅·FA)' | 'KBO출신(임의탈퇴)';
+  /** 아마추어 해외 직행 vs 기존 KBO 소속 해외 진출(포스팅 / 해외FA / 임의탈퇴) 구분 */
+  originCategory:
+    | '아마추어직행'
+    | 'KBO출신(포스팅)'
+    | 'KBO출신(해외FA)'
+    | 'KBO출신(포스팅·FA)' // 레거시 세이브 호환
+    | 'KBO출신(임의탈퇴)';
   /** KBO 출신은 원소속 구단 ID, 아마추어 직행 선수는 null */
   originalKboTeamId: TeamId | null;
   league: OverseasLeagueLevel;

@@ -1315,7 +1315,10 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
               • <strong>병역 의무 해결 필요</strong>: 현재 미국 영주권 추진 등으로 병역을 연기한 상태라 하더라도, KBO리그에서 활동하려면 <strong>유예기간 동안 현역이나 사회복무요원 등으로 군 문제를 해결</strong>해야 신인 드래프트 참가 및 출전이 가능합니다.
             </p>
             <p>
-              • <strong>기존 KBO 소속 해외 진출 선수 (포스팅·FA)</strong>: 해외 계약 종료 또는 방출 시 신인 드래프트 대상이 아니며 <strong>원소속 KBO 구단 단독 복귀권</strong> 절차로 처리됩니다.
+              • <strong>KBO 포스팅 · 임의탈퇴 해외 진출 선수</strong>: 해외 계약 종료 또는 방출 시 신인 드래프트 대상이 아니며, <strong>원소속 KBO 구단 단독 복귀권</strong>이 적용되어 원소속 구단과만 복귀 계약을 체결할 수 있습니다.
+            </p>
+            <p>
+              • <strong>KBO 해외 FA 진출 선수</strong>: FA 자격을 취득해 완전 FA 신분으로 해외 진출한 선수는 해외 계약 종료 시 <strong>원소속 제한 없이 KBO 전 구단 자유 계약</strong>으로 복귀할 수 있습니다.
             </p>
           </div>
 
@@ -1332,9 +1335,10 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {returnAudits.map(({ player: ov, audit }) => {
                 const isApprovedApplicant = Boolean(ov.draftApplication?.approved);
+                const isOverseasFaOrigin = ov.originCategory === 'KBO출신(해외FA)';
                 const isMyAlumni =
                   audit.canSignOriginalClub &&
-                  (!ov.originalKboTeamId || ov.originalKboTeamId === career.playerTeamId);
+                  (isOverseasFaOrigin || !ov.originalKboTeamId || ov.originalKboTeamId === career.playerTeamId);
 
                 return (
                   <div
@@ -1352,12 +1356,21 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                             ? `${formatFoggedRatingRange(`${career.careerId}:ov:${ov.permanentId}:ovr`, ov.ability, 4)}/${formatFoggedRatingRange(`${career.careerId}:ov:${ov.permanentId}:pot`, ov.potential, 5)}`
                             : `${ov.ability}/${ov.potential}`}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            isOverseasFaOrigin
+                              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                              : ov.originCategory === '아마추어직행'
+                                ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300'
+                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
                           {ov.originCategory}
                         </span>
                         {ov.originalKboTeamId && (
                           <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
-                            원소속 {KBO_TEAMS[ov.originalKboTeamId].shortName}
+                            {isOverseasFaOrigin ? '전 소속' : '원소속'} {KBO_TEAMS[ov.originalKboTeamId].shortName}
+                            {isOverseasFaOrigin ? ' · 자유 복귀' : ' · 단독 복귀권'}
                           </span>
                         )}
                         {ov.originCategory === '아마추어직행' && audit.earliestKboSeason && (
@@ -1463,8 +1476,10 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                           <UserCheck className="w-3.5 h-3.5" />
                           <span>
                             {isMyAlumni
-                              ? '원소속 구단 복귀 계약'
-                              : `${ov.originalKboTeamId ? KBO_TEAMS[ov.originalKboTeamId].shortName : '타구단'} 보유권`}
+                              ? isOverseasFaOrigin
+                                ? '해외 FA 자유 복귀 계약'
+                                : '원소속 구단 복귀 계약'
+                              : `${ov.originalKboTeamId ? KBO_TEAMS[ov.originalKboTeamId].shortName : '타구단'} 포스팅 보유권`}
                           </span>
                         </button>
                       )}

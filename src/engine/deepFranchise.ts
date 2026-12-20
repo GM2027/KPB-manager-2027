@@ -4173,9 +4173,18 @@ export function getOverseasReturneeContractTerms(
   teamId: TeamId,
   priceScale = 1.0
 ): OverseasReturneeContractTerms {
-  const hasOriginalClub = cand.originalKboTeamId !== null;
-  const isOriginalClub = hasOriginalClub && cand.originalKboTeamId === teamId;
-  const priceMultiplier = !hasOriginalClub ? 1.0 : isOriginalClub ? 0.88 : 1.12;
+  const isFreeOverseasFaReturn = cand.returnPath === '해외FA자유복귀';
+  const hasOriginalClub = cand.originalKboTeamId !== null && !isFreeOverseasFaReturn;
+  const isOriginalClub = cand.originalKboTeamId !== null && cand.originalKboTeamId === teamId;
+  const priceMultiplier = isFreeOverseasFaReturn
+    ? isOriginalClub
+      ? 0.95
+      : 1.0
+    : !hasOriginalClub
+    ? 1.0
+    : isOriginalClub
+    ? 0.88
+    : 1.12;
   // 만 35세 이상 베테랑은 현실적으로 1~2년 단기 계약으로 제한
   const years =
     cand.age >= 38
@@ -4258,21 +4267,28 @@ export function syncEligibleAlumniToOverseasReturnPoolInPlace(career: CareerSave
     const years = ov.age >= 35 ? (ov.ability >= 76 ? 2 : 1) : ov.age >= 33 ? 3 : 4;
     const annualEst = Math.max(3.5, (ov.ability - 64) * 0.85);
     const totalEst = Number(Math.max(6, annualEst * years * 1.15).toFixed(1));
+    const isOverseasFaReturn = ov.originCategory === 'KBO출신(해외FA)';
     career.overseasReturnPool.push({
       id: `ovr-alumni-${career.season}-${ov.permanentId}`,
       permanentId: ov.permanentId,
       playerName: ov.name,
       originalKboTeamId: ov.originalKboTeamId,
-      returnPath: ov.originalKboTeamId ? '포스팅·임의탈퇴복귀' : '해외직행(원소속없음)',
+      returnPath: isOverseasFaReturn
+        ? '해외FA자유복귀'
+        : ov.originalKboTeamId
+          ? '포스팅·임의탈퇴복귀'
+          : '해외직행(원소속없음)',
       role: ov.role,
       position: ov.position,
       age: ov.age,
       ability: ov.ability,
       potential: ov.potential,
       overseasClub: `${lastLeague} ${lastClub}`,
-      overseasSummary: ov.originalKboTeamId
-        ? `KBO 포스팅·해외 진출 후 복귀 가능 (원소속 ${KBO_TEAMS[ov.originalKboTeamId].shortName} 우선협상권 적용)`
-        : 'KBO 출신 해외파 자유 복귀 가능',
+      overseasSummary: isOverseasFaReturn
+        ? `KBO 해외 FA 진출 후 복귀 가능 (전 구단 자유 계약${ov.originalKboTeamId ? ` · 전 소속 ${KBO_TEAMS[ov.originalKboTeamId].shortName}` : ''})`
+        : ov.originalKboTeamId
+          ? `KBO 포스팅 진출 후 복귀 가능 (원소속 ${KBO_TEAMS[ov.originalKboTeamId].shortName} 단독 복귀권 적용)`
+          : 'KBO 출신 해외파 자유 복귀 가능',
       demandedYears: years,
       demandedTotalBillion: totalEst,
     });
@@ -4309,10 +4325,14 @@ export function signOverseasReturneeForTeamInPlace(
   }
   assertNotBlockedByArticle107(next, cand.playerName, cand.permanentId);
 
-  // KBO 공식 규약: 포스팅·임의탈퇴로 해외 진출한 KBO 출신 선수는 국내 복귀 시 원소속 구단 단독 복귀권 적용 (타 구단 FA 이적 불가)
-  if (cand.originalKboTeamId !== null && teamId !== cand.originalKboTeamId) {
+  // KBO 공식 규약: 포스팅·임의탈퇴 진출자는 원소속 구단 단독 복귀권 적용 / 해외 FA 진출자('해외FA자유복귀')는 전 구단 자유 계약 가능
+  if (
+    cand.returnPath !== '해외FA자유복귀' &&
+    cand.originalKboTeamId !== null &&
+    teamId !== cand.originalKboTeamId
+  ) {
     throw new Error(
-      `KBO 규약상 포스팅·해외 진출 선수(${cand.playerName})는 국내 복귀 시 원소속 구단(${KBO_TEAMS[cand.originalKboTeamId].name})과만 복귀 계약을 체결할 수 있습니다.`
+      `KBO 규약상 포스팅 진출 선수(${cand.playerName})는 국내 복귀 시 원소속 구단(${KBO_TEAMS[cand.originalKboTeamId].name})과만 복귀 계약을 체결할 수 있습니다.`
     );
   }
 
@@ -4702,8 +4722,8 @@ function evaluateAiClubNeedForReturnee(
   allowNonOriginalClub: boolean
 ): number {
   const isOrig = cand.originalKboTeamId !== null && cand.originalKboTeamId === teamId;
-  // KBO 포스팅 진출 선수(originalKboTeamId !== null)는 원소속 구단 외 타 구단이 절대 가로챌 수 없음
-  if (cand.originalKboTeamId !== null && !isOrig) {
+  // KBO 포스팅 진출 선수(해외FA자유복귀 제외)는 원소속 구단 외 타 구단이 절대 가로챌 수 없음
+  if (cand.returnPath !== '해외FA자유복귀' && cand.originalKboTeamId !== null && !isOrig) {
     return -999;
   }
   void allowNonOriginalClub;
