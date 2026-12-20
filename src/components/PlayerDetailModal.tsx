@@ -55,40 +55,9 @@ import {
   getReSignResistanceAssessment,
 } from '../engine/dissatisfactionEngine';
 import {
-  emptyBatterStats,
-  emptyPitcherStats,
-  getPlayerSeasonBatterStats,
-  getPlayerSeasonPitcherStats,
   isTwoWayAutoDual,
 } from '../engine/stats';
-import { computeBatterSaber, computePitcherSaber, computeSaberLeagueEnv } from '../engine/sabermetrics';
-
-/** 세이버 지표 한 줄 (표시 전용) */
-const SaberStrip: React.FC<{ items: { k: string; v: string; hint: string; tone?: 'good' | 'bad' | null }[] }> = ({ items }) => (
-  <div className="flex flex-wrap gap-1">
-    {items.map((it) => (
-      <span
-        key={it.k}
-        title={it.hint}
-        className={`inline-flex items-baseline gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono-stats ${
-          it.tone === 'good'
-            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-            : it.tone === 'bad'
-              ? 'border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-300'
-              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300'
-        }`}
-      >
-        <span className="text-[9.5px] font-bold opacity-70">{it.k}</span>
-        <span className="font-black">{it.v}</span>
-      </span>
-    ))}
-  </div>
-);
-
-const fmtSaber = (v: number | null, digits: number, suffix = ''): string =>
-  v === null || !Number.isFinite(v) ? '—' : `${v.toFixed(digits).replace(/^-(0(\.0+)?)$/, '$1')}${suffix}`;
-const fmtRate = (v: number | null): string => (v === null || !Number.isFinite(v) ? '—' : v.toFixed(3).replace(/^0(?=\.)/, '').replace(/^-0(?=\.)/, '-'));
-const plusTone = (v: number | null): 'good' | 'bad' | null => (v === null ? null : v >= 115 ? 'good' : v < 85 ? 'bad' : null);
+import { computeSaberLeagueEnv } from '../engine/sabermetrics';
 import {
   formatBirthDateDisplay,
   getCareerCurrentIsoDate,
@@ -116,7 +85,7 @@ import {
   getScoutedRatingDisplay,
   SCOUT_DISPATCH_COST_BILLION,
 } from '../engine/scoutingFogEngine';
-import { BatterStats, CareerSave, PitcherStats, Player } from '../types/kbo';
+import { CareerSave, Player } from '../types/kbo';
 import { CountryFlag, NationalityBadge } from './CountryFlag';
 import { MlbTeamLogo } from './MlbTeamLogo';
 import { OotpRatingsPanel } from './OotpRatingsPanel';
@@ -229,21 +198,9 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
   const birthDateDisplay = formatBirthDateDisplay(player.birthDate);
 
   const isAutoDual = isTwoWayAutoDual(player);
-  const bStats: BatterStats | null = player.isTwoWay
-    ? (getPlayerSeasonBatterStats(player) ?? emptyBatterStats(false))
-    : player.role === '타자'
-      ? (player.stats as BatterStats)
-      : null;
-  const pStats: PitcherStats | null = player.isTwoWay
-    ? (getPlayerSeasonPitcherStats(player) ?? emptyPitcherStats(false))
-    : player.role === '투수'
-      ? (player.stats as PitcherStats)
-      : null;
   const scoutView = getScoutedRatingDisplay(career, player, fogOfWarScouting);
-  // 세이버 지표 (리그 평균 = 현재 시즌 전체 1군 성적)
+  // 세이버 리그 환경 (연도별 성적표 wRC+ / FIP 계산용)
   const saberEnv = computeSaberLeagueEnv(career.players);
-  const bSaber = bStats && (bStats.PA ?? 0) > 0 ? computeBatterSaber(bStats, saberEnv) : null;
-  const pSaber = pStats && (pStats.outs ?? 0) > 0 ? computePitcherSaber(pStats, saberEnv) : null;
 
   const handleDispatchScout = () => {
     if (!onUpdateCareer) return;
@@ -1802,44 +1759,12 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
           </div>
 
           {/* 통합 연도별 성적표 (1군 / 퓨처스 전환 · 연도 내림차순 · 하단 통산 합계) */}
-          <div className="space-y-2">
-            <PlayerSeasonStatsTable
-              key={player.id}
-              career={career}
-              player={player}
-              saberEnv={saberEnv}
-            />
-            {bSaber && (
-              <SaberStrip
-                items={[
-                  { k: 'wRC+', v: fmtSaber(bSaber.wRCPlus, 0), hint: '조정 득점 창출력 (리그 평균 100, 구장 보정 없음)', tone: plusTone(bSaber.wRCPlus) },
-                  { k: 'OPS+', v: fmtSaber(bSaber.opsPlus, 0), hint: '리그 평균 대비 OPS (평균 100)', tone: plusTone(bSaber.opsPlus) },
-                  { k: 'wOBA', v: fmtRate(bSaber.wOBA), hint: '가중 출루율 (리그 평균 = 리그 출루율)' },
-                  { k: 'ISO', v: fmtRate(bSaber.ISO), hint: '순수 장타율 (SLG − AVG)' },
-                  { k: 'BABIP', v: fmtRate(bSaber.BABIP), hint: '인플레이 타구 타율' },
-                  { k: 'BB%', v: fmtSaber(bSaber.bbPct, 1, '%'), hint: '타석당 볼넷 비율' },
-                  { k: 'K%', v: fmtSaber(bSaber.kPct, 1, '%'), hint: '타석당 삼진 비율' },
-                ]}
-              />
-            )}
-            {pSaber && (
-              <SaberStrip
-                items={[
-                  {
-                    k: 'FIP',
-                    v: fmtSaber(pSaber.FIP, 2),
-                    hint: '수비 무관 평균자책점 (홈런·볼넷·삼진만으로 계산, 리그 ERA 기준 보정)',
-                    tone: pSaber.FIP === null || !saberEnv ? null : pSaber.FIP <= saberEnv.ERA - 0.6 ? 'good' : pSaber.FIP >= saberEnv.ERA + 0.6 ? 'bad' : null,
-                  },
-                  { k: 'ERA+', v: fmtSaber(pSaber.eraPlus, 0), hint: '리그 평균 대비 평균자책점 (평균 100, 높을수록 좋음)', tone: plusTone(pSaber.eraPlus) },
-                  { k: 'K/9', v: fmtSaber(pSaber.k9, 2), hint: '9이닝당 탈삼진' },
-                  { k: 'BB/9', v: fmtSaber(pSaber.bb9, 2), hint: '9이닝당 볼넷' },
-                  { k: 'HR/9', v: fmtSaber(pSaber.hr9, 2), hint: '9이닝당 피홈런' },
-                  { k: 'K/BB', v: fmtSaber(pSaber.kbb, 2), hint: '삼진/볼넷 비율' },
-                ]}
-              />
-            )}
-          </div>
+          <PlayerSeasonStatsTable
+            key={player.id}
+            career={career}
+            player={player}
+            saberEnv={saberEnv}
+          />
 
           {/* Recent Growth Logs */}
           {playerGrowthLogs.length > 0 && (
