@@ -77,6 +77,8 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'on-my-way', title: 'On My Way (우리의 계절)', file: '67_on_my_way.mp3', mood: '메인 테마' },
   { id: 'six-codes', title: 'SIX CODES', file: '68_six_codes.mp3', mood: '열정 · 스피드' },
   { id: 'in-the-box', title: '타석 (In The Box)', file: '69_in_the_box.mp3', mood: '열정 · 스피드' },
+  { id: 'golden-pace', title: 'Golden Pace', file: '70_golden_pace.mp3', mood: '열정 · 스피드' },
+  { id: 'playground-run-it', title: 'PLAYGROUND (Run It)', file: '71_playground_run_it.mp3', mood: '열정 · 스피드' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
