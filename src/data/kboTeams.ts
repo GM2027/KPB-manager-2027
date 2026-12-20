@@ -486,22 +486,6 @@ export type ForeignScoutCandidate = VirtualForeignPoolItem;
 
 export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
   {
-    id: 'scout-wang',
-    name: '왕옌창',
-    nationality: '대만',
-    previousLeagueClub: 'NPB 도호쿠 라쿠텐 골든이글스 (2군)',
-    category: '아시아쿼터',
-    role: '투수',
-    position: 'SP',
-    age: 25,
-    ability: 75,
-    potential: 79,
-    suggestedTotalUsd: 100000,
-    suggestedSigningBonusUsd: 0,
-    suggestedSalaryUsd: 100000,
-    scoutingNote: '아시아쿼터 좌완 선발 (20만 달러 상한)',
-  },
-  {
     id: 'scout-woodford',
     name: '제이준 우드포도',
     nationality: '미국',

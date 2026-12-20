@@ -1447,11 +1447,20 @@ export function getForeignScoutMarket(career: CareerSave): VirtualForeignPoolIte
     isVirtual: false,
   }));
 
+  const excludedScoutIds = new Set(['scout-wang']);
+  const excludedScoutNames = new Set(['왕옌창', '왕옌청']);
   const seen = new Set<string>();
   const merged: VirtualForeignPoolItem[] = [];
   for (const item of [...virtualList, ...realList]) {
     const norm = item.name.replace(/\s+/g, '');
-    if (leagueActiveNames.has(norm) || seen.has(norm)) continue;
+    if (
+      excludedScoutIds.has(item.id) ||
+      excludedScoutNames.has(norm) ||
+      leagueActiveNames.has(norm) ||
+      seen.has(norm)
+    ) {
+      continue;
+    }
     seen.add(norm);
     merged.push(item);
   }
