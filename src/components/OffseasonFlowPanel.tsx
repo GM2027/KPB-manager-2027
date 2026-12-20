@@ -30,6 +30,12 @@ import {
 } from '../engine/franchiseStarEngine';
 import { isMilitaryServing } from '../engine/militaryEngine';
 import {
+  buildRetiredNumberCeremonyData,
+  markRetiredCeremonyPlayed,
+  RetiredNumberCeremonyData,
+} from '../engine/retiredNumberCeremonyData';
+import { RetiredNumberCinematic } from './RetiredNumberCinematic';
+import {
   acceptGmJobOffer,
   acknowledgeRetirementCeremony,
   buildAnalyticsReport,
@@ -155,6 +161,13 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
     preview: ContractCapPreviewResult;
     confirmLabel?: string;
     execute: () => void;
+  } | null>(null);
+  const [pendingRetireCeremony, setPendingRetireCeremony] = useState<{
+    data: RetiredNumberCeremonyData;
+    nextCareer: CareerSave;
+    backupSnapshot: CareerSave;
+    playerName: string;
+    uniformNumber: number;
   } | null>(null);
 
   const standings = useMemo(
@@ -1264,8 +1277,24 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                           onClick={() => {
                             try {
                               const { nextCareer, backupSnapshot } = acknowledgeRetirementCeremony(career, c.id, true, !canRetireNum);
-                              onUpdateCareer(nextCareer, backupSnapshot);
-                              markAutoSaved(`${c.playerName} 은퇴식 및 #${c.uniformNumber} 영구결번 지정을 완료했습니다.`);
+                              const resolvedUniformNum =
+                                c.uniformNumber ?? career.players[c.playerId]?.uniformNumber ?? 0;
+                              const ceremonyData = buildRetiredNumberCeremonyData(career, {
+                                teamId: c.teamId,
+                                uniformNumber: resolvedUniformNum,
+                                playerName: c.playerName,
+                                position: c.position,
+                                retiredSeason: c.season,
+                                careerSummary: c.careerSummary,
+                                playerId: c.playerId,
+                              });
+                              setPendingRetireCeremony({
+                                data: ceremonyData,
+                                nextCareer,
+                                backupSnapshot,
+                                playerName: c.playerName,
+                                uniformNumber: resolvedUniformNum,
+                              });
                             } catch (err) {
                               setFeedback(err instanceof Error ? err.message : '영구결번 지정 불가');
                             }
@@ -2618,6 +2647,25 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
             }
           }}
           onSelectPlayer={onSelectPlayer}
+        />
+      )}
+
+      {pendingRetireCeremony && (
+        <RetiredNumberCinematic
+          data={pendingRetireCeremony.data}
+          mode="confirm"
+          onConfirm={() => {
+            const pending = pendingRetireCeremony;
+            markRetiredCeremonyPlayed(
+              pending.data.teamId,
+              pending.data.uniformNumber,
+              pending.data.retiredSeason
+            );
+            setPendingRetireCeremony(null);
+            onUpdateCareer(pending.nextCareer, pending.backupSnapshot);
+            markAutoSaved(`${pending.playerName} 은퇴식 및 #${pending.uniformNumber} 영구결번 지정을 최종 확정했습니다.`);
+          }}
+          onClose={() => setPendingRetireCeremony(null)}
         />
       )}
     </div>

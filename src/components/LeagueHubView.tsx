@@ -71,6 +71,12 @@ import {
 import { AllStarGamePanel } from './AllStarGamePanel';
 import { ClubTrophyHallShowcase } from './ClubTrophyHallShowcase';
 import { RetiredNumberIcon } from './RetiredNumberIcon';
+import { RetiredNumberCinematic } from './RetiredNumberCinematic';
+import {
+  buildRetiredNumberCeremonyData,
+  markRetiredCeremonyPlayed,
+  RetiredNumberCeremonyData,
+} from '../engine/retiredNumberCeremonyData';
 import { FuturesTeamLogo, TeamLogo } from './TeamLogo';
 import { UlsanPlayerPortrait } from './UlsanPlayerPortrait';
 
@@ -118,6 +124,13 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               : hubTab;
   const [selectedRetirePlayerId, setSelectedRetirePlayerId] = useState<string>('');
   const [retireName, setRetireName] = useState('');
+  const [pendingRetireApproval, setPendingRetireApproval] = useState<{
+    data: RetiredNumberCeremonyData;
+    nextCareer: CareerSave;
+    backupSnapshot: CareerSave;
+    uniformNumber: number;
+    playerName: string;
+  } | null>(null);
   const [retireNum, setRetireNum] = useState('99');
   const [retirePos, setRetirePos] = useState<Position>('1B');
   const [retireNote, setRetireNote] = useState('');
@@ -553,20 +566,33 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
   const handleRetireNumber = (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const parsedNum = Number(retireNum);
+      const cleanName = retireName.trim();
       const { nextCareer, backupSnapshot } = retirePlayerUniformNumber(
         career,
-        retireName,
+        cleanName,
         retirePos,
-        Number(retireNum),
+        parsedNum,
         retireNote,
         selectedRetirePlayerId || undefined,
         true
       );
-      onUpdateCareer(nextCareer, backupSnapshot);
-      setSelectedRetirePlayerId('');
-      setRetireName('');
-      setRetireNote('');
-      onNotify(`No.${retireNum} ${retireName} 영구결번 지정 완료!`, 'success');
+      const ceremonyData = buildRetiredNumberCeremonyData(career, {
+        teamId: career.playerTeamId,
+        uniformNumber: parsedNum,
+        playerName: cleanName,
+        position: retirePos,
+        retiredSeason: career.season,
+        careerSummary: retireNote.trim() || undefined,
+        playerId: selectedRetirePlayerId || undefined,
+      });
+      setPendingRetireApproval({
+        data: ceremonyData,
+        nextCareer,
+        backupSnapshot,
+        uniformNumber: parsedNum,
+        playerName: cleanName,
+      });
     } catch (err) {
       onNotify(err instanceof Error ? err.message : '영구결번 지정 실패', 'error');
     }
@@ -2569,6 +2595,30 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
           </div>
           )}
         </div>
+      )}
+      {pendingRetireApproval && (
+        <RetiredNumberCinematic
+          data={pendingRetireApproval.data}
+          mode="confirm"
+          onConfirm={() => {
+            const pending = pendingRetireApproval;
+            markRetiredCeremonyPlayed(
+              pending.data.teamId,
+              pending.data.uniformNumber,
+              pending.data.retiredSeason
+            );
+            setPendingRetireApproval(null);
+            onUpdateCareer(pending.nextCareer, pending.backupSnapshot);
+            setSelectedRetirePlayerId('');
+            setRetireName('');
+            setRetireNote('');
+            onNotify(
+              `No.${pending.uniformNumber} ${pending.playerName} 영구결번 지정 완료! (세이브 백업 저장됨)`,
+              'success'
+            );
+          }}
+          onClose={() => setPendingRetireApproval(null)}
+        />
       )}
     </div>
   );

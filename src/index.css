@@ -2068,6 +2068,219 @@ html[data-mobile-frame="true"] .kbo-mobile-frame-viewport [class*="md:col-span-"
   }
 }
 
+/* ============================================================================
+ * KPB GM 2027 — 영구결번 헌정식 시네마틱 애니메이션 (프리미엄 스포츠 다큐멘터리 스타일)
+ * ============================================================================ */
+@keyframes rcKenBurnsSlow {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.085) translate3d(0, -1.2%, 0);
+  }
+}
+
+@keyframes rcStageZoom {
+  0% {
+    transform: scale(1.04) translate3d(0, 0.8%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rcWallZoom {
+  0% {
+    transform: scale(1.09) translate3d(0, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rcFloodlightDim {
+  0% {
+    opacity: 0.08;
+  }
+  45% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes rcSpotlightIgnite {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.45);
+  }
+  55% {
+    opacity: 0.92;
+    transform: scaleX(1.03);
+  }
+  100% {
+    opacity: 0.78;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes rcFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rcJerseyRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 52px, 0) scale(0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rcMetallicSweep {
+  0% {
+    background-position: 140% 50%;
+  }
+  100% {
+    background-position: -40% 50%;
+  }
+}
+
+@keyframes rcGoldDustFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.65);
+  }
+  22% {
+    opacity: 0.78;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--rc-drift, 14px), -95px, 0) scale(1.1);
+  }
+}
+
+@keyframes rcPlaqueSeal {
+  0% {
+    opacity: 0;
+    transform: scale(1.22);
+    filter: brightness(1.8);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.98);
+    filter: brightness(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.rc-ken-burns-slow {
+  animation: rcKenBurnsSlow 5.5s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.rc-stage-zoom {
+  animation: rcStageZoom 6.5s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.rc-wall-zoom {
+  animation: rcWallZoom 5.5s cubic-bezier(0.18, 0.65, 0.32, 1) forwards;
+  will-change: transform;
+}
+
+.rc-floodlight-dim {
+  animation: rcFloodlightDim 2.8s ease-out forwards;
+}
+
+.rc-spotlight-ignite {
+  animation: rcSpotlightIgnite 1.7s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  transform-origin: 50% 0%;
+}
+
+.rc-fade-up {
+  opacity: 0;
+  animation: rcFadeUp 0.85s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.rc-jersey-rise {
+  opacity: 0;
+  animation: rcJerseyRise 2.1s cubic-bezier(0.16, 0.84, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.rc-metallic-gold-text {
+  background-image: linear-gradient(
+    115deg,
+    #b78932 0%,
+    #f3d98d 26%,
+    #fff7d6 46%,
+    #d4a546 62%,
+    #f9e8b0 78%,
+    #a87924 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rcMetallicSweep 3.2s ease-in-out 0.35s both;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 18px rgba(229, 195, 116, 0.32));
+}
+
+.rc-gold-mote {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff7d6 0%, #e5c374 48%, transparent 75%);
+  animation-name: rcGoldDustFloat;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.rc-plaque-seal {
+  opacity: 0;
+  animation: rcPlaqueSeal 1.15s cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-ken-burns-slow,
+  .rc-stage-zoom,
+  .rc-wall-zoom,
+  .rc-floodlight-dim,
+  .rc-spotlight-ignite,
+  .rc-fade-up,
+  .rc-jersey-rise,
+  .rc-metallic-gold-text,
+  .rc-gold-mote,
+  .rc-plaque-seal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 
 
 

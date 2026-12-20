@@ -17,7 +17,11 @@ import {
   subscribeCustomHistoryNames,
 } from '../utils/customHistoryNameRegistry';
 import { GoldenGloveIcon } from './GoldenGloveIcon';
-import { GameEventAnimationPayload, GameEventAnimations } from './GameEventAnimations';
+import {
+  buildRetiredNumberCeremonyData,
+  RetiredNumberCeremonyData,
+} from '../engine/retiredNumberCeremonyData';
+import { RetiredNumberCinematic } from './RetiredNumberCinematic';
 import { ClubAchievementBadgeIcon, KboAllStarBadgeIcon, KboMvpTrophyIcon, KboRoyTrophyIcon } from './KboAwardTrophyIcons';
 import { KboOfficialTrophySvg } from './KoreanSeriesTrophyLogo';
 import { RetiredNumberIcon } from './RetiredNumberIcon';
@@ -73,7 +77,7 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
   const [selectedAwardCat, setSelectedAwardCat] = useState<'ALL' | 'MVP' | 'ROY' | 'GG' | 'ALLSTAR' | 'CLUB'>('ALL');
   const [showAllAwards, setShowAllAwards] = useState(false);
   const [selectedRetiredKey, setSelectedRetiredKey] = useState<string | null>(null);
-  const [replayRetiredEvent, setReplayRetiredEvent] = useState<GameEventAnimationPayload | null>(null);
+  const [replayRetiredData, setReplayRetiredData] = useState<RetiredNumberCeremonyData | null>(null);
 
   const club = KBO_TEAMS[selectedTeamId];
   const primary = club.primaryColor;
@@ -802,17 +806,18 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    setReplayRetiredEvent({
-                      id: `replay-retired-${activeRetired.teamId}-${activeRetired.number}-${Date.now()}`,
-                      type: 'RETIRED_NUMBER_CEREMONY',
-                      teamId: activeRetired.teamId,
-                      uniformNumber: activeRetired.number,
-                      playerName: activeRetired.playerName,
-                      position: activeRetired.position,
-                      retiredSeason: activeRetired.retiredSeason,
-                      careerSummary: activeRetired.careerSummary,
-                      stadiumName: getTeamStadium(career, activeRetired.teamId)?.name || club.stadium,
-                    })
+                    setReplayRetiredData(
+                      buildRetiredNumberCeremonyData(career, {
+                        teamId: activeRetired.teamId,
+                        uniformNumber: activeRetired.number,
+                        playerName: activeRetired.playerName,
+                        position: activeRetired.position,
+                        retiredSeason: activeRetired.retiredSeason,
+                        careerSummary: activeRetired.careerSummary,
+                        stadiumName: getTeamStadium(career, activeRetired.teamId)?.name || club.stadium,
+                        playerId: activeRetiredCareerPlayer?.id,
+                      })
+                    )
                   }
                   className="px-3 py-1.5 rounded-lg border border-amber-300/60 bg-amber-500/20 hover:bg-amber-400/35 text-amber-200 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
@@ -834,11 +839,11 @@ export const ClubTrophyHallShowcase: React.FC<ClubTrophyHallShowcaseProps> = ({
           )}
         </AnimatePresence>
 
-        {replayRetiredEvent && (
-          <GameEventAnimations
-            event={replayRetiredEvent}
-            season={career.season}
-            onComplete={() => setReplayRetiredEvent(null)}
+        {replayRetiredData && (
+          <RetiredNumberCinematic
+            data={replayRetiredData}
+            mode="replay"
+            onClose={() => setReplayRetiredData(null)}
           />
         )}
 
