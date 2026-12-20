@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Activity,
   ArrowLeftRight,
-  Award,
   Briefcase,
-  CalendarDays,
   Globe2,
   Lock,
   Scale,
@@ -13,7 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
-import { getLiveCareerStats, getNationalityDisplay, getTwoWayLiveCareerStats } from '../data/playerMetadata';
+import { getNationalityDisplay } from '../data/playerMetadata';
+import { PlayerSeasonStatsTable } from './PlayerSeasonStatsTable';
 import {
   formatKrwContractSummary,
   isPlayerOnNationalTeamDuty,
@@ -57,17 +55,8 @@ import {
   getReSignResistanceAssessment,
 } from '../engine/dissatisfactionEngine';
 import {
-  calcAVG,
-  calcERA,
-  calcOBP,
-  calcOPS,
-  calcSLG,
-  calcWHIP,
   emptyBatterStats,
   emptyPitcherStats,
-  formatIP,
-  formatRate2,
-  formatRate3,
   getPlayerSeasonBatterStats,
   getPlayerSeasonPitcherStats,
   isTwoWayAutoDual,
@@ -198,7 +187,6 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
   const natDisplay = getNationalityDisplay(player.nationality ?? '한국');
   const retireAlert = getPlayerRetirementAlert(player);
   const expiryAlert = getPlayerContractExpiryAlert(career, player);
-  const liveCareer = getLiveCareerStats(player);
   const tradeVal = computePlayerTradeValue(player);
   const faQual = computeFaQualification(career, player);
   const agent = player.agent ?? buildPlayerAgent(player);
@@ -240,7 +228,6 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
       : resolveAgeAtDate(player, getCareerCurrentIsoDate(career));
   const birthDateDisplay = formatBirthDateDisplay(player.birthDate);
 
-  const fs = player.futuresStats;
   const isAutoDual = isTwoWayAutoDual(player);
   const bStats: BatterStats | null = player.isTwoWay
     ? (getPlayerSeasonBatterStats(player) ?? emptyBatterStats(false))
@@ -1639,206 +1626,8 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                     ) : null}
                   </div>
                 )}
-                {player.verifiedFutures2026 && (
-                  <div className="p-2 rounded border border-blue-500/30 bg-blue-500/5 text-[10px] space-y-0.5">
-                    <div className="font-bold text-blue-700 dark:text-blue-300">
-                      2026 퓨처스리그 공식 확인 성적 ({player.verifiedFutures2026.team ?? teamInfo?.shortName})
-                    </div>
-                    <div className="font-mono-stats text-slate-700 dark:text-slate-200">
-                      {player.verifiedFutures2026.kind === 'pitching'
-                        ? `${player.verifiedFutures2026.values.G ?? 0}G · ${player.verifiedFutures2026.values.W ?? 0}승 ${player.verifiedFutures2026.values.L ?? 0}패 · ERA ${(player.verifiedFutures2026.values.ERA ?? 0).toFixed(2)} · WHIP ${(player.verifiedFutures2026.values.WHIP ?? 0).toFixed(2)} · ${player.verifiedFutures2026.values.SO ?? 0}K`
-                        : `${player.verifiedFutures2026.values.G ?? 0}G · AVG ${(player.verifiedFutures2026.values.AVG ?? 0).toFixed(3)} · ${player.verifiedFutures2026.values.H ?? 0}안타 · ${player.verifiedFutures2026.values.HR ?? 0}HR · OPS ${(player.verifiedFutures2026.values.OPS ?? 0).toFixed(3)}`}
-                    </div>
-                  </div>
-                )}
               </div>
             )}
-            {/* KBO 연도별 공식 성적 (2026 이전 공식 기록 + 2027, 2028, 2029... 매년 시즌 종료 시 자동 누적) */}
-            {((player.historicalSeasons && player.historicalSeasons.length > 0) ||
-              (player.twoWayAltHistoricalSeasons && player.twoWayAltHistoricalSeasons.length > 0)) && (() => {
-              const allHistRows = [
-                ...(player.historicalSeasons ?? []),
-                ...(player.twoWayAltHistoricalSeasons ?? []),
-              ];
-              const sortRows = (rows: typeof allHistRows) =>
-                [...rows].sort(
-                  (a, b) => b.season - a.season || (b.stintOrder ?? 1) - (a.stintOrder ?? 1)
-                );
-              const isPitcherHistRow = (r: (typeof allHistRows)[number]) =>
-                r.IP !== undefined || r.ERA !== undefined || r.W !== undefined;
-              const isBatterHistRow = (r: (typeof allHistRows)[number]) =>
-                r.AB !== undefined || r.AVG !== undefined || r.RBI !== undefined;
-
-              const tables: Array<{ mode: '타자' | '투수'; title: string; rows: typeof allHistRows }> =
-                player.isTwoWay
-                  ? [
-                      {
-                        mode: '투수' as const,
-                        title: '투구 연도별 기록',
-                        rows: sortRows(allHistRows.filter(isPitcherHistRow)),
-                      },
-                      {
-                        mode: '타자' as const,
-                        title: '타격 연도별 기록',
-                        rows: sortRows(allHistRows.filter(isBatterHistRow)),
-                      },
-                    ].filter((t) => t.rows.length > 0)
-                  : [
-                      {
-                        mode: player.role,
-                        title: '',
-                        rows: sortRows(player.historicalSeasons ?? []),
-                      },
-                    ].filter((t) => t.rows.length > 0);
-
-              if (tables.length === 0) return null;
-              const totalDistinctSeasons = new Set(allHistRows.map((h) => h.season)).size;
-              return (
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2 text-[11px]">
-                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300">
-                    <span>
-                      KBO 연도별 공식 성적 ({totalDistinctSeasons}시즌 · {allHistRows.length}건 보존 · 시즌 종료 시 매년 자동 기록)
-                    </span>
-                    {player.kboOfficialId && (
-                      <span className="font-mono-stats text-blue-600 dark:text-blue-400">
-                        KBO 공식 ID #{player.kboOfficialId}
-                      </span>
-                    )}
-                  </div>
-                  {tables.map((tbl) => {
-                    const latestSeason = tbl.rows[0]?.season ?? 2026;
-                    return (
-                      <div key={tbl.mode} className="space-y-1">
-                        {tbl.title && (
-                          <div
-                            className={`text-[10px] font-bold ${
-                              tbl.mode === '투수'
-                                ? 'text-sky-700 dark:text-sky-300'
-                                : 'text-amber-700 dark:text-amber-300'
-                            }`}
-                          >
-                            [{tbl.title}]
-                          </div>
-                        )}
-                        <div className="overflow-x-auto max-h-52 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
-                          <table className="w-full text-[10px] font-mono-stats text-right border-collapse">
-                            <thead className="bg-slate-50 dark:bg-slate-800/90 sticky top-0 text-slate-500">
-                              {tbl.mode === '타자' ? (
-                                <tr>
-                                  <th className="py-1 px-1.5 text-left">시즌</th>
-                                  <th className="py-1 px-1.5 text-left font-sans">구단</th>
-                                  <th className="py-1 px-1.5">G</th>
-                                  <th className="py-1 px-1.5">AB</th>
-                                  <th className="py-1 px-1.5">H</th>
-                                  <th className="py-1 px-1.5">HR</th>
-                                  <th className="py-1 px-1.5">RBI</th>
-                                  <th className="py-1 px-1.5">R</th>
-                                  <th className="py-1 px-1.5">SB</th>
-                                  <th className="py-1 px-1.5">AVG</th>
-                                  <th className="py-1 px-1.5">OPS</th>
-                                </tr>
-                              ) : (
-                                <tr>
-                                  <th className="py-1 px-1.5 text-left">시즌</th>
-                                  <th className="py-1 px-1.5 text-left font-sans">구단</th>
-                                  <th className="py-1 px-1.5">G</th>
-                                  <th className="py-1 px-1.5">W</th>
-                                  <th className="py-1 px-1.5">L</th>
-                                  <th className="py-1 px-1.5">SV</th>
-                                  <th className="py-1 px-1.5">HLD</th>
-                                  <th className="py-1 px-1.5">IP</th>
-                                  <th className="py-1 px-1.5">SO</th>
-                                  <th className="py-1 px-1.5">ERA</th>
-                                  <th className="py-1 px-1.5">WHIP</th>
-                                </tr>
-                              )}
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                              {tbl.rows.map((hs, idx) => (
-                                <tr
-                                  key={`${tbl.mode}-${hs.season}-${hs.team ?? ''}-${idx}`}
-                                  className={
-                                    hs.season === latestSeason
-                                      ? 'bg-blue-50/60 dark:bg-blue-950/30 font-semibold'
-                                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                                  }
-                                >
-                                  <td className="py-1 px-1.5 text-left font-bold text-slate-800 dark:text-slate-200">
-                                    {hs.season}
-                                  </td>
-                                  <td
-                                    className="py-1 px-1.5 text-left font-sans text-slate-600 dark:text-slate-300 whitespace-nowrap"
-                                    title={hs.transferNote ?? undefined}
-                                  >
-                                    {(() => {
-                                      if (hs.team) return hs.team;
-                                      const matchedHist = (player.careerTeamHistory ?? []).find(
-                                        (h) =>
-                                          h.teamId &&
-                                          h.fromSeason <= hs.season &&
-                                          (h.toSeason === undefined || h.toSeason >= hs.season)
-                                      );
-                                      return matchedHist?.teamId
-                                        ? KBO_TEAMS[matchedHist.teamId].shortName
-                                        : '미확인';
-                                    })()}
-                                    {hs.transferNote && (
-                                      <span
-                                        className="ml-1 text-[9px] text-indigo-600 dark:text-indigo-400"
-                                        title={hs.transferNote}
-                                      >
-                                        ⓘ
-                                      </span>
-                                    )}
-                                  </td>
-                                  {tbl.mode === '타자' ? (
-                                    <>
-                                      <td className="py-1 px-1.5">{hs.G ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.AB ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.H ?? '-'}</td>
-                                      <td className="py-1 px-1.5 text-orange-600 dark:text-orange-400">
-                                        {hs.HR ?? '-'}
-                                      </td>
-                                      <td className="py-1 px-1.5">{hs.RBI ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.R ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.SB ?? '-'}</td>
-                                      <td className="py-1 px-1.5 font-bold">
-                                        {typeof hs.AVG === 'number' && Number.isFinite(hs.AVG) ? hs.AVG.toFixed(3) : '-'}
-                                      </td>
-                                      <td className="py-1 px-1.5">
-                                        {typeof hs.OPS === 'number' && Number.isFinite(hs.OPS) ? hs.OPS.toFixed(3) : '-'}
-                                      </td>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <td className="py-1 px-1.5">{hs.G ?? '-'}</td>
-                                      <td className="py-1 px-1.5 text-orange-600 dark:text-orange-400">
-                                        {hs.W ?? '-'}
-                                      </td>
-                                      <td className="py-1 px-1.5">{hs.L ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.SV ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.HLD ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.IP ?? '-'}</td>
-                                      <td className="py-1 px-1.5">{hs.SO ?? '-'}</td>
-                                      <td className="py-1 px-1.5 font-bold text-emerald-700 dark:text-emerald-400">
-                                        {typeof hs.ERA === 'number' && Number.isFinite(hs.ERA) ? hs.ERA.toFixed(2) : '-'}
-                                      </td>
-                                      <td className="py-1 px-1.5">
-                                        {typeof hs.WHIP === 'number' && Number.isFinite(hs.WHIP) ? hs.WHIP.toFixed(2) : '-'}
-                                      </td>
-                                    </>
-                                  )}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()}
           </div>
 
           {/* Deep Scouting Profile: Pitch Repertoire / Batting Splits / Trait / Agent / Market Value / FA / Overuse */}
@@ -2012,279 +1801,45 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
             })()}
           </div>
 
-          {/* Current Season Stats */}
-          <div className="space-y-1.5">
-            <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 flex-wrap">
-              <Activity className="w-3.5 h-3.5 text-orange-600" />
-              <span>{career.season} 시즌 1군 성적</span>
-              {player.isTwoWay && (
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/30">
-                  투구 · 타격 동시 집계
-                </span>
-              )}
-            </div>
-            {bStats && (
-              <div className="space-y-1">
-                {player.isTwoWay && (
-                  <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                    [타격 성적]
-                  </div>
-                )}
-                <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded">
-                  <table className="w-full text-center font-mono-stats text-[11px]">
-                    <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500">
-                      <tr>
-                        <th className="py-1.5 px-2">G</th>
-                        <th className="py-1.5 px-2">PA</th>
-                        <th className="py-1.5 px-2">AB</th>
-                        <th className="py-1.5 px-2">H</th>
-                        <th className="py-1.5 px-2">HR</th>
-                        <th className="py-1.5 px-2">RBI</th>
-                        <th className="py-1.5 px-2">R</th>
-                        <th className="py-1.5 px-2">BB</th>
-                        <th className="py-1.5 px-2">SO</th>
-                        <th className="py-1.5 px-2">SB</th>
-                        <th className="py-1.5 px-2">AVG</th>
-                        <th className="py-1.5 px-2">OBP</th>
-                        <th className="py-1.5 px-2">SLG</th>
-                        <th className="py-1.5 px-2">OPS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr className="font-bold text-slate-900 dark:text-white">
-                        <td className="py-2 px-2">{bStats.G}</td>
-                        <td className="py-2 px-2">{bStats.PA}</td>
-                        <td className="py-2 px-2">{bStats.AB}</td>
-                        <td className="py-2 px-2">{bStats.H}</td>
-                        <td className="py-2 px-2 text-orange-600 dark:text-orange-400">{bStats.HR}</td>
-                        <td className="py-2 px-2">{bStats.RBI}</td>
-                        <td className="py-2 px-2">{bStats.R}</td>
-                        <td className="py-2 px-2">{bStats.BB}</td>
-                        <td className="py-2 px-2">{bStats.SO}</td>
-                        <td className="py-2 px-2">{bStats.SB}</td>
-                        <td className="py-2 px-2">{formatRate3(calcAVG(bStats.H, bStats.AB))}</td>
-                        <td className="py-2 px-2">
-                          {formatRate3(calcOBP(bStats.H, bStats.BB, bStats.HBP, bStats.AB, bStats.SF))}
-                        </td>
-                        <td className="py-2 px-2">{formatRate3(calcSLG(bStats.TB, bStats.AB))}</td>
-                        <td className="py-2 px-2 text-emerald-700 dark:text-emerald-400">
-                          {formatRate3(calcOPS(bStats))}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                {bSaber && (
-                  <SaberStrip
-                    items={[
-                      { k: 'wRC+', v: fmtSaber(bSaber.wRCPlus, 0), hint: '조정 득점 창출력 (리그 평균 100, 구장 보정 없음)', tone: plusTone(bSaber.wRCPlus) },
-                      { k: 'OPS+', v: fmtSaber(bSaber.opsPlus, 0), hint: '리그 평균 대비 OPS (평균 100)', tone: plusTone(bSaber.opsPlus) },
-                      { k: 'wOBA', v: fmtRate(bSaber.wOBA), hint: '가중 출루율 (리그 평균 = 리그 출루율)' },
-                      { k: 'ISO', v: fmtRate(bSaber.ISO), hint: '순수 장타율 (SLG − AVG)' },
-                      { k: 'BABIP', v: fmtRate(bSaber.BABIP), hint: '인플레이 타구 타율' },
-                      { k: 'BB%', v: fmtSaber(bSaber.bbPct, 1, '%'), hint: '타석당 볼넷 비율' },
-                      { k: 'K%', v: fmtSaber(bSaber.kPct, 1, '%'), hint: '타석당 삼진 비율' },
-                    ]}
-                  />
-                )}
-              </div>
+          {/* 통합 연도별 성적표 (1군 / 퓨처스 전환 · 연도 내림차순 · 하단 통산 합계) */}
+          <div className="space-y-2">
+            <PlayerSeasonStatsTable
+              key={player.id}
+              career={career}
+              player={player}
+              saberEnv={saberEnv}
+            />
+            {bSaber && (
+              <SaberStrip
+                items={[
+                  { k: 'wRC+', v: fmtSaber(bSaber.wRCPlus, 0), hint: '조정 득점 창출력 (리그 평균 100, 구장 보정 없음)', tone: plusTone(bSaber.wRCPlus) },
+                  { k: 'OPS+', v: fmtSaber(bSaber.opsPlus, 0), hint: '리그 평균 대비 OPS (평균 100)', tone: plusTone(bSaber.opsPlus) },
+                  { k: 'wOBA', v: fmtRate(bSaber.wOBA), hint: '가중 출루율 (리그 평균 = 리그 출루율)' },
+                  { k: 'ISO', v: fmtRate(bSaber.ISO), hint: '순수 장타율 (SLG − AVG)' },
+                  { k: 'BABIP', v: fmtRate(bSaber.BABIP), hint: '인플레이 타구 타율' },
+                  { k: 'BB%', v: fmtSaber(bSaber.bbPct, 1, '%'), hint: '타석당 볼넷 비율' },
+                  { k: 'K%', v: fmtSaber(bSaber.kPct, 1, '%'), hint: '타석당 삼진 비율' },
+                ]}
+              />
             )}
-            {pStats && (
-              <div className="space-y-1">
-                {player.isTwoWay && (
-                  <div className="text-[10px] font-bold text-sky-700 dark:text-sky-300">
-                    [투구 성적]
-                  </div>
-                )}
-                <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded">
-                  <table className="w-full text-center font-mono-stats text-[11px]">
-                    <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500">
-                      <tr>
-                        <th className="py-1.5 px-2">G</th>
-                        <th className="py-1.5 px-2">GS</th>
-                        <th className="py-1.5 px-2">W</th>
-                        <th className="py-1.5 px-2">L</th>
-                        <th className="py-1.5 px-2">SV</th>
-                        <th className="py-1.5 px-2">HLD</th>
-                        <th className="py-1.5 px-2">IP</th>
-                        <th className="py-1.5 px-2">H</th>
-                        <th className="py-1.5 px-2">BB</th>
-                        <th className="py-1.5 px-2">SO</th>
-                        <th className="py-1.5 px-2">ER</th>
-                        <th className="py-1.5 px-2">ERA</th>
-                        <th className="py-1.5 px-2">WHIP</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr className="font-bold text-slate-900 dark:text-white">
-                        <td className="py-2 px-2">{pStats.G}</td>
-                        <td className="py-2 px-2">{pStats.GS ?? 0}</td>
-                        <td className="py-2 px-2 text-orange-600 dark:text-orange-400">{pStats.W}</td>
-                        <td className="py-2 px-2">{pStats.L}</td>
-                        <td className="py-2 px-2">{pStats.SV}</td>
-                        <td className="py-2 px-2">{pStats.HLD}</td>
-                        <td className="py-2 px-2">{formatIP(pStats.outs)}</td>
-                        <td className="py-2 px-2">{pStats.H}</td>
-                        <td className="py-2 px-2">{pStats.BB}</td>
-                        <td className="py-2 px-2">{pStats.SO}</td>
-                        <td className="py-2 px-2">{pStats.ER}</td>
-                        <td className="py-2 px-2 text-emerald-700 dark:text-emerald-400">
-                          {formatRate2(calcERA(pStats.ER, pStats.outs))}
-                        </td>
-                        <td className="py-2 px-2">
-                          {formatRate2(calcWHIP(pStats.H, pStats.BB, pStats.outs))}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                {pSaber && (
-                  <SaberStrip
-                    items={[
-                      {
-                        k: 'FIP',
-                        v: fmtSaber(pSaber.FIP, 2),
-                        hint: '수비 무관 평균자책점 (홈런·볼넷·삼진만으로 계산, 리그 ERA 기준 보정)',
-                        tone: pSaber.FIP === null || !saberEnv ? null : pSaber.FIP <= saberEnv.ERA - 0.6 ? 'good' : pSaber.FIP >= saberEnv.ERA + 0.6 ? 'bad' : null,
-                      },
-                      { k: 'ERA+', v: fmtSaber(pSaber.eraPlus, 0), hint: '리그 평균 대비 평균자책점 (평균 100, 높을수록 좋음)', tone: plusTone(pSaber.eraPlus) },
-                      { k: 'K/9', v: fmtSaber(pSaber.k9, 2), hint: '9이닝당 탈삼진' },
-                      { k: 'BB/9', v: fmtSaber(pSaber.bb9, 2), hint: '9이닝당 볼넷' },
-                      { k: 'HR/9', v: fmtSaber(pSaber.hr9, 2), hint: '9이닝당 피홈런' },
-                      { k: 'K/BB', v: fmtSaber(pSaber.kbb, 2), hint: '삼진/볼넷 비율' },
-                    ]}
-                  />
-                )}
-              </div>
+            {pSaber && (
+              <SaberStrip
+                items={[
+                  {
+                    k: 'FIP',
+                    v: fmtSaber(pSaber.FIP, 2),
+                    hint: '수비 무관 평균자책점 (홈런·볼넷·삼진만으로 계산, 리그 ERA 기준 보정)',
+                    tone: pSaber.FIP === null || !saberEnv ? null : pSaber.FIP <= saberEnv.ERA - 0.6 ? 'good' : pSaber.FIP >= saberEnv.ERA + 0.6 ? 'bad' : null,
+                  },
+                  { k: 'ERA+', v: fmtSaber(pSaber.eraPlus, 0), hint: '리그 평균 대비 평균자책점 (평균 100, 높을수록 좋음)', tone: plusTone(pSaber.eraPlus) },
+                  { k: 'K/9', v: fmtSaber(pSaber.k9, 2), hint: '9이닝당 탈삼진' },
+                  { k: 'BB/9', v: fmtSaber(pSaber.bb9, 2), hint: '9이닝당 볼넷' },
+                  { k: 'HR/9', v: fmtSaber(pSaber.hr9, 2), hint: '9이닝당 피홈런' },
+                  { k: 'K/BB', v: fmtSaber(pSaber.kbb, 2), hint: '삼진/볼넷 비율' },
+                ]}
+              />
             )}
           </div>
-
-          {/* Live KBO Career Cumulative Stats */}
-          <div className="space-y-1.5">
-            <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-amber-500" />
-              <span>KBO 통산 누적 기록 (실시간 합산)</span>
-            </div>
-            {player.isTwoWay ? (() => {
-              const dual = getTwoWayLiveCareerStats(player);
-              return (
-                <div className="space-y-1.5">
-                  <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 font-mono-stats flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 font-sans text-[10px] font-bold">
-                      투구 통산
-                    </span>
-                    <span>통산 {dual.pitching.G.toLocaleString()}경기</span>
-                    <span>
-                      <strong className="text-orange-600 dark:text-orange-400">
-                        {dual.pitching.W}승 {dual.pitching.L}패
-                      </strong>
-                    </span>
-                    <span>{dual.pitching.SV}세이브</span>
-                    <span>{dual.pitching.HLD}홀드</span>
-                    <span>{formatIP(dual.pitching.outs)}이닝</span>
-                    <span>
-                      ERA{' '}
-                      <strong className="text-emerald-700 dark:text-emerald-400">
-                        {formatRate2(calcERA(dual.pitching.ER, dual.pitching.outs))}
-                      </strong>
-                    </span>
-                    <span>{dual.pitching.SO.toLocaleString()}탈삼진</span>
-                  </div>
-                  <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 font-mono-stats flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-sans text-[10px] font-bold">
-                      타격 통산
-                    </span>
-                    <span>통산 {dual.batting.G.toLocaleString()}경기</span>
-                    <span>
-                      타율{' '}
-                      <strong className="text-orange-600 dark:text-orange-400">
-                        {formatRate3(dual.batting.AB > 0 ? dual.batting.H / dual.batting.AB : 0)}
-                      </strong>
-                    </span>
-                    <span>{dual.batting.H.toLocaleString()}안타</span>
-                    <span>
-                      <strong className="text-slate-900 dark:text-white">{dual.batting.HR}홈런</strong>
-                    </span>
-                    <span>{dual.batting.RBI.toLocaleString()}타점</span>
-                    <span>{dual.batting.R.toLocaleString()}득점</span>
-                    <span>{dual.batting.SB}도루</span>
-                    <span>{dual.batting.BB.toLocaleString()}볼넷</span>
-                  </div>
-                </div>
-              );
-            })() : 'AB' in liveCareer ? (
-              <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 font-mono-stats flex flex-wrap gap-x-4 gap-y-1">
-                <span>통산 {liveCareer.G.toLocaleString()}경기</span>
-                <span>
-                  타율{' '}
-                  <strong className="text-orange-600 dark:text-orange-400">
-                    {formatRate3(liveCareer.AB > 0 ? liveCareer.H / liveCareer.AB : 0)}
-                  </strong>
-                </span>
-                <span>{liveCareer.H.toLocaleString()}안타</span>
-                <span>
-                  <strong className="text-slate-900 dark:text-white">{liveCareer.HR}홈런</strong>
-                </span>
-                <span>{liveCareer.RBI.toLocaleString()}타점</span>
-                <span>{liveCareer.R.toLocaleString()}득점</span>
-                <span>{liveCareer.SB}도루</span>
-                <span>{liveCareer.BB.toLocaleString()}볼넷</span>
-              </div>
-            ) : (
-              <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 font-mono-stats flex flex-wrap gap-x-4 gap-y-1">
-                <span>통산 {liveCareer.G.toLocaleString()}경기</span>
-                <span>
-                  <strong className="text-orange-600 dark:text-orange-400">
-                    {liveCareer.W}승 {liveCareer.L}패
-                  </strong>
-                </span>
-                <span>{liveCareer.SV}세이브</span>
-                <span>{liveCareer.HLD}홀드</span>
-                <span>{formatIP(liveCareer.outs)}이닝</span>
-                <span>
-                  ERA{' '}
-                  <strong className="text-emerald-700 dark:text-emerald-400">
-                    {formatRate2(calcERA(liveCareer.ER, liveCareer.outs))}
-                  </strong>
-                </span>
-                <span>{liveCareer.SO.toLocaleString()}탈삼진</span>
-              </div>
-            )}
-          </div>
-
-          {/* Futures / Sangmu Stats */}
-          {fs && fs.G > 0 && (
-            <div className="space-y-1.5">
-              <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
-                <span>
-                  {isServingSangmu
-                    ? '상무 피닉스 퓨처스리그 성적'
-                    : '2군 퓨처스리그 성적'}
-                </span>
-              </div>
-              <div className="p-3 rounded border border-blue-500/30 bg-blue-500/5 font-mono-stats text-slate-800 dark:text-slate-200">
-                {(() => {
-                  const sn = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-                  const fg = sn(fs.G);
-                  const fab = sn(fs.AB);
-                  const fh = sn(fs.H);
-                  const fhr = sn(fs.HR);
-                  const frbi = sn(fs.RBI);
-                  const fw = sn(fs.W);
-                  const fl = sn(fs.L);
-                  const fouts = sn(fs.outs);
-                  const fer = sn(fs.ER);
-                  const fso = sn(fs.SO);
-                  return player.role === '타자'
-                    ? `${fg}경기 · 타율 ${formatRate3(fab > 0 ? fh / fab : 0)} (${fh}안타/${fab}타수) · ${fhr}홈런 · ${frbi}타점`
-                    : `${fg}경기 · ${fw}승 ${fl}패 · ${formatIP(fouts)}이닝 · ERA ${formatRate2(
-                        calcERA(fer, fouts)
-                      )} · ${fso}탈삼진`;
-                })()}
-              </div>
-            </div>
-          )}
 
           {/* Recent Growth Logs */}
           {playerGrowthLogs.length > 0 && (
