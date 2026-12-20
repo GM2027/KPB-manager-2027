@@ -72,6 +72,11 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'muddy-flow', title: '탁류 (Muddy Flow)', file: '62_muddy_flow.mp3', mood: '열정 · 스피드' },
   { id: 'run-with-the-blue-breeze', title: '푸른 바람을 달려 (Run with the Blue Breeze)', file: '63_run_with_the_blue_breeze.mp3', mood: '서머 · 경쾌' },
   { id: 'black-horizon', title: '흑야 (Black Horizon)', file: '64_black_horizon.mp3', mood: '열정 · 스피드' },
+  { id: 'clean-cut', title: 'Clean Cut (정점)', file: '65_clean_cut.mp3', mood: '열정 · 스피드' },
+  { id: 'no-gravity', title: 'NO GRAVITY', file: '66_no_gravity.mp3', mood: '열정 · 스피드' },
+  { id: 'on-my-way', title: 'On My Way (우리의 계절)', file: '67_on_my_way.mp3', mood: '메인 테마' },
+  { id: 'six-codes', title: 'SIX CODES', file: '68_six_codes.mp3', mood: '열정 · 스피드' },
+  { id: 'in-the-box', title: '타석 (In The Box)', file: '69_in_the_box.mp3', mood: '열정 · 스피드' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
