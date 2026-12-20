@@ -3171,6 +3171,8 @@ export interface SeasonHistorySummary {
 
 export interface MlbExportPlayerRecord {
   id: string;
+  /** 해외파 추적(overseasPlayers)과 1:1 매칭하기 위한 영구 불변 선수 ID (로스터 패치 개명 시 중복 생성 방지) */
+  permanentId?: string;
   playerName: string;
   fromKboTeamId: TeamId;
   position: Position;

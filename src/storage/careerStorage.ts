@@ -13,7 +13,10 @@ import { ensureAmateurAndOverseasStateInPlace } from '../engine/amateurOverseasE
 import { ensureClubFinancesInPlace } from '../engine/clubFinancesEngine';
 import { ensureDeepFranchiseState } from '../engine/deepFranchise';
 import { sanitizeDepartedPlayersInPlace } from '../engine/departedPlayerCleanup';
-import { reconcileNationalTeamMilitaryExemptionsInPlace } from '../engine/franchiseSystems';
+import {
+  reconcileNationalTeamMilitaryExemptionsInPlace,
+  syncMlbExportsWithOverseasInPlace,
+} from '../engine/franchiseSystems';
 import { ensureLeagueAcquisitionsInPlace } from '../engine/leagueAcquisitionsEngine';
 import { ensureGlobalPlayerRegistryInPlace } from '../engine/playerRegistry';
 import { migrateAndValidateCareerSave } from '../engine/salaryCapEngine';
@@ -1642,6 +1645,7 @@ export function loadCareerById(careerId: string): CareerSave | null {
       deduplicateAllTeamsUniformNumbersInPlace(migrated.players);
     }
     reconcileNationalTeamMilitaryExemptionsInPlace(migrated);
+    syncMlbExportsWithOverseasInPlace(migrated);
     ensureVirtualForeignPortraitsInPlace(migrated);
     syncVirtualForeignTeamPortraitsInPlace(migrated);
     ensureVirtualDraftedRookiePortraitsInPlace(migrated);
@@ -1682,6 +1686,7 @@ export function loadCareerById(careerId: string): CareerSave | null {
     deduplicateAllTeamsUniformNumbersInPlace(migrated.players);
   }
   reconcileNationalTeamMilitaryExemptionsInPlace(migrated);
+  syncMlbExportsWithOverseasInPlace(migrated);
   ensureVirtualForeignPortraitsInPlace(migrated);
   syncVirtualForeignTeamPortraitsInPlace(migrated);
   ensureVirtualDraftedRookiePortraitsInPlace(migrated);
@@ -2115,6 +2120,7 @@ function finalizeRestoredBackupCareer(careerId: string, chosen: CareerSave): Car
   });
   sanitizeCareerOvrPotInPlace(restored);
   reconcileNationalTeamMilitaryExemptionsInPlace(restored);
+  syncMlbExportsWithOverseasInPlace(restored);
   ensureVirtualForeignPortraitsInPlace(restored);
   syncVirtualForeignTeamPortraitsInPlace(restored);
   ensureVirtualDraftedRookiePortraitsInPlace(restored);
@@ -2537,6 +2543,7 @@ export function importCareerJson(rawJson: string): CareerSave {
     deduplicateAllTeamsUniformNumbersInPlace(imported.players);
   }
   reconcileNationalTeamMilitaryExemptionsInPlace(imported);
+  syncMlbExportsWithOverseasInPlace(imported);
   ensureVirtualForeignPortraitsInPlace(imported);
   syncVirtualForeignTeamPortraitsInPlace(imported);
   ensureVirtualDraftedRookiePortraitsInPlace(imported);

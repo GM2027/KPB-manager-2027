@@ -7915,6 +7915,7 @@ export function evolveAnnualKboRules(next: CareerSave, rng: SeededRng): KboRuleC
 export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
   {
     id: 'mlb-lee-junghoo',
+    permanentId: 'KBO-OVR-0001',
     playerName: '이정휘',
     fromKboTeamId: '키움',
     position: 'CF',
@@ -7933,6 +7934,7 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
   },
   {
     id: 'mlb-kim-haseong',
+    permanentId: 'KBO-OVR-0002',
     playerName: '김하승',
     fromKboTeamId: '키움',
     position: 'SS',
@@ -7951,6 +7953,7 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
   },
   {
     id: 'mlb-kim-hyeseong',
+    permanentId: 'KBO-OVR-0003',
     playerName: '김혜승',
     fromKboTeamId: '키움',
     position: '2B',
@@ -7969,6 +7972,7 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
   },
   {
     id: 'mlb-song-sungmun',
+    permanentId: 'KBO-OVR-0009',
     playerName: '송성민',
     fromKboTeamId: '키움',
     position: '3B',
@@ -7986,6 +7990,31 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
     exportRoute: '포스팅',
   },
 ];
+
+const LEGACY_MLB_EXPORT_ID_TO_PERMANENT_ID: Readonly<Record<string, string>> = {
+  'mlb-lee-junghoo': 'KBO-OVR-0001',
+  'mlb-kim-haseong': 'KBO-OVR-0002',
+  'mlb-kim-hyeseong': 'KBO-OVR-0003',
+  'mlb-song-sungmun': 'KBO-OVR-0009',
+};
+
+const LEGACY_MLB_EXPORT_VIRTUAL_NAME_TO_PERMANENT_ID: Readonly<Record<string, string>> = {
+  이정휘: 'KBO-OVR-0001',
+  김하승: 'KBO-OVR-0002',
+  김혜승: 'KBO-OVR-0003',
+  송성민: 'KBO-OVR-0009',
+};
+
+function resolveMlbExportPermanentId(exp: MlbExportPlayerRecord): string | undefined {
+  if (exp.permanentId) return exp.permanentId;
+  if (LEGACY_MLB_EXPORT_ID_TO_PERMANENT_ID[exp.id]) {
+    return LEGACY_MLB_EXPORT_ID_TO_PERMANENT_ID[exp.id];
+  }
+  if (exp.id.startsWith('mlb-sync-')) {
+    return exp.id.slice('mlb-sync-'.length);
+  }
+  return LEGACY_MLB_EXPORT_VIRTUAL_NAME_TO_PERMANENT_ID[exp.playerName];
+}
 
 /**
  * career.mlbExports를 실제 해외파 엔진(amateurAndOverseas.overseasPlayers)의 소속팀·리그·성적·상태와 단일 진실 공급원으로 동기화
@@ -8015,17 +8044,23 @@ export function syncMlbExportsWithOverseasInPlace(
   if (!ovList || ovList.length === 0) return;
   if (!career.mlbExports) career.mlbExports = [];
 
+  const ovByPermId = new Map(ovList.map((o) => [o.permanentId, o]));
   const ovByName = new Map(ovList.map((o) => [o.name, o]));
   const refDate = dateStr ?? getCurrentCareerDate(career).isoDate;
 
-  // 1) 해외파 추적 명단에 있는 KBO 출신 선수 중 mlbExports에 누락된 현역 선수(예: 기존 세이브의 송성민) 자동 보충
+  // 1) 해외파 추적 명단에 있는 KBO 출신 선수 중 mlbExports에 누락된 현역 선수 자동 보충
+  //    (permanentId 우선 매칭으로 로스터 패치 개명 시 이중 등록 원천 차단)
   for (const ov of ovList) {
     if (ov.originCategory === '아마추어직행') continue;
     if (ov.status === 'KBO복귀완료' || ov.status === '은퇴') continue;
-    if (!career.mlbExports.some((m) => m.playerName === ov.name)) {
+    const alreadyTracked = career.mlbExports.some(
+      (m) => resolveMlbExportPermanentId(m) === ov.permanentId || m.playerName === ov.name
+    );
+    if (!alreadyTracked) {
       const { clubName } = resolveLastRealOverseasClubAndLeague(ov);
       career.mlbExports.push({
         id: `mlb-sync-${ov.permanentId}`,
+        permanentId: ov.permanentId,
         playerName: ov.name,
         fromKboTeamId: ov.originalKboTeamId ?? '키움',
         position: ov.position,
@@ -8040,23 +8075,38 @@ export function syncMlbExportsWithOverseasInPlace(
         latestStatLine: `${ov.clubName} (${normalizeOverseasLeagueLevel(ov.league)})`,
         lastUpdatedDate: refDate,
         mlbGames: 0,
-        exportRoute: '포스팅',
+        exportRoute: ov.originCategory === 'KBO출신(해외FA)' ? '해외FA' : '포스팅',
       });
     }
   }
 
-  // 2) 각 mlbExports 항목을 실제 overseasPlayers 상태로 덮어쓰고, KBO복귀·은퇴 선수는 제거
+  // 2) 각 mlbExports 항목을 실제 overseasPlayers 상태로 덮어쓰고,
+  //    로스터 패치 개명으로 생긴 중복(예: 이정휘+이정후) 및 KBO복귀·은퇴 선수를 자동 정리
   const synced: MlbExportPlayerRecord[] = [];
+  const seenPermIds = new Set<string>();
+  const seenForeignNames = new Set<string>();
   for (const exp of career.mlbExports) {
-    const ov = ovByName.get(exp.playerName);
+    const resolvedPermId = resolveMlbExportPermanentId(exp);
+    const ov = (resolvedPermId ? ovByPermId.get(resolvedPermId) : undefined) ?? ovByName.get(exp.playerName);
     if (!ov) {
-      // 외국인 역수출 등 overseasPlayers에 없는 항목은 그대로 유지 (구 세이브 비정상 투수 등판수 자동 보정)
+      // 외국인 역수출 등 overseasPlayers에 없는 항목은 이름 기준 중복 제거 후 유지
+      if (seenForeignNames.has(exp.playerName)) continue;
+      seenForeignNames.add(exp.playerName);
       sanitizeUnrealisticMlbPitcherExportInPlace(exp);
       synced.push(exp);
       continue;
     }
     if (ov.status === 'KBO복귀완료' || ov.status === '은퇴') {
       continue;
+    }
+    if (seenPermIds.has(ov.permanentId)) {
+      continue;
+    }
+    seenPermIds.add(ov.permanentId);
+    exp.permanentId = ov.permanentId;
+    exp.playerName = ov.name;
+    if (exp.exportRoute !== '외국인역수출' && exp.exportRoute !== '아시아쿼터역수출') {
+      exp.exportRoute = ov.originCategory === 'KBO출신(해외FA)' ? '해외FA' : '포스팅';
     }
 
     const normLv = normalizeOverseasLeagueLevel(ov.league);
@@ -8195,8 +8245,10 @@ export function recordMlbExportPlayer(
     : isMinor
     ? `${exportSeason}시즌 ${mlbTeam} 마이너리그 계약 입단 (스프링캠프 초청 · AAA 시작)`
     : `${exportSeason}시즌 ${mlbTeam} ${routeLabel} 입단 확정 (${years}년 $${guaranteedUsdMillions}M)`;
+  const playerPermId = player.permanentId ?? player.id;
   const rec: MlbExportPlayerRecord = {
     id: `${isNpb ? 'npb' : 'mlb'}-${exportSeason}-${player.id}`,
+    permanentId: playerPermId,
     playerName: player.name,
     fromKboTeamId: fromTeamId,
     position: player.position,
@@ -8213,7 +8265,12 @@ export function recordMlbExportPlayer(
     contractTier,
     targetLeague,
   };
-  next.mlbExports = [rec, ...(next.mlbExports ?? []).filter((m) => m.playerName !== player.name)];
+  next.mlbExports = [
+    rec,
+    ...(next.mlbExports ?? []).filter(
+      (m) => m.playerName !== player.name && resolveMlbExportPermanentId(m) !== playerPermId
+    ),
+  ];
   ensureFranchiseState(next);
   const endSeason = exportSeason + Math.max(0, years - 1);
   appendPlayerMlbHistoryInPlace(

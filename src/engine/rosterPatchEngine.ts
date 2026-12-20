@@ -1,6 +1,9 @@
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
 import { REAL_KBO_HISTORICAL_LEGENDS } from '../data/playerMetadata';
-import { KBO_OFFICIAL_ALL_TIME_RECORDS_2026 } from './franchiseSystems';
+import {
+  KBO_OFFICIAL_ALL_TIME_RECORDS_2026,
+  syncMlbExportsWithOverseasInPlace,
+} from './franchiseSystems';
 import {
   applyCustomHistoryNameWithMap,
   buildRetiredNumberOverrideKey,
@@ -2342,6 +2345,19 @@ function applyOverseasEntryToCareerInPlace(
       }
     }
   }
+  if (entry.name && career.mlbExports?.length) {
+    const targetPermKey = normIdKey(target.permanentId);
+    for (const exp of career.mlbExports) {
+      if (
+        (exp.permanentId && normIdKey(exp.permanentId) === targetPermKey) ||
+        normIdKey(exp.id) === normIdKey(`mlb-sync-${target.permanentId}`) ||
+        normNameKey(exp.playerName) === normNameKey(prevName)
+      ) {
+        exp.permanentId = target.permanentId;
+        exp.playerName = entry.name;
+      }
+    }
+  }
   if (entry.name && target.sourceKboPlayerId && career.players[target.sourceKboPlayerId]) {
     career.players[target.sourceKboPlayerId].name = entry.name;
   }
@@ -2662,6 +2678,8 @@ export function applyRosterPatchToCareerInPlace(
       overseasUpdated += 1;
     }
   }
+  // 해외파 개명 직후 career.mlbExports 이름 동기화 및 중복 제거
+  syncMlbExportsWithOverseasInPlace(career);
 
   // 5) ZIP 내 선수 프로필 사진 자동 매칭 연결
   //    (대용량 프로필 팩은 세이브 파일 비대화·임시 blob URL 저장을 피하기 위해 전역 패치 레지스트리에서 동적 표시)
