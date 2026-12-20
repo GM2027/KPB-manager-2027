@@ -4029,6 +4029,12 @@ export interface CareerSave {
   gmDismissalDisabled?: boolean;
   /** 에디터: 한 시즌 MLB 포스팅 최대 인원 (미설정 시 기본 1명) */
   maxMlbPostingsPerSeason?: number;
+  /** 에디터 부상 방지 모드: 경기 중 신규 부상 발생 차단 */
+  editorNoInjuries?: boolean;
+  /** 에디터 트레이드 무조건 수락 모드: AI 구단이 모든 유효 트레이드 제안 수락 */
+  editorForceTrades?: boolean;
+  /** 에디터 스카우팅 안개 해제: 전 구단/FA 선수 실제 능력치 100% 공개 */
+  editorRevealAllRatings?: boolean;
   /** 인게임 에디터 원본 복구용 스냅샷 (최초 수정 전 원본 보관 · 신규 생성 선수는 null) */
   editorOriginals?: {
     players?: Record<string, Player | null>;
@@ -4464,7 +4470,20 @@ export interface EditorChangeLogEntry {
   id: string;
   timestamp: string;
   mode: 'PREGAME' | 'INGAME';
-  targetType: 'PLAYER' | 'NEW_PLAYER' | 'OVERSEAS' | 'FINANCES' | 'TEAM_LOGO' | 'TEAM_NAME' | 'COACH';
+  targetType:
+    | 'PLAYER'
+    | 'NEW_PLAYER'
+    | 'OVERSEAS'
+    | 'FINANCES'
+    | 'TEAM_LOGO'
+    | 'TEAM_NAME'
+    | 'COACH'
+    | 'TEAM_BULK'
+    | 'STADIUM'
+    | 'CLUB_STATUS'
+    | 'DRAFT'
+    | 'RETIRED_NUMBER'
+    | 'PLAYER_STATS';
   targetId: string;
   targetLabel: string;
   summary: string;
@@ -4493,6 +4512,12 @@ export interface PreGameEditorStore {
   gmDismissalDisabled?: boolean;
   /** 새 게임에 적용할 한 시즌 MLB 포스팅 최대 인원 (미설정 시 기본 1명) */
   maxMlbPostingsPerSeason?: number;
+  /** 새 게임에 부상 방지 모드 적용 */
+  editorNoInjuries?: boolean;
+  /** 새 게임에 트레이드 무조건 수락 모드 적용 */
+  editorForceTrades?: boolean;
+  /** 새 게임에 능력치 완전 공개 모드 적용 */
+  editorRevealAllRatings?: boolean;
   history: EditorChangeLogEntry[];
 }
 

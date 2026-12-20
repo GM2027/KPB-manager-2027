@@ -2462,6 +2462,7 @@ function simulateSingleGame(
     ...homeBatBox.inGameInjuredBatterIds,
   ]);
   for (const injPid of inGameInjuredBatterSet) {
+    if (career.editorNoInjuries) break;
     const p = career.players[injPid];
     if (!p || p.injury) continue;
     const sevRoll = rng.next();
@@ -2519,6 +2520,7 @@ function simulateSingleGame(
   for (const p of participants) {
     if (p.injury) continue;
     p.consecutiveAppearances = (p.consecutiveAppearances ?? 0) + 1;
+    if (career.editorNoInjuries) continue;
     const consecRisk = p.consecutiveAppearances >= 5 ? 0.0022 : 0;
     const pitcherConsecRisk =
       p.role === '투수'

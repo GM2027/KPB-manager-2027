@@ -2806,6 +2806,17 @@ export function evaluateTradeProposal(
     };
   }
 
+  // 에디터: 트레이드 무조건 수락 모드 활성화 시 즉시 승인
+  if (career.editorForceTrades) {
+    return {
+      decision: '수락',
+      giveScore: 100,
+      receiveScore: 100,
+      aiStance,
+      reason: '[에디터] 트레이드 무조건 수락 모드가 활성화되어 상대 구단이 제안을 수락했습니다.',
+    };
+  }
+
   const givePlayers = givePlayerIds.map((id) => career.players[id]).filter(Boolean);
   const receivePlayers = receivePlayerIds.map((id) => career.players[id]).filter(Boolean);
 

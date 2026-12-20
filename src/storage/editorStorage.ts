@@ -48,6 +48,9 @@ export function loadPreGameEditorStore(): PreGameEditorStore {
       coachPatches: parsed.coachPatches ?? {},
       gmDismissalDisabled: Boolean(parsed.gmDismissalDisabled),
       maxMlbPostingsPerSeason: normalizeMlbPostingLimit(parsed.maxMlbPostingsPerSeason),
+      editorNoInjuries: Boolean(parsed.editorNoInjuries),
+      editorForceTrades: Boolean(parsed.editorForceTrades),
+      editorRevealAllRatings: Boolean(parsed.editorRevealAllRatings),
       history: Array.isArray(parsed.history) ? parsed.history : [],
     };
   } catch {
@@ -96,6 +99,9 @@ export function countPreGameEditorChanges(store: PreGameEditorStore): number {
     Object.keys(store.clubNameOverrides ?? {}).length +
     Object.keys(store.coachPatches ?? {}).length +
     (store.gmDismissalDisabled ? 1 : 0) +
-    (normalizeMlbPostingLimit(store.maxMlbPostingsPerSeason) > 1 ? 1 : 0)
+    (normalizeMlbPostingLimit(store.maxMlbPostingsPerSeason) > 1 ? 1 : 0) +
+    (store.editorNoInjuries ? 1 : 0) +
+    (store.editorForceTrades ? 1 : 0) +
+    (store.editorRevealAllRatings ? 1 : 0)
   );
 }

@@ -7,11 +7,13 @@ import {
   getKboMinSalaryBillion,
 } from '../data/v18Importer';
 import {
+  BatterStats,
   CareerSave,
   ClubInvestments,
   Coach,
   CoachEditorPatch,
   CoachSubRatings,
+  DraftCandidate,
   EditorChangeLogEntry,
   EditorFieldDiff,
   HiddenTrait,
@@ -22,13 +24,18 @@ import {
   OotpPlayerRatings,
   OverseasLeagueLevel,
   OverseasPlayerRecord,
+  PitcherStats,
   PitchingArmSlot,
   Player,
   PlayerCategory,
   PlayerRole,
   Position,
   PreGameEditorStore,
+  RetiredNumberRecord,
   RosterTier,
+  StadiumEntity,
+  StadiumTurfType,
+  StadiumType,
   TeamId,
   TicketPricePolicy,
 } from '../types/kbo';
@@ -205,6 +212,17 @@ export interface PlayerEditorDraft {
   hiddenTrait: HiddenTrait | '';
   /** 사용자 지정 프로필 사진 URL / Data URL (빈 문자열이면 기본 사진 또는 실루엣) */
   licensedPhotoUrl: string;
+  /** 투타겸업(이도류) 여부 & 겸업 야수 포지션 */
+  isTwoWay?: boolean;
+  twoWaySecondaryPosition?: Position | '';
+  /** 성장 곡선 프로필 */
+  growthCurveProfile?: NonNullable<Player['growthCurveProfile']> | '';
+  /** 1군 서비스 연수 · 구단 소속 시즌 */
+  serviceYears?: number;
+  clubTenureSeasons?: number;
+  /** 외국인·아시아쿼터 KBO 적응도 (0~100) 및 적응 성향 */
+  kboAdaptation?: number;
+  foreignAdaptationProfile?: NonNullable<Player['foreignAdaptationProfile']> | '';
 }
 
 export interface NewPlayerEditorForm {
@@ -350,6 +368,13 @@ export function playerToEditorDraft(p: Player): PlayerEditorDraft {
     dissatisfaction: Math.round(p.dissatisfaction ?? 0),
     hiddenTrait: p.hiddenTrait ?? '',
     licensedPhotoUrl: p.licensedPhotoUrl ?? '',
+    isTwoWay: Boolean(p.isTwoWay),
+    twoWaySecondaryPosition: p.twoWaySecondaryPosition ?? '',
+    growthCurveProfile: p.growthCurveProfile ?? '표준',
+    serviceYears: Math.max(0, Math.round(p.serviceYears ?? 0)),
+    clubTenureSeasons: Math.max(0, Math.round(p.clubTenureSeasons ?? 0)),
+    kboAdaptation: Math.round(p.kboAdaptation ?? 75),
+    foreignAdaptationProfile: p.foreignAdaptationProfile ?? '표준',
   };
 }
 
@@ -684,6 +709,59 @@ export function validatePlayerEditorDraft(
     for (const [k, label] of persKeys) {
       pushDiff(`ootp.pers.${k}`, `성향:${label}`, oB.personality[k], oA.personality[k]);
     }
+  }
+
+  // 추가 확장 항목 (이도류 · 성장곡선 · 서비스연수 · 구단소속 · 외국인 적응도)
+  if (draft.isTwoWay !== undefined) {
+    pushDiff('isTwoWay', '투타겸업(이도류)', original.isTwoWay ? '활성' : '비활성', draft.isTwoWay ? '활성' : '비활성');
+  }
+  if (draft.isTwoWay && draft.twoWaySecondaryPosition) {
+    pushDiff(
+      'twoWaySecondaryPosition',
+      '이도류 겸업 포지션',
+      original.twoWaySecondaryPosition ?? '미지정',
+      draft.twoWaySecondaryPosition
+    );
+  }
+  if (draft.growthCurveProfile) {
+    pushDiff(
+      'growthCurveProfile',
+      '성장 곡선',
+      original.growthCurveProfile ?? '표준',
+      draft.growthCurveProfile
+    );
+  }
+  if (draft.serviceYears !== undefined) {
+    pushDiff(
+      'serviceYears',
+      '1군 서비스 연수',
+      `${original.serviceYears ?? 0}시즌`,
+      `${clamp(Math.round(draft.serviceYears), 0, 25)}시즌`
+    );
+  }
+  if (draft.clubTenureSeasons !== undefined) {
+    pushDiff(
+      'clubTenureSeasons',
+      '구단 소속 시즌',
+      `${original.clubTenureSeasons ?? 0}시즌`,
+      `${clamp(Math.round(draft.clubTenureSeasons), 0, 25)}시즌`
+    );
+  }
+  if (draft.category !== '국내' && draft.kboAdaptation !== undefined) {
+    pushDiff(
+      'kboAdaptation',
+      'KBO 적응도',
+      Math.round(original.kboAdaptation ?? 75),
+      clamp(Math.round(draft.kboAdaptation), 0, 100)
+    );
+  }
+  if (draft.category !== '국내' && draft.foreignAdaptationProfile) {
+    pushDiff(
+      'foreignAdaptationProfile',
+      '외국인 적응 성향',
+      original.foreignAdaptationProfile ?? '표준',
+      draft.foreignAdaptationProfile
+    );
   }
 
   return { valid: errors.length === 0, errors, warnings, diffs };
@@ -1145,6 +1223,44 @@ export function applyPlayerEditToCareer(
   p.morale = draft.morale;
   p.dissatisfaction = clamp(Math.round(draft.dissatisfaction), 0, 100);
   p.hiddenTrait = draft.hiddenTrait === '' ? undefined : draft.hiddenTrait;
+
+  // 확장 항목 반영: 투타겸업(이도류) · 성장곡선 · 서비스연수 · 구단소속 · 외국인 적응도
+  if (draft.isTwoWay !== undefined) {
+    p.isTwoWay = Boolean(draft.isTwoWay);
+    if (p.isTwoWay) {
+      p.twoWaySecondaryPosition =
+        (draft.twoWaySecondaryPosition && draft.twoWaySecondaryPosition !== 'SP' && draft.twoWaySecondaryPosition !== 'RP' && draft.twoWaySecondaryPosition !== 'CL'
+          ? draft.twoWaySecondaryPosition
+          : p.twoWaySecondaryPosition ?? 'DH');
+      if (!p.twoWayAltStats) {
+        p.twoWayAltStats = p.role === '투수' ? emptyBatterStats(false) : emptyPitcherStats(false);
+      }
+      if (!p.twoWayAltPostseasonStats) {
+        p.twoWayAltPostseasonStats = p.role === '투수' ? emptyBatterStats(false) : emptyPitcherStats(false);
+      }
+      p.ootpRatings = undefined;
+      ensurePlayerOotpRatingsInPlace(p);
+    } else {
+      p.twoWaySecondaryPosition = undefined;
+    }
+  }
+  if (draft.growthCurveProfile) {
+    p.growthCurveProfile = draft.growthCurveProfile;
+  }
+  if (draft.serviceYears !== undefined) {
+    p.serviceYears = clamp(Math.round(draft.serviceYears), 0, 25);
+  }
+  if (draft.clubTenureSeasons !== undefined) {
+    p.clubTenureSeasons = clamp(Math.round(draft.clubTenureSeasons), 0, 25);
+  }
+  if (draft.category !== '국내') {
+    if (draft.kboAdaptation !== undefined) {
+      p.kboAdaptation = clamp(Math.round(draft.kboAdaptation), 0, 100);
+    }
+    if (draft.foreignAdaptationProfile) {
+      p.foreignAdaptationProfile = draft.foreignAdaptationProfile;
+    }
+  }
 
   if (isDepartedOrNonClubTier(p.rosterTier)) {
     detachDepartedPlayerFromClubInPlace(next, p, prevTeamId);
@@ -2123,6 +2239,47 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     if (!stillTouched && next.editorOriginals?.teamNames) {
       delete next.editorOriginals.teamNames[tid];
     }
+  } else if (latest.targetType === 'TEAM_BULK' && latest.prevSnapshot) {
+    const snap = latest.prevSnapshot as Record<string, Player>;
+    for (const [pid, prevPl] of Object.entries(snap)) {
+      if (next.players[pid]) next.players[pid] = cloneObj(prevPl);
+    }
+  } else if (latest.targetType === 'PLAYER_STATS' && latest.prevSnapshot) {
+    const prevPl = cloneObj(latest.prevSnapshot as Player);
+    next.players[prevPl.id] = prevPl;
+  } else if (latest.targetType === 'STADIUM' && latest.prevSnapshot) {
+    const snap = latest.prevSnapshot as {
+      teamId: TeamId;
+      stadiumId: string;
+      stadium: StadiumEntity;
+      teamCapacity: number;
+      teamParkFactor: number;
+    };
+    if (next.stadiumSystem?.stadiums && snap.stadiumId) {
+      next.stadiumSystem.stadiums[snap.stadiumId] = cloneObj(snap.stadium);
+    }
+    if (KBO_TEAMS[snap.teamId]) {
+      KBO_TEAMS[snap.teamId].capacity = snap.teamCapacity;
+      KBO_TEAMS[snap.teamId].parkFactor = snap.teamParkFactor;
+    }
+  } else if (latest.targetType === 'CLUB_STATUS' && latest.prevSnapshot) {
+    const snap = latest.prevSnapshot as {
+      ownerEval?: CareerSave['ownerEval'];
+      analyticsStaffBonus?: number;
+      tradeDeadlineRound?: number;
+    };
+    next.ownerEval = snap.ownerEval ? cloneObj(snap.ownerEval) : undefined;
+    next.analyticsStaffBonus = snap.analyticsStaffBonus;
+    next.tradeDeadlineRound = snap.tradeDeadlineRound;
+  } else if (latest.targetType === 'DRAFT' && latest.prevSnapshot) {
+    next.draftState = cloneObj(latest.prevSnapshot as CareerSave['draftState']);
+  } else if (latest.targetType === 'RETIRED_NUMBER' && latest.prevSnapshot) {
+    const snap = latest.prevSnapshot as {
+      leagueHistory?: CareerSave['leagueHistory'];
+      clubLegendsHof?: CareerSave['clubLegendsHof'];
+    };
+    if (snap.leagueHistory) next.leagueHistory = cloneObj(snap.leagueHistory);
+    if (snap.clubLegendsHof) next.clubLegendsHof = cloneObj(snap.clubLegendsHof);
   }
 
   enforceOvrPotInvariantInPlace(next.players);
@@ -2338,6 +2495,19 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
     career.maxMlbPostingsPerSeason = postingLimit;
     appliedCount += 1;
   }
+  // 3-4) 샌드박스 규칙 (부상 방지 · 트레이드 무조건 수락 · 능력치 전체 공개)
+  if (store.editorNoInjuries) {
+    career.editorNoInjuries = true;
+    appliedCount += 1;
+  }
+  if (store.editorForceTrades) {
+    career.editorForceTrades = true;
+    appliedCount += 1;
+  }
+  if (store.editorRevealAllRatings) {
+    career.editorRevealAllRatings = true;
+    appliedCount += 1;
+  }
   // 4) 선택한 구단의 초기 자금 · 예산 상한 · 시설 레벨 적용
   const tid = career.playerTeamId;
   let cashOverridden = false;
@@ -2430,4 +2600,692 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
   }
 
   return appliedCount;
+}
+
+// =============================================================================
+// EXPANDED IN-GAME EDITOR ACTIONS (구단 일괄 · 구장 · 구단 상태 · 시즌 성적 · 드래프트 · 영구결번)
+// =============================================================================
+
+export type BulkTeamActionKind =
+  | 'HEAL_ALL'
+  | 'PEAK_CONDITION'
+  | 'MAX_MORALE'
+  | 'EXTEND_CONTRACTS'
+  | 'ADJUST_RATINGS';
+
+export function applyBulkTeamActionInCareer(
+  career: CareerSave,
+  teamId: TeamId,
+  action: BulkTeamActionKind,
+  ratingDelta = 0
+): { nextCareer: CareerSave; affectedCount: number; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  const activeClubPlayers = Object.values(next.players).filter(
+    (p) =>
+      p.teamId === teamId &&
+      p.rosterTier !== '은퇴' &&
+      p.rosterTier !== '해외이적' &&
+      p.rosterTier !== 'FA' &&
+      p.rosterTier !== '제외후보'
+  );
+
+  const prevSnap: Record<string, Player> = {};
+  let affectedCount = 0;
+
+  for (const p of activeClubPlayers) {
+    if (action === 'HEAL_ALL') {
+      if (!p.injury) continue;
+      prevSnap[p.id] = cloneObj(p);
+      p.injury = null;
+      p.rehabGamesLeft = 0;
+      affectedCount += 1;
+    } else if (action === 'PEAK_CONDITION') {
+      if (p.fatigue === 0 && p.form === 3 && p.morale === '만족' && (p.dissatisfaction ?? 0) === 0 && !p.injury) {
+        continue;
+      }
+      prevSnap[p.id] = cloneObj(p);
+      p.injury = null;
+      p.fatigue = 0;
+      p.form = 3;
+      p.morale = '만족';
+      p.dissatisfaction = 0;
+      affectedCount += 1;
+    } else if (action === 'MAX_MORALE') {
+      if (p.morale === '만족' && (p.dissatisfaction ?? 0) === 0) continue;
+      prevSnap[p.id] = cloneObj(p);
+      p.morale = '만족';
+      p.dissatisfaction = 0;
+      affectedCount += 1;
+    } else if (action === 'EXTEND_CONTRACTS') {
+      prevSnap[p.id] = cloneObj(p);
+      p.contract.years = Math.min(10, Math.max(1, (p.contract.years ?? 1) + 1));
+      p.contract.yearsRemaining = Math.min(10, Math.max(1, (p.contract.yearsRemaining ?? 1) + 1));
+      if (p.contract.endSeason !== undefined) {
+        p.contract.endSeason += 1;
+      }
+      p.contract.totalValue = Number(
+        ((p.contract.annualSalary ?? 0) * p.contract.years + (p.contract.signingBonus ?? 0)).toFixed(2)
+      );
+      affectedCount += 1;
+    } else if (action === 'ADJUST_RATINGS') {
+      const d = clamp(Math.round(ratingDelta), -15, 15);
+      if (d === 0) continue;
+      prevSnap[p.id] = cloneObj(p);
+      const nextPot = clamp(p.potential + d, 35, 99);
+      const nextOvr = clamp(p.ability + d, 35, nextPot);
+      p.ability = nextOvr;
+      p.potential = nextPot;
+      reconcilePlayerOotpRatingsWithOvrPotInPlace(p);
+      affectedCount += 1;
+    }
+  }
+
+  if (affectedCount === 0) {
+    throw new Error('변경 대상 선수가 없습니다.');
+  }
+
+  const labelMap: Record<BulkTeamActionKind, string> = {
+    HEAL_ALL: '부상 선수 전원 완치',
+    PEAK_CONDITION: '전원 부상완치·피로0·최상 컨디션',
+    MAX_MORALE: '전원 사기 최고·불만 초기화',
+    EXTEND_CONTRACTS: '전원 계약 +1년 연장',
+    ADJUST_RATINGS: `구단 전체 능력치 ${ratingDelta >= 0 ? `+${ratingDelta}` : ratingDelta} 일괄 조정`,
+  };
+
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-bulk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'TEAM_BULK',
+    targetId: teamId,
+    targetLabel: `${KBO_TEAMS[teamId].name} 선수단 일괄`,
+    summary: `${KBO_TEAMS[teamId].shortName} ${labelMap[action]} (${affectedCount}명)`,
+    diffs: [
+      {
+        field: action,
+        label: labelMap[action],
+        before: '적용 전',
+        after: `${affectedCount}명 일괄 적용`,
+      },
+    ],
+    prevSnapshot: prevSnap,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, affectedCount, logEntry };
+}
+
+export interface StadiumSpecEditorDraft {
+  maxCapacity: number;
+  leftM: number;
+  leftCenterM: number;
+  centerM: number;
+  rightCenterM: number;
+  rightM: number;
+  fenceHeightM: number;
+  stadiumType: StadiumType;
+  turfType: StadiumTurfType;
+  facilityGrade: number;
+  aging: number;
+  fanSatisfaction: number;
+  pfRuns: number;
+  pfHits: number;
+  pfHr: number;
+}
+
+export function applyStadiumSpecEditInCareer(
+  career: CareerSave,
+  teamId: TeamId,
+  draft: StadiumSpecEditorDraft
+): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  const stId = next.stadiumSystem?.teamOps?.[teamId]?.currentStadiumId;
+  const st = stId ? next.stadiumSystem?.stadiums?.[stId] : undefined;
+  if (!st || !stId) {
+    throw new Error('해당 구단의 구장 데이터를 찾을 수 없습니다.');
+  }
+
+  const prevSnap = {
+    teamId,
+    stadiumId: stId,
+    stadium: cloneObj(st),
+    teamCapacity: KBO_TEAMS[teamId].capacity,
+    teamParkFactor: KBO_TEAMS[teamId].parkFactor,
+  };
+
+  const diffs: EditorFieldDiff[] = [];
+  const push = (field: string, label: string, b: string | number, a: string | number) => {
+    if (String(b) !== String(a)) diffs.push({ field, label, before: String(b), after: String(a) });
+  };
+
+  const nextCap = clamp(Math.round(draft.maxCapacity), 10000, 50000);
+  const nextLeft = clamp(Math.round(draft.leftM), 90, 112);
+  const nextLc = clamp(Math.round(draft.leftCenterM), 105, 126);
+  const nextCenter = clamp(Math.round(draft.centerM), 112, 132);
+  const nextRc = clamp(Math.round(draft.rightCenterM), 105, 126);
+  const nextRight = clamp(Math.round(draft.rightM), 90, 112);
+  const nextFence = clamp(Number(draft.fenceHeightM.toFixed(1)), 1.5, 10.0);
+  const nextFac = clamp(Math.round(draft.facilityGrade), 1, 100);
+  const nextAging = clamp(Math.round(draft.aging), 0, 100);
+  const nextFan = clamp(Math.round(draft.fanSatisfaction), 1, 100);
+  const nextPfRuns = clamp(Math.round(draft.pfRuns), 85, 120);
+  const nextPfHits = clamp(Math.round(draft.pfHits), 85, 120);
+  const nextPfHr = clamp(Math.round(draft.pfHr), 80, 125);
+
+  push('maxCapacity', '수용 인원', st.maxCapacity, nextCap);
+  push('leftM', '좌측 펜스(m)', st.dimensions.leftM, nextLeft);
+  push('centerM', '중앙 펜스(m)', st.dimensions.centerM, nextCenter);
+  push('rightM', '우측 펜스(m)', st.dimensions.rightM, nextRight);
+  push('fenceHeightM', '펜스 높이(m)', st.dimensions.fenceHeightM, nextFence);
+  push('stadiumType', '구장 형태', st.stadiumType, draft.stadiumType);
+  push('turfType', '잔디 종류', st.turfType, draft.turfType);
+  push('facilityGrade', '시설 등급', st.facilityGrade, nextFac);
+  push('aging', '노후도', st.aging, nextAging);
+  push('fanSatisfaction', '팬 만족도', st.fanSatisfaction, nextFan);
+  push('pfRuns', '득점 파크팩터', st.parkFactors.runs, nextPfRuns);
+  push('pfHr', '홈런 파크팩터', st.parkFactors.hr, nextPfHr);
+
+  if (diffs.length === 0) {
+    throw new Error('변경된 구장 항목이 없습니다.');
+  }
+
+  st.maxCapacity = nextCap;
+  st.siteMaxCapacity = Math.max(st.siteMaxCapacity, nextCap);
+  st.dimensions = {
+    ...st.dimensions,
+    leftM: nextLeft,
+    leftCenterM: nextLc,
+    centerM: nextCenter,
+    rightCenterM: nextRc,
+    rightM: nextRight,
+    fenceHeightM: nextFence,
+  };
+  st.stadiumType = draft.stadiumType;
+  st.turfType = draft.turfType;
+  st.facilityGrade = nextFac;
+  st.aging = nextAging;
+  st.fanSatisfaction = nextFan;
+  st.parkFactors = {
+    ...st.parkFactors,
+    runs: nextPfRuns,
+    hits: nextPfHits,
+    hr: nextPfHr,
+    hrLhb: nextPfHr,
+    hrRhb: nextPfHr,
+  };
+  KBO_TEAMS[teamId].capacity = nextCap;
+  KBO_TEAMS[teamId].parkFactor = Number((nextPfRuns / 100).toFixed(2));
+
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'STADIUM',
+    targetId: stId,
+    targetLabel: `${KBO_TEAMS[teamId].shortName} ${st.name}`,
+    summary: `${st.name} 구장 제원·파크팩터 수정 (${diffs.length}건)`,
+    diffs,
+    prevSnapshot: prevSnap,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, logEntry };
+}
+
+export interface ClubStatusEditorDraft {
+  ownerTrust: number;
+  clearFired: boolean;
+  analyticsStaffBonus: number;
+  tradeDeadlineRound: number;
+}
+
+export function applyClubStatusEditInCareer(
+  career: CareerSave,
+  draft: ClubStatusEditorDraft
+): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  const prevSnap = {
+    ownerEval: next.ownerEval ? cloneObj(next.ownerEval) : undefined,
+    analyticsStaffBonus: next.analyticsStaffBonus,
+    tradeDeadlineRound: next.tradeDeadlineRound,
+  };
+
+  const diffs: EditorFieldDiff[] = [];
+  const nextTrust = clamp(Math.round(draft.ownerTrust), 0, 100);
+  const prevTrust = next.ownerEval?.ownerTrust ?? 70;
+  if (prevTrust !== nextTrust) {
+    diffs.push({ field: 'ownerTrust', label: '구단주 신뢰도', before: `${prevTrust}`, after: `${nextTrust}` });
+  }
+  if (!next.ownerEval) {
+    next.ownerEval = {
+      season: next.season,
+      targetRank: 5,
+      targetRankLabel: '5강 진출',
+      targetProfitNote: '안정적 구단 운영',
+      ownerTrust: nextTrust,
+    };
+  } else {
+    next.ownerEval.ownerTrust = nextTrust;
+  }
+  if (draft.clearFired && next.ownerEval.isFired) {
+    next.ownerEval.isFired = false;
+    next.ownerEval.lastSeasonVerdict = '유임 (경고)';
+    diffs.push({ field: 'isFired', label: '해임 상태', before: '해임 통보', after: '해제(유임)' });
+  }
+
+  const nextAnalytics = clamp(Math.round(draft.analyticsStaffBonus), 0, 10);
+  const prevAnalytics = next.analyticsStaffBonus ?? 0;
+  if (prevAnalytics !== nextAnalytics) {
+    diffs.push({ field: 'analyticsStaffBonus', label: '전력분석·스카우트 역량', before: `${prevAnalytics}`, after: `${nextAnalytics}` });
+    next.analyticsStaffBonus = nextAnalytics;
+  }
+
+  const nextDeadline = clamp(Math.round(draft.tradeDeadlineRound), 50, next.totalRegularGames || 144);
+  const prevDeadline = next.tradeDeadlineRound ?? 100;
+  if (prevDeadline !== nextDeadline) {
+    diffs.push({ field: 'tradeDeadlineRound', label: '트레이드 마감 경기수', before: `${prevDeadline}G`, after: `${nextDeadline}G` });
+    next.tradeDeadlineRound = nextDeadline;
+  }
+
+  if (diffs.length === 0) {
+    throw new Error('변경된 구단 운영 상태 항목이 없습니다.');
+  }
+
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-status-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'CLUB_STATUS',
+    targetId: next.playerTeamId,
+    targetLabel: `${KBO_TEAMS[next.playerTeamId].name} 구단 상태`,
+    summary: `구단 운영 상태 수정 (${diffs.map((d) => d.label).join(', ')})`,
+    diffs,
+    prevSnapshot: prevSnap,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, logEntry };
+}
+
+export interface SeasonBatterStatsPatch {
+  G: number;
+  PA: number;
+  AB: number;
+  H: number;
+  B2: number;
+  B3: number;
+  HR: number;
+  RBI: number;
+  R: number;
+  SB: number;
+  BB: number;
+  SO: number;
+}
+
+export interface SeasonPitcherStatsPatch {
+  G: number;
+  GS: number;
+  W: number;
+  L: number;
+  SV: number;
+  HLD: number;
+  outs: number;
+  H: number;
+  BB: number;
+  SO: number;
+  ER: number;
+  HR: number;
+}
+
+export function applyPlayerSeasonStatsEditInCareer(
+  career: CareerSave,
+  playerId: string,
+  patch: { kind: '타자'; stats: SeasonBatterStatsPatch } | { kind: '투수'; stats: SeasonPitcherStatsPatch }
+): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  const p = next.players[playerId];
+  if (!p) throw new Error('선수를 찾을 수 없습니다.');
+  const prevSnap = cloneObj(p);
+  const diffs: EditorFieldDiff[] = [];
+
+  if (patch.kind === '타자') {
+    const s = p.stats as BatterStats;
+    const ns = patch.stats;
+    const g = Math.max(0, Math.round(ns.G));
+    const ab = Math.max(0, Math.round(ns.AB));
+    const bb = Math.max(0, Math.round(ns.BB));
+    const pa = Math.max(ab + bb, Math.round(ns.PA));
+    const h = clamp(Math.round(ns.H), 0, ab);
+    const hr = clamp(Math.round(ns.HR), 0, h);
+    const b2 = clamp(Math.round(ns.B2), 0, Math.max(0, h - hr));
+    const b3 = clamp(Math.round(ns.B3), 0, Math.max(0, h - hr - b2));
+    const tb = h + b2 + 2 * b3 + 3 * hr;
+    const rbi = Math.max(0, Math.round(ns.RBI));
+    const r = Math.max(0, Math.round(ns.R));
+    const sb = Math.max(0, Math.round(ns.SB));
+    const so = clamp(Math.round(ns.SO), 0, ab);
+
+    if ((s.G ?? 0) !== g) diffs.push({ field: 'G', label: '경기(G)', before: String(s.G ?? 0), after: String(g) });
+    if ((s.H ?? 0) !== h) diffs.push({ field: 'H', label: '안타(H)', before: String(s.H ?? 0), after: String(h) });
+    if ((s.HR ?? 0) !== hr) diffs.push({ field: 'HR', label: '홈런(HR)', before: String(s.HR ?? 0), after: String(hr) });
+    if ((s.RBI ?? 0) !== rbi) diffs.push({ field: 'RBI', label: '타점(RBI)', before: String(s.RBI ?? 0), after: String(rbi) });
+    if ((s.SB ?? 0) !== sb) diffs.push({ field: 'SB', label: '도루(SB)', before: String(s.SB ?? 0), after: String(sb) });
+
+    p.stats = {
+      ...s,
+      G: g,
+      PA: pa,
+      AB: ab,
+      H: h,
+      B2: b2,
+      B3: b3,
+      HR: hr,
+      TB: tb,
+      RBI: rbi,
+      R: r,
+      SB: sb,
+      BB: bb,
+      SO: so,
+      isSynthetic: false,
+    };
+  } else {
+    const s = p.stats as PitcherStats;
+    const ns = patch.stats;
+    const g = Math.max(0, Math.round(ns.G));
+    const gs = clamp(Math.round(ns.GS), 0, g);
+    const w = Math.max(0, Math.round(ns.W));
+    const l = Math.max(0, Math.round(ns.L));
+    const sv = Math.max(0, Math.round(ns.SV));
+    const hld = Math.max(0, Math.round(ns.HLD));
+    const outs = Math.max(0, Math.round(ns.outs));
+    const h = Math.max(0, Math.round(ns.H));
+    const bb = Math.max(0, Math.round(ns.BB));
+    const so = Math.max(0, Math.round(ns.SO));
+    const er = Math.max(0, Math.round(ns.ER));
+    const hr = Math.max(0, Math.round(ns.HR));
+
+    if ((s.G ?? 0) !== g) diffs.push({ field: 'G', label: '경기(G)', before: String(s.G ?? 0), after: String(g) });
+    if ((s.W ?? 0) !== w) diffs.push({ field: 'W', label: '승(W)', before: String(s.W ?? 0), after: String(w) });
+    if ((s.SV ?? 0) !== sv) diffs.push({ field: 'SV', label: '세이브(SV)', before: String(s.SV ?? 0), after: String(sv) });
+    if ((s.outs ?? 0) !== outs) diffs.push({ field: 'outs', label: '아웃카운트', before: String(s.outs ?? 0), after: String(outs) });
+    if ((s.SO ?? 0) !== so) diffs.push({ field: 'SO', label: '탈삼진(SO)', before: String(s.SO ?? 0), after: String(so) });
+    if ((s.ER ?? 0) !== er) diffs.push({ field: 'ER', label: '자책(ER)', before: String(s.ER ?? 0), after: String(er) });
+
+    p.stats = {
+      ...s,
+      G: g,
+      GS: gs,
+      W: w,
+      L: l,
+      SV: sv,
+      HLD: hld,
+      outs,
+      H: h,
+      BB: bb,
+      SO: so,
+      ER: er,
+      R: Math.max(er, s.R ?? er),
+      HR: hr,
+      isSynthetic: false,
+    };
+  }
+
+  if (diffs.length === 0) {
+    diffs.push({ field: 'stats', label: '시즌 성적', before: '수정 전', after: '반영 완료' });
+  }
+
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-stats-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'PLAYER_STATS',
+    targetId: p.id,
+    targetLabel: `${KBO_TEAMS[p.teamId].shortName} ${p.name} 시즌 성적`,
+    summary: `${p.name} ${next.season}시즌 성적 수정`,
+    diffs,
+    prevSnapshot: prevSnap,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, logEntry };
+}
+
+export interface DraftCandidateEditorPatch {
+  name: string;
+  school: string;
+  position: Position;
+  ability: number;
+  potential: number;
+  isTwoWay?: boolean;
+  twoWaySecondaryPosition?: Position;
+  revealFull?: boolean;
+}
+
+export function applyDraftCandidateEditInCareer(
+  career: CareerSave,
+  candidateId: number,
+  patch: DraftCandidateEditorPatch
+): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  if (!next.draftState?.candidates) {
+    throw new Error('현재 시즌 신인 드래프트 풀이 없습니다.');
+  }
+  const prevDraft = cloneObj(next.draftState);
+  const cand = next.draftState.candidates.find((c: DraftCandidate) => c.id === candidateId);
+  if (!cand) throw new Error('드래프트 유망주를 찾을 수 없습니다.');
+
+  const diffs: EditorFieldDiff[] = [];
+  const nextName = patch.name.trim() || cand.name;
+  const nextSchool = patch.school.trim() || cand.school;
+  const nextOvr = clamp(Math.round(patch.ability), 35, 99);
+  const nextPot = clamp(Math.round(patch.potential), nextOvr, 99);
+  const nextRole: PlayerRole =
+    patch.position === 'SP' || patch.position === 'RP' || patch.position === 'CL' ? '투수' : '타자';
+
+  if (cand.name !== nextName) diffs.push({ field: 'name', label: '이름', before: cand.name, after: nextName });
+  if (cand.school !== nextSchool) diffs.push({ field: 'school', label: '출신교', before: cand.school, after: nextSchool });
+  if (cand.position !== patch.position) diffs.push({ field: 'position', label: '포지션', before: cand.position, after: patch.position });
+  if (cand.ability !== nextOvr) diffs.push({ field: 'ability', label: 'OVR', before: String(cand.ability), after: String(nextOvr) });
+  if (cand.potential !== nextPot) diffs.push({ field: 'potential', label: 'POT', before: String(cand.potential), after: String(nextPot) });
+  if (Boolean(cand.isTwoWay) !== Boolean(patch.isTwoWay)) {
+    diffs.push({ field: 'isTwoWay', label: '이도류', before: cand.isTwoWay ? 'ON' : 'OFF', after: patch.isTwoWay ? 'ON' : 'OFF' });
+  }
+
+  cand.name = nextName;
+  cand.school = nextSchool;
+  cand.position = patch.position;
+  cand.role = nextRole;
+  cand.ability = nextOvr;
+  cand.potential = nextPot;
+  cand.isTwoWay = Boolean(patch.isTwoWay);
+  cand.twoWaySecondaryPosition = patch.isTwoWay ? (patch.twoWaySecondaryPosition ?? 'DH') : undefined;
+  if (patch.revealFull || cand.scoutAccuracy === '정밀') {
+    cand.scoutedAbility = nextOvr;
+    cand.scoutedPotential = nextPot;
+    cand.scoutAccuracy = '정밀';
+  }
+
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'DRAFT',
+    targetId: String(candidateId),
+    targetLabel: `드래프트 유망주 ${cand.name}`,
+    summary: `신인 유망주 ${cand.name} 수정 (OVR ${nextOvr} / POT ${nextPot})`,
+    diffs: diffs.length > 0 ? diffs : [{ field: 'scout', label: '스카우팅', before: '미확인', after: '정밀 공개' }],
+    prevSnapshot: prevDraft,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, logEntry };
+}
+
+export function applyDraftRevealAllInCareer(
+  career: CareerSave
+): { nextCareer: CareerSave; revealedCount: number; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  if (!next.draftState?.candidates?.length) {
+    throw new Error('현재 시즌 신인 드래프트 풀이 없습니다.');
+  }
+  const prevDraft = cloneObj(next.draftState);
+  let revealedCount = 0;
+  for (const c of next.draftState.candidates) {
+    c.scoutedAbility = c.ability;
+    c.scoutedPotential = c.potential;
+    c.scoutAccuracy = '정밀';
+    revealedCount += 1;
+  }
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-draft-rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'DRAFT',
+    targetId: 'reveal-all',
+    targetLabel: `${next.draftState.season} 신인 드래프트`,
+    summary: `신인 유망주 전원 스카우팅 100% 공개 (${revealedCount}명)`,
+    diffs: [{ field: 'scoutAccuracy', label: '스카우팅 정확도', before: '일부 안개', after: `${revealedCount}명 전원 정밀` }],
+    prevSnapshot: prevDraft,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, revealedCount, logEntry };
+}
+
+export function applyDraftOrderEditInCareer(
+  career: CareerSave,
+  newOrder: TeamId[]
+): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  if (!next.draftState) throw new Error('현재 시즌 신인 드래프트가 없습니다.');
+  const prevDraft = cloneObj(next.draftState);
+  const prevLabel = (next.draftState.draftOrder ?? []).map((t) => KBO_TEAMS[t].shortName).join(' → ');
+  next.draftState.draftOrder = [...newOrder];
+  const nextLabel = newOrder.map((t) => KBO_TEAMS[t].shortName).join(' → ');
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-draft-ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'DRAFT',
+    targetId: 'draft-order',
+    targetLabel: `${next.draftState.season} 드래프트 지명 순서`,
+    summary: `신인 드래프트 1라운드 지명 순서 변경`,
+    diffs: [{ field: 'draftOrder', label: '지명 순서', before: prevLabel, after: nextLabel }],
+    prevSnapshot: prevDraft,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, logEntry };
+}
+
+export type RetiredNumberEditorAction =
+  | {
+      kind: 'ADD';
+      teamId: TeamId;
+      number: number;
+      playerName: string;
+      position: Position;
+      retiredSeason: number;
+      careerSummary: string;
+    }
+  | {
+      kind: 'EDIT';
+      teamId: TeamId;
+      number: number;
+      playerName: string;
+      careerSummary: string;
+    }
+  | {
+      kind: 'REMOVE';
+      teamId: TeamId;
+      number: number;
+    };
+
+export function applyRetiredNumberEditorActionInCareer(
+  career: CareerSave,
+  action: RetiredNumberEditorAction
+): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
+  const next = cloneObj(career);
+  if (!next.leagueHistory) {
+    next.leagueHistory = { retiredNumbers: [], hallOfFame: [], trophies: [], clubRecords: [] };
+  }
+  const prevSnap = {
+    leagueHistory: cloneObj(next.leagueHistory),
+    clubLegendsHof: next.clubLegendsHof ? cloneObj(next.clubLegendsHof) : undefined,
+  };
+
+  let summary = '';
+  const diffs: EditorFieldDiff[] = [];
+
+  if (action.kind === 'ADD') {
+    const num = clamp(Math.round(action.number), 0, 99);
+    const name = action.playerName.trim();
+    if (!name) throw new Error('선수 이름을 입력해 주세요.');
+    if (next.leagueHistory.retiredNumbers.some((r) => r.teamId === action.teamId && r.number === num)) {
+      throw new Error(`${KBO_TEAMS[action.teamId].shortName} #${num}은(는) 이미 영구결번으로 등록되어 있습니다.`);
+    }
+    const rec: RetiredNumberRecord = {
+      teamId: action.teamId,
+      number: num,
+      playerName: name,
+      position: action.position,
+      retiredSeason: clamp(Math.round(action.retiredSeason), 1982, next.season + 5),
+      careerSummary: action.careerSummary.trim() || `${KBO_TEAMS[action.teamId].name} 프랜차이즈 영구결번 레전드`,
+    };
+    next.leagueHistory.retiredNumbers.push(rec);
+    summary = `${KBO_TEAMS[action.teamId].shortName} 영구결번 #${num} ${name} 추가`;
+    diffs.push({ field: 'retiredNumber', label: '영구결번 등록', before: '없음', after: `#${num} ${name}` });
+  } else if (action.kind === 'EDIT') {
+    const target = next.leagueHistory.retiredNumbers.find(
+      (r) => r.teamId === action.teamId && r.number === action.number
+    );
+    if (!target) throw new Error('해당 영구결번 항목을 찾을 수 없습니다.');
+    const oldName = target.playerName;
+    const newName = action.playerName.trim() || oldName;
+    const newSummary = action.careerSummary.trim() || target.careerSummary;
+    if (oldName !== newName) {
+      diffs.push({ field: 'playerName', label: '선수명', before: oldName, after: newName });
+    }
+    if (target.careerSummary !== newSummary) {
+      diffs.push({ field: 'careerSummary', label: '업적', before: target.careerSummary.slice(0, 30), after: newSummary.slice(0, 30) });
+    }
+    target.playerName = newName;
+    target.careerSummary = newSummary;
+    for (const h of next.leagueHistory.hallOfFame ?? []) {
+      if (h.teamId === action.teamId && h.playerName === oldName) {
+        h.playerName = newName;
+      }
+    }
+    for (const cl of next.clubLegendsHof ?? []) {
+      if (cl.teamId === action.teamId && cl.uniformNumber === action.number) {
+        cl.playerName = newName;
+      }
+    }
+    summary = `${KBO_TEAMS[action.teamId].shortName} 영구결번 #${action.number} ${newName} 수정`;
+  } else {
+    const target = next.leagueHistory.retiredNumbers.find(
+      (r) => r.teamId === action.teamId && r.number === action.number
+    );
+    if (!target) throw new Error('해당 영구결번 항목을 찾을 수 없습니다.');
+    next.leagueHistory.retiredNumbers = next.leagueHistory.retiredNumbers.filter(
+      (r) => !(r.teamId === action.teamId && r.number === action.number)
+    );
+    summary = `${KBO_TEAMS[action.teamId].shortName} 영구결번 #${action.number} ${target.playerName} 해제`;
+    diffs.push({ field: 'retiredNumber', label: '영구결번 해제', before: `#${action.number} ${target.playerName}`, after: '해제됨' });
+  }
+
+  const logEntry: EditorChangeLogEntry = {
+    id: `ed-ret-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    mode: 'INGAME',
+    targetType: 'RETIRED_NUMBER',
+    targetId: `${action.teamId}-${action.number}`,
+    targetLabel: `${KBO_TEAMS[action.teamId].shortName} 영구결번 #${action.number}`,
+    summary,
+    diffs: diffs.length > 0 ? diffs : [{ field: 'retiredNumber', label: '영구결번', before: '-', after: summary }],
+    prevSnapshot: prevSnap,
+  };
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, logEntry };
 }

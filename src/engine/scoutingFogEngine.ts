@@ -92,7 +92,7 @@ export function getScoutedRatingDisplay(
   const scoutRec = career.scoutedPlayerIds?.[player.id];
   const isScouted = Boolean(scoutRec && scoutRec.accuracy >= 100);
 
-  if (!fogEnabled || isOwnClub || isRetired || isOverseas || isScouted) {
+  if (!fogEnabled || career.editorRevealAllRatings || isOwnClub || isRetired || isOverseas || isScouted) {
     return {
       isFogged: false,
       accuracyPct: 100,
@@ -102,7 +102,9 @@ export function getScoutedRatingDisplay(
       maxOvr: exactOvr,
       minPot: exactPot,
       maxPot: exactPot,
-      statusLabel: isOwnClub
+      statusLabel: career.editorRevealAllRatings
+        ? '에디터 전체 공개'
+        : isOwnClub
         ? '우리 구단 (정밀 파악)'
         : isOverseas
         ? '해외이적 (해외 리그 소속)'

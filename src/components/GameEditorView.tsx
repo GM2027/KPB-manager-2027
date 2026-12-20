@@ -2,10 +2,14 @@ import { MAX_MLB_POSTINGS_PER_SEASON, normalizeMlbPostingLimit } from '../engine
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
+  Building2,
   Camera,
   CheckCircle2,
   Coins,
+  Download,
   Globe2,
+  GraduationCap,
   History,
   Image as ImageIcon,
   Link2,
@@ -15,6 +19,7 @@ import {
   Search,
   Shield,
   Sliders,
+  Sparkles,
   Trash2,
   Undo2,
   Upload,
@@ -38,6 +43,7 @@ import {
   applyCoachEditToCareer,
   applyOverseasEditToCareer,
   applyPlayerEditToCareer,
+  applyPlayerSeasonStatsEditInCareer,
   applyTeamLogoEditToCareer,
   applyTeamNameEditToCareer,
   ClubFinancesEditorDraft,
@@ -49,6 +55,8 @@ import {
   playerToEditorDraft,
   restoreAllEditorOriginalsInCareer,
   restoreSinglePlayerOriginalInCareer,
+  SeasonBatterStatsPatch,
+  SeasonPitcherStatsPatch,
   undoLastEditorChangeInCareer,
   validateNewPlayerForm,
   validatePlayerEditorDraft,
@@ -70,17 +78,20 @@ import {
 } from '../engine/positionEngine';
 import {
   countPreGameEditorChanges,
+  createEmptyPreGameEditorStore,
   loadPreGameEditorStore,
   resetPreGameEditorStore,
   savePreGameEditorStore,
 } from '../storage/editorStorage';
 import {
+  BatterStats,
   CareerSave,
   ClubInvestments,
   EditorFieldDiff,
   MilitaryStatus,
   CoachEditorPatch,
   OverseasPlayerRecord,
+  PitcherStats,
   PitchTypeName,
   Player,
   Position,
@@ -91,6 +102,8 @@ import {
 } from '../types/kbo';
 import { PlayerPortrait } from './PlayerPortrait';
 import { CoachEditorPanel } from './CoachEditorPanel';
+import { EditorClubToolsPanel } from './EditorClubToolsPanel';
+import { EditorLeagueToolsPanel } from './EditorLeagueToolsPanel';
 import { RetiredCareerEditorPanel } from './RetiredCareerEditorPanel';
 import { ExpansionColorEditor } from './ExpansionColorEditor';
 import { TeamLogo } from './TeamLogo';
@@ -120,7 +133,17 @@ interface GameEditorViewProps {
   onPreGameStoreChanged?: (store: PreGameEditorStore) => void;
 }
 
-type EditorSubTab = 'players' | 'create' | 'logos' | 'finances' | 'coaches' | 'retired' | 'rules' | 'history';
+type EditorSubTab =
+  | 'players'
+  | 'create'
+  | 'logos'
+  | 'finances'
+  | 'coaches'
+  | 'clubTools'
+  | 'leagueTools'
+  | 'retired'
+  | 'rules'
+  | 'history';
 type ScopeFilter = 'ALL' | '1군' | '2군' | '육성' | '상무' | 'FA' | '해외';
 
 interface PendingConfirmState {
@@ -204,7 +227,9 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
 
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [selectedOverseasId, setSelectedOverseasId] = useState<string | null>(null);
-  const [playerEditSection, setPlayerEditSection] = useState<'bio' | 'ratings' | 'position' | 'contract'>('bio');
+  const [playerEditSection, setPlayerEditSection] = useState<'bio' | 'ratings' | 'position' | 'contract' | 'stats'>('bio');
+  const [seasonBatterDraft, setSeasonBatterDraft] = useState<SeasonBatterStatsPatch | null>(null);
+  const [seasonPitcherDraft, setSeasonPitcherDraft] = useState<SeasonPitcherStatsPatch | null>(null);
   const [ootpEditTab, setOotpEditTab] = useState<'batting' | 'pitching' | 'defense' | 'baserunning' | 'personality'>('batting');
 
   const [playerDraft, setPlayerDraft] = useState<PlayerEditorDraft | null>(null);
@@ -327,10 +352,48 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
   useEffect(() => {
     if (selectedPlayerId) {
       if (activeCareer.players[selectedPlayerId]) {
-        setPlayerDraft(playerToEditorDraft(activeCareer.players[selectedPlayerId]));
+        const curPl = activeCareer.players[selectedPlayerId];
+        setPlayerDraft(playerToEditorDraft(curPl));
+        if (curPl.role === '타자') {
+          const st = curPl.stats as BatterStats;
+          setSeasonBatterDraft({
+            G: st.G ?? 0,
+            PA: st.PA ?? 0,
+            AB: st.AB ?? 0,
+            H: st.H ?? 0,
+            B2: st.B2 ?? 0,
+            B3: st.B3 ?? 0,
+            HR: st.HR ?? 0,
+            RBI: st.RBI ?? 0,
+            R: st.R ?? 0,
+            SB: st.SB ?? 0,
+            BB: st.BB ?? 0,
+            SO: st.SO ?? 0,
+          });
+          setSeasonPitcherDraft(null);
+        } else {
+          const st = curPl.stats as PitcherStats;
+          setSeasonPitcherDraft({
+            G: st.G ?? 0,
+            GS: st.GS ?? 0,
+            W: st.W ?? 0,
+            L: st.L ?? 0,
+            SV: st.SV ?? 0,
+            HLD: st.HLD ?? 0,
+            outs: st.outs ?? 0,
+            H: st.H ?? 0,
+            BB: st.BB ?? 0,
+            SO: st.SO ?? 0,
+            ER: st.ER ?? 0,
+            HR: st.HR ?? 0,
+          });
+          setSeasonBatterDraft(null);
+        }
       } else {
         setSelectedPlayerId(null);
         setPlayerDraft(null);
+        setSeasonBatterDraft(null);
+        setSeasonPitcherDraft(null);
       }
     } else if (selectedOverseasId) {
       const ov = (activeCareer.amateurAndOverseas?.overseasPlayers ?? []).find(
@@ -1083,6 +1146,207 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     notify(`새 게임의 한 시즌 MLB 포스팅 한도를 ${limit}명으로 설정했습니다.`, 'success');
   };
 
+  const editorNoInjuries = Boolean(
+    mode === 'INGAME' ? activeCareer.editorNoInjuries : preGameStore.editorNoInjuries
+  );
+  const editorForceTrades = Boolean(
+    mode === 'INGAME' ? activeCareer.editorForceTrades : preGameStore.editorForceTrades
+  );
+  const editorRevealAllRatings = Boolean(
+    mode === 'INGAME' ? activeCareer.editorRevealAllRatings : preGameStore.editorRevealAllRatings
+  );
+
+  const handleToggleSandboxRule = (
+    key: 'editorNoInjuries' | 'editorForceTrades' | 'editorRevealAllRatings',
+    label: string
+  ) => {
+    const currentVal = Boolean(mode === 'INGAME' ? activeCareer[key] : preGameStore[key]);
+    const enabled = !currentVal;
+    if (mode === 'INGAME') {
+      const nextCareer: CareerSave = structuredClone(activeCareer);
+      nextCareer[key] = enabled || undefined;
+      nextCareer.updatedAt = new Date().toISOString();
+      onUpdateCareer?.(nextCareer, activeCareer);
+      notify(`${label}을(를) ${enabled ? '켰습니다' : '껐습니다'}.`, 'success');
+      return;
+    }
+    const nextStore: PreGameEditorStore = {
+      ...preGameStore,
+      [key]: enabled,
+      updatedAt: new Date().toISOString(),
+    };
+    persistPreGameUpdate(
+      { ...activeCareer, [key]: enabled || undefined },
+      nextStore
+    );
+    notify(
+      enabled ? `새 게임에 ${label}을(를) 적용합니다.` : `새 게임의 ${label}을(를) 해제했습니다.`,
+      'success'
+    );
+  };
+
+  const activeSandboxRulesCount =
+    (gmDismissalDisabled ? 1 : 0) +
+    (editorNoInjuries ? 1 : 0) +
+    (editorForceTrades ? 1 : 0) +
+    (editorRevealAllRatings ? 1 : 0);
+
+  const handleApplyPlayerQuickPreset = (
+    preset: 'HEAL' | 'MAX_POTENTIAL' | 'PRIME_25' | 'MILITARY_DONE' | 'FREE_AGENT'
+  ) => {
+    if (!playerDraft) return;
+    const clamp99 = (v: number) => Math.max(1, Math.min(99, Math.round(v)));
+    if (preset === 'HEAL') {
+      setPlayerDraft({
+        ...playerDraft,
+        hasInjury: false,
+        injuryDaysRemaining: 0,
+        fatigue: 0,
+        form: 5,
+        morale: '만족',
+        dissatisfaction: 0,
+      });
+      notify('완전 회복 프리셋이 초안에 반영되었습니다. 상단 저장 버튼을 눌러 확정하세요.', 'info');
+      return;
+    }
+    if (preset === 'MAX_POTENTIAL') {
+      const target = Math.max(playerDraft.ability, playerDraft.potential);
+      const delta = target - playerDraft.ability;
+      setPlayerDraft({
+        ...playerDraft,
+        ability: target,
+        potential: target,
+        contactProxy: clamp99(playerDraft.contactProxy + delta),
+        powerProxy: clamp99(playerDraft.powerProxy + delta),
+        eyeProxy: clamp99(playerDraft.eyeProxy + delta),
+        speedProxy: clamp99(playerDraft.speedProxy + Math.round(delta * 0.6)),
+        defenseProxy: clamp99(playerDraft.defenseProxy + Math.round(delta * 0.7)),
+        stuffProxy: clamp99(playerDraft.stuffProxy + delta),
+        controlProxy: clamp99(playerDraft.controlProxy + delta),
+        movementProxy: clamp99(playerDraft.movementProxy + delta),
+        staminaProxy: clamp99(playerDraft.staminaProxy + Math.round(delta * 0.6)),
+      });
+      notify(`잠재력 만개 (OVR ${target}) 프리셋이 초안에 반영되었습니다. 상단 저장 버튼을 눌러 확정하세요.`, 'info');
+      return;
+    }
+    if (preset === 'PRIME_25') {
+      const mmdd = /^\d{4}-\d{2}-\d{2}$/.test(playerDraft.birthDate)
+        ? playerDraft.birthDate.slice(5)
+        : '05-15';
+      const targetYear = (activeCareer.season || 2027) - 25;
+      setPlayerDraft({
+        ...playerDraft,
+        birthDate: `${targetYear}-${mmdd}`,
+        fatigue: 0,
+        form: 3,
+      });
+      notify(`25세 전성기(${targetYear}-${mmdd}) 프리셋이 초안에 반영되었습니다. 상단 저장 버튼을 눌러 확정하세요.`, 'info');
+      return;
+    }
+    if (preset === 'MILITARY_DONE') {
+      setPlayerDraft({
+        ...playerDraft,
+        militaryStatus: '군필',
+        militaryDischargeDate: '',
+        rosterTier: playerDraft.rosterTier === '대기' ? '1군' : playerDraft.rosterTier,
+      });
+      notify('군필 전환 프리셋이 초안에 반영되었습니다. 상단 저장 버튼을 눌러 확정하세요.', 'info');
+      return;
+    }
+    if (preset === 'FREE_AGENT') {
+      setPlayerDraft({
+        ...playerDraft,
+        rosterTier: 'FA',
+        isFAEligible: true,
+        yearsRemaining: 0,
+      });
+      notify('즉시 FA 전환 프리셋이 초안에 반영되었습니다. 상단 저장 버튼을 눌러 확정하세요.', 'info');
+    }
+  };
+
+  const handleSaveSeasonStats = () => {
+    if (mode !== 'INGAME' || !selectedPlayerId || !playerDraft) return;
+    try {
+      const patch =
+        playerDraft.role === '타자' && seasonBatterDraft
+          ? ({ kind: '타자', stats: seasonBatterDraft } as const)
+          : playerDraft.role === '투수' && seasonPitcherDraft
+            ? ({ kind: '투수', stats: seasonPitcherDraft } as const)
+            : null;
+      if (!patch) return;
+      const { nextCareer, logEntry } = applyPlayerSeasonStatsEditInCareer(
+        activeCareer,
+        selectedPlayerId,
+        patch
+      );
+      onUpdateCareer?.(nextCareer, activeCareer);
+      notify(`${logEntry.summary} 완료`, 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '시즌 성적 저장 오류', 'error');
+    }
+  };
+
+  const handleExportPreGamePreset = () => {
+    try {
+      const json = JSON.stringify(preGameStore, null, 2);
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `KPB_pregame_editor_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      notify('프리게임 에디터 프리셋 JSON 파일을 내보냈습니다.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'JSON 내보내기 오류', 'error');
+    }
+  };
+
+  const handleImportPreGamePreset = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Partial<PreGameEditorStore>;
+      if (!parsed || typeof parsed !== 'object' || (!parsed.playerPatches && !parsed.createdPlayers && !parsed.clubNameOverrides)) {
+        throw new Error('올바른 KPB 프리게임 에디터 프리셋 JSON 파일이 아닙니다.');
+      }
+      const nextStore: PreGameEditorStore = {
+        ...createEmptyPreGameEditorStore(),
+        ...parsed,
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        playerPatches: parsed.playerPatches ?? {},
+        createdPlayers: Array.isArray(parsed.createdPlayers) ? parsed.createdPlayers : [],
+        overseasPatches: parsed.overseasPatches ?? {},
+        coachPatches: parsed.coachPatches ?? {},
+        clubCashOverrides: parsed.clubCashOverrides ?? {},
+        clubBudgetCapOverrides: parsed.clubBudgetCapOverrides ?? {},
+        clubFacilityOverrides: parsed.clubFacilityOverrides ?? {},
+        clubTicketPolicyOverrides: parsed.clubTicketPolicyOverrides ?? {},
+        clubKrwUnpaidOverrides: parsed.clubKrwUnpaidOverrides ?? {},
+        clubLogoOverrides: parsed.clubLogoOverrides ?? {},
+        clubNameOverrides: parsed.clubNameOverrides ?? {},
+        history: Array.isArray(parsed.history) ? parsed.history : [],
+      };
+      const rebuilt = createNewCareer({
+        teamId: 'LG',
+        seed: 2027,
+        skipPreGameEditor: false,
+        preGameEditorStoreOverride: nextStore,
+      });
+      rebuilt.editorHistory = [...nextStore.history];
+      syncActiveTeamIdentityWithPatch(nextStore.clubLogoOverrides, nextStore.clubNameOverrides);
+      persistPreGameUpdate(rebuilt, nextStore);
+      notify(`프리게임 에디터 프리셋(${file.name})을 불러와 적용했습니다.`, 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '프리셋 JSON 불러오기 오류', 'error');
+    }
+  };
+
   const historyList = mode === 'INGAME' ? activeCareer.editorHistory ?? [] : preGameStore.history;
   const totalChangesCount =
     mode === 'PREGAME'
@@ -1200,8 +1464,21 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           },
           { id: 'finances' as const, label: '구단 재정 · 예산', icon: Coins },
           { id: 'coaches' as const, label: '코치 능력치', icon: Users },
-          ...(mode === 'INGAME' ? [{ id: 'retired' as const, label: '은퇴 선수 진로', icon: History }] : []),
-          { id: 'rules' as const, label: gmDismissalDisabled ? '게임 설정 (해고 금지 ON)' : '게임 설정', icon: Sliders },
+          ...(mode === 'INGAME'
+            ? [
+                { id: 'clubTools' as const, label: '구단 일괄 · 구장', icon: Building2 },
+                { id: 'leagueTools' as const, label: '드래프트 · 영구결번', icon: GraduationCap },
+                { id: 'retired' as const, label: '은퇴 선수 진로', icon: History },
+              ]
+            : []),
+          {
+            id: 'rules' as const,
+            label:
+              activeSandboxRulesCount > 0
+                ? `게임 설정 (${activeSandboxRulesCount}개 ON)`
+                : '게임 설정',
+            icon: Sliders,
+          },
           { id: 'history' as const, label: `수정 내역 · 복구 (${historyList.length})`, icon: History },
         ].map((t) => {
           const Icon = t.icon;
@@ -1488,13 +1765,40 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                   </div>
                 </div>
 
-                {/* Inner 4 Edit Section Tabs */}
+                {/* Quick Action Preset Bar */}
+                <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 text-[11px]">
+                  <span className="font-black text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 mr-1">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    원클릭 프리셋
+                  </span>
+                  {(
+                    [
+                      ['HEAL', '완전 회복 (부상·피로·사기)', 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'],
+                      ['MAX_POTENTIAL', '잠재력 만개', 'border-indigo-500/35 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'],
+                      ['PRIME_25', '25세 전성기', 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300'],
+                      ['MILITARY_DONE', '군필 전환', 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300'],
+                      ['FREE_AGENT', '즉시 FA', 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300'],
+                    ] as const
+                  ).map(([key, label, cls]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => handleApplyPlayerQuickPreset(key)}
+                      className={`px-2 py-1 rounded-lg border font-bold hover:brightness-95 dark:hover:brightness-110 transition ${cls}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Inner Edit Section Tabs */}
                 <div className="flex flex-wrap gap-1.5 text-xs">
                   {[
                     { id: 'bio' as const, label: '프로필 · 신체 · 등번호' },
                     { id: 'ratings' as const, label: '오버롤 · 포텐셜 · 세부 능력치' },
                     { id: 'position' as const, label: playerDraft.role === '타자' ? '포지션 · 숙련도 (0~100)' : '투수 보직 · 포지션' },
                     { id: 'contract' as const, label: '소속 · 병역 · 계약 · 부상 · 특성' },
+                    ...(mode === 'INGAME' ? [{ id: 'stats' as const, label: `${activeCareer.season}시즌 성적` }] : []),
                   ].map((s) => (
                     <button
                       key={s.id}
@@ -3117,6 +3421,249 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                         </div>
                       )}
                     </div>
+
+                    {/* Extended Attributes: Two-Way / Growth Curve / Service Years / Foreign Adaptation */}
+                    <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-3">
+                      <div className="font-black text-slate-700 dark:text-slate-200">
+                        심화 속성 (투타겸업 · 성장 곡선 · 서비스 연수 · 외국인 적응도)
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                        <div className="space-y-1">
+                          <span className="font-bold block">투타겸업 (이도류)</span>
+                          <div className="flex items-center gap-2">
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(playerDraft.isTwoWay)}
+                                onChange={(e) =>
+                                  setPlayerDraft({
+                                    ...playerDraft,
+                                    isTwoWay: e.target.checked,
+                                    twoWaySecondaryPosition: e.target.checked
+                                      ? playerDraft.twoWaySecondaryPosition || 'DH'
+                                      : '',
+                                  })
+                                }
+                                className="accent-indigo-600"
+                              />
+                              <span>이도류 활성</span>
+                            </label>
+                            {playerDraft.isTwoWay && (
+                              <select
+                                value={playerDraft.twoWaySecondaryPosition || 'DH'}
+                                onChange={(e) =>
+                                  setPlayerDraft({
+                                    ...playerDraft,
+                                    twoWaySecondaryPosition: e.target.value as Position,
+                                  })
+                                }
+                                className="flex-1 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                              >
+                                {ALL_HITTER_LINEUP_POSITIONS.map((pos) => (
+                                  <option key={pos} value={pos}>
+                                    겸업 {pos}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        </div>
+
+                        <label className="space-y-1">
+                          <span className="font-bold">성장 곡선 프로필</span>
+                          <select
+                            value={playerDraft.growthCurveProfile ?? ''}
+                            onChange={(e) =>
+                              setPlayerDraft({
+                                ...playerDraft,
+                                growthCurveProfile: e.target.value as PlayerEditorDraft['growthCurveProfile'],
+                              })
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                          >
+                            <option value="">자동 (기본)</option>
+                            <option value="조숙형">조숙형 (초반 급성장)</option>
+                            <option value="표준">표준</option>
+                            <option value="대기만성">대기만성 (후반 전성기)</option>
+                            <option value="철강왕">철강왕 (에이징 완만)</option>
+                          </select>
+                        </label>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="space-y-1">
+                            <span className="font-bold">1군 서비스 연수</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={25}
+                              value={playerDraft.serviceYears ?? 0}
+                              onChange={(e) =>
+                                setPlayerDraft({ ...playerDraft, serviceYears: Number(e.target.value) })
+                              }
+                              className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
+                            />
+                          </label>
+                          <label className="space-y-1">
+                            <span className="font-bold">현 구단 시즌</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={25}
+                              value={playerDraft.clubTenureSeasons ?? 0}
+                              onChange={(e) =>
+                                setPlayerDraft({ ...playerDraft, clubTenureSeasons: Number(e.target.value) })
+                              }
+                              className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
+                            />
+                          </label>
+                        </div>
+
+                        {playerDraft.category !== '국내' && (
+                          <>
+                            <label className="space-y-1">
+                              <span className="font-bold">KBO 적응도 (0~100)</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={playerDraft.kboAdaptation ?? 65}
+                                onChange={(e) =>
+                                  setPlayerDraft({ ...playerDraft, kboAdaptation: Number(e.target.value) })
+                                }
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
+                              />
+                            </label>
+                            <label className="space-y-1">
+                              <span className="font-bold">외국인 적응 성향</span>
+                              <select
+                                value={playerDraft.foreignAdaptationProfile ?? ''}
+                                onChange={(e) =>
+                                  setPlayerDraft({
+                                    ...playerDraft,
+                                    foreignAdaptationProfile: e.target
+                                      .value as PlayerEditorDraft['foreignAdaptationProfile'],
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                              >
+                                <option value="">자동 (기본)</option>
+                                <option value="빠른적응">빠른적응</option>
+                                <option value="표준">표준</option>
+                                <option value="적응난항">적응난항</option>
+                              </select>
+                            </label>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Section 5 (INGAME): Current Season 1군 Stats Editor */}
+                {playerEditSection === 'stats' && mode === 'INGAME' && (
+                  <div className="space-y-4 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+                      <div className="flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 team-accent-text" />
+                        <div>
+                          <div className="font-black text-sm">
+                            {activeCareer.season}시즌 1군 성적 직접 수정
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            누적 스탯을 즉시 수정하고 기록실·타이틀 레이스에 반영합니다. (직전 취소 지원)
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSaveSeasonStats}
+                        className="px-3.5 py-1.5 rounded-lg team-accent-btn font-black inline-flex items-center gap-1.5"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>시즌 성적 즉시 반영</span>
+                      </button>
+                    </div>
+
+                    {playerDraft.role === '타자' && seasonBatterDraft ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {(
+                          [
+                            ['G', '경기 (G)'],
+                            ['PA', '타석 (PA)'],
+                            ['AB', '타수 (AB)'],
+                            ['H', '안타 (H)'],
+                            ['B2', '2루타 (2B)'],
+                            ['B3', '3루타 (3B)'],
+                            ['HR', '홈런 (HR)'],
+                            ['RBI', '타점 (RBI)'],
+                            ['R', '득점 (R)'],
+                            ['SB', '도루 (SB)'],
+                            ['BB', '볼넷 (BB)'],
+                            ['SO', '삼진 (SO)'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <label key={k} className="space-y-1">
+                            <span className="font-bold">{label}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={seasonBatterDraft[k]}
+                              onChange={(e) =>
+                                setSeasonBatterDraft({
+                                  ...seasonBatterDraft,
+                                  [k]: Math.max(0, Number(e.target.value)),
+                                })
+                              }
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    ) : playerDraft.role === '투수' && seasonPitcherDraft ? (
+                      <div className="space-y-2">
+                        <div className="text-[11px] text-slate-500">
+                          투구 이닝은 아웃카운트 기준입니다 (예: 1이닝 = 3아웃, 100이닝 = 300아웃, 현재{' '}
+                          <strong className="font-mono-stats">
+                            {Math.floor(seasonPitcherDraft.outs / 3)}.{seasonPitcherDraft.outs % 3} IP
+                          </strong>
+                          ).
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          {(
+                            [
+                              ['G', '등판 (G)'],
+                              ['GS', '선발 (GS)'],
+                              ['W', '승 (W)'],
+                              ['L', '패 (L)'],
+                              ['SV', '세이브 (SV)'],
+                              ['HLD', '홀드 (HLD)'],
+                              ['outs', '아웃카운트 (IP×3)'],
+                              ['H', '피안타 (H)'],
+                              ['BB', '볼넷 (BB)'],
+                              ['SO', '탈삼진 (SO)'],
+                              ['ER', '자책점 (ER)'],
+                              ['HR', '피홈런 (HR)'],
+                            ] as const
+                          ).map(([k, label]) => (
+                            <label key={k} className="space-y-1">
+                              <span className="font-bold">{label}</span>
+                              <input
+                                type="number"
+                                min={0}
+                                value={seasonPitcherDraft[k]}
+                                onChange={(e) =>
+                                  setSeasonPitcherDraft({
+                                    ...seasonPitcherDraft,
+                                    [k]: Math.max(0, Number(e.target.value)),
+                                  })
+                                }
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </>
@@ -3994,6 +4541,24 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
         <CoachEditorPanel career={activeCareer} teamIds={editorTeamIds} mode={mode} onSave={handleReviewCoachSave} />
       )}
 
+      {subTab === 'clubTools' && mode === 'INGAME' && (
+        <EditorClubToolsPanel
+          career={activeCareer}
+          teamIds={editorTeamIds}
+          onUpdateCareer={onUpdateCareer}
+          notify={(msg, type) => notify(msg, type === 'err' ? 'error' : type === 'ok' ? 'success' : 'info')}
+        />
+      )}
+
+      {subTab === 'leagueTools' && mode === 'INGAME' && (
+        <EditorLeagueToolsPanel
+          career={activeCareer}
+          teamIds={editorTeamIds}
+          onUpdateCareer={onUpdateCareer}
+          notify={(msg, type) => notify(msg, type === 'err' ? 'error' : type === 'ok' ? 'success' : 'info')}
+        />
+      )}
+
       {subTab === 'retired' && mode === 'INGAME' && (
         <RetiredCareerEditorPanel career={activeCareer} onUpdateCareer={onUpdateCareer} notify={notify} />
       )}
@@ -4194,6 +4759,90 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
               ))}
             </select>
           </div>
+
+          <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-sm font-black">부상 방지 모드</h3>
+              <p className="text-slate-600 dark:text-slate-300">
+                경기 중 및 경기 후 발생하는 모든 선수 부상을 차단합니다. (기존에 이미 부상 중인 선수는 회복되거나 에디터로 완치해야 합니다.)
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {mode === 'PREGAME'
+                  ? '앞으로 시작하는 새 게임에 적용됩니다. 창단 모드도 포함됩니다.'
+                  : '현재 세이브의 모든 리그 경기 시뮬레이션에 즉시 적용됩니다.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={editorNoInjuries}
+              aria-label="부상 방지 모드"
+              onClick={() => handleToggleSandboxRule('editorNoInjuries', '부상 방지 모드')}
+              className={`shrink-0 px-4 py-2 rounded-lg font-bold border ${
+                editorNoInjuries
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {editorNoInjuries ? '켜짐' : '꺼짐'}
+            </button>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-sm font-black">트레이드 무조건 수락 모드</h3>
+              <p className="text-slate-600 dark:text-slate-300">
+                상대 AI 구단이 구단주·전력 가치 판단을 생략하고 모든 정상 트레이드 제안을 즉시 수락합니다.
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {mode === 'PREGAME'
+                  ? '앞으로 시작하는 새 게임에 적용됩니다.'
+                  : '트레이드 화면에서 제안을 제출하면 가치 차이와 무관하게 즉시 성사됩니다.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={editorForceTrades}
+              aria-label="트레이드 무조건 수락 모드"
+              onClick={() => handleToggleSandboxRule('editorForceTrades', '트레이드 무조건 수락 모드')}
+              className={`shrink-0 px-4 py-2 rounded-lg font-bold border ${
+                editorForceTrades
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {editorForceTrades ? '켜짐' : '꺼짐'}
+            </button>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-sm font-black">스카우팅 안개 전체 해제 (능력치 완전 공개)</h3>
+              <p className="text-slate-600 dark:text-slate-300">
+                타 구단 선수와 유망주의 능력치 오차(스카우팅 안개)를 제거하고 정확한 실제 능력치를 바로 표시합니다.
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {mode === 'PREGAME'
+                  ? '앞으로 시작하는 새 게임에 적용됩니다.'
+                  : '선수 상세·FA·트레이드·스카우팅 화면에서 모든 선수의 실제 OVR/POT가 즉시 표시됩니다.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={editorRevealAllRatings}
+              aria-label="스카우팅 안개 전체 해제"
+              onClick={() => handleToggleSandboxRule('editorRevealAllRatings', '스카우팅 안개 전체 해제')}
+              className={`shrink-0 px-4 py-2 rounded-lg font-bold border ${
+                editorRevealAllRatings
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {editorRevealAllRatings ? '켜짐' : '꺼짐'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -4207,7 +4856,29 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                 모든 변경 전후 이력이 기록되며 직전 변경 취소(Undo) 또는 전체 원본 복구가 가능합니다.
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {mode === 'PREGAME' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleExportPreGamePreset}
+                    className="px-3 py-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold inline-flex items-center gap-1 hover:bg-indigo-500/20"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>프리셋 JSON 내보내기</span>
+                  </button>
+                  <label className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold inline-flex items-center gap-1 hover:bg-emerald-500/20 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>프리셋 JSON 불러오기</span>
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={(e) => void handleImportPreGamePreset(e)}
+                      className="hidden"
+                    />
+                  </label>
+                </>
+              )}
               <button
                 type="button"
                 disabled={historyList.length === 0}

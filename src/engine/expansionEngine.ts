@@ -790,6 +790,9 @@ export function createExpansionCareer(
   // 창단 모드는 프리게임 선수 수정은 적용하지 않지만 해고 금지 모드·포스팅 한도는 반영
   const preGameRules = loadPreGameEditorStore();
   if (preGameRules.gmDismissalDisabled) base.gmDismissalDisabled = true;
+  if (preGameRules.editorNoInjuries) base.editorNoInjuries = true;
+  if (preGameRules.editorForceTrades) base.editorForceTrades = true;
+  if (preGameRules.editorRevealAllRatings) base.editorRevealAllRatings = true;
   const postingLimit = normalizeMlbPostingLimit(preGameRules.maxMlbPostingsPerSeason);
   if (postingLimit > 1) base.maxMlbPostingsPerSeason = postingLimit;
   base.playerTeamId = '신생';
