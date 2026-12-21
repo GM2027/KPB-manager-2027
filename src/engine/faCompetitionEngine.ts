@@ -1479,7 +1479,7 @@ function finalizeOverseasFaMlbSigningInPlace(
     career.transactionLogs.unshift({
       id: `tx-mlb-ofa-${career.season}-${p.id}`,
       date: dateStr,
-      type: '포스팅',
+      type: '계약',
       teamId: fromTeamId,
       summary: `[해외 FA MLB 이적] ${p.name} → ${offer.mlbTeam} (${offer.years}년 $${offer.guaranteedUsdMillions}M)`,
       detail: '해외 FA 자격으로 구단 승인 없이 MLB 구단과 직접 계약 체결 (이적료 없음)',
@@ -3127,6 +3127,21 @@ export function resolveRemainingAiFaCompetitionInPlace(
     if (isReleasedPlayerBoundForUlsan(career, p)) continue;
 
     evaluateAiClubBidsForPlayerInPlace(career, state, neg, p, rankByTeam, dateStr, rng);
+    const activeMlbOffer = neg.mlbStatus === 'MLB제안접수' ? neg.mlbOffer : undefined;
+    const topKboScoreForMlbCheck = neg.bids[0]?.score ?? 0;
+    if (activeMlbOffer && activeMlbOffer.score > topKboScoreForMlbCheck) {
+      const failChance = activeMlbOffer.guaranteedUsdMillions < 18 ? 0.24 : 0.08;
+      if (rng.next() >= failChance) {
+        finalizeOverseasFaMlbSigningInPlace(career, neg, p, activeMlbOffer, dateStr);
+        summaries.push(`MLB ${activeMlbOffer.mlbTeam} ← ${p.name} (해외 FA)`);
+        continue;
+      } else {
+        neg.mlbStatus = 'MLB협상결렬';
+        neg.mlbFailureReason = `${activeMlbOffer.mlbTeam} 계약 합의 불발 → KBO 잔류`;
+        neg.mlbOffer = undefined;
+      }
+    }
+
     const lifetimeRetention = isLifetimeOneClubFaRetentionPlayer(career, p, neg.formerTeamId);
     if (lifetimeRetention.isLifetimeAnchor) {
       if (neg.formerTeamId === career.playerTeamId) {
@@ -3148,25 +3163,11 @@ export function resolveRemainingAiFaCompetitionInPlace(
       continue;
     }
 
-    const activeMlbOffer = neg.mlbStatus === 'MLB제안접수' ? neg.mlbOffer : undefined;
     const aiWinner = neg.bids.find((b) => {
       if (b.teamId === career.playerTeamId) return false;
       const isOrig = b.teamId === neg.formerTeamId;
       return isOrig || Boolean(p.releasedAfter2026) || (state.externalSigningsByTeam[b.teamId] ?? 0) < MAX_EXTERNAL_FA_PER_CLUB;
     });
-
-    if (activeMlbOffer && activeMlbOffer.score > (aiWinner?.score ?? 0)) {
-      const failChance = activeMlbOffer.guaranteedUsdMillions < 18 ? 0.24 : 0.08;
-      if (rng.next() >= failChance) {
-        finalizeOverseasFaMlbSigningInPlace(career, neg, p, activeMlbOffer, dateStr);
-        summaries.push(`MLB ${activeMlbOffer.mlbTeam} ← ${p.name} (해외 FA)`);
-        continue;
-      } else {
-        neg.mlbStatus = 'MLB협상결렬';
-        neg.mlbFailureReason = `${activeMlbOffer.mlbTeam} 계약 합의 불발 → KBO 잔류`;
-        neg.mlbOffer = undefined;
-      }
-    }
 
     if (aiWinner) {
       finalizeAiClubFaSigningInPlace(career, state, neg, p, aiWinner, dateStr);

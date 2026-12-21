@@ -509,6 +509,7 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
       league: startCfg.league,
       clubName,
       contractYearsRemaining: mlbRec?.contractYears ?? 3,
+      contractStartSeason: mlbRec?.seasonExported ?? career.season,
       annualSalaryUsdThousands: annualUsdK,
       contractType: startCfg.contractType,
       minorOptionsRemaining: startCfg.minorOptionsRemaining,
@@ -521,7 +522,7 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
         ? `KBO 해외 FA 진출(전 소속 ${origShort}) — 완전 FA 신분으로 국내 복귀 시 원소속 제한 없이 전 구단 자유 계약 가능`
         : `KBO 포스팅 진출(${origShort} 원소속) — 임의탈퇴 신분으로 국내 복귀 시 원소속 구단(${origShort}) 단독 복귀권 적용`,
       currentSeasonStats: {
-        season: career.season,
+        season: mlbRec?.seasonExported ?? career.season,
         league: startCfg.league,
         clubName,
         g: 0,

@@ -14,7 +14,10 @@ import {
 import {
   evaluateOverseasFaMlbOffer,
   isOverseasFaEligible,
+  resolveRemainingAiFaCompetitionInPlace,
+  syncFaCompetitionMarketInPlace,
 } from '../faCompetitionEngine';
+import { buildStoveLeagueReport } from '../stoveLeagueSpringCampEngine';
 import { SeededRng } from '../rng';
 import {
   ensureAmateurAndOverseasStateInPlace,
@@ -274,6 +277,54 @@ import {
     strongMlbOfferCount >= 3,
     `Prime OVR 86 overseas FA with 적극희망 should receive competitive MLB offers (score>=125), got ${strongMlbOfferCount}/10`
   );
+
+  // 5. 개막 직전 미계약 FA 정리(resolveRemainingAiFaCompetitionInPlace)에서 원클럽맨 레전드라도
+  //    더 강한 MLB 해외 FA 오퍼가 있으면 강제 잔류로 가로채지 않고 MLB 계약을 우선 처리하는지 검증
+  const mlbAnchorCareer = createNewCareer({ teamId: '한화', gmName: '개막정리검증', seed: 20271230, skipPreGameEditor: true });
+  mlbAnchorCareer.phase = 'OFFSEASON';
+  const anchor = Object.values(mlbAnchorCareer.players).find((p) => p.name === '김도용')!;
+  anchor.age = 26;
+  anchor.serviceYears = 8;
+  anchor.rosterTier = 'FA';
+  anchor.formerTeamId = 'KIA';
+  anchor.contract.yearsRemaining = 0;
+  anchor.contract.isFAEligible = true;
+  syncFaCompetitionMarketInPlace(mlbAnchorCareer, '2027-11-26');
+  const anchorNeg = mlbAnchorCareer.faCompetition!.negotiations[anchor.id];
+  assert.ok(anchorNeg, 'Anchor negotiation should exist');
+  anchorNeg.mlbStatus = 'MLB제안접수';
+  anchorNeg.mlbOffer = {
+    mlbTeam: 'Los Angeles Dodgers',
+    years: 5,
+    guaranteedUsdMillions: 95,
+    krwEquivalentBillion: 1282.5,
+    score: 175,
+    evaluationNote: '테스트 최정상 오퍼',
+    submittedDate: '2027-11-26',
+  };
+  resolveRemainingAiFaCompetitionInPlace(mlbAnchorCareer, '2028-03-10');
+  assert.equal(
+    anchorNeg.mlbStatus,
+    'MLB진출확정',
+    'Strong MLB overseas FA offer must be resolved before forced lifetime-anchor KBO retention'
+  );
+  assert.equal(anchor.rosterTier, '해외이적');
+
+  // 6. 백필 시 contractStartSeason 보존 + 스토브리그 리포트 해외 FA 뉴스 '해외진출' 태그 검증
+  mlbAnchorCareer.amateurAndOverseas = undefined;
+  const backfilled = ensureAmateurAndOverseasStateInPlace(mlbAnchorCareer);
+  const backfilledAnchor = backfilled.overseasPlayers.find((o) => o.name === anchor.name);
+  assert.ok(backfilledAnchor, 'Backfilled overseas player should exist');
+  assert.equal(
+    backfilledAnchor.contractStartSeason,
+    mlbAnchorCareer.season + 1,
+    'Backfilled KBO overseas player must preserve contractStartSeason for upcoming debut rollover'
+  );
+
+  const stove = buildStoveLeagueReport(mlbAnchorCareer);
+  const mlbMove = stove.leagueHotMoves.find((m) => m.headline.includes('해외 FA MLB 진출 확정'));
+  assert.ok(mlbMove, 'Stove league hot moves should include overseas FA MLB signing');
+  assert.equal(mlbMove.tag, '해외진출', 'Overseas FA MLB signing must be tagged 해외진출, not FA');
 }
 
 console.log('postingVsFaSeparation.test.ts: ALL PASSED');

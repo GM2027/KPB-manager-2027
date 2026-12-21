@@ -276,15 +276,21 @@ export function buildStoveLeagueReport(career: CareerSave): StoveLeagueReport {
       ? `주축 이탈(${outgoingHighlights.length}건)의 공백을 메우기 위해 FA·트레이드·스프링캠프 유망주 발굴이 중요합니다.`
       : `기존 주축 전력을 안정적으로 지키며 ${targetSeason}시즌 스프링캠프에서 5선발·백업 경쟁 구도를 완성할 단계입니다.`;
 
-  // 리그 전체 스토브리그 핫이슈 수집
+  // 리그 전체 스토브리그 핫이슈 수집 (주요 빅딜 isHighlight 우선 노출 + 최신순 유지)
   const leagueHotMoves: StoveLeagueReport['leagueHotMoves'] = [];
-  for (const n of career.newsFeed ?? []) {
-    if (n.season !== targetSeason && n.season !== prevSeason) continue;
+  const relevantStoveNews = (career.newsFeed ?? []).filter(
+    (n) => n.season === targetSeason || n.season === prevSeason
+  );
+  const prioritizedStoveNews = [
+    ...relevantStoveNews.filter((n) => n.isHighlight),
+    ...relevantStoveNews.filter((n) => !n.isHighlight),
+  ];
+  for (const n of prioritizedStoveNews) {
     const h = n.headline;
     let tag: StoveLeagueReport['leagueHotMoves'][number]['tag'] | null = null;
-    if (/(FA|자유계약)/.test(h)) tag = 'FA';
+    if (/(MLB|NPB|포스팅|마이너리그|역수출|해외\s*FA|해외\s*직행)/.test(h)) tag = '해외진출';
+    else if (/(FA|자유계약)/.test(h)) tag = 'FA';
     else if (/트레이드/.test(h)) tag = '트레이드';
-    else if (/(MLB|NPB|포스팅|마이너리그|역수출)/.test(h)) tag = '해외진출';
     else if (/(외국인|아시아쿼터)/.test(h)) tag = '외국인';
     else if (/(감독|코치)/.test(h)) tag = '코칭';
     else if (/(스토브리그|마무리캠프|드라이브라인|스프링캠프|2차 드래프트)/.test(h)) tag = '스토브리그';
