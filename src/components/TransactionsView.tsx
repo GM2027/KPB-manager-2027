@@ -343,7 +343,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
                   : `· FA ${item.grade}등급 (${item.tierLabel})`}
               </span>
             )}
-            {isOverseasFaEligible(p) && p.age < 34 && !neg?.mlbOffer && neg?.mlbStatus !== 'MLB협상결렬' && (
+            {isOverseasFaEligible(p) && p.age < 33 && p.ability >= 80 && !neg?.mlbOffer && neg?.mlbStatus !== 'MLB협상결렬' && (
               <span
                 title="해외 FA 자격 보유 — 구단 승인 없이 FA 시장에서 MLB 구단 제안을 받아 직접 진출 가능"
                 className="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/45 text-[10px] font-bold text-sky-700 dark:text-sky-300 shrink-0"

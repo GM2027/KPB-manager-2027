@@ -1327,10 +1327,12 @@ export function evaluateOverseasFaMlbOffer(
     (p.overseasInterest === '적극희망' ? 0.14 : p.overseasInterest === '관심' ? 0.06 : 0) +
     (p.mlbPostingAttempted ? 0.06 : 0);
   const offerProb =
-    effectiveScore >= 92
+    effectiveScore >= 94
+      ? 1.0
+      : effectiveScore >= 92
       ? 0.96
       : Math.min(
-          0.88,
+          0.90,
           (effectiveScore >= 89
             ? 0.78
             : effectiveScore >= 86

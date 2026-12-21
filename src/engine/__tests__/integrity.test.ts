@@ -3723,7 +3723,7 @@ function runAllTests() {
 
     // KBO-origin returnee (e.g. 이정휘/김하승/김혜승 등 해외파 KBO출신) returns to original club (NOT rookie draft) when released
     const alumniCand = aoCareer.amateurAndOverseas!.overseasPlayers.find(
-      (o) => o.originCategory === 'KBO출신(포스팅·FA)' && o.originalKboTeamId
+      (o) => (o.originCategory === 'KBO출신(포스팅)' || o.originCategory === 'KBO출신(포스팅·FA)') && o.originalKboTeamId
     )!;
     assert.ok(alumniCand && alumniCand.originalKboTeamId, 'Must have a KBO-origin overseas player in 2027 baseline');
     const origClubId = alumniCand.originalKboTeamId!;
@@ -3731,7 +3731,10 @@ function runAllTests() {
     const kboAlumni = alumniReturnCareer.amateurAndOverseas!.overseasPlayers.find(
       (o) => o.permanentId === alumniCand.permanentId
     )!;
-    assert.equal(kboAlumni.originCategory, 'KBO출신(포스팅·FA)');
+    assert.ok(
+      kboAlumni.originCategory === 'KBO출신(포스팅)' || kboAlumni.originCategory === 'KBO출신(포스팅·FA)',
+      `Expected KBO posting originCategory, got ${kboAlumni.originCategory}`
+    );
     assert.equal(kboAlumni.originalKboTeamId, origClubId);
     kboAlumni.contractYearsRemaining = 0;
     kboAlumni.status = '방출대기';

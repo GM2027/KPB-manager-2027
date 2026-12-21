@@ -4339,6 +4339,8 @@ export function signOverseasReturneeForTeamInPlace(
   const dateStr = options?.dateStr ?? getCurrentCareerDate(next).isoDate;
   const terms = getOverseasReturneeContractTerms(cand, teamId, options?.priceScale ?? 1.0);
   const { hasOriginalClub, isOriginalClub, years: finalYears, finalTotal, signingBonus, annualSalary } = terms;
+  const isOverseasFaReturn = cand.returnPath === '해외FA자유복귀';
+  const prevClubShort = cand.originalKboTeamId ? KBO_TEAMS[cand.originalKboTeamId].shortName : null;
 
   if (teamId === next.playerTeamId) {
     if (
@@ -4442,7 +4444,9 @@ export function signOverseasReturneeForTeamInPlace(
       totalValue: finalTotal,
       startSeason: contractStartSeason,
       endSeason: contractStartSeason + finalYears - 1,
-      note: hasOriginalClub
+      note: isOverseasFaReturn
+        ? `해외 FA 자유 복귀 계약 (${displayOverseasClub}${prevClubShort ? ` · 전 소속 ${prevClubShort}` : ''})`
+        : hasOriginalClub
         ? `해외 복귀 계약 (${displayOverseasClub} · 원소속 ${KBO_TEAMS[cand.originalKboTeamId!].shortName})`
         : `해외 직행 선수 KBO 입단 계약 (${displayOverseasClub} · 원소속 없음)`,
     };
@@ -4461,7 +4465,7 @@ export function signOverseasReturneeForTeamInPlace(
       fromSeason: contractStartSeason,
       transferDate: dateStr,
       moveType: '해외파 복귀',
-      note: hasOriginalClub ? '해외파 KBO 복귀' : '해외 직행 KBO 입단',
+      note: isOverseasFaReturn ? '해외 FA KBO 자유 복귀' : hasOriginalClub ? '해외파 KBO 복귀' : '해외 직행 KBO 입단',
     });
     existingDeparted.isOneClubMan =
       new Set(
@@ -4509,9 +4513,9 @@ export function signOverseasReturneeForTeamInPlace(
           ? '복무 중'
           : matchedOv.militaryStatus
         : '군필',
-      serviceYears: hasOriginalClub ? 7 : 0,
+      serviceYears: isOverseasFaReturn ? 8 : hasOriginalClub ? 7 : 0,
       clubTenureSeasons: isOriginalClub ? 7 : 1,
-      registrationDays: hasOriginalClub ? 1015 : 0,
+      registrationDays: isOverseasFaReturn ? 1160 : hasOriginalClub ? 1015 : 0,
       seasonRatingDelta: 0,
       lastEvaluatedAtTeamGames: next.gamesPlayed,
       morale: '만족',
@@ -4527,7 +4531,9 @@ export function signOverseasReturneeForTeamInPlace(
         totalValue: finalTotal,
         startSeason: contractStartSeason,
         endSeason: contractStartSeason + finalYears - 1,
-        note: hasOriginalClub
+        note: isOverseasFaReturn
+          ? `해외 FA 자유 복귀 계약 (${displayOverseasClub}${prevClubShort ? ` · 전 소속 ${prevClubShort}` : ''})`
+          : hasOriginalClub
           ? `해외 복귀 계약 (${displayOverseasClub} · 원소속 ${KBO_TEAMS[cand.originalKboTeamId!].shortName})`
           : `해외 직행 선수 KBO 입단 계약 (${displayOverseasClub} · 원소속 없음)`,
       },
@@ -4535,7 +4541,9 @@ export function signOverseasReturneeForTeamInPlace(
       postseasonStats: cand.role === '타자' ? emptyBatterStats() : emptyPitcherStats(),
       acquisitionInfo: {
         type: 'FA/트레이드',
-        label: hasOriginalClub
+        label: isOverseasFaReturn
+          ? `해외 FA 자유 복귀 (${displayOverseasClub})`
+          : hasOriginalClub
           ? `해외 복귀 (${displayOverseasClub})`
           : `해외 직행 입단 (${displayOverseasClub} · 원소속 없음)`,
       },
@@ -4584,7 +4592,7 @@ export function signOverseasReturneeForTeamInPlace(
       fromSeason: contractStartSeason,
       transferDate: dateStr,
       moveType: '해외파 복귀',
-      note: hasOriginalClub ? '해외파 KBO 복귀' : '해외 직행 KBO 입단',
+      note: isOverseasFaReturn ? '해외 FA KBO 자유 복귀' : hasOriginalClub ? '해외파 KBO 복귀' : '해외 직행 KBO 입단',
     });
     player.careerTeamHistory = history;
     player.isOneClubMan =
@@ -4645,7 +4653,9 @@ export function signOverseasReturneeForTeamInPlace(
   syncSeasonRookieEligibilityInPlace(next);
 
   const teamShort = KBO_TEAMS[teamId].shortName;
-  const detailText = !hasOriginalClub
+  const detailText = isOverseasFaReturn
+    ? `KBO 해외 FA 진출 선수(${prevClubShort ? `전 소속 ${prevClubShort} · ` : ''}원소속 제한 없음) · 전 구단 자유 계약 복귀`
+    : !hasOriginalClub
     ? '고교 졸업 후 해외 직행 선수(원소속 구단 없음) · 전 구단 동등 조건 계약'
     : isOriginalClub
     ? `원소속 구단(${KBO_TEAMS[cand.originalKboTeamId!].shortName}) 우선협상권 적용`
@@ -4688,7 +4698,7 @@ export function signOverseasReturneeForTeamInPlace(
       previousTeamLabel: displayOverseasClub,
       acquiringTeamId: teamId,
       contractAmountLabel: `${finalYears}년 ${finalTotal}억 원`,
-      note: hasOriginalClub ? '해외 복귀 영입' : '해외 직행 입단',
+      note: isOverseasFaReturn ? '해외 FA 자유 복귀' : hasOriginalClub ? '해외 복귀 영입' : '해외 직행 입단',
     },
     { pushNewsAlert: false }
   );
