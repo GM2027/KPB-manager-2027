@@ -8742,19 +8742,21 @@ export function processOffseasonOtherClubMlbPostings(
         Math.floor((p.registrationDays ?? 0) / 145)
       );
       if (qualSeasons < 7) return false;
-      // 이미 8시즌 이상 FA 자격을 충족해 계약이 만료되는 선수는 포스팅 대신 해외 FA 경로(FA 시장 MLB 오퍼)로 진출
+      // 이미 FA 신분이거나 이번 오프시즌 계약 만료로 FA 시장에 바로 진입하는 선수는 포스팅 대신 해외 FA 경로로 진출
+      // (다년 계약 잔여 2년 이상인 스타 선수는 FA 자격 연차가 넘더라도 구단 승인 포스팅 대상에서 제외하지 않음)
       const isAboutToHitFa =
-        qualSeasons >= 8 && (p.contract.yearsRemaining <= 1 || Boolean(p.contract.isFAEligible));
+        isPlayerActiveFaStatus(p) ||
+        (qualSeasons >= 8 && (p.contract.yearsRemaining ?? 0) <= 1);
       if (isAboutToHitFa) return false;
 
-      if (p.age < 24 || p.age > 30) return false;
-      if (p.ability < 85 && !(p.ability >= 84 && p.potential >= 90)) return false;
+      if (p.age < 24 || p.age > 31) return false;
+      if (p.ability < 83 && !(p.ability >= 82 && p.potential >= 88)) return false;
 
       const statDelta = getRecentMlbStatScoreForAiPosting(p);
-      const ageAdj = p.age <= 27 ? 2 : p.age >= 30 ? -2 : 0;
+      const ageAdj = p.age <= 27 ? 2 : p.age >= 30 ? -1 : 0;
       const interestAdj =
-        p.overseasInterest === '적극희망' ? 2 : p.overseasInterest === '관심' ? 1 : 0;
-      return p.ability + statDelta + ageAdj + interestAdj >= 88;
+        p.overseasInterest === '적극희망' ? 3 : p.overseasInterest === '관심' ? 1 : 0;
+      return p.ability + statDelta + ageAdj + interestAdj >= 85;
     })
     .sort((a, b) => {
       const scoreOf = (p: Player) =>
@@ -8769,28 +8771,28 @@ export function processOffseasonOtherClubMlbPostings(
 
   const postedPlayers: Player[] = [];
   let aiPostingAttempts = 0;
-  for (const target of candidates.slice(0, 2 + postingLimit)) {
+  for (const target of candidates.slice(0, 3 + postingLimit)) {
     // 기본값은 실제 KBO처럼 AI 구단 전체 합산 시즌당 최대 1회(성사·결렬 포함)만 MLB 포스팅 도전
     if (aiPostingAttempts >= postingLimit) break;
     const fromTeamId = target.teamId;
     if (isTeamPostingFull(fromTeamId)) continue;
     const statDelta = getRecentMlbStatScoreForAiPosting(target);
-    const ageAdj = target.age <= 27 ? 2 : target.age >= 30 ? -2 : 0;
+    const ageAdj = target.age <= 27 ? 2 : target.age >= 30 ? -1 : 0;
     const interestAdj =
-      target.overseasInterest === '적극희망' ? 2 : target.overseasInterest === '관심' ? 1 : 0;
+      target.overseasInterest === '적극희망' ? 3 : target.overseasInterest === '관심' ? 1 : 0;
     const effective = target.ability + statDelta + ageAdj + interestAdj;
 
     const postProb =
-      effective >= 92 || (target.overseasInterest === '적극희망' && effective >= 90)
-        ? 0.48
-        : effective >= 90
-        ? 0.32
-        : 0.18;
+      effective >= 90 || (target.overseasInterest === '적극희망' && effective >= 87)
+        ? 0.78
+        : effective >= 87
+        ? 0.58
+        : 0.38;
     if (rng.next() > postProb) continue;
     aiPostingAttempts += 1;
 
     // 포스팅 도전 후 MLB 무응찰/조건 이견으로 결렬되어 KBO 원소속 잔류하는 현실 변수 반영
-    const mlbFailProb = target.ability >= 88 ? 0.14 : 0.38;
+    const mlbFailProb = target.ability >= 87 ? 0.10 : target.ability >= 84 ? 0.20 : 0.30;
     if (rng.next() < mlbFailProb) {
       target.postedThisYear = true;
       target.mlbPostingAttempted = true;

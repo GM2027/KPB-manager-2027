@@ -7,9 +7,15 @@ import {
 } from '../transactions';
 import {
   generateEndOfSeasonPostingRequests,
+  processOffseasonOtherClubMlbPostings,
   recordMlbExportPlayer,
   resolvePlayerComplaint,
 } from '../franchiseSystems';
+import {
+  evaluateOverseasFaMlbOffer,
+  isOverseasFaEligible,
+} from '../faCompetitionEngine';
+import { SeededRng } from '../rng';
 import {
   ensureAmateurAndOverseasStateInPlace,
   signEligibleKboAlumniReturnee,
@@ -208,6 +214,65 @@ import {
     () => resolvePlayerComplaint(career, 'cmp-fa-test', '포스팅지원'),
     /FA 신분/,
     'resolvePlayerComplaint(포스팅지원) must reject FA-status players'
+  );
+}
+
+// 4. 시즌 종료 후 다년계약 잔여 2년+ 8년차 스타가 AI 포스팅 대상에서 부당 제외되지 않고,
+//    해외 FA MLB 오퍼가 KBO 8년 장기 총액 비교에 눌리지 않고 정상 경쟁하는지 검증
+{
+  const career = createNewCareer({ teamId: '한화', gmName: '진출검증', seed: 20271229, skipPreGameEditor: true });
+  career.phase = 'OFFSEASON';
+  const star = Object.values(career.players).find((p) => p.name === '원태일')!;
+  star.serviceYears = 9;
+  star.ability = 88;
+  star.potential = 92;
+  star.age = 27;
+  star.overseasInterest = '적극희망';
+  star.contract.yearsRemaining = 4;
+  star.contract.isFAEligible = true; // 다년계약 중에도 isFAEligible 플래그가 남아 있는 실제 세이브 케이스
+  // 다른 AI 스타는 일시 제외해 원태일만 대상으로 테스트
+  for (const p of Object.values(career.players)) {
+    if (p.id !== star.id && p.teamId !== career.playerTeamId && p.ability >= 82) {
+      p.serviceYears = 3;
+      p.registrationDays = 300;
+    }
+  }
+  let postedAtLeastOnce = false;
+  for (let seed = 1; seed <= 12; seed++) {
+    const snap = structuredClone(career);
+    snap.aiPostingProcessedSeason = undefined;
+    const res = processOffseasonOtherClubMlbPostings(snap, new SeededRng(seed * 997), {
+      seasonKey: 2027,
+      postingDate: '2027-11-15',
+    });
+    if (res.some((p) => p.id === star.id)) {
+      postedAtLeastOnce = true;
+      break;
+    }
+  }
+  assert.equal(
+    postedAtLeastOnce,
+    true,
+    'Multi-year contracted star (yearsRemaining=4) must remain eligible for AI club MLB posting even if isFAEligible=true'
+  );
+
+  // 해외 FA 선수(안우준 OVR 86, 적극희망) MLB 오퍼 점수 경쟁력 검증
+  const ahn = structuredClone(Object.values(career.players).find((p) => p.name === '안우준')!);
+  ahn.age = 28;
+  ahn.serviceYears = 8;
+  ahn.rosterTier = 'FA';
+  ahn.overseasInterest = '적극희망';
+  ahn.contract.yearsRemaining = 0;
+  ahn.contract.isFAEligible = true;
+  assert.equal(isOverseasFaEligible(ahn), true);
+  let strongMlbOfferCount = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const offer = evaluateOverseasFaMlbOffer(career, ahn, '2027-11-26', new SeededRng(seed * 131));
+    if (offer && offer.score >= 125) strongMlbOfferCount += 1;
+  }
+  assert.ok(
+    strongMlbOfferCount >= 3,
+    `Prime OVR 86 overseas FA with 적극희망 should receive competitive MLB offers (score>=125), got ${strongMlbOfferCount}/10`
   );
 }
 

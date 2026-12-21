@@ -464,7 +464,9 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
     const permId = p.permanentId ?? p.id;
     const pBirthYear = p.birthYear ?? career.season - p.age;
     if (existingPermIds.has(permId) || existingNameYearKeys.has(`${p.name}|${pBirthYear}`)) continue;
-    const mlbRec = (career.mlbExports ?? []).find((m) => m.playerName === p.name);
+    const mlbRec = (career.mlbExports ?? []).find(
+      (m) => m.permanentId === permId || m.playerName === p.name
+    );
     const isDomestic = p.category === '국내';
     if (!isDomestic) continue; // 해외파 한국인 선수 현황 관리 대상 (국내 출신 해외 진출자)
     const lastMlbHist = [...(p.careerTeamHistory ?? [])].reverse().find(isMlbHistoryEntry);
@@ -1750,11 +1752,11 @@ function processMlbAmateurScoutingAndSigningsInPlace(
     const clubBudget = state.mlbClubBudgets.find((b) => b.clubName === topOffer.clubName);
     const hasBudget = Boolean(clubBudget && clubBudget.remainingBonusPoolUsd >= topOffer.offeredBonusUsd);
     const maxAnnualForProspect = p.potential >= 92 ? 2 : baseMaxAnnualSignings;
-    const domesticPreferencePenalty = p.projectedDraftRank <= 5 ? 0.34 : 0.22;
+    const domesticPreferencePenalty = p.projectedDraftRank <= 5 ? 0.24 : 0.14;
     const signProb = Math.min(
-      0.28,
-      (p.playerOverseasDesire / 100) * 0.32 +
-        (topOffer.offeredBonusUsd >= 1100000 ? 0.14 : 0.04) -
+      0.38,
+      (p.playerOverseasDesire / 100) * 0.36 +
+        (topOffer.offeredBonusUsd >= 1100000 ? 0.16 : 0.06) -
         domesticPreferencePenalty
     );
 

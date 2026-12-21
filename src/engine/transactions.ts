@@ -290,6 +290,7 @@ export {
 };
 import {
   advanceAmateurAndOverseasSeasonInPlace,
+  ensureAmateurAndOverseasStateInPlace,
   integrateAmateurAndOverseasIntoDraftCandidates,
   markAmateurOrOverseasDraftedInPlace,
 } from './amateurOverseasEngine';
@@ -7574,6 +7575,9 @@ export function openRolledOverRegularSeason(career: CareerSave): {
     roundSeed: seasonNum,
     forceSign: true,
   });
+  // 오프시즌 포스팅·해외 FA 진출 선수가 해외파 추적 명단 및 MLB 진출 현황에 누락 없이 반영되도록 개막 직전 동기화
+  ensureAmateurAndOverseasStateInPlace(next);
+  syncMlbExportsWithOverseasInPlace(next, `${seasonNum}-03-15`);
 
   // 2) AI 구단 새 시즌 개막 외국인(3명)·아시아쿼터(1명) 평가·교체 및 정원 정합성 보정
   processAiClubsOffseasonForeignDecisionsInPlace(next, rng, {

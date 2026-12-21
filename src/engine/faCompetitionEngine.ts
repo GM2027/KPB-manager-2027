@@ -1320,62 +1320,73 @@ export function evaluateOverseasFaMlbOffer(
   const agePenalty = p.age <= 28 ? 2 : p.age <= 30 ? 0 : p.age === 31 ? -4 : -8;
   const effectiveScore = p.ability + recent.delta + agePenalty;
 
-  // MLB 진출 기준: 최정상급 국내 FA(기본 능력치 80+ & 나이/최근성적 종합 평가 85+ 이상)만 빅리그 스카우트 대상
-  if (p.ability < 80 || effectiveScore < 85) return null;
+  // MLB 진출 기준: 상위권 국내 FA(기본 능력치 80+ & 나이/최근성적 종합 평가 83+ 이상)를 빅리그 스카우트 대상으로 평가
+  if (p.ability < 80 || effectiveScore < 83) return null;
 
   const interestProbBonus =
-    (p.overseasInterest === '적극희망' ? 0.1 : p.overseasInterest === '관심' ? 0.04 : 0) +
-    (p.mlbPostingAttempted ? 0.05 : 0);
+    (p.overseasInterest === '적극희망' ? 0.14 : p.overseasInterest === '관심' ? 0.06 : 0) +
+    (p.mlbPostingAttempted ? 0.06 : 0);
   const offerProb =
-    effectiveScore >= 95
-      ? 1.0
+    effectiveScore >= 92
+      ? 0.96
       : Math.min(
-          0.76,
-          (effectiveScore >= 91
-            ? 0.58
-            : effectiveScore >= 88
-            ? 0.36
+          0.88,
+          (effectiveScore >= 89
+            ? 0.78
             : effectiveScore >= 86
-            ? 0.2
-            : 0.12) + interestProbBonus
+            ? 0.56
+            : effectiveScore >= 84
+            ? 0.36
+            : 0.22) + interestProbBonus
         );
   if (rng.next() > offerProb) return null;
 
   const mlbTeam = MLB_CLUBS[rng.int(0, MLB_CLUBS.length - 1)];
-  const ageMult = p.age <= 28 ? 1.12 : p.age <= 30 ? 0.96 : p.age <= 31 ? 0.78 : 0.58;
+  const isRelieverMlb = p.role === '투수' && p.position !== 'SP' && p.pitchRole !== '선발';
+  const ageMult = p.age <= 28 ? 1.12 : p.age <= 30 ? 0.96 : p.age <= 31 ? 0.8 : 0.62;
   const rawUsd =
     effectiveScore >= 91
       ? 44 + (effectiveScore - 91) * 9 + rng.int(4, 18)
       : effectiveScore >= 88
-      ? 20 + (effectiveScore - 88) * 6 + rng.int(2, 10)
-      : effectiveScore >= 86
-      ? 10 + (effectiveScore - 86) * 3.5 + rng.int(1, 5)
-      : 6 + (effectiveScore - 85) * 2 + rng.int(1, 3);
-  const guaranteedUsdMillions = Math.max(6, Math.min(95, Math.round(rawUsd * ageMult)));
-  const years =
-    p.age >= 31 || guaranteedUsdMillions < 12
+      ? 24 + (effectiveScore - 88) * 6.5 + rng.int(3, 11)
+      : effectiveScore >= 85
+      ? 14 + (effectiveScore - 85) * 3.5 + rng.int(2, 6)
+      : 8 + (effectiveScore - 83) * 2.5 + rng.int(1, 4);
+  const roleUsdMult = isRelieverMlb ? 0.58 : 1.0;
+  const maxUsdCap = isRelieverMlb ? 36 : 95;
+  const guaranteedUsdMillions = Math.max(
+    4,
+    Math.min(maxUsdCap, Math.round(rawUsd * ageMult * roleUsdMult))
+  );
+  const years = isRelieverMlb
+    ? p.age >= 31 || guaranteedUsdMillions < 10
       ? rng.int(1, 2)
-      : guaranteedUsdMillions >= 48
-      ? rng.int(4, 5)
-      : guaranteedUsdMillions >= 20
-      ? rng.int(3, 4)
-      : rng.int(2, 3);
+      : rng.int(2, 3)
+    : p.age >= 31 || guaranteedUsdMillions < 12
+    ? rng.int(1, 2)
+    : guaranteedUsdMillions >= 48
+    ? rng.int(4, 5)
+    : guaranteedUsdMillions >= 20
+    ? rng.int(3, 4)
+    : rng.int(2, 3);
   // $1M ≈ 13.5억 원
   const krwEquivalentBillion = Number((guaranteedUsdMillions * 13.5).toFixed(1));
 
   const { fairTotalBillion, fairYears } = evaluateFaGradeAndComp(career, p);
   const fairAav = Math.max(0.5, fairTotalBillion / Math.max(1, fairYears));
   const mlbAavKrw = krwEquivalentBillion / Math.max(1, years);
-  // KBO FA 점수(scoreBidForPlayer, 최대 ~155+)와 동일 스케일로 총액·연평균(AAV)·빅리그 위상·선수 해외 의지를 비교
-  const moneyRatio = Math.min(2.3, krwEquivalentBillion / Math.max(18, fairTotalBillion * 1.25));
-  const aavRatio = Math.min(2.8, mlbAavKrw / Math.max(1.0, fairAav * 1.25));
-  const moneyScore = clamp(moneyRatio * 48 + aavRatio * 16, 22, 136);
+  // KBO 장기계약(6~8년)과 MLB 중단기 고연봉(2~5년)을 공정 비교하기 위해 동일 기간 환산 총액과 연평균(AAV) 비중을 균형 반영
+  const comparableHorizonYears = Math.min(fairYears, Math.max(years + 1, 4));
+  const comparableKboTotal = Math.max(18, Math.min(fairTotalBillion, fairAav * comparableHorizonYears * 1.12));
+  const moneyRatio = Math.min(2.3, krwEquivalentBillion / comparableKboTotal);
+  const aavRatio = Math.min(2.8, mlbAavKrw / Math.max(1.0, fairAav * 1.1));
+  const moneyScore = clamp(moneyRatio * 42 + aavRatio * 30, 26, 138);
   const desireBonus =
-    p.overseasInterest === '적극희망' ? 13 : p.overseasInterest === '관심' ? 6 : -10;
-  const mlbPrestige = guaranteedUsdMillions >= 40 ? 14 : guaranteedUsdMillions >= 20 ? 9 : 3;
-  const yearsFit = years >= 4 ? 9 : years === 3 ? 6 : 3;
+    p.overseasInterest === '적극희망' ? 20 : p.overseasInterest === '관심' ? 10 : -10;
+  const mlbPrestige = guaranteedUsdMillions >= 40 ? 16 : guaranteedUsdMillions >= 20 ? 12 : 6;
+  const yearsFit = years >= 4 ? 10 : years === 3 ? 8 : 5;
   const score = Number(
-    clamp(moneyScore + yearsFit + mlbPrestige + desireBonus, 40, 172).toFixed(2)
+    clamp(moneyScore + yearsFit + mlbPrestige + desireBonus, 45, 175).toFixed(2)
   );
 
   return {
@@ -1617,7 +1628,7 @@ export function syncFaCompetitionMarketInPlace(
     const activeOrSignedMlbFaCount = Object.values(state.negotiations).filter(
       (n) => n.mlbStatus === 'MLB제안접수' || n.mlbStatus === 'MLB진출확정'
     ).length;
-    const maxLeagueMlbFaOffers = p.ability >= 89 && p.age <= 29 ? 2 : 1;
+    const maxLeagueMlbFaOffers = p.ability >= 86 && p.age <= 30 ? 3 : 2;
     if (activeOrSignedMlbFaCount >= maxLeagueMlbFaOffers) continue;
     const mlbRng = new SeededRng((career.season * 44111 + hashStr(p.id)) >>> 0);
     const mlbOffer = evaluateOverseasFaMlbOffer(career, p, dateStr, mlbRng);
