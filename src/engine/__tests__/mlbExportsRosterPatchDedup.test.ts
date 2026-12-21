@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createNewCareer } from '../../data/newGameTemplate';
 import {
   INITIAL_MLB_EXPORTS,
+  recordMlbExportPlayer,
   syncMlbExportsWithOverseasInPlace,
 } from '../franchiseSystems';
 import { applyRosterPatchToCareerInPlace, RosterPatchPackage } from '../rosterPatchEngine';
@@ -94,6 +95,50 @@ import { applyRosterPatchToCareerInPlace, RosterPatchPackage } from '../rosterPa
     ['김하성', '김혜성', '송성문', '이정후'],
     `Legacy duplicated 8-entry save must self-heal to 4 real names, got: ${healedNames.join(', ')}`
   );
+}
+
+// 3. 이미 시즌 후 MLB로 신규 진출한 KBO 선수가 players 패치로 개명될 때 overseasPlayers + mlbExports에도 중복 없이 실명 반영
+{
+  const career = createNewCareer({ teamId: '한화', gmName: '신규진출개명', seed: 20270812 });
+  const ahn = Object.values(career.players).find((p) => p.name === '안우준')!;
+  ahn.formerTeamId = '키움';
+  ahn.rosterTier = '해외이적';
+  recordMlbExportPlayer(career, ahn, 'Minnesota Twins', 4, 52, '2027-12-01', '해외FA', '메이저계약', 2028);
+
+  const patch: RosterPatchPackage = {
+    schemaVersion: 1,
+    meta: {
+      name: 'KBO 선수 실명 패치',
+      version: '1.0',
+      installedAt: '2028-01-01T00:00:00Z',
+      fileSizeBytes: 512,
+      teamOverrideCount: 0,
+      playerEntryCount: 1,
+      coachEntryCount: 0,
+      logoCount: 0,
+      portraitCount: 0,
+    } as RosterPatchPackage['meta'],
+    teams: {},
+    players: [{ id: ahn.id, matchName: '안우준', name: '안우진' }],
+    coaches: [],
+    clubLogos: {},
+    portraits: {},
+  };
+
+  applyRosterPatchToCareerInPlace(career, patch);
+  syncMlbExportsWithOverseasInPlace(career, '2028-04-01');
+
+  const ovMatches = (career.amateurAndOverseas?.overseasPlayers ?? []).filter(
+    (o) => o.name === '안우진' || o.name === '안우준'
+  );
+  assert.equal(ovMatches.length, 1);
+  assert.equal(ovMatches[0].name, '안우진', 'Newly exported player in overseasPlayers must rename to 안우진');
+
+  const expMatches = (career.mlbExports ?? []).filter(
+    (e) => e.playerName === '안우진' || e.playerName === '안우준'
+  );
+  assert.equal(expMatches.length, 1, 'Must not duplicate newly exported MLB record after players rename patch');
+  assert.equal(expMatches[0].playerName, '안우진', 'Newly exported player in mlbExports must rename to 안우진');
 }
 
 console.log('mlbExportsRosterPatchDedup.test.ts: ALL PASSED');

@@ -2678,6 +2678,33 @@ export function applyRosterPatchToCareerInPlace(
       overseasUpdated += 1;
     }
   }
+  // 4-c) 이미 시즌 중/오프시즌에 MLB·NPB로 신규 진출한 KBO 선수(국내·외국인 포함)가
+  //      players.json으로 개명된 경우 overseasPlayers / overseasReturnPool / mlbExports에도 이름 즉시 동기화
+  const playerByPermId = new Map<string, Player>();
+  for (const pl of Object.values(career.players)) {
+    if (pl.permanentId) playerByPermId.set(normIdKey(pl.permanentId), pl);
+  }
+  for (const ov of career.amateurAndOverseas?.overseasPlayers ?? []) {
+    const linked =
+      (ov.sourceKboPlayerId ? career.players[ov.sourceKboPlayerId] : undefined) ??
+      playerByPermId.get(normIdKey(ov.permanentId));
+    if (linked && linked.name && linked.name !== ov.name) {
+      recordHistoryNamePair(runtimeNameMap, ov.name, linked.name);
+      ov.name = linked.name;
+    }
+  }
+  for (const poolItem of career.overseasReturnPool ?? []) {
+    const linked = poolItem.permanentId ? playerByPermId.get(normIdKey(poolItem.permanentId)) : undefined;
+    if (linked && linked.name && linked.name !== poolItem.playerName) {
+      poolItem.playerName = linked.name;
+    }
+  }
+  for (const exp of career.mlbExports ?? []) {
+    const linked = exp.permanentId ? playerByPermId.get(normIdKey(exp.permanentId)) : undefined;
+    if (linked && linked.name && linked.name !== exp.playerName) {
+      exp.playerName = linked.name;
+    }
+  }
   // 해외파 개명 직후 career.mlbExports 이름 동기화 및 중복 제거
   syncMlbExportsWithOverseasInPlace(career);
 

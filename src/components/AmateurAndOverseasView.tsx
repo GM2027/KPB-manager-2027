@@ -1100,7 +1100,9 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                       <div>
                         진출 경로: <strong>{selectedOverseas.originCategory}</strong>
                         {selectedOverseas.originalKboTeamId
-                          ? ` · KBO 원소속 ${KBO_TEAMS[selectedOverseas.originalKboTeamId].name}`
+                          ? selectedOverseas.originCategory === 'KBO출신(해외FA)'
+                            ? ` · 전 소속 ${KBO_TEAMS[selectedOverseas.originalKboTeamId].name} (국내 복귀 시 전 구단 자유 계약)`
+                            : ` · KBO 원소속 ${KBO_TEAMS[selectedOverseas.originalKboTeamId].name}`
                           : ' · 원소속 없음 (제107조 대상)'}
                       </div>
                       <div className="font-mono-stats">
