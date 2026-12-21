@@ -1,11 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MapPin, Plane, Trophy } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
 import type { SpringCampMvpEntry, SpringCampPracticeMatch, TeamId } from '../types/kbo';
 import type { ChampionshipClubTheme } from '../engine/championshipCinematicEngine';
 import { TeamLogo } from './TeamLogo';
 import { getMlbClubMeta, getNpbClubLogoUrls } from './MlbTeamLogo';
-import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { CineImage, CineMapBase, CineMapMarker, SpringCampCineFrame, type CineSoundCue } from './SpringCampCineFrame';
 import {
   anim,
@@ -135,6 +134,9 @@ function foreignClubLogoUrls(label: string): string[] {
 /** KBO 외 구단 로고 카드 (공식 CDN 실패 시 순차 폴백 후 이니셜 배지) */
 const ForeignClubLogo: React.FC<{ label: string; urls: string[] }> = ({ label, urls }) => {
   const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    setIdx(0);
+  }, [label]);
   const currentUrl = urls[idx];
   if (!currentUrl) return <OpponentBadge label={label} />;
   return (

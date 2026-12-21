@@ -368,7 +368,7 @@ export const NPB_TEAM_META: Record<string, MlbClubMeta> = {
     npbCode: 'b',
     primaryColor: '#0F172A',
     secondaryColor: '#CA8A04',
-    aliases: ['오릭스', '버팔로즈', '버팔로스', '버펄로즈', 'Orix', 'Buffaloes'],
+    aliases: ['오릭스', '버팔로즈', '버팔로스', '버펄로즈', '버펄로스', 'Orix', 'Buffaloes'],
   },
   '지바 롯데 마린스': {
     englishName: 'Chiba Lotte Marines',
@@ -379,7 +379,7 @@ export const NPB_TEAM_META: Record<string, MlbClubMeta> = {
     npbCode: 'm',
     primaryColor: '#111827',
     secondaryColor: '#64748B',
-    aliases: ['지바 롯데', '지바롯데', '마린스', '마린즈', 'Chiba Lotte', 'Marines'],
+    aliases: ['지바 롯데', '지바롯데', '치바 롯데', '치바롯데', '마린스', '마린즈', 'Chiba Lotte', 'Marines'],
   },
   '요코하마 DeNA 베이스타즈': {
     englishName: 'Yokohama DeNA BayStars',
