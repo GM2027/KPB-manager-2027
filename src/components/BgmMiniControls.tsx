@@ -6,6 +6,7 @@ import {
   Music,
   Pause,
   Play,
+  Repeat1,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -132,6 +133,19 @@ export const BgmMiniControls: React.FC<BgmMiniControlsProps> = ({
           <SkipForward className="w-3 h-3" />
         </button>
 
+        {bgm.repeatOne && (
+          <button
+            type="button"
+            data-no-click-sound="true"
+            onClick={() => bgmManager.toggleRepeatOne()}
+            aria-label="한 곡 반복 해제"
+            title="한 곡 반복 중 (클릭하면 중복방지 랜덤 재생으로 전환)"
+            className="p-1 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 hover:bg-amber-500/30 transition-colors cursor-pointer"
+          >
+            <Repeat1 className="w-3 h-3" />
+          </button>
+        )}
+
         <button
           type="button"
           data-no-click-sound="true"
@@ -169,13 +183,35 @@ export const BgmMiniControls: React.FC<BgmMiniControlsProps> = ({
               <span className="font-bold text-slate-900 dark:text-white truncate">
                 배경음악
               </span>
-              <span className="font-mono-stats text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                {bgm.currentIndex + 1}/{bgm.totalTracks}
+              <span
+                title={`전체 ${bgm.totalTracks}곡 중복 없이 한 바퀴 순환 재생 중 (${bgm.playedInCycle}/${bgm.totalTracks}곡 재생)`}
+                className="font-mono-stats text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0"
+              >
+                {bgm.playedInCycle}/{bgm.totalTracks}
               </span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-300 font-semibold inline-flex items-center gap-0.5 shrink-0">
-                <Shuffle className="w-2.5 h-2.5" />
-                랜덤
-              </span>
+              {bgm.repeatOne ? (
+                <button
+                  type="button"
+                  data-no-click-sound="true"
+                  onClick={() => bgmManager.toggleRepeatOne()}
+                  title="한 곡 반복 중 · 클릭하면 중복방지 랜덤 재생으로 전환"
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 font-semibold inline-flex items-center gap-0.5 shrink-0 cursor-pointer hover:bg-amber-500/30"
+                >
+                  <Repeat1 className="w-2.5 h-2.5" />
+                  한 곡 반복
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-no-click-sound="true"
+                  onClick={() => bgmManager.reshuffleAndNext()}
+                  title="중복방지 스마트 랜덤 재생 중 · 클릭하면 남은 곡을 다시 섞고 새 곡 재생"
+                  className="text-[10px] px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-300 font-semibold inline-flex items-center gap-0.5 shrink-0 cursor-pointer hover:bg-orange-500/20"
+                >
+                  <Shuffle className="w-2.5 h-2.5" />
+                  스마트 랜덤
+                </button>
+              )}
             </div>
             <button
               type="button"
@@ -225,6 +261,20 @@ export const BgmMiniControls: React.FC<BgmMiniControlsProps> = ({
                 className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 <SkipForward className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                data-no-click-sound="true"
+                onClick={() => bgmManager.toggleRepeatOne()}
+                title={bgm.repeatOne ? '한 곡 반복 해제' : '현재 곡 반복'}
+                aria-label={bgm.repeatOne ? '한 곡 반복 해제' : '현재 곡 반복'}
+                className={`p-1 rounded border transition-colors cursor-pointer ${
+                  bgm.repeatOne
+                    ? 'border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <Repeat1 className="w-3 h-3" />
               </button>
             </div>
           </div>

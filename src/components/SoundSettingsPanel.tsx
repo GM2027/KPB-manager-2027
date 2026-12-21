@@ -283,13 +283,16 @@ export const SoundSettingsPanel: React.FC<SoundSettingsPanelProps> = ({
             </div>
 
             <div className="flex items-center gap-1">
-              <span
-                title="모든 곡이 중복 없이 항상 랜덤 순서로 재생됩니다"
-                className="px-2 py-1 rounded border border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-300 text-[11px] font-semibold inline-flex items-center gap-1 select-none"
+              <button
+                type="button"
+                data-no-click-sound="true"
+                onClick={() => bgmManager.reshuffleAndNext()}
+                title={`전체 ${bgm.totalTracks}곡이 겹치지 않고 분위기·시리즈를 분산해 한 바퀴씩 재생됩니다 (${bgm.playedInCycle}/${bgm.totalTracks}곡 진행 · 클릭 시 다시 섞기)`}
+                className="px-2 py-1 rounded border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 dark:text-orange-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Shuffle className="w-3 h-3" />
-                <span>항상 랜덤</span>
-              </span>
+                <span>스마트 랜덤 ({bgm.playedInCycle}/{bgm.totalTracks})</span>
+              </button>
               <button
                 type="button"
                 data-no-click-sound="true"
