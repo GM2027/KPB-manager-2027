@@ -153,8 +153,35 @@ function run() {
     '초특급 프랜차이즈라도 FA 계약 기간 상한은 8년'
   );
 
+  // 5. 반대로 리그 최정상급 에이스(안우준)·프랜차이즈 거포(노시훈)·전성기 주전 유격수(박성하)가 헐값으로 과소평가되지 않도록 하한 검증
+  const baseCareer = createNewCareer({ teamId: 'LG', gmName: '시세하한검증', seed: 202701, skipPreGameEditor: true });
+  const ahn = Object.values(baseCareer.players).find((p) => p.name === '안우준')!;
+  const ahn30 = structuredClone(ahn);
+  ahn30.age = 30;
+  const ahnVal = evaluateFaGradeAndComp(baseCareer, ahn30);
+  assert.equal(ahnVal.isMegaFranchise, true, '30세 토종 에이스 안우준은 초특급 프랜차이즈로 인정되어야 함');
+  assert.ok(
+    ahnVal.fairTotalBillion >= 260 && ahnVal.fairTotalBillion <= 345,
+    `안우준 FA 시세는 260~345억 대형 계약 범위여야 함 (got ${ahnVal.fairYears}년 ${ahnVal.fairTotalBillion}억)`
+  );
+
+  const park = Object.values(baseCareer.players).find((p) => p.name === '박성하')!;
+  const parkVal = evaluateFaGradeAndComp(baseCareer, park);
+  assert.ok(
+    parkVal.fairTotalBillion >= 95 && parkVal.fairTotalBillion <= 150,
+    `전성기 주전 유격수 박성하 FA 시세는 95~150억 현실 범위여야 함 (got ${parkVal.fairYears}년 ${parkVal.fairTotalBillion}억)`
+  );
+
+  const roh = Object.values(baseCareer.players).find((p) => p.name === '노시훈')!;
+  const rohVal = evaluateFaGradeAndComp(baseCareer, roh);
+  assert.equal(rohVal.isMegaFranchise, true, '프랜차이즈 3루수 노시훈은 초특급 프랜차이즈로 인정되어야 함');
+  assert.ok(
+    rohVal.fairTotalBillion >= 250 && rohVal.fairTotalBillion <= 345,
+    `노시훈 FA 시세는 250~345억 대형 계약 범위여야 함 (got ${rohVal.fairYears}년 ${rohVal.fairTotalBillion}억)`
+  );
+
   console.log(
-    `faInflationGuard passed (SS .232/.684: ${ssYears}yr/${ssTop}억, Elite CL: ${clYears}yr/${clTop}억)`
+    `faInflationGuard passed (SS .232/.684: ${ssYears}yr/${ssTop}억, Elite CL: ${clYears}yr/${clTop}억, 안우준30세: ${ahnVal.fairYears}yr/${ahnVal.fairTotalBillion}억, 박성하: ${parkVal.fairYears}yr/${parkVal.fairTotalBillion}억, 노시훈: ${rohVal.fairYears}yr/${rohVal.fairTotalBillion}억)`
   );
 }
 

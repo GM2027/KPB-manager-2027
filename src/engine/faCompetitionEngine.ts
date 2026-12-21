@@ -69,8 +69,8 @@ import { calcAVG, calcERA, calcOPS, computeStandings } from './stats';
  * - 만 34세 준베테랑: 일반 최대 4년 (전병욱 34세 4년 14억 · 초특급 최대 6년)
  * - 만 33세 이하 초특급 프랜차이즈 스타: 8~10년 초대형 장기계약 허용 (구자우 33세 8년 308억 등)
  */
-/** 일반(초특급 프랜차이즈 외) FA 시세 배율 — 2027 시세 상향 이전과 이후의 중간 수준 */
-export const FA_GENERAL_MARKET_SCALE = 0.72;
+/** 일반(초특급 프랜차이즈 외) FA 시세 배율 — 2027 현대 KBO 실전 FA 시장 시세 기준 */
+export const FA_GENERAL_MARKET_SCALE = 0.95;
 
 export function getMaxRealisticFaYears(
   age: number,
@@ -85,21 +85,21 @@ export function getMaxRealisticFaYears(
 
   const isMega =
     Boolean(options?.isMegaFranchise) ||
-    ((options?.franchiseScore ?? 0) >= 78 && ability >= 87 && age <= 33);
+    ((options?.franchiseScore ?? 0) >= 75 && ability >= 85 && age <= 33);
 
   if (age >= 40) return ability >= 80 ? 2 : 1;
   if (age >= 38) return ability >= 78 ? 2 : 1;
   if (age >= 36) return ability >= 68 ? 3 : 2;
   if (age === 35) return ability >= 65 ? 3 : 2;
-  if (age === 34) return isMega && ability >= 87 ? 6 : ability >= 66 ? 4 : 3;
+  if (age === 34) return isMega && ability >= 86 ? 6 : ability >= 66 ? 4 : 3;
 
   if (isMega && age <= 33) {
     return 8;
   }
 
-  if (age >= 32) return 4;
-  if (age >= 30) return ability >= 84 ? 5 : 4;
-  return ability >= 83 ? 5 : 4;
+  if (age >= 32) return ability >= 84 ? 5 : 4;
+  if (age >= 30) return ability >= 84 ? 6 : ability >= 80 ? 5 : 4;
+  return ability >= 84 ? 6 : ability >= 80 ? 5 : 4;
 }
 
 export interface FaContractBreakdown {
@@ -493,38 +493,39 @@ export function evaluateFaGradeAndComp(
   const isPrimeAceStarter =
     p.role === '투수' &&
     (p.position === 'SP' || p.pitchRole === '선발') &&
-    p.age <= 29 &&
-    p.ability >= 80 &&
-    p.potential >= 84;
+    ((p.age <= 29 && p.ability >= 80 && p.potential >= 84) ||
+      (p.age <= 31 && p.ability >= 85 && p.potential >= 86));
   const hasMegaBatterProd =
     perf.sampleSeasons >= 1
-      ? perf.estimatedWar >= 3.2 && perf.recent3YrScore >= 80
-      : p.ability >= 88 && franchiseScore >= 78;
+      ? perf.estimatedWar >= 3.0 && perf.recent3YrScore >= 79
+      : p.ability >= 87 && franchiseScore >= 75;
   const hasMegaStarterProd =
     perf.sampleSeasons >= 1
-      ? perf.estimatedWar >= 3.0 && perf.recent3YrScore >= 82
-      : p.ability >= 88 && franchiseScore >= 78;
+      ? perf.estimatedWar >= 2.8 && perf.recent3YrScore >= 79
+      : p.ability >= 86 && franchiseScore >= 72;
   const hasPrimeAceProd =
     perf.sampleSeasons >= 1
       ? perf.estimatedWar >= 2.4 && perf.recent3YrScore >= 75
-      : p.ability >= 84 && franchiseScore >= 80;
+      : p.ability >= 83 && franchiseScore >= 78;
   const isMegaFranchise =
     !isReliever &&
     p.age <= 33 &&
     ((p.role === '타자' &&
       hasMegaBatterProd &&
-      ((p.ability >= 88 && franchiseScore >= 60) || (p.ability >= 86 && franchiseScore >= 78))) ||
+      ((p.ability >= 87 && franchiseScore >= 55) ||
+        (p.ability >= 85 && franchiseScore >= 78) ||
+        (p.ability >= 86 && p.potential >= 92 && perf.estimatedWar >= 3.5 && p.age <= 27))) ||
       (p.role === '투수' &&
-        ((isPrimeAceStarter && franchiseScore >= 78 && hasPrimeAceProd) ||
-          (hasMegaStarterProd && p.ability >= 87 && franchiseScore >= 75))));
+        ((isPrimeAceStarter && franchiseScore >= 75 && hasPrimeAceProd) ||
+          (hasMegaStarterProd && p.ability >= 86 && franchiseScore >= 60))));
 
   let tierLabel: RealisticFaValuation['tierLabel'];
   if (isMegaFranchise) {
     tierLabel = '초특급 프랜차이즈';
   } else if (
     !isReliever &&
-    ((compositeScore >= 82.0 && perf.estimatedWar >= 2.8 && p.age <= 34) ||
-      (p.ability >= 85 && perf.estimatedWar >= 2.2 && p.age <= 34))
+    ((compositeScore >= 81.5 && perf.estimatedWar >= 2.6 && p.age <= 34) ||
+      (p.ability >= 84 && perf.estimatedWar >= 2.0 && p.age <= 34))
   ) {
     tierLabel = '정상급 특급';
   } else if ((compositeScore >= 75.5 || (p.ability >= 76 && (perf.sampleSeasons === 0 || perf.estimatedWar >= 0.8))) && p.age <= 35) {
@@ -537,7 +538,7 @@ export function evaluateFaGradeAndComp(
     tierLabel = '백업·유틸';
   }
 
-  // 4) 현실적 계약 기간 (2027 KBO FA 시세: 김훈찬급 4년 초고액 AAV · 성태훈급 8년 300억대 · 일반 특급 4~5년 · 불펜 최대 4년)
+  // 4) 현실적 계약 기간 (2027 KBO FA 시세: 26~28세 에이스 4년 195억 또는 OVR 86+ 초특급 7~8년 280~320억 · 일반 특급 5~6년 · 불펜 최대 4년)
   const maxRealisticYears = getMaxRealisticFaYears(p.age, p.ability, {
     isMegaFranchise,
     franchiseScore,
@@ -548,7 +549,7 @@ export function evaluateFaGradeAndComp(
     ? p.age >= 35
       ? 1
       : 2
-    : isPrimeAceStarter && p.age <= 28 && isMegaFranchise
+    : isPrimeAceStarter && p.age <= 28 && p.ability < 86 && isMegaFranchise
     ? 4
     : tierLabel === '초특급 프랜차이즈'
     ? p.age <= 33
@@ -573,10 +574,18 @@ export function evaluateFaGradeAndComp(
       ? 4
       : 3
     : tierLabel === '정상급 특급'
-    ? p.age <= 29
+    ? p.age <= 30
+      ? p.ability >= 85
+        ? 6
+        : 5
+      : p.age <= 32
       ? 5
       : 4
-    : tierLabel === '핵심 주전' || tierLabel === '일반 주전'
+    : tierLabel === '핵심 주전'
+    ? p.age <= 30 && p.ability >= 81 && perf.estimatedWar >= 2.4
+      ? 5
+      : 4
+    : tierLabel === '일반 주전'
     ? 4
     : p.ability >= 65
     ? 3
@@ -645,15 +654,15 @@ export function evaluateFaGradeAndComp(
   }
 
   // 실제 성적이 크게 부진한 고OVR 선수(예: OPS .680대·WAR 1.2 미만)에 대한 현실적 시세 감액 보정
-  // (기존 2027 중견 주전 OVR 77 이하 기준은 유지하고, OVR 78+인데 성적이 저조한 경우의 과대평가를 차단)
+  // (수비·포지션 가치가 높은 WAR 2.0+ 주전 유격수·포수는 성적 부진으로 오인 감액하지 않도록 WAR+성적지수 동시 판정)
   const poorPerfFloorMult =
     !isMegaFranchise && p.ability >= 78 && perf.sampleSeasons >= 1
-      ? perf.estimatedWar < 0.8 || perf.recent3YrScore < 62
-        ? 0.58
-        : perf.estimatedWar < 1.4 || perf.recent3YrScore < 68
-        ? 0.72
-        : perf.estimatedWar < 2.0 || perf.recent3YrScore < 73
-        ? 0.86
+      ? perf.estimatedWar < 0.9 && perf.recent3YrScore < 64
+        ? 0.50
+        : perf.estimatedWar < 1.35 && perf.recent3YrScore < 68
+        ? 0.68
+        : perf.estimatedWar < 1.8 && perf.recent3YrScore < 72
+        ? 0.85
         : 1.0
       : 1.0;
 
@@ -699,8 +708,8 @@ export function evaluateFaGradeAndComp(
   const marketScale = isMegaFranchise ? 1 : FA_GENERAL_MARKET_SCALE;
   adjustedAnnual = adjustedAnnual * marketScale;
 
-  // 역할·티어별 KBO 현실 AAV 상한선 (불펜 최대 ~18억/년 · 일반 특급 최대 ~31억/년 · 초특급 최대 48.8억/년)
-  const roleAavCeiling = isMegaFranchise ? 48.8 : isReliever ? 18.0 : 31.0;
+  // 역할·티어별 KBO 현실 AAV 상한선 (불펜 최대 ~20억/년 · 일반 특급 최대 ~38억/년 · 초특급 최대 48.8억/년)
+  const roleAavCeiling = isMegaFranchise ? 48.8 : isReliever ? 20.0 : 38.0;
   adjustedAnnual = Math.min(adjustedAnnual, roleAavCeiling);
 
   // 고령 일반 선수·백업만 비현실적 폭등 방지 (양의진 2년 55억 · 박동완 3년 65~75억 · 김태국 3년 25억 · 오태준 3년 11억 현실 시세 허용)
@@ -735,8 +744,8 @@ export function evaluateFaGradeAndComp(
   const elderlyOrBackupCap =
     elderlyOrBackupCapRaw !== null ? Number((elderlyOrBackupCapRaw * marketScale).toFixed(1)) : null;
 
-  // 장기 시즌 인플레이션 차단: 초특급 315억 / 일반 특급 160억 / 불펜 75억 기본 총액 상한
-  const tierBaseTotalCeiling = isMegaFranchise ? 315.0 : isReliever ? 75.0 : 160.0;
+  // 장기 시즌 인플레이션 차단: 초특급 320억 / 일반 특급 220억 / 불펜 80억 기본 총액 상한
+  const tierBaseTotalCeiling = isMegaFranchise ? 320.0 : isReliever ? 80.0 : 220.0;
   const effectiveBaseCap =
     elderlyOrBackupCap !== null ? Math.min(elderlyOrBackupCap, tierBaseTotalCeiling) : tierBaseTotalCeiling;
 
@@ -795,7 +804,7 @@ export function evaluateFaGradeAndComp(
       : 0;
   const marketDemandMult = Number(clamp(1 + competitionBoost - unclaimedDecay, 0.74, 1.18).toFixed(3));
 
-  const tierFairTotalCeiling = isMegaFranchise ? 335.0 : isReliever ? 84.0 : 178.0;
+  const tierFairTotalCeiling = isMegaFranchise ? 345.0 : isReliever ? 84.0 : 240.0;
   const rawFairTotal = Math.max(minTotalFloor, baseTotalBillion * marketDemandMult);
   const cappedFairTotal = Math.min(
     rawFairTotal,
@@ -1668,7 +1677,7 @@ function buildClubAutoBidOffer(
   );
 
   // 입찰 과열 폭주 차단 상한: 기본 적정가(baseTotalBillion) 대비 과도한 누적 승수(1.5~2배 폭등) 원천 방지
-  const absoluteMarketHardCap = isMega ? 340.0 : isReliever ? 88.0 : 185.0;
+  const absoluteMarketHardCap = isMega ? 355.0 : isReliever ? 90.0 : 250.0;
   const bidInflationCap = Number(
     Math.min(absoluteMarketHardCap, comp.baseTotalBillion * (isMega ? 1.15 : 1.20)).toFixed(1)
   );
@@ -1906,7 +1915,7 @@ function evaluateAiClubBidsForPlayerInPlace(
       if (isUserClub && !prevBid.isAutoBid) continue;
 
       const isRelieverBid = p.role === '투수' && p.position !== 'SP' && p.pitchRole !== '선발';
-      const absoluteMarketHardCap = isMega ? 340.0 : isRelieverBid ? 88.0 : 185.0;
+      const absoluteMarketHardCap = isMega ? 355.0 : isRelieverBid ? 90.0 : 250.0;
       const rebidInflationCap = Number(
         Math.min(absoluteMarketHardCap, comp.baseTotalBillion * (isMega ? 1.16 : 1.22)).toFixed(1)
       );

@@ -1102,26 +1102,26 @@ function testRealistic2027FaMarketCalibration() {
 
   const hong = evaluateFaGradeAndComp(career, findPlayer('홍창규'));
   assert.ok(
-    hong.fairYears >= 4 && hong.fairTotalBillion >= 45 && hong.fairTotalBillion <= 62,
+    hong.fairYears >= 4 && hong.fairTotalBillion >= 58 && hong.fairTotalBillion <= 80,
     `홍창규 FA 시세 현실화 확인 (got ${hong.fairYears}년 ${hong.fairTotalBillion}억)`
   );
 
   const pdw = evaluateFaGradeAndComp(career, findPlayer('박동완'));
   assert.ok(
-    pdw.fairYears >= 3 && pdw.fairTotalBillion >= 38 && pdw.fairTotalBillion <= 54,
+    pdw.fairYears >= 3 && pdw.fairTotalBillion >= 44 && pdw.fairTotalBillion <= 66,
     `박동완 FA 시세 현실화 확인 (got ${pdw.fairYears}년 ${pdw.fairTotalBillion}억)`
   );
 
   const choi = evaluateFaGradeAndComp(career, findPlayer('최지현'));
   assert.ok(
-    choi.fairYears === 4 && choi.fairTotalBillion >= 42 && choi.fairTotalBillion <= 56,
-    `최지현 4년 FA 시세는 일반 FA 중간 시세(약 48억) 근접해야 함 (got ${choi.fairYears}년 ${choi.fairTotalBillion}억)`
+    choi.fairYears === 4 && choi.fairTotalBillion >= 52 && choi.fairTotalBillion <= 74,
+    `최지현 4년 FA 시세는 현대 KBO 주전 시세(약 60억대)에 근접해야 함 (got ${choi.fairYears}년 ${choi.fairTotalBillion}억)`
   );
 
   const ktg = evaluateFaGradeAndComp(career, findPlayer('김태국'));
   assert.ok(
-    ktg.fairYears === 3 && ktg.fairTotalBillion >= 13 && ktg.fairTotalBillion <= 21,
-    `김태국 3년 FA 시세는 일반 FA 중간 시세(약 17억) 근접해야 함 (got ${ktg.fairYears}년 ${ktg.fairTotalBillion}억)`
+    ktg.fairYears === 3 && ktg.fairTotalBillion >= 17 && ktg.fairTotalBillion <= 28,
+    `김태국 3년 FA 시세는 현대 KBO 베테랑 포수 시세(약 21억대)에 근접해야 함 (got ${ktg.fairYears}년 ${ktg.fairTotalBillion}억)`
   );
 }
 
