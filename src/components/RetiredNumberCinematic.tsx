@@ -202,6 +202,7 @@ export const RetiredNumberCinematic: React.FC<RetiredNumberCinematicProps> = ({
   const handleJumpScene = useCallback((scene: SceneDef) => {
     setElapsedMs(scene.startMs);
     setPaused(false);
+    audioRef.current?.seekToMs(scene.startMs);
   }, []);
 
   const handleApproveFinal = useCallback(() => {
