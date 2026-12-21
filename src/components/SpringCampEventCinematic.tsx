@@ -4,7 +4,7 @@ import { KBO_TEAMS } from '../data/kboTeams';
 import type { SpringCampMvpEntry, SpringCampPracticeMatch, TeamId } from '../types/kbo';
 import type { ChampionshipClubTheme } from '../engine/championshipCinematicEngine';
 import { TeamLogo } from './TeamLogo';
-import { getMlbClubMeta } from './MlbTeamLogo';
+import { getMlbClubMeta, getNpbClubLogoUrls } from './MlbTeamLogo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { CineImage, CineMapBase, CineMapMarker, SpringCampCineFrame, type CineSoundCue } from './SpringCampCineFrame';
 import {
@@ -126,19 +126,27 @@ const RouteMap: React.FC<{ from: CampPlace; to: CampPlace; color: string; accent
   );
 };
 
-/** KBO 외 상대(NPB 등) 로고 URL — 로컬 보유 로고만 사용 */
-function foreignClubLogoUrl(label: string): string | null {
+/** KBO 외 상대(NPB 등) 로고 URL 목록 — 공식 NPB CDN 우선, 오프라인 시 로컬 폴백 */
+function foreignClubLogoUrls(label: string): string[] {
   const meta = getMlbClubMeta(label);
-  return meta.npbCode ? resolvePublicAssetUrl(`/logos/npb/logo_${meta.npbCode}.gif`) : null;
+  return meta.npbCode ? getNpbClubLogoUrls(meta.npbCode) : [];
 }
 
-/** KBO 외 구단 로고 카드 (로딩 실패 시 이니셜 배지) */
-const ForeignClubLogo: React.FC<{ label: string; url: string }> = ({ label, url }) => {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <OpponentBadge label={label} />;
+/** KBO 외 구단 로고 카드 (공식 CDN 실패 시 순차 폴백 후 이니셜 배지) */
+const ForeignClubLogo: React.FC<{ label: string; urls: string[] }> = ({ label, urls }) => {
+  const [idx, setIdx] = useState(0);
+  const currentUrl = urls[idx];
+  if (!currentUrl) return <OpponentBadge label={label} />;
   return (
     <div className="w-[clamp(84px,14vw,128px)] h-[clamp(84px,14vw,128px)] my-1 sm:my-3 rounded-2xl bg-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] ring-2 ring-white/60 flex items-center justify-center p-2.5">
-      <img src={url} alt={label} draggable={false} onError={() => setFailed(true)} className="w-full h-full object-contain" />
+      <img
+        src={currentUrl}
+        alt={label}
+        referrerPolicy="no-referrer"
+        draggable={false}
+        onError={() => setIdx((prev) => prev + 1)}
+        className="w-full h-full object-contain"
+      />
     </div>
   );
 };
@@ -199,7 +207,7 @@ export const SpringCampEventCinematic: React.FC<SpringCampEventCinematicProps> =
     const oppTheme = oppTeam ? KBO_TEAMS[oppTeam] : null;
     // KBO 외 상대(NPB 등): 구단 로고 · 팀 컬러 · 정식 구단명
     const foreignMeta = !oppTeam && !isIntraSquad ? getMlbClubMeta(mt.opponentLabel) : null;
-    const foreignLogo = foreignMeta ? foreignClubLogoUrl(mt.opponentLabel) : null;
+    const foreignLogoUrls = foreignMeta ? foreignClubLogoUrls(mt.opponentLabel) : [];
     const oppColor = oppTheme?.primaryColor ?? (isIntraSquad ? '#e2e8f0' : foreignMeta?.npbCode ? foreignMeta.primaryColor : '#334155');
     const oppName = isIntraSquad
       ? `${teamName} 백팀`
@@ -211,7 +219,7 @@ export const SpringCampEventCinematic: React.FC<SpringCampEventCinematicProps> =
     const starter = mt.report?.pitchers?.[0]?.name ?? null;
     const stadium = mt.report?.stadiumLabel ?? null;
     label = `${mt.kind} 오프닝`;
-    images = [cineAsset('stadium'), ...(foreignLogo ? [foreignLogo] : [])];
+    images = [cineAsset('stadium'), ...(foreignLogoUrls[0] ? [foreignLogoUrls[0]] : [])];
     cues = [
       { atMs: 0, sound: 'cine_whoosh', volume: 0.7 },
       { atMs: 650, sound: 'cine_vs_slam' },
@@ -245,8 +253,8 @@ export const SpringCampEventCinematic: React.FC<SpringCampEventCinematicProps> =
                 <div className="scale-[1.35] sm:scale-[1.8] my-3 sm:my-6">
                   <TeamLogo teamId={isIntraSquad ? teamId : (oppTeam as TeamId)} size="xl" bare />
                 </div>
-              ) : foreignLogo ? (
-                <ForeignClubLogo label={oppName} url={foreignLogo} />
+              ) : foreignLogoUrls.length > 0 ? (
+                <ForeignClubLogo label={oppName} urls={foreignLogoUrls} />
               ) : (
                 <OpponentBadge label={mt.opponentLabel} />
               )}

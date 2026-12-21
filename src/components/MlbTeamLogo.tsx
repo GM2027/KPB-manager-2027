@@ -541,13 +541,18 @@ interface MlbTeamLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
+export function getNpbClubLogoUrls(npbCode: string): string[] {
+  return [
+    `https://p.npb.jp/img/common/logo/2026/logo_${npbCode}_l.gif`,
+    `https://p.npb.jp/img/common/logo/2025/logo_${npbCode}_l.gif`,
+    resolvePublicAssetUrl(`/logos/npb/logo_${npbCode}.gif`),
+  ];
+}
+
 export const MlbTeamLogo: React.FC<MlbTeamLogoProps> = ({ teamName, size = 'sm' }) => {
   const meta = getMlbClubMeta(teamName);
   const urls = meta.npbCode
-    ? [
-        resolvePublicAssetUrl(`/logos/npb/logo_${meta.npbCode}.gif`),
-        `https://p.npb.jp/img/common/logo/2026/logo_${meta.npbCode}_l.gif`,
-      ]
+    ? getNpbClubLogoUrls(meta.npbCode)
     : meta.mlbId > 0
     ? [
         `https://www.mlbstatic.com/team-logos/team-cap-on-light/${meta.mlbId}.svg`,
