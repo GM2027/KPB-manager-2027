@@ -213,6 +213,26 @@ function run() {
   assert.equal(savedSpeed100.nextCareer.players[targetBatter.id].ootpRatings?.baserunning.speed, 100);
   assert.equal(savedSpeed100.nextCareer.players[targetBatter.id].ootpRatings?.baserunning.stealAbility, 95);
 
+  // 2-c. Regression: editing an already-two-way player must NOT wipe custom OOTP sub-ratings
+  const twoWayInit = playerToEditorDraft(savedSpeed100.nextCareer.players[targetBatter.id]);
+  twoWayInit.isTwoWay = true;
+  twoWayInit.twoWaySecondaryPosition = 'DH';
+  const becameTwoWay = applyPlayerEditToCareer(savedSpeed100.nextCareer, twoWayInit, 'INGAME').nextCareer;
+  const twoWayFollowUp = playerToEditorDraft(becameTwoWay.players[targetBatter.id]);
+  twoWayFollowUp.ootpRatings.batting!.hrPower = { cur: 97, pot: 98 };
+  twoWayFollowUp.ootpRatings.baserunning.speed = 96;
+  const savedTwoWayCustom = applyPlayerEditToCareer(becameTwoWay, twoWayFollowUp, 'INGAME').nextCareer;
+  assert.equal(
+    savedTwoWayCustom.players[targetBatter.id].ootpRatings?.batting?.hrPower.cur,
+    97,
+    'Custom batting sub-rating on an already-two-way player must not be wiped on subsequent edits'
+  );
+  assert.equal(
+    savedTwoWayCustom.players[targetBatter.id].ootpRatings?.baserunning.speed,
+    96,
+    'Custom baserunning sub-rating on an already-two-way player must not be wiped on subsequent edits'
+  );
+
   console.log('ALL EXPANDED EDITOR TESTS PASSED');
 }
 

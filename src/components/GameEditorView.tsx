@@ -1195,7 +1195,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     preset: 'HEAL' | 'MAX_POTENTIAL' | 'PRIME_25' | 'MILITARY_DONE' | 'FREE_AGENT'
   ) => {
     if (!playerDraft) return;
-    const clamp99 = (v: number) => Math.max(1, Math.min(99, Math.round(v)));
+    const clamp100 = (v: number) => Math.max(1, Math.min(100, Math.round(v)));
     if (preset === 'HEAL') {
       setPlayerDraft({
         ...playerDraft,
@@ -1216,15 +1216,15 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
         ...playerDraft,
         ability: target,
         potential: target,
-        contactProxy: clamp99(playerDraft.contactProxy + delta),
-        powerProxy: clamp99(playerDraft.powerProxy + delta),
-        eyeProxy: clamp99(playerDraft.eyeProxy + delta),
-        speedProxy: clamp99(playerDraft.speedProxy + Math.round(delta * 0.6)),
-        defenseProxy: clamp99(playerDraft.defenseProxy + Math.round(delta * 0.7)),
-        stuffProxy: clamp99(playerDraft.stuffProxy + delta),
-        controlProxy: clamp99(playerDraft.controlProxy + delta),
-        movementProxy: clamp99(playerDraft.movementProxy + delta),
-        staminaProxy: clamp99(playerDraft.staminaProxy + Math.round(delta * 0.6)),
+        contactProxy: clamp100(playerDraft.contactProxy + delta),
+        powerProxy: clamp100(playerDraft.powerProxy + delta),
+        eyeProxy: clamp100(playerDraft.eyeProxy + delta),
+        speedProxy: clamp100(playerDraft.speedProxy + Math.round(delta * 0.6)),
+        defenseProxy: clamp100(playerDraft.defenseProxy + Math.round(delta * 0.7)),
+        stuffProxy: clamp100(playerDraft.stuffProxy + delta),
+        controlProxy: clamp100(playerDraft.controlProxy + delta),
+        movementProxy: clamp100(playerDraft.movementProxy + delta),
+        staminaProxy: clamp100(playerDraft.staminaProxy + Math.round(delta * 0.6)),
       });
       notify(`잠재력 만개 (OVR ${target}) 프리셋이 초안에 반영되었습니다. 상단 저장 버튼을 눌러 확정하세요.`, 'info');
       return;

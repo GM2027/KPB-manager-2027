@@ -1255,8 +1255,11 @@ export function applyPlayerEditToCareer(
       if (!p.twoWayAltPostseasonStats) {
         p.twoWayAltPostseasonStats = p.role === '투수' ? emptyBatterStats(false) : emptyPitcherStats(false);
       }
-      p.ootpRatings = undefined;
-      ensurePlayerOotpRatingsInPlace(p);
+      // 이미 이도류인 선수의 다른 항목(세부 능력치 등)을 수정할 때는 기존 세부 능력치를 초기화하지 않음
+      if (!original.isTwoWay || !p.ootpRatings?.batting || !p.ootpRatings?.pitching) {
+        p.ootpRatings = undefined;
+        ensurePlayerOotpRatingsInPlace(p);
+      }
     } else {
       p.twoWaySecondaryPosition = undefined;
     }
@@ -1287,6 +1290,40 @@ export function applyPlayerEditToCareer(
   syncPlayerToTeamOrdersInPlace(next, p, prevTeamId);
   enforceOvrPotInvariantInPlace(next.players);
   syncAllAgesToDateInPlace(next);
+
+  // 해외이적 상태인 선수를 에디터에서 개명·수정하면 해외파 추적 명단·복귀풀·MLB 현황에도 동기화
+  if (p.rosterTier === '해외이적' || original.name !== p.name) {
+    const pPerm = p.permanentId ?? p.id;
+    let touchedOverseas = false;
+    for (const ov of next.amateurAndOverseas?.overseasPlayers ?? []) {
+      if (ov.sourceKboPlayerId === p.id || ov.permanentId === pPerm) {
+        ov.name = p.name;
+        if (p.rosterTier === '해외이적') {
+          ov.ability = p.ability;
+          ov.potential = p.potential;
+          ov.age = p.age;
+          ov.position = p.position;
+          ov.role = p.role;
+        }
+        touchedOverseas = true;
+      }
+    }
+    for (const pool of next.overseasReturnPool ?? []) {
+      if (pool.permanentId === pPerm || (original.name !== p.name && pool.playerName === original.name)) {
+        pool.playerName = p.name;
+      }
+    }
+    for (const exp of next.mlbExports ?? []) {
+      if (exp.permanentId === pPerm || (original.name !== p.name && exp.playerName === original.name)) {
+        exp.playerName = p.name;
+        exp.position = p.position;
+        exp.role = p.role;
+      }
+    }
+    if (touchedOverseas) {
+      syncMlbExportsWithOverseasInPlace(next);
+    }
+  }
 
   const logEntry: EditorChangeLogEntry = {
     id: `ed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1646,6 +1683,29 @@ export function applyOverseasEditToCareer(
   }
   target.returnRestrictionActive = draft.returnRestrictionActive;
   if (draft.photoUrl !== undefined) target.photoUrl = draft.photoUrl.trim() ? draft.photoUrl.trim() : undefined;
+  // 연결된 해외 복귀 풀 및 원본 KBO 해외이적 레코드도 함께 동기화
+  for (const pool of next.overseasReturnPool ?? []) {
+    if (pool.permanentId === target.permanentId || pool.playerName === orig.name) {
+      pool.playerName = target.name;
+      pool.age = target.age;
+      pool.ability = target.ability;
+      pool.potential = target.potential;
+      pool.role = target.role;
+      pool.position = target.position;
+      pool.originalKboTeamId = target.originalKboTeamId;
+    }
+  }
+  if (target.sourceKboPlayerId && next.players[target.sourceKboPlayerId]) {
+    const srcP = next.players[target.sourceKboPlayerId];
+    srcP.name = target.name;
+    if (srcP.rosterTier === '해외이적') {
+      srcP.age = target.age;
+      srcP.ability = target.ability;
+      srcP.potential = target.potential;
+      srcP.role = target.role;
+      srcP.position = target.position;
+    }
+  }
   syncMlbExportsWithOverseasInPlace(next);
 
   const logEntry: EditorChangeLogEntry = {
