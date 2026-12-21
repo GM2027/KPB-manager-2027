@@ -65,15 +65,49 @@ const GOLD_MOTES = Array.from({ length: 18 }, (_, i) => ({
   drift: ((i % 2 === 0 ? 1 : -1) * (8 + (i % 5) * 4)),
 }));
 
-// Wall of Honor (16:9) 양옆 6개 기존 영구결번 명판 프레임 좌표
-const SIDE_PLAQUE_SLOTS: readonly { left: string; width: string }[] = [
-  { left: '4.0%', width: '9.2%' },
-  { left: '15.6%', width: '9.2%' },
-  { left: '27.2%', width: '9.2%' },
-  { left: '63.6%', width: '9.2%' },
-  { left: '75.2%', width: '9.2%' },
-  { left: '86.8%', width: '9.2%' },
+// Wall of Honor (16:9, 1672x941) 좌·우 8개 기존 영구결번 명판 프레임 정밀 좌표
+// - wall_of_honor.jpg 실제 금테 내부 영역(수직 40.0%~62.1%)에 1:1 정렬
+interface WallPlaqueSlot {
+  left: string;
+  width: string;
+  top: string;
+  height: string;
+}
+
+const LEFT_SIDE_PLAQUE_SLOTS: readonly WallPlaqueSlot[] = [
+  { left: '4.37%', width: '6.70%', top: '40.0%', height: '22.1%' },
+  { left: '13.58%', width: '6.52%', top: '40.0%', height: '22.1%' },
+  { left: '22.61%', width: '6.28%', top: '40.0%', height: '22.1%' },
+  { left: '31.46%', width: '6.34%', top: '40.0%', height: '22.1%' },
 ];
+
+const RIGHT_SIDE_PLAQUE_SLOTS: readonly WallPlaqueSlot[] = [
+  { left: '62.68%', width: '6.40%', top: '40.0%', height: '22.1%' },
+  { left: '71.65%', width: '6.34%', top: '40.0%', height: '22.1%' },
+  { left: '80.50%', width: '6.40%', top: '40.0%', height: '22.1%' },
+  { left: '89.41%', width: '6.40%', top: '40.0%', height: '22.1%' },
+];
+
+const CENTER_PLAQUE_SLOT: WallPlaqueSlot = {
+  left: '40.79%',
+  width: '18.66%',
+  top: '35.1%',
+  height: '27.5%',
+};
+
+/**
+ * 기존 영구결번 수(0~8명)에 따라 중앙 신규 명판을 기준으로 좌우 균형 있게
+ * 안쪽 칸부터 바깥쪽 칸으로 확장하면서 좌→우 연대순으로 배치합니다.
+ */
+function pickBalancedSideSlots(count: number): WallPlaqueSlot[] {
+  const clamped = Math.max(0, Math.min(8, count));
+  const leftCount = Math.ceil(clamped / 2);
+  const rightCount = clamped - leftCount;
+  return [
+    ...LEFT_SIDE_PLAQUE_SLOTS.slice(LEFT_SIDE_PLAQUE_SLOTS.length - leftCount),
+    ...RIGHT_SIDE_PLAQUE_SLOTS.slice(0, rightCount),
+  ];
+}
 
 function getSceneForMs(ms: number): SceneDef {
   for (let i = SCENES.length - 1; i >= 0; i--) {
@@ -719,25 +753,107 @@ export const RetiredNumberCinematic: React.FC<RetiredNumberCinematicProps> = ({
 
           {/* ──────────────── SCENE 05: 영원한 전설 — 영구결번 기념 벽 (17.6~21.5s) ──────────────── */}
           <div
-            className={`absolute inset-0 transition-opacity duration-1000 ${
+            className={`absolute inset-0 overflow-hidden transition-opacity duration-1000 ${
               currentScene.id === 5 ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
             }`}
           >
-            <img
-              src={IMG_WALL_OF_HONOR}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover rc-wall-zoom"
-            />
-            {/* 상·하단 드라마틱 암영 + 중앙 스포트라이트 집중 */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/75" />
-            <div
-              className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-[38%] h-[82%] rc-spotlight-ignite"
-              style={{
-                background: `radial-gradient(ellipse at 50% 45%, rgba(248, 231, 181, 0.36) 0%, ${theme.glowRgba} 44%, transparent 76%)`,
-                filter: 'blur(12px)',
-              }}
-            />
+            {/* 배경 벽면 + 모든 명판(좌·우 8칸 & 중앙 대형 명판)을 동일 카메라 레이어에 묶어 줌아웃 중에도 프레임 이탈 방지 */}
+            <div className={`absolute inset-0 ${currentScene.id === 5 ? 'rc-wall-zoom' : ''}`}>
+              <img
+                src={IMG_WALL_OF_HONOR}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-fill"
+              />
+              {/* 상·하단 드라마틱 암영 + 중앙 스포트라이트 집중 */}
+              <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/75" />
+              <div
+                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-[38%] h-[82%] rc-spotlight-ignite"
+                style={{
+                  background: `radial-gradient(ellipse at 50% 45%, rgba(248, 231, 181, 0.36) 0%, ${theme.glowRgba} 44%, transparent 76%)`,
+                  filter: 'blur(12px)',
+                }}
+              />
+
+              {currentScene.id === 5 && (() => {
+                const visiblePlaques = data.existingRetiredPlaques.slice(-8);
+                const assignedSlots = pickBalancedSideSlots(visiblePlaques.length);
+                return (
+                  <>
+                    {/* 기존 구단 영구결번 좌·우 8개 사이드 명판 (금테 프레임 1:1 정렬) */}
+                    {visiblePlaques.map((plaque, idx) => {
+                      const slot = assignedSlots[idx];
+                      if (!slot) return null;
+                      const sideNumStr = String(plaque.number);
+                      return (
+                        <div
+                          key={`${plaque.number}-${idx}`}
+                          className="rc-fade-up absolute z-10 flex flex-col items-center justify-center text-center px-1"
+                          style={{
+                            left: slot.left,
+                            width: slot.width,
+                            top: slot.top,
+                            height: slot.height,
+                            animationDelay: `${0.15 + idx * 0.08}s`,
+                          }}
+                        >
+                          <span
+                            className={`font-retired-legends font-black leading-none text-amber-200/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.88)] ${
+                              sideNumStr.length >= 3
+                                ? 'text-xs sm:text-lg md:text-2xl'
+                                : 'text-sm sm:text-xl md:text-[26px]'
+                            }`}
+                          >
+                            {sideNumStr}
+                          </span>
+                          <span className="mt-1 sm:mt-1.5 text-[7px] sm:text-[10px] md:text-[11px] font-bold text-slate-100/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] truncate max-w-full leading-tight">
+                            {plaque.playerName}
+                          </span>
+                        </div>
+                      );
+                    })}
+
+                    {/* 중앙 대형 명판: 신규 영구결번 등록 연출 (팔각 금테 내부 1:1 정렬) */}
+                    <div
+                      className="rc-plaque-seal absolute z-20 flex flex-col items-center justify-center text-center"
+                      style={{
+                        left: CENTER_PLAQUE_SLOT.left,
+                        width: CENTER_PLAQUE_SLOT.width,
+                        top: CENTER_PLAQUE_SLOT.top,
+                        height: CENTER_PLAQUE_SLOT.height,
+                        animationDelay: '0.45s',
+                      }}
+                    >
+                      <div
+                        className="w-full h-full flex flex-col items-center justify-center gap-0.5 sm:gap-1 px-2"
+                        style={{
+                          clipPath:
+                            'polygon(5.5% 0%, 94.5% 0%, 100% 7.5%, 100% 92.5%, 94.5% 100%, 5.5% 100%, 0% 92.5%, 0% 7.5%)',
+                          background: `radial-gradient(circle at 50% 45%, ${theme.primary}66 0%, rgba(10, 15, 28, 0.52) 72%)`,
+                          boxShadow: `inset 0 0 28px ${theme.gold}44`,
+                        }}
+                      >
+                        <span className="text-[7px] sm:text-[9px] font-black tracking-[0.22em] text-amber-200/90 uppercase">
+                          RETIRED · {data.retiredSeason}
+                        </span>
+                        <span
+                          className={`font-retired-legends font-black leading-none rc-metallic-gold-text ${
+                            numStr.length >= 3
+                              ? 'text-2xl sm:text-5xl'
+                              : 'text-3xl sm:text-6xl md:text-7xl'
+                          }`}
+                        >
+                          {numStr}
+                        </span>
+                        <span className="text-[10px] sm:text-sm md:text-base font-black text-white tracking-wide drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] truncate max-w-[92%]">
+                          {data.playerName}
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
 
             {currentScene.id === 5 && (
               <>
@@ -747,68 +863,6 @@ export const RetiredNumberCinematic: React.FC<RetiredNumberCinematicProps> = ({
                     <TeamLogo teamId={data.teamId} size="xs" bare />
                     <span className="text-[10px] sm:text-xs font-black tracking-[0.22em] text-amber-200 uppercase">
                       {data.clubName} WALL OF HONOR
-                    </span>
-                  </div>
-                </div>
-
-                {/* 기존 구단 영구결번 6개 사이드 명판 */}
-                {SIDE_PLAQUE_SLOTS.map((slot, idx) => {
-                  const plaque = data.existingRetiredPlaques[idx];
-                  if (!plaque) return null;
-                  return (
-                    <div
-                      key={`${plaque.number}-${idx}`}
-                      className="rc-fade-up absolute z-10 flex flex-col items-center justify-center text-center px-0.5"
-                      style={{
-                        left: slot.left,
-                        width: slot.width,
-                        top: '40.2%',
-                        height: '21.8%',
-                        animationDelay: `${0.15 + idx * 0.08}s`,
-                      }}
-                    >
-                      <span className="font-retired-legends font-black text-base sm:text-2xl md:text-3xl leading-none text-amber-200/85 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-                        {plaque.number}
-                      </span>
-                      <span className="mt-0.5 sm:mt-1 text-[8px] sm:text-[10px] font-bold text-slate-200/85 truncate max-w-full">
-                        {plaque.playerName}
-                      </span>
-                    </div>
-                  );
-                })}
-
-                {/* 중앙 대형 명판: 신규 영구결번 등록 연출 */}
-                <div
-                  className="rc-plaque-seal absolute z-20 flex flex-col items-center justify-center text-center px-2"
-                  style={{
-                    left: '40.3%',
-                    width: '19.4%',
-                    top: '34.8%',
-                    height: '28.0%',
-                    animationDelay: '0.45s',
-                  }}
-                >
-                  <div
-                    className="w-full h-full rounded-sm flex flex-col items-center justify-center gap-0.5 sm:gap-1"
-                    style={{
-                      background: `radial-gradient(circle at 50% 45%, ${theme.primary}66 0%, rgba(10, 15, 28, 0.52) 72%)`,
-                      boxShadow: `inset 0 0 28px ${theme.gold}44`,
-                    }}
-                  >
-                    <span className="text-[7px] sm:text-[9px] font-black tracking-[0.22em] text-amber-200/90 uppercase">
-                      RETIRED · {data.retiredSeason}
-                    </span>
-                    <span
-                      className={`font-retired-legends font-black leading-none rc-metallic-gold-text ${
-                        numStr.length >= 3
-                          ? 'text-2xl sm:text-5xl'
-                          : 'text-3xl sm:text-6xl md:text-7xl'
-                      }`}
-                    >
-                      {numStr}
-                    </span>
-                    <span className="text-[10px] sm:text-sm md:text-base font-black text-white tracking-wide drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] truncate max-w-[92%]">
-                      {data.playerName}
                     </span>
                   </div>
                 </div>

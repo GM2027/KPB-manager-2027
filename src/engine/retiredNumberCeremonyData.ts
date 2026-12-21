@@ -421,7 +421,7 @@ export function buildRetiredNumberCeremonyData(
 
   const careerStats = computePlayerRealStats(player, isPitcher, careerSummary);
 
-  // 구단 기존 영구결번 명판 목록 (신규 헌정 번호 제외 · 최대 6개 양옆 명판에 배치)
+  // 구단 기존 영구결번 명판 목록 (신규 헌정 번호 제외 · 좌·우 최대 8개 명판에 배치)
   const existingMap = new Map<number, RetiredNumberRecord>();
   for (const rn of career.leagueHistory?.retiredNumbers ?? []) {
     if (rn.teamId !== input.teamId) continue;
@@ -430,7 +430,7 @@ export function buildRetiredNumberCeremonyData(
   }
   const existingRetiredPlaques: RetiredCeremonyWallPlaque[] = Array.from(existingMap.values())
     .sort((a, b) => a.retiredSeason - b.retiredSeason || a.number - b.number)
-    .slice(-6)
+    .slice(-8)
     .map((rn) => ({
       number: rn.number,
       playerName: resolveCustomRetiredLegendName(rn.teamId, rn.number, rn.playerName),

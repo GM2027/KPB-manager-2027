@@ -2206,7 +2206,8 @@ html[data-mobile-frame="true"] .kbo-mobile-frame-viewport [class*="md:col-span-"
 }
 
 .rc-wall-zoom {
-  animation: rcWallZoom 5.5s cubic-bezier(0.18, 0.65, 0.32, 1) forwards;
+  animation: rcWallZoom 3.6s cubic-bezier(0.18, 0.65, 0.32, 1) forwards;
+  transform-origin: 50% 48%;
   will-change: transform;
 }
 
