@@ -76,8 +76,8 @@ export function getFirstTeamExperienceBonus(p: Player, headroom: number, workloa
 }
 
 /**
- * 성적이 부진해도 꾸준히 1군에서 뛰는 유망주에게 주는 경험 성장 확률 (30경기마다 1회 판정).
- * 나이·훈련·코칭·적응도를 반영하며 OVR 70 이상에는 적용하지 않는다.
+ * 성적이 부진하거나 출장 비중이 적어도 1군에서 실전·훈련을 병행하는 유망주에게 주는 경험 성장 확률.
+ * 나이·현재 OVR·훈련·코칭·적응도를 반영하며, 저출장 백업/불펜 유망주도 2군 대비 불이익 없이 점진 성장 가능.
  */
 export function getExperienceGrowthChance(params: {
   player: Player;
@@ -87,15 +87,25 @@ export function getExperienceGrowthChance(params: {
   coachBonus: number;
 }): number {
   const { player: p, headroom, workload, trainingMatched, coachBonus } = params;
-  if (p.category !== '국내' || p.age > 25 || headroom < 5 || p.ability >= 70 || workload < 0.25) return 0;
+  if (p.category !== '국내' || p.age > 26 || headroom < 4 || p.ability >= 72 || workload < 0.06) return 0;
+  const ovrNeedBonus = p.ability <= 62 ? 0.07 : p.ability <= 67 ? 0.04 : 0;
   const chance =
-    0.1 +
-    (p.age <= 22 ? 0.05 : 0) +
+    0.11 +
+    ovrNeedBonus +
+    (p.age <= 22 ? 0.05 : p.age <= 24 ? 0.02 : 0) +
     clamp(workload, 0, 1) * 0.08 +
-    (trainingMatched ? 0.04 : 0) +
+    (trainingMatched ? 0.05 : 0) +
     clamp(coachBonus * 0.06, -0.03, 0.06) +
     ((getFirstTeamAdaptation(p) - 50) / 50) * 0.04;
-  return clamp(chance, 0.04, 0.32);
+  return clamp(chance, 0.05, 0.36);
+}
+
+/** 1군 육성 유망주 적합도 보너스: OVR이 낮아 성장 여력이 큰 유망주는 1군 훈련·간헐적 출장만으로도 꾸준히 성장 */
+export function getFirstTeamProspectDevBonus(ability: number, hasTrainingFocus: boolean): number {
+  if (ability <= 62) return hasTrainingFocus ? 0.30 : 0.20;
+  if (ability <= 68) return hasTrainingFocus ? 0.20 : 0.13;
+  if (ability <= 73) return hasTrainingFocus ? 0.10 : 0.06;
+  return 0;
 }
 
 /**

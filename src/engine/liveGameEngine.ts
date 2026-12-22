@@ -581,8 +581,10 @@ export class LiveBaseballGame {
     if (this.phase === 'HALF_END') {
       this.beginNextHalf();
     } else if (this.phase === 'PRE_PA') {
+      this.banner = null;
       this.beginPlateAppearance();
     } else if (this.phase === 'IN_PA') {
+      this.banner = null;
       this.revealNextPitch();
     }
     this.version += 1;

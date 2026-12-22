@@ -421,12 +421,12 @@ export function generate150DraftCandidates(
         ? `[가상 신인] ${rng.int(12, 24)}G ERA ${(1.75 + (1 - tierScore) * 2.6).toFixed(2)}, ${rng.int(30, 78)}IP, 최고 ${rng.int(143, 155)}km/h`
         : `[가상 신인] ${rng.int(24, 40)}G AVG .${rng.int(268, 385)}, ${rng.int(1, 11)}HR, ${rng.int(12, 38)}RBI`;
 
-    // Scouting uncertainty: top 12 candidates are well-scouted ('보통'), deeper prospects have wider fog-of-war ('미확인')
-    const scoutAccuracy: DraftCandidate['scoutAccuracy'] = id <= 15 ? '보통' : '미확인';
-    const errRange = scoutAccuracy === '보통' ? 3 : 7;
-    const scoutedAbility = Math.max(35, Math.min(74, ability + rng.int(-errRange, errRange)));
+    // Scouting uncertainty: top 10 candidates are well-scouted ('보통'), rank 11+ have wider fog-of-war ('미확인')
+    const scoutAccuracy: DraftCandidate['scoutAccuracy'] = id <= 10 ? '보통' : '미확인';
+    const errRange = id <= 10 ? 3 : id <= 30 ? 8 : 11;
+    const scoutedAbility = Math.max(32, Math.min(74, ability + rng.int(-errRange, errRange)));
     const scoutedPotential = Math.max(
-      scoutedAbility + 6,
+      scoutedAbility + 5,
       Math.min(96, potential + rng.int(-errRange, errRange))
     );
     const pitcherDraftTraits = [
@@ -559,7 +559,120 @@ export function generate150DraftCandidates(
     }
   }
 
+  // 하위 라운드 로또(Sleeper Gems): 4~11라운드 구간(id 36~148)에 숨겨진 고잠재력(POT 81~89) 로또 유망주 4명 배치
+  // 초기 스카우트 등급·추정치는 평범하게 유지해 하위 라운드까지 내려오며, 정밀 스카우트 또는 다음 시즌 합류 후 진가가 드러남
+  if (!includeConfirmedHanwha && candidates.length >= 60) {
+    const sleeperRng = new SeededRng(
+      ((seed * 1597334677) ^ (draftSeason * 3812015801) ^ 0x5bf03635) >>> 0
+    );
+    const sleeperPool = candidates.filter(
+      (c) => c.id >= 36 && c.id <= Math.min(148, candidates.length) && !c.isTwoWay && !c.draftedBy
+    );
+    const sleeperTraits = ['성장 가속형', '대형 거포 잠재', '구위 급상승형', '빠른 1군 적응', '클러치 강심장'];
+    const usedSleeperIds = new Set<number>();
+    const targetSleeperCount = Math.min(4, sleeperPool.length);
+    for (let s = 0; s < targetSleeperCount; s += 1) {
+      let picked: DraftCandidate | null = null;
+      for (let attempt = 0; attempt < 25; attempt += 1) {
+        const cand = sleeperPool[sleeperRng.int(0, sleeperPool.length - 1)];
+        if (!usedSleeperIds.has(cand.id)) {
+          picked = cand;
+          usedSleeperIds.add(cand.id);
+          break;
+        }
+      }
+      if (!picked) continue;
+      const truePot = sleeperRng.int(81, 89);
+      const trueAb = Math.min(54, Math.max(picked.ability, picked.ability + sleeperRng.int(2, 5)));
+      picked.ability = trueAb;
+      picked.potential = Math.max(picked.potential, truePot);
+      // 초기 추정치·등급은 의도적으로 평범한 중하위권 수준 유지 (하위 라운드 로또 감성)
+      picked.scoutAccuracy = '미확인';
+      picked.scoutedAbility = Math.max(34, Math.min(54, trueAb - sleeperRng.int(1, 5)));
+      picked.scoutedPotential = Math.max(64, Math.min(77, truePot - sleeperRng.int(7, 13)));
+      if (!picked.hiddenTrait) {
+        picked.hiddenTrait = sleeperTraits[sleeperRng.int(0, sleeperTraits.length - 1)];
+      }
+    }
+  }
+
   return candidates;
+}
+
+function hashDraftRangeJitter(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * 신인 드래프트 후보/미합류 지명 신인의 예상 능력/잠재 범위 문자열 산출.
+ * - 상위 10순위권: 비교적 좁은 예상 범위 (±4/±5 → 정밀 스카우트 시 ±2/±3)
+ * - 11~30순위권: 넓은 예상 범위 (±7/±9 → 정밀 스카우트 시 ±3/±4)
+ * - 31순위 이하(하위 라운드 로또 구간): 매우 넓은 예상 범위 (±9/±12 → 정밀 스카우트 시 ±4/±5)
+ * - 정밀 스카우트를 완료해도 정확한 단일 수치는 다음 시즌 구단 합류 후 공개됨
+ */
+export function getDraftCandidateDisplayRange(
+  careerId: string,
+  c: Pick<DraftCandidate, 'id' | 'ability' | 'potential' | 'scoutedAbility' | 'scoutedPotential' | 'scoutAccuracy'>
+): {
+  ovrMin: number;
+  ovrMax: number;
+  potMin: number;
+  potMax: number;
+  ovrText: string;
+  potText: string;
+  ovrHalfWidth: number;
+  potHalfWidth: number;
+  tierNote: string;
+} {
+  const isTop10 = c.id <= 10;
+  const isMidTier = c.id > 10 && c.id <= 30;
+  const isPrecise = c.scoutAccuracy === '정밀';
+  const ovrHalfWidth = isPrecise ? (isTop10 ? 2 : isMidTier ? 3 : 4) : isTop10 ? 4 : isMidTier ? 7 : 9;
+  const potHalfWidth = isPrecise ? (isTop10 ? 3 : isMidTier ? 4 : 5) : isTop10 ? 5 : isMidTier ? 9 : 12;
+
+  const baseOvr = isPrecise ? c.ability : (c.scoutedAbility ?? c.ability);
+  const basePot = isPrecise ? c.potential : (c.scoutedPotential ?? c.potential);
+  const ovrShift = (hashDraftRangeJitter(`${careerId}:dovr:${c.id}:${isPrecise ? 1 : 0}`) % 3) - 1;
+  const potShift = (hashDraftRangeJitter(`${careerId}:dpot:${c.id}:${isPrecise ? 1 : 0}`) % 3) - 1;
+
+  const clampR = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+  let ovrMin = clampR(baseOvr - ovrHalfWidth + ovrShift, 30, 88);
+  let ovrMax = clampR(baseOvr + ovrHalfWidth + ovrShift, ovrMin + 2, 92);
+  if (isPrecise) {
+    ovrMin = Math.min(ovrMin, c.ability);
+    ovrMax = Math.max(ovrMax, c.ability);
+  }
+  let potMin = clampR(basePot - potHalfWidth + potShift, Math.max(45, ovrMin + 4), 95);
+  let potMax = clampR(basePot + potHalfWidth + potShift, potMin + 3, 99);
+  if (isPrecise) {
+    potMin = Math.min(potMin, c.potential);
+    potMax = Math.max(potMax, c.potential);
+  }
+
+  const tierNote = isPrecise
+    ? '정밀 추정(합류 후 확정)'
+    : isTop10
+      ? '상위권 예상'
+      : isMidTier
+        ? '미확인(오차 넓음)'
+        : '하위 로또 구간';
+
+  return {
+    ovrMin,
+    ovrMax,
+    potMin,
+    potMax,
+    ovrText: `${ovrMin}~${ovrMax}`,
+    potText: `${potMin}~${potMax}`,
+    ovrHalfWidth,
+    potHalfWidth,
+    tierNote,
+  };
 }
 
 export interface DraftRecommendationItem {

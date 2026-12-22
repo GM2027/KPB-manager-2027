@@ -396,7 +396,8 @@ const FieldView: React.FC<{ g: LiveBaseballGame; tick: number }> = ({ g }) => {
   const defColor = teamColor(def.teamId);
   const batColor = teamColor(bat.teamId);
   const alignment: LiveDefenseAlignment = def.teamId === g.userTeam ? g.defenseAlignment : 'normal';
-  const play = g.lastPlay;
+  const showPlay = g.phase !== 'IN_PA' || g.currentPitches.length === 0;
+  const play = showPlay ? g.lastPlay : null;
   const bb = play?.battedBall ?? null;
   const landing = bb ? polar(bb.sprayDeg, bb.distanceM) : null;
   const landingClamped = landing ? { x: Math.max(8, Math.min(592, landing.x)), y: Math.max(8, landing.y) } : null;
@@ -807,7 +808,11 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         if (newBanner) {
           setBannerVisibleSeq(newBanner.seq);
           if (newBanner.kind === 'final') play('postseason_clinch', 0.8);
+        } else if (newPitch || newPlay || !g.banner) {
+          setBannerVisibleSeq(null);
         }
+      } else if (!g.banner) {
+        setBannerVisibleSeq(null);
       }
       bump();
     },
@@ -873,8 +878,13 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
   const runBatch = (fn: () => void, label: string) => {
     setAutoPlay(false);
+    const prevBannerSeq = g.banner?.seq ?? null;
     step(fn, false);
-    if (g.banner) setBannerVisibleSeq(g.banner.seq);
+    if (g.banner && g.banner.seq !== prevBannerSeq) {
+      setBannerVisibleSeq(g.banner.seq);
+    } else {
+      setBannerVisibleSeq(null);
+    }
     showToast(label, 'info');
   };
 

@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { audioManager } from '../audio/audioManager';
-import { getRecommendedDraftCandidates } from '../data/draftPool';
+import { getDraftCandidateDisplayRange, getRecommendedDraftCandidates } from '../data/draftPool';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { TEAM_UI_THEMES } from '../data/realKboHistories';
 import { getRookieDraftScheduleInfo } from '../engine/calendarEngine';
@@ -29,7 +29,6 @@ import {
   syncUpcomingSeasonDraftState,
 } from '../engine/transactions';
 import { getDraftPickingTeamForSlot } from '../engine/salaryCapEngine';
-import { formatFoggedRatingRange } from '../engine/scoutingFogEngine';
 import { CareerSave, DraftCandidate, DraftPickProvenance, DraftState, TeamId } from '../types/kbo';
 import { getHandednessBadgeClass, resolveCandidateHandedness } from '../utils/handedness';
 import { TeamLogo } from './TeamLogo';
@@ -145,7 +144,43 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
 
   const ds = career.draftState;
   const draftSchedule = getRookieDraftScheduleInfo(career);
+  const pendingDraftedKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const entry of career.pendingDraftedRookies ?? []) {
+      const p = entry.player;
+      set.add(`${p.teamId}:${p.name}`);
+      if (p.rookieInfo?.draftId !== undefined) {
+        set.add(`id:${p.rookieInfo.draftId}`);
+      }
+    }
+    return set;
+  }, [career.pendingDraftedRookies]);
+  const isPickPendingArrival = (pk: DraftPickItem): boolean => {
+    if (pendingDraftedKeys.has(`id:${pk.candidateId}`) || pendingDraftedKeys.has(`${pk.teamId}:${pk.playerName}`)) {
+      return true;
+    }
+    // 다음 시즌 드래프트(ds.season > career.season)는 선수단에 아직 합류하지 않은 미공개 상태
+    if (ds.season > career.season) {
+      const alreadyJoined = Object.values(career.players).some(
+        (pl) => pl.teamId === pk.teamId && pl.rookieInfo?.draftId === pk.candidateId && pl.draftYear === ds.season
+      );
+      return !alreadyJoined;
+    }
+    return false;
+  };
+  const getPickRangeDisplay = (pk: DraftPickItem) => {
+    const cand = ds.candidates.find((c) => c.id === pk.candidateId);
+    return getDraftCandidateDisplayRange(career.careerId, {
+      id: pk.candidateId,
+      ability: pk.ability,
+      potential: pk.potential,
+      scoutedAbility: cand?.scoutedAbility ?? pk.ability,
+      scoutedPotential: cand?.scoutedPotential ?? pk.potential,
+      scoutAccuracy: cand?.scoutAccuracy ?? (pk.candidateId <= 10 ? '보통' : '미확인'),
+    });
+  };
   const isPickFogged = (pk: DraftPickItem): boolean => {
+    if (isPickPendingArrival(pk)) return true;
     if (!fogOfWarScouting || pk.teamId === career.playerTeamId) return false;
     const cand = ds.candidates.find((c) => c.id === pk.candidateId);
     return cand?.scoutAccuracy !== '정밀';
@@ -469,10 +504,11 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
       const { nextCareer, backupSnapshot } = scoutDraftCandidate(career, candId);
       onUpdateCareer(nextCareer, backupSnapshot);
       const target = nextCareer.draftState.candidates.find((c) => c.id === candId);
+      const rangeInfo = target ? getDraftCandidateDisplayRange(nextCareer.careerId, target) : null;
       setNotice(
-        `${target?.name ?? '유망주'} 정밀 스카우팅 완료 — 실제 능력 ${target?.ability}/잠재 ${target?.potential}${
+        `${target?.name ?? '유망주'} 정밀 스카우팅 완료 — 예상 능력 ${rangeInfo?.ovrText ?? '-'}/잠재 ${rangeInfo?.potText ?? '-'}${
           target?.hiddenTrait ? ` · 숨겨진 특성 [${target.hiddenTrait}]` : ''
-        } 확인`
+        } (정확한 수치는 다음 시즌 구단 합류 후 확인됩니다)`
       );
     } catch (err) {
       setNotice(err instanceof Error ? err.message : '정밀 스카우팅 오류');
@@ -650,16 +686,19 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                       </div>
                     </div>
                     <div className="p-2.5 rounded-lg bg-slate-950/55 border border-white/15">
-                      <div className="text-[10px] text-slate-300 font-sans">현재 능력 / 잠재력</div>
+                      <div className="text-[10px] text-slate-300 font-sans">
+                        {isPickPendingArrival(round1Spotlight.pick) ? '예상 능력 / 잠재력 (합류 후 확정)' : '현재 능력 / 잠재력'}
+                      </div>
                       <div className="text-xl font-black text-white mt-0.5">
-                        {isPickFogged(round1Spotlight.pick) ? (
-                          <>
-                            {formatFoggedRatingRange(`${career.careerId}:dp:${round1Spotlight.pick.candidateId}:ovr`, round1Spotlight.pick.ability, 4)}
-                            <span className="text-sm text-slate-400">
-                              /{formatFoggedRatingRange(`${career.careerId}:dp:${round1Spotlight.pick.candidateId}:pot`, round1Spotlight.pick.potential, 5)}
-                            </span>
-                          </>
-                        ) : (
+                        {isPickFogged(round1Spotlight.pick) ? (() => {
+                          const r = getPickRangeDisplay(round1Spotlight.pick);
+                          return (
+                            <>
+                              {r.ovrText}
+                              <span className="text-sm text-slate-400">/{r.potText}</span>
+                            </>
+                          );
+                        })() : (
                           <>
                             {round1Spotlight.pick.ability}
                             <span className="text-sm text-slate-400">/{round1Spotlight.pick.potential}</span>
@@ -1436,14 +1475,12 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                 </div>
               </div>
               <div className="text-xs font-mono-stats font-bold text-slate-600 dark:text-slate-300 shrink-0">
-                능력{' '}
-                {isPickFogged(latestPick)
-                  ? formatFoggedRatingRange(`${career.careerId}:dp:${latestPick.candidateId}:ovr`, latestPick.ability, 4)
-                  : latestPick.ability}{' '}
-                / 잠재{' '}
-                {isPickFogged(latestPick)
-                  ? formatFoggedRatingRange(`${career.careerId}:dp:${latestPick.candidateId}:pot`, latestPick.potential, 5)
-                  : latestPick.potential}{' '}
+                {isPickFogged(latestPick) ? (() => {
+                  const r = getPickRangeDisplay(latestPick);
+                  return <>예상 능력 {r.ovrText} / 잠재 {r.potText}</>;
+                })() : (
+                  <>능력 {latestPick.ability} / 잠재 {latestPick.potential}</>
+                )}{' '}
                 · 계약금 {latestPick.signingBonusBillion.toFixed(1)}억
               </div>
             </motion.div>
@@ -1523,14 +1560,10 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
                     {(() => {
-                      const isRecExact = c.scoutAccuracy === '정밀';
-                      const dispAb = isRecExact ? c.ability : (c.scoutedAbility ?? c.ability);
-                      const dispPot = isRecExact ? c.potential : (c.scoutedPotential ?? c.potential);
+                      const recRange = getDraftCandidateDisplayRange(career.careerId, c);
                       return (
                         <span className="font-mono-stats font-bold">
-                          능력 {dispAb}
-                          {!isRecExact ? '±' : ''} / 잠재 {dispPot}
-                          {!isRecExact ? '±' : ''} · 계약금 {c.signingBonusBillion.toFixed(1)}억
+                          예상 {recRange.ovrText}/{recRange.potText} · 계약금 {c.signingBonusBillion.toFixed(1)}억
                         </span>
                       );
                     })()}
@@ -1671,10 +1704,9 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                   {(showAllCandidates ? availableDraft : availableDraft.slice(0, 60)).map((c) => {
                     const grade = c.scoutGrade ?? 'B';
                     const isRec = recommendedIds.has(c.id);
-                    const acc = c.scoutAccuracy ?? '보통';
+                    const acc = c.scoutAccuracy ?? (c.id <= 10 ? '보통' : '미확인');
                     const isExact = acc === '정밀';
-                    const dispAb = isExact ? c.ability : (c.scoutedAbility ?? c.ability);
-                    const dispPot = isExact ? c.potential : (c.scoutedPotential ?? c.potential);
+                    const rangeDisp = getDraftCandidateDisplayRange(career.careerId, c);
                     return (
                       <tr
                         key={c.id}
@@ -1763,17 +1795,18 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                         </td>
                         <td className="py-1.5 px-2 text-right font-mono-stats font-semibold">
                           <div>
-                            {dispAb}/{dispPot}
-                            {!isExact && <span className="text-[10px] text-slate-400 ml-0.5">±</span>}
+                            {rangeDisp.ovrText}/{rangeDisp.potText}
                           </div>
                           <div
                             className={`text-[10px] font-sans ${
                               isExact
                                 ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                                : 'text-slate-400'
+                                : c.id > 30
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-400'
                             }`}
                           >
-                            {isExact ? '정밀확인' : acc === '미확인' ? '미확인(오차큼)' : '보통평가'}
+                            {rangeDisp.tierNote}
                           </div>
                         </td>
                         <td className="py-1.5 px-2 text-right font-mono-stats">
@@ -1785,7 +1818,7 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleScoutCandidate(c.id)}
-                                title="0.4억 투입해 실제 능력/잠재 및 숨겨진 특성 정밀 스카우팅"
+                                title="0.4억 투입해 예상 능력/잠재 오차 축소 및 숨겨진 특성 정밀 스카우팅 (정확한 수치는 다음 시즌 합류 후 공개)"
                                 className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold inline-flex items-center gap-1"
                               >
                                 <Search className="w-3 h-3" />
@@ -1865,9 +1898,10 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                     </div>
                     <span className="font-mono-stats text-slate-500 shrink-0">
                       {pk.position} · {getPickHandLabel(pk)}{' '}
-                      {isPickFogged(pk)
-                        ? `${formatFoggedRatingRange(`${career.careerId}:dp:${pk.candidateId}:ovr`, pk.ability, 4)}/${formatFoggedRatingRange(`${career.careerId}:dp:${pk.candidateId}:pot`, pk.potential, 5)}`
-                        : `${pk.ability}/${pk.potential}`}
+                      {isPickFogged(pk) ? (() => {
+                        const r = getPickRangeDisplay(pk);
+                        return `${r.ovrText}/${r.potText}`;
+                      })() : `${pk.ability}/${pk.potential}`}
                     </span>
                   </div>
                 ))}
@@ -1911,7 +1945,17 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                       )}
                     </span>
                     <span className="shrink-0">
-                      {pk.ability}/{pk.potential} · {pk.signingBonusBillion.toFixed(1)}억
+                      {isPickPendingArrival(pk) ? (() => {
+                        const r = getPickRangeDisplay(pk);
+                        return (
+                          <span title="정확한 OVR/POT는 다음 시즌 구단 합류 후 확인됩니다">
+                            예상 {r.ovrText}/{r.potText}
+                          </span>
+                        );
+                      })() : (
+                        `${pk.ability}/${pk.potential}`
+                      )}{' '}
+                      · {pk.signingBonusBillion.toFixed(1)}억
                     </span>
                   </div>
                 ))}

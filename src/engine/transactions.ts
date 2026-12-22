@@ -8694,6 +8694,7 @@ export function advanceToNextSeason(
     commitSeasonStatsToCareer(p, finishedSeasonNum);
 
     let hadMeaningful1st = false;
+    let hadPartial1st = false;
     let strong1stPerf = false;
     let poor1stPerf = false;
     let hadMeaningful2nd = false;
@@ -8733,6 +8734,7 @@ export function advanceToNextSeason(
       const poorPit1st = pOuts >= 54 && pEra !== null && pEra > 5.6;
 
       hadMeaningful1st = hadBat1st || hadPit1st;
+      hadPartial1st = !hadMeaningful1st && (bPa >= 15 || pOuts >= 15 || (bSrc?.G ?? 0) >= 10 || (pSrc?.G ?? 0) >= 6);
       strong1stPerf = strongBat1st || strongPit1st;
       poor1stPerf =
         hadMeaningful1st &&
@@ -8766,8 +8768,9 @@ export function advanceToNextSeason(
         p.recent3YrScore = Math.round(((p.recent3YrScore ?? p.ability) * 2 + sScore) / 3);
       }
       hadMeaningful1st = pa >= 65;
+      hadPartial1st = !hadMeaningful1st && (pa >= 18 || (b.G ?? 0) >= 12);
       strong1stPerf = hadMeaningful1st && ops !== null && ops >= 0.76;
-      poor1stPerf = pa >= 70 && ops !== null && ops < 0.62;
+      poor1stPerf = pa >= 75 && ops !== null && ops < 0.62;
       const fs = p.futuresStats;
       if (fs && (fs.G >= 18 || fs.AB >= 55)) {
         hadMeaningful2nd = true;
@@ -8785,8 +8788,9 @@ export function advanceToNextSeason(
         p.recent3YrScore = Math.round(((p.recent3YrScore ?? p.ability) * 2 + sScore) / 3);
       }
       hadMeaningful1st = outs >= 51;
+      hadPartial1st = !hadMeaningful1st && (outs >= 18 || (ps.G ?? 0) >= 8);
       strong1stPerf = hadMeaningful1st && era !== null && era <= 3.85;
-      poor1stPerf = outs >= 54 && era !== null && era > 5.5;
+      poor1stPerf = outs >= 60 && era !== null && era > 5.5;
       const fs = p.futuresStats;
       if (fs && (fs.G >= 10 || fs.outs >= 48)) {
         hadMeaningful2nd = true;
@@ -8795,7 +8799,7 @@ export function advanceToNextSeason(
       }
     }
     const isBenchStagnant =
-      p.rosterTier === '1군' && !hadMeaningful1st && !hadMeaningful2nd && p.age <= 25;
+      p.rosterTier === '1군' && !hadMeaningful1st && !hadPartial1st && !hadMeaningful2nd && p.age <= 25;
 
     const isIncomingDraftRookie =
       p.acquisitionInfo?.type === '드래프트' && p.acquisitionInfo?.draftYear === nextSeasonNum;
@@ -8904,10 +8908,11 @@ export function advanceToNextSeason(
             ? 0.38
             : 0.28;
 
-    // 실전 출전 기회·성적·훈련·코칭 반영 (1군 벤치 방치는 성장 둔화, 실전 활약은 꾸준한 점진 성장)
-    if (hadMeaningful1st) baseGrowthProb += strong1stPerf ? 0.18 : 0.08;
+    // 실전 출전 기회·성적·훈련·코칭 반영 (1군 간헐적 출장 유망주도 어빌·훈련에 따라 꾸준히 성장, 완전 미출전만 완만 둔화)
+    if (hadMeaningful1st) baseGrowthProb += strong1stPerf ? 0.18 : 0.09;
+    else if (hadPartial1st) baseGrowthProb += p.ability < 70 ? 0.10 : 0.06;
     else if (hadMeaningful2nd) baseGrowthProb += strong2ndPerf ? 0.12 : 0.05;
-    else if (isBenchStagnant) baseGrowthProb *= isTwoWayGrowth ? 0.72 : 0.42;
+    else if (isBenchStagnant) baseGrowthProb *= isTwoWayGrowth ? 0.8 : 0.68;
 
     // 보호 기간 신인은 부진해도 1군 경험에 따른 성장 기회를 유지
     if (poor1stPerf && !growthProtected) baseGrowthProb -= 0.14;
@@ -8983,13 +8988,13 @@ export function advanceToNextSeason(
                 ? 0.09
                 : 0.06;
       const matureMult = Math.max(
-        0.5,
+        0.6,
         1 +
           (workEthic - 60) * 0.008 +
           (coachDev - 74) * 0.008 +
-          (hadMeaningful1st || hadMeaningful2nd ? 0.15 : 0) +
+          (hadMeaningful1st || hadMeaningful2nd ? 0.15 : hadPartial1st ? 0.10 : 0) +
           (strong1stPerf || strong2ndPerf ? 0.15 : 0) -
-          (isBenchStagnant ? 0.3 : 0) -
+          (isBenchStagnant ? 0.12 : 0) -
           injHist * 0.08
       );
       const matureGain = Math.round(headroom * matureRate * matureMult * (0.7 + rng.next() * 0.6));
@@ -9001,11 +9006,13 @@ export function advanceToNextSeason(
         ? strong1stPerf
           ? '1군 활약'
           : '1군 실전'
-        : hadMeaningful2nd
-          ? strong2ndPerf
-            ? '2군 활약'
-            : '2군 실전'
-          : '훈련 성장';
+        : hadPartial1st
+          ? '1군 동행·교체 출장'
+          : hadMeaningful2nd
+            ? strong2ndPerf
+              ? '2군 활약'
+              : '2군 실전'
+            : '훈련 성장';
       evolvePlayerOotpSubRatingsInPlace({
         player: p,
         season: nextSeasonNum,
@@ -9092,23 +9099,30 @@ export function advanceToNextSeason(
     const hasActivePendingExt = Boolean(
       p.contract.pendingExtension && p.contract.pendingExtension.endSeason >= nextSeasonNum
     );
-    // KBO 현실 은퇴 연령 분포: 주전급은 30대 후반~40대 초반까지 현역 유지, 기량 급락 백업 위주로 은퇴
+    const isContractExpiringOrFa =
+      p.rosterTier === 'FA' || p.contract.status === '만료' || (p.contract.yearsRemaining ?? 0) <= 1;
+    // KBO 현실 은퇴 연령 분포: 주전급은 30대 후반~40대 초반까지 활약 후 계약 만료·체력 저하 시 자연스럽게 은퇴 (FA 무한 루프 방지)
     const retireChance = (() => {
       if (hasActivePendingExt) return 0;
       const a = p.ability;
       let chance = 0;
-      if (p.age >= 43) chance = a >= 74 ? 0.48 : 0.9;
-      else if (p.age >= 41) chance = a <= 64 ? 0.72 : a <= 70 ? 0.42 : 0.2;
-      else if (p.age >= 39) chance = a <= 58 ? 0.58 : a <= 63 ? 0.3 : a <= 68 ? 0.12 : 0.04;
-      else if (p.age >= 37) chance = a <= 55 ? 0.42 : a <= 59 ? 0.2 : a <= 63 ? 0.06 : 0;
-      else if (p.age >= 35) chance = a <= 49 ? 0.3 : a <= 53 ? 0.1 : 0;
-      // 1군 핵심 전력은 은퇴 결심 확률 40% 감소
-      if (p.rosterTier === '1군') chance *= 0.6;
+      if (p.age >= 43) chance = a >= 76 ? 0.65 : 0.94;
+      else if (p.age >= 41) chance = a <= 64 ? 0.78 : a <= 70 ? 0.56 : a <= 75 ? 0.36 : 0.22;
+      else if (p.age >= 39) chance = a <= 58 ? 0.60 : a <= 64 ? 0.36 : a <= 70 ? 0.20 : 0.10;
+      else if (p.age >= 37) chance = a <= 55 ? 0.42 : a <= 60 ? 0.22 : a <= 64 ? 0.08 : 0;
+      else if (p.age >= 35) chance = a <= 49 ? 0.30 : a <= 53 ? 0.10 : 0;
+      // 만 39세 이상에서 계약 만료/FA 시점에 도달하면 아름다운 은퇴 결심 확률 가산
+      if (isContractExpiringOrFa && p.age >= 39 && chance > 0) {
+        chance = Math.min(0.96, chance + (p.age >= 41 ? 0.14 : 0.09));
+      }
+      // 1군 핵심 전력은 만 40세 이하에서만 은퇴 확률 25% 완화 (41세 이상 노장은 1군이라도 자연 은퇴 허용)
+      if (p.rosterTier === '1군' && p.age <= 40) chance *= 0.75;
       return chance;
     })();
-    const shouldRetire = p.age >= 45 || (retireChance > 0 && rng.next() < retireChance);
+    const shouldRetire = p.age >= 44 || (retireChance > 0 && rng.next() < retireChance);
 
     if (shouldRetire) {
+      const retireClubId = p.rosterTier === 'FA' && p.formerTeamId ? p.formerTeamId : p.teamId;
       p.rosterTier = '은퇴';
       detachDepartedPlayerFromClubInPlace(next, p, p.teamId);
       retiredPlayers.push(p);
@@ -9116,10 +9130,13 @@ export function advanceToNextSeason(
       assignRetiredPlayerCareerInPlace(next, p, rng);
       // 프랜차이즈 스타는 은퇴 시 구단 레전드 명예의 전당에 자동 영구 등재
       inductPlayerToClubLegendsHofInPlace(next, p, false);
-      if (p.teamId === next.playerTeamId) {
+      if (retireClubId === next.playerTeamId) {
         retiredNames.push(`${p.name}(${p.age}세)`);
-        // #38: Franchise star retirement ceremony record
-        if (p.serviceYears >= 7 || p.ability >= 74 || getPlayerClubTenureSeasons(p) >= 6) {
+        // #38: Franchise star retirement ceremony record (중복 방지)
+        if (
+          (p.serviceYears >= 7 || p.ability >= 74 || getPlayerClubTenureSeasons(p) >= 6) &&
+          !(next.retirementCeremonies ?? []).some((c) => c.playerId === p.id)
+        ) {
           next.retirementCeremonies = [
             buildRetirementCeremony(p, nextSeasonNum - 1),
             ...(next.retirementCeremonies ?? []),
@@ -9154,12 +9171,25 @@ export function advanceToNextSeason(
       if (isWaiverBannedThisSeason) {
         continue;
       }
-      // 저기량 고령 미계약 FA는 구단 비대화 방지를 위해 현역 은퇴 처리
+      // 저기량 고령 미계약 FA는 구단 비대화 방지를 위해 현역 은퇴 처리 (원소속 레전드 은퇴식·명예의 전당도 누락 없이 생성)
       if ((p.ability <= 55 && p.age >= 36) || (p.ability <= 48 && p.age >= 35) || p.age >= 43) {
+        const faRetireClub = p.formerTeamId ?? p.teamId;
         p.rosterTier = '은퇴';
         detachDepartedPlayerFromClubInPlace(next, p, p.teamId);
         retiredPlayers.push(p);
         assignRetiredPlayerCareerInPlace(next, p, rng);
+        inductPlayerToClubLegendsHofInPlace(next, p, false);
+        if (
+          faRetireClub === next.playerTeamId &&
+          (p.serviceYears >= 7 || p.ability >= 74 || getPlayerClubTenureSeasons(p) >= 6) &&
+          !(next.retirementCeremonies ?? []).some((c) => c.playerId === p.id)
+        ) {
+          retiredNames.push(`${p.name}(${p.age}세)`);
+          next.retirementCeremonies = [
+            buildRetirementCeremony(p, nextSeasonNum - 1),
+            ...(next.retirementCeremonies ?? []),
+          ];
+        }
         continue;
       }
       const originTeam = p.formerTeamId ?? p.teamId;

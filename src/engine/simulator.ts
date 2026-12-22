@@ -171,6 +171,7 @@ import {
   advanceFirstTeamAdaptationInPlace,
   getExperienceGrowthChance,
   getFirstTeamExperienceBonus,
+  getFirstTeamProspectDevBonus,
   getFuturesLevelFitBonus,
   getGrowthTypeAgeBias,
   getPitcherGrowthPerfScore,
@@ -2781,7 +2782,19 @@ function simulateSingleGame(
   return { game, newInjuries };
 }
 
-function advanceDailyRecoveryAndInjuries(career: CareerSave, skipTeamIds?: Set<TeamId>): void {
+function diffIsoCalendarDaysLocal(fromIso?: string, toIso?: string): number | null {
+  if (!fromIso || !toIso) return null;
+  const [fy, fm, fd] = fromIso.split('-').map(Number);
+  const [ty, tm, td] = toIso.split('-').map(Number);
+  if (!fy || !fm || !fd || !ty || !tm || !td) return null;
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
+}
+
+function advanceDailyRecoveryAndInjuries(
+  career: CareerSave,
+  skipTeamIds?: Set<TeamId>,
+  options?: { playingTeamIds?: Set<TeamId>; dateStr?: string; isPostseasonDay?: boolean }
+): void {
   const teamFacCache = new Map<TeamId, { medicalLevel: number; academyLevel: number; medCondMult: number; acadCondMult: number }>();
   const getTeamFac = (tid: TeamId) => {
     let cached = teamFacCache.get(tid);
@@ -2792,11 +2805,16 @@ function advanceDailyRecoveryAndInjuries(career: CareerSave, skipTeamIds?: Set<T
     return cached;
   };
   const trainerRecovery = new Map<TeamId, number>();
+  const dateStr = options?.dateStr ?? career.currentDate;
+  const formSeedKey = dateStr ? `${career.gamesPlayed}-${dateStr}` : String(career.gamesPlayed);
+  const isPostseasonDay = Boolean(options?.isPostseasonDay || career.phase === 'POSTSEASON');
+  const playingTeamIds = options?.playingTeamIds;
   for (const p of Object.values(career.players)) {
     if (skipTeamIds && skipTeamIds.has(p.teamId)) continue;
+    const isRestingWaitingTeam = Boolean(isPostseasonDay && playingTeamIds && !playingTeamIds.has(p.teamId));
     // Recover pitcher/player fatigue each day (사용자·AI 구단 모두 구단 메디컬 시설 수준 반영)
     if (p.fatigue > 0) {
-      const baseRec = p.role === '타자' ? 5 : p.pitchRole === '선발' ? 16 : 22;
+      const baseRec = p.role === '타자' ? (isRestingWaitingTeam ? 8 : 5) : p.pitchRole === '선발' ? 16 : 22;
       const fac = getTeamFac(p.teamId);
       const medicalBonus = Math.round((fac.medicalLevel - 1) * 1.8 * fac.medCondMult);
       const bonus = p.role === '타자' ? Math.round(medicalBonus * 0.4) : medicalBonus;
@@ -2809,19 +2827,68 @@ function advanceDailyRecoveryAndInjuries(career: CareerSave, skipTeamIds?: Set<T
       const staminaTraining = p.trainingFocus === '체력' ? (p.role === '타자' ? 1 : 2) : 0;
       p.fatigue = Math.max(0, p.fatigue - (baseRec + bonus + trainerBonus + staminaTraining));
     }
-    // 극단적 컨디션(-5 / +5) 고착 및 장기 우세 편향 방지: 매일 점진적 평균 회귀
+    // 포스트시즌 상위 시드 대기 중(비경기 구단): 연투·3일/7일 투구량·혹사 피로 경고 자동 경감 및 해소
+    if (isRestingWaitingTeam) {
+      p.consecutiveAppearances = 0;
+      if (p.role === '투수' || p.isTwoWay) {
+        p.consecutivePitchDays = 0;
+        if (Array.isArray(p.recentPitchLog) && p.recentPitchLog.length > 0 && dateStr) {
+          let sum3 = 0;
+          let sum7 = 0;
+          for (const entry of p.recentPitchLog) {
+            const d = diffIsoCalendarDaysLocal(entry.date, dateStr);
+            if (d === null || d < 0) continue;
+            if (d <= 2) sum3 += entry.pitches ?? 0;
+            if (d <= 6) sum7 += entry.pitches ?? 0;
+          }
+          p.recent3DayPitches = sum3;
+          if (p.overuse) {
+            p.overuse.recent7dPitches = sum7;
+          }
+        } else {
+          p.recent3DayPitches = Math.max(0, Math.round((p.recent3DayPitches ?? 0) * 0.5) - 10);
+          if (p.overuse) {
+            p.overuse.recent7dPitches = Math.max(0, Math.round((p.overuse.recent7dPitches ?? 0) * 0.72) - 8);
+          }
+        }
+      }
+      if (p.overuse) {
+        p.overuse.consecutivePitchDays = 0;
+        p.overuse.consecutiveStarts = 0;
+        if (p.role === '타자' && !p.isTwoWay) {
+          p.overuse.recent7dPitches = 0;
+        }
+        const r7 = p.overuse.recent7dPitches ?? 0;
+        p.overuse.riskLevel =
+          p.fatigue >= 65 || r7 >= 115
+            ? '위험'
+            : p.fatigue >= 46 || r7 >= 85
+              ? '주의'
+              : '정상';
+      }
+    }
+    // 극단적 컨디션(-5 / +5) 고착 및 장기 우세 편향 방지: 매일 점진적 평균 회귀 (+ 포스트시즌 대기 중 날짜별 자연 컨디션 변동)
     if (p.form >= 3) {
       p.form -= 1;
     } else if (p.form <= -3) {
       p.form += 1;
+    } else if (isRestingWaitingTeam) {
+      const h = hashSeasonDiversity(`ps-rest-form-${formSeedKey}-${p.id}`);
+      if (p.form < 0) {
+        if (h % 2 === 0) p.form += 1;
+      } else if (p.form === 0) {
+        if (h % 5 === 0) p.form += h % 10 === 0 ? 1 : -1;
+      } else if (h % 4 === 0) {
+        p.form -= 1;
+      }
     } else if (
       (p.form === 2 || p.form === -2) &&
-      hashSeasonDiversity(`form-revert-${career.gamesPlayed}-${p.id}`) % 3 === 0
+      hashSeasonDiversity(`form-revert-${formSeedKey}-${p.id}`) % 3 === 0
     ) {
       p.form += p.form > 0 ? -1 : 1;
     } else if (
       (p.form === 1 || p.form === -1) &&
-      hashSeasonDiversity(`form-revert1-${career.gamesPlayed}-${p.id}`) % 4 === 0
+      hashSeasonDiversity(`form-revert1-${formSeedKey}-${p.id}`) % 4 === 0
     ) {
       p.form += p.form > 0 ? -1 : 1;
     }
@@ -2992,14 +3059,38 @@ function runTenGameGrowthEvaluation(
       } else if (p.role === '타자') {
         const b = p.stats as BatterStats;
         const pa = b.PA ?? p.ktSeriesBatting?.PA ?? 0;
+        const g1 = b.G ?? p.ktSeriesBatting?.G ?? 0;
+        const isFirstTeamDevProspect =
+          p.rosterTier === '1군' &&
+          p.category === '국내' &&
+          p.age <= 26 &&
+          p.ability < 74 &&
+          p.potential - p.ability >= 4;
         if (pa >= 25) {
           const src = b.PA !== null ? b : p.ktSeriesBatting!;
           const ops = calcOPS(src) ?? 0.72;
           const opsText = ops >= 1 ? ops.toFixed(3) : ops.toFixed(3).replace(/^0/, '');
           qualifiedSample = true;
-          perfScore = (ops - 0.74) * 9.0;
+          const rawPerf = (ops - 0.74) * 9.0;
+          // 1군 유망주 소표본(75타석 미만) 부진 감쇠: 간헐적 출장 중 단기 부진으로 OVR이 급락하지 않도록 보호
+          perfScore =
+            rawPerf < 0 && isFirstTeamDevProspect && pa < 75
+              ? rawPerf * Math.max(0.3, pa / 75)
+              : rawPerf;
           sampleText = `${pa}타석 OPS ${opsText}`;
           playingTimeNote = pa >= 60 ? '1군 주전 출장' : '1군 실전 출장';
+        } else if (
+          isFirstTeamDevProspect &&
+          teamGames % 20 === 0 &&
+          (pa >= 10 || g1 >= 5 || (p.ability < 68 && Boolean(p.trainingFocus)))
+        ) {
+          const src = b.PA !== null ? b : p.ktSeriesBatting;
+          const ops = src && pa >= 8 ? (calcOPS(src) ?? 0.70) : 0.72;
+          qualifiedSample = true;
+          // 1군 백업·대타·대주자 간헐 출장 유망주: 1군 훈련·동행 경험으로 어빌에 비례해 점진 성장
+          perfScore = Math.max(-0.25, (ops - 0.70) * 3.5) + (p.trainingFocus ? 0.25 : 0.08);
+          sampleText = pa > 0 ? `1군 ${g1}G ${pa}타석` : '1군 동행 훈련';
+          playingTimeNote = '1군 육성·교체 출장';
         } else if (isFuturesDevEligible && teamGames % 20 === 0) {
           const fs = p.futuresStats;
           const futG = fs?.G ?? 0;
@@ -3022,6 +3113,13 @@ function runTenGameGrowthEvaluation(
       } else {
         const ps = p.stats as PitcherStats;
         const outs = ps.outs ?? 0;
+        const g1 = ps.G ?? 0;
+        const isFirstTeamDevProspect =
+          p.rosterTier === '1군' &&
+          p.category === '국내' &&
+          p.age <= 26 &&
+          p.ability < 74 &&
+          p.potential - p.ability >= 4;
         if (outs >= 24) {
           const era = calcERA(ps.ER, outs) ?? 4.2;
           const whip = calcWHIP(ps.H, ps.BB, outs) ?? 1.35;
@@ -3029,6 +3127,16 @@ function runTenGameGrowthEvaluation(
           perfScore = getPitcherGrowthPerfScore(era, whip, outs);
           sampleText = `${formatIP(outs)}이닝 ERA ${era.toFixed(2)}`;
           playingTimeNote = outs >= 60 ? '1군 주축 등판' : '1군 마운드 출장';
+        } else if (
+          isFirstTeamDevProspect &&
+          teamGames % 20 === 0 &&
+          (outs >= 9 || g1 >= 4 || (p.ability < 68 && Boolean(p.trainingFocus)))
+        ) {
+          const era = outs >= 9 ? (calcERA(ps.ER, outs) ?? 4.2) : 4.2;
+          qualifiedSample = true;
+          perfScore = Math.max(-0.25, (4.35 - era) * 0.45) + (p.trainingFocus ? 0.25 : 0.08);
+          sampleText = outs > 0 ? `1군 ${g1}G ${formatIP(outs)}이닝` : '1군 불펜 동행 훈련';
+          playingTimeNote = '1군 육성·불펜 등판';
         } else if (isFuturesDevEligible && teamGames % 20 === 0) {
           const fs = p.futuresStats;
           const futOuts = fs?.outs ?? 0;
@@ -3102,12 +3210,17 @@ function runTenGameGrowthEvaluation(
       const growthTypeBias = getGrowthTypeAgeBias(p.growthCurveProfile, p.age);
       const experienceBonus = getFirstTeamExperienceBonus(p, headroom, firstTeamWorkload);
       const futuresFitBonus = isFuturesOnly ? getFuturesLevelFitBonus(p.ability, Boolean(p.trainingFocus)) : 0;
+      const firstTeamProspectDevBonus =
+        !isFuturesOnly && p.rosterTier === '1군' && p.category === '국내' && p.age <= 26 && headroom >= 4
+          ? getFirstTeamProspectDevBonus(p.ability, Boolean(p.trainingFocus))
+          : 0;
 
       const combined =
         perfScore +
         growthTypeBias +
         experienceBonus +
         futuresFitBonus +
+        firstTeamProspectDevBonus +
         ageBias +
         potentialBonus +
         trainingBonus +
@@ -3132,9 +3245,23 @@ function runTenGameGrowthEvaluation(
           delta = isTwoWayPlayer && combined >= 2.25 && headroom >= 6 && p.seasonRatingDelta <= futCap - 2 ? 2 : 1;
         }
       } else {
-        // OVR 80+ 최상위 구간일수록 추가 상승 기준을 높여 다시즌 리그 엘리트 인플레이션 방지
+        // OVR 80+ 최상위 구간일수록 추가 상승 기준을 높이고, 저어빌 1군 육성 유망주는 어빌에 비례해 점진 상승 문턱 완화
+        const isDeveloping1stProspect =
+          p.category === '국내' && p.age <= 26 && headroom >= 4 && p.ability < 74;
         const basePosThreshold =
-          p.ability >= 88 ? 3.15 : p.ability >= 84 ? 2.75 : p.ability >= 80 ? 2.35 : 1.75;
+          p.ability >= 88
+            ? 3.15
+            : p.ability >= 84
+              ? 2.75
+              : p.ability >= 80
+                ? 2.35
+                : isDeveloping1stProspect && p.ability < 64
+                  ? 1.32
+                  : isDeveloping1stProspect && p.ability < 70
+                    ? 1.48
+                    : isDeveloping1stProspect
+                      ? 1.62
+                      : 1.75;
         const posThreshold =
           isTwoWayPlayer && p.age <= 27 && headroom >= 3
             ? Math.max(1.25, basePosThreshold - 0.40)
@@ -3143,6 +3270,12 @@ function runTenGameGrowthEvaluation(
         const doubleJumpAgeMax = isTwoWayPlayer ? 26 : 24;
         const doubleJumpOvrMax = isTwoWayPlayer ? 80 : 76;
         const doubleJumpHeadroom = isTwoWayPlayer ? 5 : 7;
+        const negThreshold =
+          growthProtected
+            ? -2.1
+            : p.category === '국내' && p.age <= 25 && headroom >= 4 && p.ability < 72
+              ? -1.95
+              : -1.05;
         if (
           combined >= doubleJumpThresh &&
           p.age <= doubleJumpAgeMax &&
@@ -3153,16 +3286,16 @@ function runTenGameGrowthEvaluation(
         } else if (combined >= posThreshold && p.age <= 34) delta = 1;
         else if (combined >= Math.max(2.15, posThreshold + 0.4) && p.age >= 35) delta = 1;
         else if (combined <= -2.05 && p.age >= 33) delta = -2;
-        else if (combined <= (growthProtected ? -2.1 : -1.05) || (p.age >= 32 && combined <= -0.85)) delta = -1;
+        else if (combined <= negThreshold || (p.age >= 32 && combined <= -0.85)) delta = -1;
       }
 
-      // 성적이 부진해도 1군에서 꾸준히 뛰는 유망주는 30경기마다 경험 성장 기회를 얻고, 그 구간에는 하락하지 않음
+      // 성적이 부진하거나 출장 비중이 적어도 1군에서 실전을 경험하는 유망주는 20경기마다 경험 성장 기회를 얻음
       let isExperienceGrowth = false;
-      if (!isFuturesOnly && delta <= 0 && perfScore < 0 && teamGames % 30 === 0) {
+      if (!isFuturesOnly && delta <= 0 && teamGames % 20 === 0) {
         const expChance = getExperienceGrowthChance({
           player: p,
           headroom,
-          workload: firstTeamWorkload,
+          workload: Math.max(firstTeamWorkload, playingTimeNote.includes('육성') ? 0.12 : 0),
           trainingMatched: Boolean(focusMatched),
           coachBonus: coachContribution,
         });
@@ -4512,7 +4645,19 @@ export function simulateNextPostseasonGame(
     }
   }
 
-  advanceDailyRecoveryAndInjuries(next);
+  const prevRefDate = lastPsDate ?? lastRegDate;
+  const elapsedPsDays = Math.min(3, Math.max(1, diffIsoCalendarDaysLocal(prevRefDate ?? undefined, dateStr) ?? 1));
+  const psPlayingTeams = new Set<TeamId>([awayTeam, homeTeam]);
+  for (let d = 0; d < elapsedPsDays; d += 1) {
+    const stepDate = d === elapsedPsDays - 1 ? dateStr : addDaysIso(dateStr, -(elapsedPsDays - 1 - d));
+    // 직전 경기일과 간격이 2일 이상(예: 정규시즌 종료→와일드카드, 시리즈 간 휴식일)이면 대기 구단만 추가 휴식 반영
+    const skipPlaying = d < elapsedPsDays - 1 ? undefined : undefined;
+    advanceDailyRecoveryAndInjuries(next, skipPlaying, {
+      playingTeamIds: d < elapsedPsDays - 1 ? new Set<TeamId>() : psPlayingTeams,
+      dateStr: stepDate,
+      isPostseasonDay: true,
+    });
+  }
 
   // AI 가을야구 진출 구단도 시리즈 진입 시 30인 출장자 명단 + 4선발 체제로 자동 전환
   ensureAiPostseason30InPlace(next, series.round, awayTeam);
