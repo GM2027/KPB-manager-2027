@@ -1566,6 +1566,50 @@ function buildHistoricalPitcherRowFromStats(
 }
 
 /**
+ * 특정 시즌(season)에 선수가 실제로 소속돼 뛴 KBO 구단을 판별.
+ * - 오프시즌 연도 전환 전(예: 2028 시상식 직후) 차기 시즌(2029) FA 이적·보상선수·트레이드가 먼저 체결돼
+ *   player.teamId가 새 구단으로 바뀌었더라도, 해당 시즌(2028) 성적은 이적 전 소속팀(예: NC)으로 보존합니다.
+ */
+export function resolvePlayerTeamIdForSeason(player: Player, season: number): TeamId {
+  const hist = player.careerTeamHistory;
+  if (Array.isArray(hist) && hist.length > 0) {
+    const lastEntry = hist[hist.length - 1];
+    if (lastEntry && lastEntry.fromSeason > season) {
+      for (let i = hist.length - 2; i >= 0; i--) {
+        const entry = hist[i];
+        if (!entry || entry.league !== 'KBO' || !entry.teamId) continue;
+        if (
+          entry.fromSeason <= season &&
+          (entry.toSeason === undefined || entry.toSeason === null || entry.toSeason >= season)
+        ) {
+          return entry.teamId;
+        }
+      }
+      for (let i = hist.length - 2; i >= 0; i--) {
+        const entry = hist[i];
+        if (entry && entry.league === 'KBO' && entry.teamId && entry.fromSeason <= season) {
+          return entry.teamId;
+        }
+      }
+    }
+  }
+
+  if (
+    player.formerTeamId &&
+    (player.rosterTier === '해외이적' ||
+      player.rosterTier === 'FA' ||
+      player.rosterTier === '은퇴' ||
+      player.rosterTier === '제외후보' ||
+      (typeof player.signedAsFaSeason === 'number' && player.signedAsFaSeason > season) ||
+      (typeof player.acquiredSeason === 'number' && player.acquiredSeason > season))
+  ) {
+    return player.formerTeamId;
+  }
+
+  return player.teamId;
+}
+
+/**
  * 완료된 시즌(2027, 2028, 2029...)의 KBO 1군 공식 성적을 player.historicalSeasons에 1회 기록(동일 시즌 중복 방지·최신순 정렬)
  * - 투타겸업(isTwoWay) 선수는 보조 역할(twoWayAltStats) 성적도 twoWayAltHistoricalSeasons에 함께 보존합니다.
  */
@@ -1575,11 +1619,19 @@ export function recordCompletedSeasonToHistoricalSeasonsInPlace(
 ): boolean {
   if (!Number.isFinite(season) || season < 2000) return false;
 
-  const teamIdForSeason: TeamId =
-    (player.rosterTier === '해외이적' || player.rosterTier === 'FA') && player.formerTeamId
-      ? player.formerTeamId
-      : player.teamId;
-  const teamShort = KBO_TEAMS[teamIdForSeason]?.shortName ?? teamIdForSeason;
+  const resolvedTeamId = resolvePlayerTeamIdForSeason(player, season);
+  const existingSameSeason = (player.historicalSeasons ?? []).find(
+    (row) => row.season === season && Boolean(row.team)
+  );
+  const curG = safeStatNum((player.stats as BatterStats | PitcherStats | undefined)?.G);
+  const preserveExistingTeam =
+    resolvedTeamId === player.teamId &&
+    Boolean(existingSameSeason?.team) &&
+    curG > 0 &&
+    safeStatNum(existingSameSeason?.G) === curG;
+  const teamShort = preserveExistingTeam
+    ? existingSameSeason!.team!
+    : (KBO_TEAMS[resolvedTeamId]?.shortName ?? resolvedTeamId);
 
   const primaryRecord =
     player.role === '타자'

@@ -163,8 +163,8 @@ export const OffseasonHubView: React.FC<OffseasonHubViewProps> = ({
               </h1>
               <p className="text-xs text-white/85 mt-1">
                 {readiness.awardsCeremonyPending
-                  ? `${career.season} KBO 공식 시상식을 먼저 확인 완료하면 자동으로 ${career.season + 1}시즌으로 전환되어 오프시즌 단장실이 열립니다.`
-                  : `먼저 ${career.season + 1}시즌으로 연도·나이·은퇴·계약 만료 정산을 진행한 뒤 ${career.season + 1} 오프시즌 단장실에서 FA·연봉 협상·전력 보강을 진행합니다.`}
+                  ? `${career.season} KBO 공식 시상식을 먼저 확인 완료하면 자동으로 ${career.season + 1}시즌으로 전환되어 오프시즌 단장실이 열립니다. (외부 대어 FA 시장은 6단계 전력 보강 진입 시까지 AI가 선점하지 않고 그대로 유지됩니다)`
+                  : `먼저 ${career.season + 1}시즌으로 연도·나이·은퇴·계약 만료 정산을 진행한 뒤 ${career.season + 1} 오프시즌 단장실에서 FA·연봉 협상·전력 보강을 진행합니다. (외부 대어 FA 시장은 6단계 전력 보강 진입 시까지 그대로 유지됩니다)`}
               </p>
             </div>
           </div>

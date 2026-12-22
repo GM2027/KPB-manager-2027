@@ -1642,14 +1642,30 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-slate-700 dark:text-slate-300 font-semibold">{analytics.lineupInsight}</p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('contracts', 'fa')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer"
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>
+                      외부 FA 시장
+                      {(() => {
+                        const openCount = Object.values(career.faCompetition?.negotiations ?? {}).filter(
+                          (n) => n.status === '입찰중' || n.status === '단장승인대기'
+                        ).length;
+                        return openCount > 0 ? ` (${openCount}명 진행중)` : '';
+                      })()}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => onNavigateTab('contracts', 'trade')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer"
                   >
                     <Briefcase className="w-3.5 h-3.5" />
-                    <span>트레이드 · FA 시장</span>
+                    <span>트레이드 시장</span>
                   </button>
                   <button
                     type="button"

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
+import { resolvePlayerTeamIdForSeason } from '../data/playerMetadata';
 import {
   computeBatterSaber,
   computePitcherSaber,
@@ -724,7 +725,9 @@ export const PlayerSeasonStatsTable: React.FC<PlayerSeasonStatsTableProps> = ({
 }) => {
   const club = KBO_TEAMS[player.teamId];
   const accentColor = club?.primaryColor || '#e11d48';
-  const currentTeamLabel = club?.name ?? club?.shortName ?? player.teamId;
+  const seasonTeamId = resolvePlayerTeamIdForSeason(player, career.season);
+  const seasonClub = KBO_TEAMS[seasonTeamId];
+  const currentTeamLabel = seasonClub?.name ?? seasonClub?.shortName ?? seasonTeamId;
   const isServingSangmu = isMilitaryServing(player.militaryStatus);
 
   const [twoWayMode, setTwoWayMode] = useState<'타자' | '투수'>(player.role);

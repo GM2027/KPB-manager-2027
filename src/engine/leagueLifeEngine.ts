@@ -367,8 +367,12 @@ export function appendPlayerTeamHistoryInPlace(
   if (last && !last.toSeason) {
     const isOffseasonMove =
       options?.moveType === 'FA 이적' ||
+      options?.moveType === '자유계약 영입' ||
       options?.moveType === '2차 드래프트' ||
-      options?.moveType === 'FA 보상선수';
+      options?.moveType === 'FA 보상선수' ||
+      (options?.moveType === '트레이드' &&
+        Boolean(options?.transferDate) &&
+        Number(String(options.transferDate).slice(0, 4)) < season);
     last.toSeason =
       isMlbHistoryEntry(last) || (isOffseasonMove && season > last.fromSeason)
         ? Math.max(last.fromSeason, season - 1)
@@ -3619,20 +3623,24 @@ export function completeAndAdvanceOffseason8Step(
     }
   }
 
-  // 4단계(선수단 정리)·5단계(선수 계약) 진입 시에는 FA 시장을 동기화(개장)만 하고 자동 라운드를 돌리지 않아
-  // 단장이 5단계에서 우리 구단 FA를 먼저 확인·협상하기 전에 AI가 채가는 폭주를 원천 차단한다.
+  // 4단계(선수단 정리)·5단계(선수 계약)·6단계(전력 보강) 진입 시에는 FA 시장을 동기화(개장)만 하고
+  // 자동 라운드를 돌리지 않아, 단장이 6단계(전력 보강)에서 외부 대어 FA를 직접 확인·입찰하기 전에
+  // AI가 먼저 계약해 버리는 현상을 원천 차단한다.
   if (
     isFirstVisitToTarget &&
-    (targetStep === 'ROSTER_CLEANUP' || targetStep === 'PLAYER_CONTRACTS')
+    (targetStep === 'ROSTER_CLEANUP' ||
+      targetStep === 'PLAYER_CONTRACTS' ||
+      targetStep === 'ROSTER_UPGRADE')
   ) {
     syncFaCompetitionMarketInPlace(next, next.currentDate);
   }
 
-  // 6단계(전력 보강)·7단계(개막 준비) 최초 진입 시에만 FA 시장 1라운드 자동 진행 (탭 재방문·시상식 미확인 상태 중복 진행 방지)
+  // 7단계(개막 준비)·8단계(다음 시즌 시작) 최초 진입 시에만 잔여 FA 시장 1라운드 자동 진행
+  // (단장이 6단계 전력 보강에서 외부 FA 협상을 마치고 넘어간 뒤 미체결 FA 시장을 자연 정리)
   if (
     isFirstVisitToTarget &&
     next.pendingAwardsCeremonySeason !== next.season &&
-    (targetStep === 'ROSTER_UPGRADE' || targetStep === 'OPENING_PREP')
+    (targetStep === 'OPENING_PREP' || targetStep === 'NEXT_SEASON_START')
   ) {
     syncFaCompetitionMarketInPlace(next, next.currentDate);
     const hasOpenFa = Object.values(next.faCompetition?.negotiations ?? {}).some(
