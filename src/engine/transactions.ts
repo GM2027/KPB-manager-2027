@@ -36,6 +36,7 @@ import {
   toCoach,
 } from '../data/coachesData';
 import { createFreshDraftState } from '../data/draftPool';
+import { resolveCandidateHandedness } from '../utils/handedness';
 import {
   CORPORATE_SPONSORS,
   DEFAULT_ACTIVE_SPEND_IDS,
@@ -4359,13 +4360,15 @@ function addDraftedCandidateToCareer(
     ? `${ds.season} ${notation} (전체 ${overallPick}번)${cand.isOverseasReturnee ? ' · 해외파복귀' : ''}`
     : `${ds.season} ${round}R 전체 ${overallPick}번 (${notation})${cand.isOverseasReturnee ? ' · 해외파복귀' : ''}`;
 
+  const resolvedCandHand = resolveCandidateHandedness(cand);
   const draftedPlayer: Player = {
     id: pid,
     originType: cand.isOverseasReturnee ? 'real' : 'virtual',
     permanentId: permId,
     birthYear: candBirthYear,
     birthDate: candBirthDate,
-    ...(cand.throws ? { throws: cand.throws, bats: cand.bats } : {}),
+    throws: resolvedCandHand.throws,
+    bats: resolvedCandHand.bats,
     ...(cand.heightCm ? { heightCm: cand.heightCm, weightKg: cand.weightKg } : {}),
     firstRoundSpotlight: isFirstRounder,
     isOneClubMan: true,

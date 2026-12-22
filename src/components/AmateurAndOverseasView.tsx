@@ -41,6 +41,7 @@ import {
   CareerSave,
   OverseasPlayerRecord,
 } from '../types/kbo';
+import { getHandednessBadgeClass, resolveCandidateHandedness } from '../utils/handedness';
 import { MlbTeamLogo } from './MlbTeamLogo';
 
 interface AmateurAndOverseasViewProps {
@@ -388,11 +389,21 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                       <div className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
                         {topRec.season} 고교 최대어
                       </div>
-                      <div className="text-sm font-black mt-0.5 flex items-center gap-2">
+                      <div className="text-sm font-black mt-0.5 flex items-center gap-2 flex-wrap">
                         <span>{hsTop.name}</span>
                         <span className="text-xs font-mono-stats text-slate-500">
                           {hsTop.position} · {hsTop.schoolName}
                         </span>
+                        {hsFull && (() => {
+                          const hand = resolveCandidateHandedness(hsFull);
+                          return (
+                            <span
+                              className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${getHandednessBadgeClass(hand)}`}
+                            >
+                              {hand.label}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <div className="text-[11px] font-mono-stats text-slate-600 dark:text-slate-300 mt-1">
                         예상 #{hsFull?.projectedDraftRank ?? 1} · 능력{' '}
@@ -416,11 +427,21 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                       <div className="text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300">
                         {topRec.season} 대학 최대어
                       </div>
-                      <div className="text-sm font-black mt-0.5 flex items-center gap-2">
+                      <div className="text-sm font-black mt-0.5 flex items-center gap-2 flex-wrap">
                         <span>{colTop.name}</span>
                         <span className="text-xs font-mono-stats text-slate-500">
                           {colTop.position} · {colTop.schoolName}
                         </span>
+                        {colFull && (() => {
+                          const hand = resolveCandidateHandedness(colFull);
+                          return (
+                            <span
+                              className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${getHandednessBadgeClass(hand)}`}
+                            >
+                              {hand.label}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <div className="text-[11px] font-mono-stats text-slate-600 dark:text-slate-300 mt-1">
                         예상 #{colFull?.projectedDraftRank ?? '-'} · 능력{' '}
@@ -503,7 +524,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                   <th className="py-2.5 px-2">예상순위</th>
                   <th className="py-2.5 px-3">선수 / 고유 ID</th>
                   <th className="py-2.5 px-2">소속 · 학년</th>
-                  <th className="py-2.5 px-2">포지션</th>
+                  <th className="py-2.5 px-2">포지션 · 투타</th>
                   <th className="py-2.5 px-2 text-right">능력/잠재</th>
                   <th className="py-2.5 px-2 text-right">구속/툴</th>
                   <th className="py-2.5 px-3">시즌 아마추어 성적</th>
@@ -593,7 +614,21 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                           {p.schoolType} {p.grade}학년 · {p.draftEligibleSeason}드래프트
                         </div>
                       </td>
-                      <td className="py-2 px-2 font-mono-stats font-bold">{p.position}</td>
+                      <td className="py-2 px-2 whitespace-nowrap">
+                        {(() => {
+                          const hand = resolveCandidateHandedness(p);
+                          return (
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono-stats font-bold">{p.position}</span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${getHandednessBadgeClass(hand)}`}
+                              >
+                                {hand.label}
+                              </span>
+                            </div>
+                          );
+                        })()}
+                      </td>
                       <td className="py-2 px-2 text-right font-mono-stats font-bold">
                         <span className="text-orange-600 dark:text-orange-400">
                           {fogOfWarScouting

@@ -11,6 +11,7 @@ import {
   VIRTUAL_FIRST_NAMES,
   VIRTUAL_LAST_NAMES,
 } from '../data/amateurAndOverseasData';
+import { resolveCandidateHandedness } from '../utils/handedness';
 import { KBO_TEAMS } from '../data/kboTeams';
 import {
   allocateTeamUniformNumber,
@@ -265,6 +266,15 @@ function generateVirtualAmateurProspect(
     }
   }
 
+  const prospectHand = resolveCandidateHandedness({
+    permanentId,
+    name,
+    birthYear,
+    schoolName,
+    role,
+    position,
+  });
+
   return {
     permanentId,
     name,
@@ -273,6 +283,8 @@ function generateVirtualAmateurProspect(
     age,
     role,
     position,
+    throws: prospectHand.throws,
+    bats: prospectHand.bats,
     schoolType,
     schoolName,
     grade,
@@ -935,11 +947,24 @@ export function applyOverseasPlayerForDraft(
             getFoggedRatingBounds(`${next.careerId}:draft-ov:${ov.permanentId}:pot`, ov.potential, 5).midpoint
           )
         );
+        const ovSourcePlayer = ov.sourceKboPlayerId ? next.players[ov.sourceKboPlayerId] : undefined;
+        const ovHand = resolveCandidateHandedness({
+          permanentId: ov.permanentId,
+          name: ov.name,
+          birthYear: ov.birthYear,
+          school: `${ov.clubName}(해외파)`,
+          role: ov.role,
+          position: ov.position,
+          throws: ovSourcePlayer?.throws,
+          bats: ovSourcePlayer?.bats,
+        });
         const newCand: DraftCandidate = {
           id: maxId + 1,
           permanentId: ov.permanentId,
           birthYear: ov.birthYear,
           birthDate: ov.birthDate,
+          throws: ovHand.throws,
+          bats: ovHand.bats,
           name: ov.name,
           age: ov.age,
           originType: '독립리그',
@@ -2023,11 +2048,24 @@ export function integrateAmateurAndOverseasIntoDraftCandidates(
   for (const ov of approvedOverseas) {
     if (usedPermIds.has(ov.permanentId)) continue;
     usedPermIds.add(ov.permanentId);
+    const ovSourcePlayer = ov.sourceKboPlayerId ? career.players[ov.sourceKboPlayerId] : undefined;
+    const ovHand = resolveCandidateHandedness({
+      permanentId: ov.permanentId,
+      name: ov.name,
+      birthYear: ov.birthYear,
+      school: `${ov.clubName}(해외파복귀)`,
+      role: ov.role,
+      position: ov.position,
+      throws: ovSourcePlayer?.throws,
+      bats: ovSourcePlayer?.bats,
+    });
     merged.push({
       id: nextId++,
       permanentId: ov.permanentId,
       birthYear: ov.birthYear,
       birthDate: ov.birthDate,
+      throws: ovHand.throws,
+      bats: ovHand.bats,
       name: ov.name,
       age: ov.age,
       originType: '독립리그',
@@ -2129,11 +2167,24 @@ export function integrateAmateurAndOverseasIntoDraftCandidates(
       )
     );
 
+    const amaHand = resolveCandidateHandedness({
+      permanentId: p.permanentId,
+      name: p.name,
+      birthYear: p.birthYear,
+      schoolName: p.schoolName,
+      role: p.role,
+      position: p.position,
+      throws: p.throws,
+      bats: p.bats,
+    });
+
     merged.push({
       id: nextId++,
       permanentId: p.permanentId,
       birthYear: p.birthYear,
       birthDate: p.birthDate,
+      throws: amaHand.throws,
+      bats: amaHand.bats,
       name: p.name,
       age: p.schoolType === '고교' ? Math.max(18, p.age) : p.age,
       originType: p.schoolType === '고교' ? '고졸' : '대학',

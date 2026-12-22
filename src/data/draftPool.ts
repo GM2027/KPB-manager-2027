@@ -2,6 +2,7 @@ import { calculateKoreanFullAge, generateVirtualBirthDate } from '../engine/ageE
 import { convertAmateurAbilityToProEntry, evaluateUnifiedRookieDraftRatings } from '../engine/ratingEvaluationEngine';
 import { SeededRng } from '../engine/rng';
 import { DraftCandidate, DraftPickSlot, DraftState, Position, TeamId } from '../types/kbo';
+import { resolveCandidateHandedness } from '../utils/handedness';
 import { DRAFT_ORDER_2026, INITIAL_VIRTUAL_DRAFT_ORDER_2028 } from './kboTeams';
 
 /** 신인 드래프트 기수당 극희귀 투타겸업(이도류) 신인 등장 확률 (6% — 평균 약 16~17시즌당 1명, 기수당 최대 1명) */
@@ -280,6 +281,13 @@ export function generate150DraftCandidates(
   for (let id = 1; id <= totalCandidates; id++) {
     const fixed = confirmedById.get(id);
     if (fixed) {
+      const fixedHand = resolveCandidateHandedness({
+        id,
+        name: `${fixed.name} (신인)`,
+        school: fixed.school,
+        role: fixed.role,
+        position: fixed.position,
+      });
       candidates.push({
         id,
         name: `${fixed.name} (신인)`,
@@ -288,6 +296,8 @@ export function generate150DraftCandidates(
         school: fixed.school,
         role: fixed.role,
         position: fixed.position,
+        throws: fixedHand.throws,
+        bats: fixedHand.bats,
         ability: fixed.ability,
         potential: fixed.potential,
         amateurSummary: fixed.amateurSummary,
@@ -462,12 +472,23 @@ export function generate150DraftCandidates(
       resolvedAge = calculateKoreanFullAge(birthDate, `${draftSeason}-01-01`) ?? age;
     }
 
+    const candHand = resolveCandidateHandedness({
+      id,
+      name: `${baseName}`,
+      birthYear,
+      school,
+      role: slot.role,
+      position: slot.pos,
+    });
+
     candidates.push({
       id,
       name: `${baseName}`,
       age: resolvedAge,
       birthYear,
       birthDate,
+      throws: candHand.throws,
+      bats: candHand.bats,
       originType,
       school,
       role: slot.role,
@@ -512,6 +533,17 @@ export function generate150DraftCandidates(
       c.position = 'SP';
       c.isTwoWay = true;
       c.twoWaySecondaryPosition = secondaryPos;
+      const twoWayHand = resolveCandidateHandedness({
+        id: c.id,
+        name: c.name,
+        birthYear: c.birthYear,
+        school: c.school,
+        role: '투수',
+        position: 'SP',
+        isTwoWay: true,
+      });
+      c.throws = twoWayHand.throws;
+      c.bats = twoWayHand.bats;
       c.ability = twAbility;
       c.potential = twPotential;
       c.scoutedAbility = Math.max(48, Math.min(60, twAbility + twErr));

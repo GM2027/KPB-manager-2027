@@ -8,6 +8,7 @@
  */
 import { KBO_TEAMS } from '../data/kboTeams';
 import { CareerSave, DraftCandidate, DraftState, Player, Position } from '../types/kbo';
+import { resolveCandidateHandedness } from '../utils/handedness';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { ChampionshipCeremonyTheme, resolveChampionshipCeremonyTheme } from './championshipCinematicEngine';
 import { formatFoggedRatingRange } from './scoutingFogEngine';
@@ -278,7 +279,7 @@ export function buildDraftPickCinematicData(
       role,
       isTwoWay: Boolean(cand?.isTwoWay ?? record?.isTwoWay),
       twoWaySecondaryPosition: cand?.twoWaySecondaryPosition ?? record?.twoWaySecondaryPosition,
-      handedness: resolveHandedness(record),
+      handedness: resolveHandedness(record) ?? (cand ? resolveCandidateHandedness(cand).label : undefined),
     },
     playerRecord: record,
     ratings,

@@ -31,6 +31,7 @@ import {
 import { getDraftPickingTeamForSlot } from '../engine/salaryCapEngine';
 import { formatFoggedRatingRange } from '../engine/scoutingFogEngine';
 import { CareerSave, DraftCandidate, DraftPickProvenance, DraftState, TeamId } from '../types/kbo';
+import { getHandednessBadgeClass, resolveCandidateHandedness } from '../utils/handedness';
 import { TeamLogo } from './TeamLogo';
 import { DraftOpeningCinematic, DraftPickCinematic } from './DraftCinematics';
 import {
@@ -109,6 +110,7 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
   const prefersReducedMotion = useReducedMotion();
   const [roleFilter, setRoleFilter] = useState<'전체' | '투수' | '타자'>('전체');
   const [originFilter, setOriginFilter] = useState<'전체' | '고졸' | '대학' | '독립리그'>('전체');
+  const [handFilter, setHandFilter] = useState<'전체' | '우투' | '좌투' | '우타' | '좌타' | '양타'>('전체');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAllCandidates, setShowAllCandidates] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -331,19 +333,48 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
       : [];
   const recommendedIds = new Set(aiRecommended.map((r) => r.candidate.id));
 
+  const candidateById = useMemo(() => {
+    const map = new Map<number, DraftCandidate>();
+    for (const c of ds.candidates) map.set(c.id, c);
+    return map;
+  }, [ds.candidates]);
+
+  const getPickHandLabel = (pk: DraftPickItem): string => {
+    const cand = candidateById.get(pk.candidateId);
+    if (cand) return resolveCandidateHandedness(cand).label;
+    const role: '투수' | '타자' =
+      pk.position === 'SP' || pk.position === 'RP' || pk.position === 'CL' ? '투수' : '타자';
+    return resolveCandidateHandedness({
+      id: pk.candidateId,
+      name: pk.playerName,
+      role,
+      position: pk.position,
+    }).label;
+  };
+
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const availableDraft = ds.candidates
-    .filter(
-      (c) =>
-        !c.draftedBy &&
-        (roleFilter === '전체' || c.isTwoWay || c.role === roleFilter) &&
-        (originFilter === '전체' || c.originType === originFilter) &&
-        (!normalizedSearch ||
-          c.name.toLowerCase().includes(normalizedSearch) ||
-          c.school.toLowerCase().includes(normalizedSearch) ||
-          c.position.toLowerCase().includes(normalizedSearch) ||
-          (c.scoutTag ?? '').toLowerCase().includes(normalizedSearch))
-    )
+    .filter((c) => {
+      if (c.draftedBy) return false;
+      if (roleFilter !== '전체' && !c.isTwoWay && c.role !== roleFilter) return false;
+      if (originFilter !== '전체' && c.originType !== originFilter) return false;
+      const hand = resolveCandidateHandedness(c);
+      if (handFilter !== '전체') {
+        if (handFilter === '우투' && hand.throws !== 'R') return false;
+        if (handFilter === '좌투' && hand.throws !== 'L') return false;
+        if (handFilter === '우타' && hand.bats !== 'R') return false;
+        if (handFilter === '좌타' && hand.bats !== 'L') return false;
+        if (handFilter === '양타' && hand.bats !== 'S') return false;
+      }
+      if (!normalizedSearch) return true;
+      return (
+        c.name.toLowerCase().includes(normalizedSearch) ||
+        c.school.toLowerCase().includes(normalizedSearch) ||
+        c.position.toLowerCase().includes(normalizedSearch) ||
+        hand.label.toLowerCase().includes(normalizedSearch) ||
+        (c.scoutTag ?? '').toLowerCase().includes(normalizedSearch)
+      );
+    })
     .sort((a, b) => {
       const aAb = a.scoutAccuracy === '정밀' ? a.ability : (a.scoutedAbility ?? a.ability);
       const aPot = a.scoutAccuracy === '정밀' ? a.potential : (a.scoutedPotential ?? a.potential);
@@ -1399,7 +1430,8 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                     </span>
                   </div>
                   <div className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
-                    {KBO_TEAMS[latestPick.teamId].shortName} 지명 — {latestPick.playerName} ({latestPick.position})
+                    {KBO_TEAMS[latestPick.teamId].shortName} 지명 — {latestPick.playerName} ({latestPick.position} ·{' '}
+                    {getPickHandLabel(latestPick)})
                   </div>
                 </div>
               </div>
@@ -1463,6 +1495,16 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                             ? `${c.position}/${c.twoWaySecondaryPosition}`
                             : c.position}
                         </span>
+                        {(() => {
+                          const hand = resolveCandidateHandedness(c);
+                          return (
+                            <span
+                              className={`px-1 py-0.5 rounded border text-[10px] font-bold shrink-0 ${getHandednessBadgeClass(hand)}`}
+                            >
+                              {hand.label}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <span
                         className={`px-1.5 py-0.5 rounded border text-[10px] font-extrabold font-mono-stats ${GRADE_STYLE[grade]}`}
@@ -1522,7 +1564,7 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
               {rareTwoWayInPool
                 .map(
                   (tw) =>
-                    `${tw.name} (${tw.school} · ${tw.position}/${tw.twoWaySecondaryPosition ?? 'RF'}${
+                    `${tw.name} (${tw.school} · ${tw.position}/${tw.twoWaySecondaryPosition ?? 'RF'} · ${resolveCandidateHandedness(tw).label}${
                       tw.draftedBy ? ` · ${KBO_TEAMS[tw.draftedBy].shortName} 지명 완료` : ' · 지명 가능'
                     })`
                 )
@@ -1554,9 +1596,24 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="이름·학교·포지션 검색"
+                placeholder="이름·학교·포지션·투타 검색"
                 className="w-36 sm:w-44 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
               />
+              <select
+                value={handFilter}
+                onChange={(e) =>
+                  setHandFilter(e.target.value as '전체' | '우투' | '좌투' | '우타' | '좌타' | '양타')
+                }
+                aria-label="주 사용손(투타) 필터"
+                className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <option value="전체">투타 전체</option>
+                <option value="우투">우투</option>
+                <option value="좌투">좌투</option>
+                <option value="우타">우타</option>
+                <option value="좌타">좌타</option>
+                <option value="양타">양타</option>
+              </select>
               <div className="flex items-center gap-1">
                 {(['전체', '투수', '타자'] as const).map((f) => (
                   <button
@@ -1604,7 +1661,7 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                     <th className="py-2 px-3">선수 / 스카우트 태그</th>
                     <th className="py-2 px-2">등급</th>
                     <th className="py-2 px-2">나이 · 출신</th>
-                    <th className="py-2 px-2">포지션</th>
+                    <th className="py-2 px-2">포지션 · 투타</th>
                     <th className="py-2 px-2 text-right">추정 능력/잠재</th>
                     <th className="py-2 px-2 text-right">계약금</th>
                     <th className="py-2 px-3 text-right">스카우팅 · 지명</th>
@@ -1685,10 +1742,24 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                           </span>{' '}
                           · {c.originType} · {c.school}
                         </td>
-                        <td className="py-1.5 px-2 font-mono-stats">
-                          {c.isTwoWay && c.twoWaySecondaryPosition
-                            ? `${c.position}/${c.twoWaySecondaryPosition}`
-                            : c.position}
+                        <td className="py-1.5 px-2 whitespace-nowrap">
+                          {(() => {
+                            const hand = resolveCandidateHandedness(c);
+                            return (
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono-stats font-bold text-slate-800 dark:text-slate-200">
+                                  {c.isTwoWay && c.twoWaySecondaryPosition
+                                    ? `${c.position}/${c.twoWaySecondaryPosition}`
+                                    : c.position}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${getHandednessBadgeClass(hand)}`}
+                                >
+                                  {hand.label}
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="py-1.5 px-2 text-right font-mono-stats font-semibold">
                           <div>
@@ -1793,7 +1864,7 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                       )}
                     </div>
                     <span className="font-mono-stats text-slate-500 shrink-0">
-                      {pk.position}{' '}
+                      {pk.position} · {getPickHandLabel(pk)}{' '}
                       {isPickFogged(pk)
                         ? `${formatFoggedRatingRange(`${career.careerId}:dp:${pk.candidateId}:ovr`, pk.ability, 4)}/${formatFoggedRatingRange(`${career.careerId}:dp:${pk.candidateId}:pot`, pk.potential, 5)}`
                         : `${pk.ability}/${pk.potential}`}
@@ -1829,7 +1900,8 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
                   <div key={pk.candidateId} className="py-1.5 flex items-center justify-between gap-2">
                     <span className="truncate">
                       <strong className="text-orange-600 dark:text-orange-400">{pk.pickNotation}</strong>{' '}
-                      <span className="font-sans font-semibold">{pk.playerName}</span> ({pk.position})
+                      <span className="font-sans font-semibold">{pk.playerName}</span> ({pk.position} ·{' '}
+                      <span className="font-sans">{getPickHandLabel(pk)}</span>)
                       {pk.originalTeamId && pk.originalTeamId !== pk.teamId ? (
                         <span className="ml-1 font-sans text-[10px] text-indigo-600 dark:text-indigo-300 font-bold">
                           [{KBO_TEAMS[pk.originalTeamId].shortName} 지명권 트레이드]

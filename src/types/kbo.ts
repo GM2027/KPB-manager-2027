@@ -2483,7 +2483,7 @@ export interface DraftCandidate {
   permanentId?: string;
   birthYear?: number;
   birthDate?: string | null;
-  /** 실제 프로필이 확인된 후보(울산 웨일즈)만 기록 */
+  /** 주 사용손(투타) 정보 — 드래프트 보드 표시 및 지명 후 선수 프로필 1:1 연동 */
   bats?: Player['bats'];
   throws?: Player['throws'];
   heightCm?: number;
@@ -3391,6 +3391,9 @@ export interface AmateurProspect {
   age: number;
   role: PlayerRole;
   position: Position;
+  /** 주 사용손(투타) 정보 */
+  throws?: Player['throws'];
+  bats?: Player['bats'];
   schoolType: '고교' | '대학';
   schoolName: string;
   /** 고교: 1~3학년, 대학: 1~4학년 */
