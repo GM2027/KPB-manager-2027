@@ -3687,55 +3687,253 @@ export function enlistPlayerToActiveDuty(
   return { nextCareer: next, backupSnapshot };
 }
 
-/** 상무 서류·실기 심사 점수 (직전 시즌 1군·2군 성적 중심, 출전 표본이 적으면 기량 평가로 보완) */
+/** 상무 서류·실기 심사 점수 (1군 풀타임 성적·WAR 최우선 반영 + 직전 시즌 1군 기록 + 2군 퓨처스 성적 + 기량 평가 보완) */
 export interface SangmuScreening {
   score: number;
   summary: string;
 }
 
-export function computeSangmuScreening(p: Player): SangmuScreening {
+function parseHistoricalIpToOutsForSangmu(ipStr: string | undefined): number {
+  if (!ipStr) return 0;
+  const s = String(ipStr).trim();
+  if (!s) return 0;
+  const mFrac = s.match(/^(\d+)\s+([12])\/3$/);
+  if (mFrac) return Number(mFrac[1]) * 3 + Number(mFrac[2]);
+  const parts = s.split('.');
+  const whole = Number(parts[0]);
+  if (!Number.isFinite(whole)) return 0;
+  const rem = parts[1] ? Number(parts[1][0]) : 0;
+  return Math.max(0, whole * 3 + (rem === 1 || rem === 2 ? rem : 0));
+}
+
+function getLatestPriorFirstTeamRecordForSangmu(
+  p: Player,
+  currentSeason?: number
+): {
+  season: number;
+  gap: number;
+  outs: number;
+  ER: number;
+  SO: number;
+  W: number;
+  SV: number;
+  HLD: number;
+  PA: number;
+  AB: number;
+  H: number;
+  B2: number;
+  B3: number;
+  HR: number;
+  BB: number;
+  OPS: number | null;
+} | null {
+  const hist = p.historicalSeasons;
+  if (!hist || hist.length === 0) return null;
+  const maxAllowed = typeof currentSeason === 'number' ? currentSeason - 1 : Infinity;
+  const seasons = new Map<number, typeof hist>();
+  for (const rec of hist) {
+    if (!rec || typeof rec.season !== 'number') continue;
+    if (rec.season > maxAllowed) continue;
+    const hasActivity =
+      p.role === '투수'
+        ? parseHistoricalIpToOutsForSangmu(rec.IP) >= 9
+        : ((rec.PA ?? 0) >= 20 || (rec.AB ?? 0) >= 20);
+    if (!hasActivity) continue;
+    const arr = seasons.get(rec.season) ?? [];
+    arr.push(rec);
+    seasons.set(rec.season, arr);
+  }
+  if (seasons.size === 0) return null;
+  const latestSeason = Math.max(...seasons.keys());
+  const gap = typeof currentSeason === 'number' ? Math.max(1, currentSeason - latestSeason) : 1;
+  if (gap > 2) return null;
+  const recs = seasons.get(latestSeason)!;
+  let outs = 0;
+  let ER = 0;
+  let SO = 0;
+  let W = 0;
+  let SV = 0;
+  let HLD = 0;
+  let PA = 0;
+  let AB = 0;
+  let H = 0;
+  let B2 = 0;
+  let B3 = 0;
+  let HR = 0;
+  let BB = 0;
+  let weightedEraNum = 0;
+  let weightedOpsNum = 0;
+  let weightedOpsDen = 0;
+  for (const r of recs) {
+    const rOuts = parseHistoricalIpToOutsForSangmu(r.IP);
+    outs += rOuts;
+    if (typeof r.ER === 'number' && Number.isFinite(r.ER)) {
+      ER += r.ER;
+    } else if (typeof r.ERA === 'number' && Number.isFinite(r.ERA) && rOuts > 0) {
+      weightedEraNum += (r.ERA * rOuts) / 27;
+    }
+    SO += r.SO ?? 0;
+    W += r.W ?? 0;
+    SV += r.SV ?? 0;
+    HLD += r.HLD ?? 0;
+    const rAb = r.AB ?? 0;
+    const rBb = r.BB ?? 0;
+    const rPa = r.PA ?? (rAb + rBb);
+    PA += rPa;
+    AB += rAb;
+    H += r.H ?? 0;
+    B2 += r.B2 ?? 0;
+    B3 += r.B3 ?? 0;
+    HR += r.HR ?? 0;
+    BB += rBb;
+    if (typeof r.OPS === 'number' && Number.isFinite(r.OPS) && rPa > 0) {
+      weightedOpsNum += r.OPS * rPa;
+      weightedOpsDen += rPa;
+    }
+  }
+  if (ER === 0 && weightedEraNum > 0) ER = weightedEraNum;
+  let ops: number | null = null;
+  if (AB > 0 && H >= 0 && (B2 > 0 || B3 > 0 || HR > 0 || weightedOpsDen === 0)) {
+    const tb = H + B2 + 2 * B3 + 3 * HR;
+    const obp = (H + BB) / Math.max(1, AB + BB);
+    const slg = tb / Math.max(1, AB);
+    ops = obp + slg;
+  }
+  if (weightedOpsDen > 0) {
+    ops = weightedOpsNum / weightedOpsDen;
+  }
+  return { season: latestSeason, gap, outs, ER, SO, W, SV, HLD, PA, AB, H, B2, B3, HR, BB, OPS: ops };
+}
+
+export function computeSangmuScreening(
+  p: Player,
+  options?: { currentSeason?: number }
+): SangmuScreening {
   const clampN = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-  const talent = 50 + (p.ability * 0.65 + p.potential * 0.35 - 68) * 1.1;
+  const talent = clampN(44 + (p.ability * 0.72 + p.potential * 0.28 - 65) * 1.15, 25, 86);
   const fs = p.futuresStats;
-  const parts: { perf: number; weight: number }[] = [];
+  const firstTeamParts: { perf: number; weight: number }[] = [];
+  const futuresParts: { perf: number; weight: number }[] = [];
   const notes: string[] = [];
+
+  const scoreFirstTeamPitcher = (
+    outs: number,
+    er: number,
+    so: number,
+    w: number,
+    sv: number,
+    hld: number
+  ) => {
+    const ip = outs / 3;
+    const era = (er * 27) / outs;
+    const k9Bonus = so > 0 && ip > 0 ? clampN(((so * 9) / ip - 6.5) * 0.08, -0.3, 0.5) : 0;
+    const estWar = ((5.55 - era) * (ip / 9)) / 9.5 + k9Bonus * Math.min(1, ip / 40);
+    const volFactor = clampN((6.3 - era) / 1.8, 0, 1);
+    const ipVolumeBonus = Math.min(12, (ip / 150) * 12) * volFactor;
+    const warBonus = clampN(estWar * 4.2, -8, 18);
+    const leverageBonus = Math.min(4, w * 0.2 + sv * 0.22 + hld * 0.2);
+    const perf = clampN(60 + (4.55 - era) * 5.8 + ipVolumeBonus + warBonus + leverageBonus, 24, 98);
+    // 소표본(예: 6이닝)은 낮은 가중치, 풀타임(50~150이닝+)은 확실한 1군 가중치 부여
+    const weight = ip < 30 ? clampN((ip / 45) * 0.8, 0.08, 0.65) : clampN(0.35 + ip / 75, 0.65, 1.6);
+    return { perf, weight, era, estWar };
+  };
+
+  const scoreFirstTeamBatter = (pa: number, ops: number) => {
+    const estWar = (ops - 0.62) * (pa / 600) * 18.5;
+    const volFactor = clampN((ops - 0.56) / 0.16, 0, 1);
+    const paVolumeBonus = Math.min(12, (pa / 450) * 12) * volFactor;
+    const warBonus = clampN(estWar * 4.2, -8, 18);
+    const perf = clampN(60 + (ops - 0.72) * 85 + paVolumeBonus + warBonus, 24, 98);
+    const weight = pa < 100 ? clampN((pa / 140) * 0.8, 0.1, 0.65) : clampN(0.35 + pa / 260, 0.65, 1.6);
+    return { perf, weight, estWar };
+  };
+
+  const prior1st = getLatestPriorFirstTeamRecordForSangmu(p, options?.currentSeason);
 
   if (p.role === '투수') {
     const s1 = getPlayerSeasonPitcherStats(p);
     const outs1 = s1?.outs ?? 0;
     if (s1 && outs1 >= 9) {
-      const era = ((s1.ER ?? 0) * 27) / outs1;
-      parts.push({ perf: clampN(52 + (4.6 - era) * 6.5, 15, 85), weight: Math.min(1, outs1 / 150) * 1.25 });
-      notes.push(`1군 ${formatIP(outs1)}이닝 ERA ${era.toFixed(2)}`);
+      const r = scoreFirstTeamPitcher(outs1, s1.ER ?? 0, s1.SO ?? 0, s1.W ?? 0, s1.SV ?? 0, s1.HLD ?? 0);
+      firstTeamParts.push({ perf: r.perf, weight: r.weight });
+      const warTxt = outs1 >= 60 ? ` WAR~${r.estWar.toFixed(1)}` : '';
+      notes.push(`1군 ${formatIP(outs1)}이닝 ERA ${r.era.toFixed(2)}${warTxt}`);
+    }
+    // 2차 선발(5월) 등 당해 1군 표본이 부족하거나 없을 때 직전 시즌 1군 기록 반영 (전전 시즌은 감쇠)
+    const curCoverage = Math.min(1, outs1 / 180);
+    if (prior1st && prior1st.outs >= 9 && curCoverage < 0.95) {
+      const r = scoreFirstTeamPitcher(
+        prior1st.outs,
+        prior1st.ER,
+        prior1st.SO,
+        prior1st.W,
+        prior1st.SV,
+        prior1st.HLD
+      );
+      const recencyFactor = prior1st.gap <= 1 ? 1.0 : 0.45;
+      const priorNeed = 1 - curCoverage * 0.78;
+      firstTeamParts.push({ perf: r.perf, weight: r.weight * recencyFactor * priorNeed });
+      const seasonTag = `${prior1st.season} 1군`;
+      notes.push(`${seasonTag} ${formatIP(prior1st.outs)}이닝 ERA ${r.era.toFixed(2)}`);
     }
     const outs2 = fs?.outs ?? 0;
     if (fs && outs2 >= 9) {
-      const era = (fs.ER * 27) / outs2;
-      parts.push({ perf: clampN(50 + (4.9 - era) * 6, 15, 85), weight: Math.min(1, outs2 / 150) });
-      notes.push(`2군 ${formatIP(outs2)}이닝 ERA ${era.toFixed(2)}`);
+      const ip2 = outs2 / 3;
+      const era2 = (fs.ER * 27) / outs2;
+      const vol2 = Math.min(4.5, (ip2 / 80) * 4.5) * clampN((5.8 - era2) / 1.8, 0, 1);
+      // 2군 성적은 1군 대비 리그 수준 차이를 명확히 반영(최대 64점)
+      const perf2 = clampN(43 + (4.7 - era2) * 4.6 + vol2, 20, 64);
+      futuresParts.push({ perf: perf2, weight: clampN(outs2 / 180, 0.12, 0.95) });
+      notes.push(`2군 ${formatIP(outs2)}이닝 ERA ${era2.toFixed(2)}`);
     }
   } else {
     const s1 = getPlayerSeasonBatterStats(p);
     const pa1 = s1 ? (s1.AB ?? 0) + (s1.BB ?? 0) + (s1.HBP ?? 0) + (s1.SF ?? 0) : 0;
     if (s1 && pa1 >= 20) {
       const ops = calcOPS(s1) ?? 0;
-      parts.push({ perf: clampN(52 + (ops - 0.7) * 95, 15, 85), weight: Math.min(1, pa1 / 250) * 1.25 });
-      notes.push(`1군 ${pa1}타석 OPS ${ops.toFixed(3)}`);
+      const r = scoreFirstTeamBatter(pa1, ops);
+      firstTeamParts.push({ perf: r.perf, weight: r.weight });
+      const warTxt = pa1 >= 150 ? ` WAR~${r.estWar.toFixed(1)}` : '';
+      notes.push(`1군 ${pa1}타석 OPS ${ops.toFixed(3)}${warTxt}`);
+    }
+    const curCoverage = Math.min(1, pa1 / 180);
+    if (prior1st && prior1st.PA >= 20 && prior1st.OPS !== null && curCoverage < 0.95) {
+      const r = scoreFirstTeamBatter(prior1st.PA, prior1st.OPS);
+      const recencyFactor = prior1st.gap <= 1 ? 1.0 : 0.45;
+      const priorNeed = 1 - curCoverage * 0.78;
+      firstTeamParts.push({ perf: r.perf, weight: r.weight * recencyFactor * priorNeed });
+      notes.push(`${prior1st.season} 1군 ${prior1st.PA}타석 OPS ${prior1st.OPS.toFixed(3)}`);
     }
     if (fs && fs.AB >= 20) {
       const bb = fs.BB ?? 0;
+      const pa2 = fs.AB + bb;
       const tb = fs.H + (fs.B2 ?? 0) + 2 * (fs.B3 ?? 0) + 3 * fs.HR;
-      const ops = (fs.H + bb) / Math.max(1, fs.AB + bb) + tb / Math.max(1, fs.AB);
-      parts.push({ perf: clampN(50 + (ops - 0.75) * 90, 15, 85), weight: Math.min(1, (fs.AB + bb) / 250) });
-      notes.push(`2군 ${fs.AB}타수 OPS ${ops.toFixed(3)}`);
+      const ops2 = (fs.H + bb) / Math.max(1, pa2) + tb / Math.max(1, fs.AB);
+      const vol2 = Math.min(4.5, (pa2 / 260) * 4.5) * clampN((ops2 - 0.62) / 0.16, 0, 1);
+      const perf2 = clampN(43 + (ops2 - 0.76) * 58 + vol2, 20, 64);
+      futuresParts.push({ perf: perf2, weight: clampN(pa2 / 260, 0.12, 0.95) });
+      notes.push(`2군 ${fs.AB}타수 OPS ${ops2.toFixed(3)}`);
     }
+  }
+
+  const w1Sum = firstTeamParts.reduce((s, x) => s + x.weight, 0);
+  const perf1Avg = w1Sum > 0 ? firstTeamParts.reduce((s, x) => s + x.perf * x.weight, 0) / w1Sum : null;
+  const parts: { perf: number; weight: number }[] = [...firstTeamParts];
+  for (const fp of futuresParts) {
+    // 1군 주전급 실적(충분한 1군 표본)이 있는 선수의 점수를 2군 재활/출장 기록이 깎아내리지 않도록 가중치 조정
+    if (perf1Avg !== null && w1Sum >= 0.75 && fp.perf < perf1Avg) {
+      continue;
+    }
+    const scale = w1Sum > 0 ? Math.max(0.2, 1 - w1Sum * 0.65) : 1;
+    parts.push({ perf: fp.perf, weight: fp.weight * scale });
   }
 
   const wSum = parts.reduce((s, x) => s + x.weight, 0);
   const perf = wSum > 0 ? parts.reduce((s, x) => s + x.perf * x.weight, 0) / wSum : talent;
   const sample = Math.min(1, wSum);
-  // 성적 표본이 충분하면 성적 85% 반영, 표본이 적을수록 기량 평가 비중 확대
-  const score = perf * sample * 0.85 + talent * (1 - sample * 0.85);
+  // 1군 실적이 충분하면 성적 88% 반영, 2군 중심은 80% 반영, 표본이 적을수록 기량 평가 보완
+  const perfShare = sample * (w1Sum >= 0.8 ? 0.88 : 0.8);
+  const score = perf * perfShare + talent * (1 - perfShare);
   return {
     score: Number(score.toFixed(1)),
     summary: notes.length > 0 ? notes.join(' · ') : '출전 기록 부족 (기량 평가)',
@@ -3895,8 +4093,9 @@ export function processMandatorySangmuEnlistments(
   }
 
   // (2-B) 상무 정기 선발: 지원자만 대상 (사용자 구단 사전 지원자 + AI 구단 지원자)
-  //       직전 시즌 1군·2군 성적 중심 심사 점수로 선발 (불합격자는 미필 유지 · 이듬해 재지원 가능 · 만 28세 도달 시 현역)
-  const screen = (p: Player): SangmuScreening => screeningById?.get(p.id) ?? computeSangmuScreening(p);
+  //       당해·직전 시즌 1군·2군 성적 중심 심사 점수로 선발 (불합격자는 미필 유지 · 이듬해 재지원 가능 · 만 28세 도달 시 현역)
+  const screen = (p: Player): SangmuScreening =>
+    screeningById?.get(p.id) ?? computeSangmuScreening(p, { currentSeason: next.season });
   const applicantIds = new Set<string>();
   for (const id of next.sangmuApplicantIds ?? []) {
     const p = next.players[id];
@@ -3960,8 +4159,8 @@ export function processMandatorySangmuEnlistments(
     .filter((p): p is Player => Boolean(p))
     .map((p) => {
       const sc = screen(p);
-      // 마지막 지원 기회(만 27세) 소폭 가점 + 심사 편차
-      return { p, sc, rankScore: sc.score + (p.age >= 27 ? 3 : 0) + rng.next() * 2.5 };
+      // 마지막 지원 기회(만 27세) 소폭 가점 + 소폭 심사 편차
+      return { p, sc, rankScore: sc.score + (p.age >= 27 ? 3 : 0) + rng.next() * 2.0 };
     })
     .sort((a, b) => b.rankScore - a.rankScore);
 
@@ -4018,9 +4217,15 @@ export function processMandatorySangmuEnlistments(
       if (isUser) rejectedUser.push(`${item.p.name}(서류 탈락 · ${item.sc.score.toFixed(1)}점 · ${item.sc.summary})`);
       continue;
     }
-    // 2차 체력검정: 장기 부상 재활 중이면 검정 불참·불합격, 그 외 소수 인원은 체력 기준 미달
+    // 2차 체력검정: 장기 부상 재활 중이면 검정 불참·불합격, 건강한 1군 검증 자원은 체력검정 통과 보장
     const injuryDays = item.p.injury?.daysRemaining ?? 0;
-    const fitnessFail = injuryDays > 21 ? '부상 재활 중 체력검정 불참' : rng.next() < 0.04 ? '체력검정 기준 미달' : null;
+    const isProvenRegular = item.sc.score >= 70 || item.p.ability >= 74;
+    const fitnessFail =
+      injuryDays > 21
+        ? '부상 재활 중 체력검정 불참'
+        : !isProvenRegular && item.sc.score < 62 && rng.next() < 0.03
+          ? '체력검정 기준 미달'
+          : null;
     if (fitnessFail) {
       pushApplicantResult(item, '체력검정 불합격', fitnessFail);
       if (isUser) rejectedUser.push(`${item.p.name}(체력검정 불합격 · ${fitnessFail})`);

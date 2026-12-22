@@ -26,6 +26,7 @@ import {
 } from '../data/kboTeams';
 import {
   buildRealisticRetirementAchievement,
+  computeSangmuScreening,
   enlistPlayerToActiveDuty,
   getScheduledNationalTournamentsForSeason,
   INITIAL_2026_KBO_RULES,
@@ -1237,8 +1238,8 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                             {a.result}
                           </span>
                           <span className="font-semibold shrink-0">{a.name}</span>
-                          <span className="truncate">
-                            {a.position} · {a.age}세 · 심사 {a.score.toFixed(1)}점{a.reason ? ` · ${a.reason}` : ''}
+                          <span className="truncate" title={a.summary}>
+                            {a.position} · {a.age}세 · 심사 {a.score.toFixed(1)}점 ({a.summary}){a.reason ? ` · ${a.reason}` : ''}
                           </span>
                         </div>
                       ))}
@@ -1323,32 +1324,44 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
               {KBO_TEAMS[myTeam].shortName} 상무 지원 가능 미필 국내 선수 (만 27세 이하 · {sangmuEligible.length}명)
             </h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              상무는 <strong>전체 선수단 25~35명</strong> · <strong>연간 신규 선발 15~25명 내외</strong> 규모로 <strong>연 2회</strong>(1차: 시즌 종료 후 심사 → 3월 입대 · 2차: 시즌 초 심사 → 5월 입대) 선발하며, <strong>구단별 지원·합격 인원 제한은 없습니다</strong>. <strong>정기 지원</strong>한 선수만 대상으로 <strong>원서 마감 → 서류전형(1·2군 성적 심사) → 체력검정 → 최종 합격 발표 → 입대</strong> 순서로 심사합니다. 장기 부상 재활 중인 선수는 체력검정을 통과하지 못합니다. 불합격 시 미필로 남아 다음 회차에 재지원할 수 있고, 만 28세 도달 시 미해결 선수는 자동으로 현역 입대합니다. <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (다음 선발: <strong>{sangmuNextRound.label}</strong> · 원서 마감 {sangmuNextRound.applyDeadline}{sangmuNextRound.applicationsClosed ? ' · 접수 마감(심사 중)' : ''} · 지원 {(career.sangmuApplicantIds ?? []).length}명 / 제한 없음)
+              상무는 <strong>전체 선수단 25~35명</strong> · <strong>연간 신규 선발 15~25명 내외</strong> 규모로 <strong>연 2회</strong>(1차: 시즌 종료 후 심사 → 3월 입대 · 2차: 시즌 초 심사 → 5월 입대) 선발하며, <strong>구단별 지원·합격 인원 제한은 없습니다</strong>. <strong>심사 기준</strong>은 <strong>당해·직전 시즌 1군 성적(이닝·타석·ERA/OPS·기여도 WAR)을 최우선 반영</strong>하고 2군 퓨처스 성적·기량 평가를 합산하며, 만 27세 마지막 기회 지원자는 소폭 가점을 받습니다. 잔여 부상 21일 초과 선수는 체력검정에 불합격하며, <strong>즉시 입대</strong>는 심사 없이 현역으로 입대합니다. (다음 선발: <strong>{sangmuNextRound.label}</strong> · 원서 마감 {sangmuNextRound.applyDeadline}{sangmuNextRound.applicationsClosed ? ' · 접수 마감(심사 중)' : ''} · 지원 {(career.sangmuApplicantIds ?? []).length}명 / 제한 없음)
             </p>
             <div className="divide-y divide-slate-200 dark:divide-slate-800 max-h-[460px] overflow-y-auto">
               {sangmuEligible.map((p) => {
                 const isApplied = (career.sangmuApplicantIds ?? []).includes(p.id);
                 const isDeadlineSoon = p.age >= 26;
+                const preview = computeSangmuScreening(p, { currentSeason: career.season });
+                const previewTone =
+                  preview.score >= 72
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : preview.score >= 58
+                      ? 'text-blue-600 dark:text-blue-400'
+                      : 'text-slate-500';
                 return (
                 <div key={p.id} className="py-2 flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => onSelectPlayer?.(p.id)}
-                      className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 hover:underline truncate"
-                    >
-                      {p.name}
-                    </button>
-                    <FranchiseStarIcon active={isFranchiseStarPlayer(career, p)} />
-                    {isDeadlineSoon && (
-                      <span className="px-1.5 py-px rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold shrink-0">
-                        {p.age >= 27 ? '28세 현역 임박' : '입대 임박'}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onSelectPlayer?.(p.id)}
+                        className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 hover:underline truncate"
+                      >
+                        {p.name}
+                      </button>
+                      <FranchiseStarIcon active={isFranchiseStarPlayer(career, p)} />
+                      {isDeadlineSoon && (
+                        <span className="px-1.5 py-px rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold shrink-0">
+                          {p.age >= 27 ? '28세 현역 임박' : '입대 임박'}
+                        </span>
+                      )}
+                      <span className="text-slate-500 shrink-0">
+                        {p.position} · {p.age}세 · {p.rosterTier} · {p.ability}/{p.potential}
                       </span>
-                    )}
-                    <span className="text-slate-500 shrink-0">
-                      {p.position} · {p.age}세 · {p.rosterTier} · {p.ability}/{p.potential}
-                    </span>
-                    <PlayerCompactTag career={career} player={p} />
+                      <PlayerCompactTag career={career} player={p} />
+                    </div>
+                    <div className="text-[10px] text-slate-500 truncate mt-0.5" title={preview.summary}>
+                      예상 심사 <span className={`font-mono-stats font-bold ${previewTone}`}>{preview.score.toFixed(1)}점</span> · {preview.summary}
+                    </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button

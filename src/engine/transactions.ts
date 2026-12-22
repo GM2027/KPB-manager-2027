@@ -8666,7 +8666,7 @@ export function advanceToNextSeason(
   const sangmuScreeningById = new Map<string, SangmuScreening>();
   for (const p of Object.values(next.players)) {
     if (p.category === '국내' && (p.militaryStatus === '미필' || p.militaryStatus === '입대 예정') && p.age <= 28) {
-      sangmuScreeningById.set(p.id, computeSangmuScreening(p));
+      sangmuScreeningById.set(p.id, computeSangmuScreening(p, { currentSeason: finishedSeasonNum }));
     }
   }
 
