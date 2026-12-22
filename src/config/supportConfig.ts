@@ -48,7 +48,7 @@ function readEnvString(key: string): string {
 const DEFAULT_FAIRY_SUPPORT_CONFIG: FairySupportConfig = {
   providerName: 'Fairy',
   enabled: true,
-  supportUrl: 'https://fairy.hada.io/@kpbgm2027',
+  supportUrl: 'https://fairy.hada.io/@gm2027',
   comingSoonNotice: 'Fairy 후원 페이지를 준비 중입니다. 정식 오픈 후 이 메뉴에서 바로 이동하실 수 있습니다.',
   description:
     'KPB GM 2027은 무료로 즐길 수 있는 가상 프로야구 단장 시뮬레이터입니다. Fairy 후원을 통해 지속적인 업데이트와 신규 기능 개발을 응원하실 수 있습니다.',
