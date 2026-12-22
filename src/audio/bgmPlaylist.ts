@@ -79,6 +79,10 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'in-the-box', title: '타석 (In The Box)', file: '69_in_the_box.mp3', mood: '열정 · 스피드' },
   { id: 'golden-pace', title: 'Golden Pace', file: '70_golden_pace.mp3', mood: '열정 · 스피드' },
   { id: 'playground-run-it', title: 'PLAYGROUND (Run It)', file: '71_playground_run_it.mp3', mood: '열정 · 스피드' },
+  { id: 'chiaroscuro', title: 'Chiaroscuro', file: '72_chiaroscuro.mp3', mood: '감성 · 엔딩' },
+  { id: 'chopper-grid', title: 'CHOPPER GRID (초격차)', file: '73_chopper_grid.mp3', mood: '열정 · 스피드' },
+  { id: 'grip-tape', title: 'Grip Tape', file: '74_grip_tape.mp3', mood: '서머 · 경쾌' },
+  { id: 'gyeok', title: '격 (Gyeok)', file: '75_gyeok.mp3', mood: '메인 테마' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
