@@ -1722,11 +1722,17 @@ function applyLockedStarterOverride(
     const effRot = isPostseason
       ? rawRot.slice(0, Math.min(4, Math.max(3, rawRot.length)))
       : rawRot.slice(0, maxRegRot);
+    const fullRotLen = tState.rotationOrder.length;
+    const lockedFullIdx = tState.rotationOrder.indexOf(lockedSp.id);
     const lockedIdx = effRot.findIndex((p) => p.id === lockedSp.id);
-    if (lockedIdx >= 0 && effRot.length > 0) {
+    if (lockedFullIdx >= 0 && fullRotLen > 0) {
+      tState.nextStarterIdx = (lockedFullIdx + 1) % fullRotLen;
+    } else if (lockedIdx >= 0 && effRot.length > 0) {
       tState.nextStarterIdx = (lockedIdx + 1) % effRot.length;
-    } else if (effRot.length > 0) {
+    } else if (fullRotLen > 0) {
       // 비로테이션 임시/대체선발 잠금 적용 시 정규 로테이션 순번은 기존 값 보존
+      tState.nextStarterIdx = ((prevNextStarterIdx % fullRotLen) + fullRotLen) % fullRotLen;
+    } else if (effRot.length > 0) {
       tState.nextStarterIdx = ((prevNextStarterIdx % effRot.length) + effRot.length) % effRot.length;
     }
   }

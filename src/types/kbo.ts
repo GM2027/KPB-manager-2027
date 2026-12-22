@@ -2407,6 +2407,8 @@ export interface LineupPin {
 export interface TeamState {
   /** 사용자가 고정한 타순·수비 위치 (자동 배치가 그대로 유지) */
   lineupPins?: LineupPin[];
+  /** 사용자가 직접 편성·조정한 선발 로테이션 고정 여부 (감독 추천 일괄 적용 시 덮어쓰기 방지) */
+  rotationLockedByUser?: boolean;
   teamId: TeamId;
   lineupOrder: string[]; // 9 player IDs
   lineupPositions: Record<string, Position>;

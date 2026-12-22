@@ -10314,20 +10314,30 @@ export function applyManagerPreGameRecommendation(
     }
   }
 
-  if (mode === 'rotation' || mode === 'both') {
+  // 단장이 직접 선발 로테이션을 조정해 고정(rotationLockedByUser)한 상태라면
+  // '일괄 적용(both)' 클릭 시 선발 로테이션은 덮어쓰지 않고 타순만 적용한다.
+  // ('추천 선발 적용(rotation)'을 직접 클릭한 경우에만 감독 추천 로테이션을 반영하고 고정을 해제)
+  const shouldApplyRotation =
+    mode === 'rotation' || (mode === 'both' && !tState.rotationLockedByUser);
+
+  if (shouldApplyRotation) {
     const newRot = rec.recommendedRotation.map((x) => x.playerId);
     if (newRot.length >= 3) {
       const prevRot = [...tState.rotationOrder];
       const prevNextIdx = tState.nextStarterIdx ?? 0;
       tState.rotationOrder = newRot;
+      tState.rotationLockedByUser = undefined;
       // 다음 등판 예정 선발 투수 순번을 보존 (선발 일괄 적용 시 1선발로 강제 초기화되는 오류 방지)
-      tState.nextStarterIdx = resolvePreservedNextStarterIdx(
-        prevRot,
-        prevNextIdx,
-        newRot,
-        next.players,
-        next.gamesPlayed
-      );
+      tState.nextStarterIdx =
+        next.gamesPlayed === 0 || next.phase === 'OFFSEASON'
+          ? 0
+          : resolvePreservedNextStarterIdx(
+              prevRot,
+              prevNextIdx,
+              newRot,
+              next.players,
+              next.gamesPlayed
+            );
       for (const pid of newRot) {
         if (next.players[pid]) {
           next.players[pid].pitchRole = '선발';

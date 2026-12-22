@@ -1,6 +1,6 @@
 import { cloneCareerState } from '../engine/cloneCareerState';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeftRight, ArrowUp, ExternalLink, GripVertical, Lock, MessageSquare, Plane, ShieldAlert, Sparkles, TrendingUp, UserMinus, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowLeftRight, ArrowUp, ExternalLink, GripVertical, Lock, MessageSquare, Plane, ShieldAlert, Sparkles, TrendingUp, Unlock, UserMinus, Users, X } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { UniformNumberBoard } from './UniformNumberBoard';
 import { computeCareerBattingRates, getLiveCareerStats, getNationalityDisplay, getTwoWayLiveCareerStats } from '../data/playerMetadata';
@@ -96,6 +96,8 @@ import {
   reorderLineupOrder,
   reorderStartingRotation,
   setLineupSlot,
+  setNextStartingPitcher,
+  setUserRotationLock,
   swapLineupOrder,
   swapRotationWithBullpen,
   switchTwoWayPlayerRole,
@@ -1114,14 +1116,23 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  disabled={!managerPreGameRec.hasLineupDiff && !managerPreGameRec.hasRotationDiff}
+                  disabled={!managerPreGameRec.hasLineupDiff && (!managerPreGameRec.hasRotationDiff || Boolean(teamState.rotationLockedByUser))}
                   onClick={() => {
                     onUpdateCareer(applyManagerPreGameRecommendation(career, 'both'));
-                    setNotice(`${managerPreGameRec.managerName} 감독 추천 타순과 선발 로테이션을 일괄 적용했습니다.`);
+                    setNotice(
+                      teamState.rotationLockedByUser
+                        ? `${managerPreGameRec.managerName} 감독 추천 타순을 적용했습니다. (선발 로테이션은 단장 편성 고정 상태라 그대로 유지)`
+                        : `${managerPreGameRec.managerName} 감독 추천 타순과 선발 로테이션을 일괄 적용했습니다.`
+                    );
                   }}
+                  title={
+                    teamState.rotationLockedByUser
+                      ? '단장 편성 선발 로테이션이 고정되어 있어 타순만 적용됩니다'
+                      : '감독 추천 타순과 선발 로테이션을 함께 적용합니다'
+                  }
                   className="px-3 py-1 rounded team-accent-btn font-bold disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  타순·선발 일괄 적용
+                  {teamState.rotationLockedByUser ? '타순 적용 (선발 고정 유지)' : '타순·선발 일괄 적용'}
                 </button>
               </div>
             </div>
@@ -2025,9 +2036,45 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
             {/* Pitching Rotation + Bullpen (with Rotation Reordering & Starter/Bullpen Direct Swap) */}
             <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-4">
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
-                  <h3 className="text-sm font-bold">선발 로테이션 ({rotationPitchers.length}인 · 기본 4일 휴식)</h3>
-                  <span className="text-[11px] text-slate-500">드래그 · 순번 선택 · 불펜 1:1 교체 · 다음 등판 차례 유지</span>
+                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-bold">선발 로테이션 ({rotationPitchers.length}인 · 기본 4일 휴식)</h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextLocked = !teamState.rotationLockedByUser;
+                        onUpdateCareer(setUserRotationLock(career, nextLocked));
+                        setNotice(
+                          nextLocked
+                            ? '선발 로테이션을 단장 편성으로 고정했습니다. 감독 추천 일괄 적용 시 선발 순번을 덮어쓰지 않습니다.'
+                            : '선발 로테이션 고정을 해제했습니다. 감독 추천 일괄 적용 시 추천 선발진도 함께 반영됩니다.'
+                        );
+                      }}
+                      title={
+                        teamState.rotationLockedByUser
+                          ? '단장 편성 고정 중 — 클릭하면 해제'
+                          : '클릭하면 단장 편성 로테이션을 고정(감독 추천 일괄 적용 시 유지)'
+                      }
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-bold cursor-pointer transition-colors ${
+                        teamState.rotationLockedByUser
+                          ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {teamState.rotationLockedByUser ? (
+                        <>
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>단장 편성 고정</span>
+                        </>
+                      ) : (
+                        <>
+                          <Unlock className="w-2.5 h-2.5" />
+                          <span>로테이션 고정</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <span className="text-[11px] text-slate-500">드래그 · 순번 선택 · 다음 등판 지정 · 불펜 1:1 교체</span>
                 </div>
                 <div className="@container divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded">
                   {rotationPitchers.map((p, i) => {
@@ -2174,6 +2221,28 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           <span className="font-mono-stats text-slate-500 mr-0.5">
                             {p.ability}({p.form >= 0 ? `+${p.form}` : p.form})
                           </span>
+                          {!isNext && !onNt && !p.injury && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                try {
+                                  setNotice(null);
+                                  onUpdateCareer(setNextStartingPitcher(career, i));
+                                  setNotice(
+                                    restDays < 4 && career.gamesPlayed > 0
+                                      ? `${i + 1}선발 ${p.name} 투수를 다음 경기 등판 차례로 지정했습니다. (현재 ${restDays}일 휴식 — 경기일 기준 4일 휴식 미달 시 다음 휴식 선발이 우선 등판할 수 있습니다)`
+                                      : `${i + 1}선발 ${p.name} 투수를 다음 경기 선발 등판으로 지정했습니다.`
+                                  );
+                                } catch (err) {
+                                  setNotice(err instanceof Error ? err.message : '다음 등판 지정 실패');
+                                }
+                              }}
+                              title="이 투수를 다음 경기 선발 등판 차례로 지정"
+                              className="px-1.5 py-0.5 rounded border border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer"
+                            >
+                              다음 등판
+                            </button>
+                          )}
                           {myCatchers.length > 0 && (
                             <select
                               data-testid="personal-catcher-select"

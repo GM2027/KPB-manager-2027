@@ -2976,14 +2976,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               </button>
                               <button
                                 type="button"
-                                disabled={!managerPreGameRec.hasLineupDiff && !managerPreGameRec.hasRotationDiff}
+                                disabled={
+                                  !managerPreGameRec.hasLineupDiff &&
+                                  (!managerPreGameRec.hasRotationDiff || Boolean(teamState.rotationLockedByUser))
+                                }
                                 onClick={() => {
                                   onUpdateCareer(applyManagerPreGameRecommendation(career, 'both'));
-                                  handleNotify(`${managerPreGameRec.managerName} 감독 추천 타순·선발을 일괄 적용했습니다.`, 'success');
+                                  handleNotify(
+                                    teamState.rotationLockedByUser
+                                      ? `${managerPreGameRec.managerName} 감독 추천 타순을 적용했습니다. (선발 로테이션은 단장 편성 고정 상태라 유지)`
+                                      : `${managerPreGameRec.managerName} 감독 추천 타순·선발을 일괄 적용했습니다.`,
+                                    'success'
+                                  );
                                 }}
+                                title={
+                                  teamState.rotationLockedByUser
+                                    ? '단장 편성 선발 로테이션이 고정되어 있어 타순만 적용됩니다'
+                                    : '감독 추천 타순과 선발 로테이션을 함께 적용합니다'
+                                }
                                 className="px-3 py-1 rounded team-accent-btn font-bold text-[11px] disabled:opacity-45 disabled:cursor-not-allowed"
                               >
-                                감독 추천 일괄 적용
+                                {teamState.rotationLockedByUser ? '타순 적용 (선발 고정)' : '감독 추천 일괄 적용'}
                               </button>
                               <button
                                 type="button"

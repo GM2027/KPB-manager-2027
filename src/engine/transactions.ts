@@ -5576,11 +5576,78 @@ export function reorderStartingRotation(
   const [moved] = rot.splice(fromIndex, 1);
   rot.splice(toIndex, 0, moved);
   team.rotationOrder = rot;
+  team.rotationLockedByUser = true;
 
   if (rot.length > 0) {
-    const keptIdx = prevNextStarterId ? rot.indexOf(prevNextStarterId) : -1;
-    team.nextStarterIdx = keptIdx >= 0 ? keptIdx : prevNormIdx % rot.length;
+    if (next.gamesPlayed === 0 || next.phase === 'OFFSEASON') {
+      // 개막 전·오프시즌에는 단장이 지정한 1선발이 개막전 선발로 등판하도록 0번 유지
+      team.nextStarterIdx = 0;
+    } else {
+      const keptIdx = prevNextStarterId ? rot.indexOf(prevNextStarterId) : -1;
+      team.nextStarterIdx = keptIdx >= 0 ? keptIdx : prevNormIdx % rot.length;
+    }
   }
+  next.updatedAt = new Date().toISOString();
+  return next;
+}
+
+/**
+ * 단장이 다음 경기 선발 등판할 로테이션 순번을 직접 지정
+ */
+export function setNextStartingPitcher(
+  career: CareerSave,
+  rotationIndex: number
+): CareerSave {
+  const next = cloneCareer(career);
+  const team = next.teams[next.playerTeamId];
+  if (!team || rotationIndex < 0 || rotationIndex >= team.rotationOrder.length) {
+    throw new Error('유효하지 않은 선발 순번입니다.');
+  }
+  const pid = team.rotationOrder[rotationIndex];
+  const sp = next.players[pid];
+  if (!sp || sp.teamId !== next.playerTeamId) {
+    throw new Error('지정할 선발 투수를 찾을 수 없습니다.');
+  }
+  if (sp.rosterTier !== '1군' || sp.injury || isMilitaryServing(sp.militaryStatus)) {
+    throw new Error('부상·2군·군복무 상태가 아닌 1군 선발 투수만 다음 등판으로 지정할 수 있습니다.');
+  }
+  team.nextStarterIdx = rotationIndex;
+  team.rotationLockedByUser = true;
+  if (!sp.gameDayActive) {
+    const limits = getKboFirstTeamRosterLimits(next);
+    const activeCnt = Object.values(next.players).filter(
+      (x) => x.teamId === next.playerTeamId && x.rosterTier === '1군' && x.gameDayActive
+    ).length;
+    if (activeCnt < limits.maxGameDayActive) {
+      sp.gameDayActive = true;
+      sp.gameDayExcludedByUser = undefined;
+    } else {
+      const swapOut = team.rotationOrder
+        .filter((id) => id !== pid)
+        .map((id) => next.players[id])
+        .find((x) => x && x.rosterTier === '1군' && x.gameDayActive);
+      if (swapOut) {
+        swapOut.gameDayActive = false;
+        sp.gameDayActive = true;
+        sp.gameDayExcludedByUser = undefined;
+      }
+    }
+  }
+  next.updatedAt = new Date().toISOString();
+  return next;
+}
+
+/**
+ * 단장 편성 선발 로테이션 고정 토글 (고정 시 감독 추천 일괄 적용이 선발 로테이션을 덮어쓰지 않음)
+ */
+export function setUserRotationLock(
+  career: CareerSave,
+  locked: boolean
+): CareerSave {
+  const next = cloneCareer(career);
+  const team = next.teams[next.playerTeamId];
+  if (!team) return next;
+  team.rotationLockedByUser = locked ? true : undefined;
   next.updatedAt = new Date().toISOString();
   return next;
 }
@@ -5633,10 +5700,15 @@ export function togglePitcherRotationSpot(
     p.dissatisfaction = Math.max(0, (p.dissatisfaction ?? 20) - 5);
   }
 
+  team.rotationLockedByUser = true;
   if (team.rotationOrder.length > 0) {
-    const keptIdx = prevNextStarterId ? team.rotationOrder.indexOf(prevNextStarterId) : -1;
-    team.nextStarterIdx =
-      keptIdx >= 0 ? keptIdx : prevNormIdx % team.rotationOrder.length;
+    if (next.gamesPlayed === 0 || next.phase === 'OFFSEASON') {
+      team.nextStarterIdx = 0;
+    } else {
+      const keptIdx = prevNextStarterId ? team.rotationOrder.indexOf(prevNextStarterId) : -1;
+      team.nextStarterIdx =
+        keptIdx >= 0 ? keptIdx : prevNormIdx % team.rotationOrder.length;
+    }
   }
   next.updatedAt = new Date().toISOString();
   return next;
@@ -5945,6 +6017,7 @@ export function swapRotationWithBullpen(
   }
   if (outgoingId === bullpenPlayerId) return next;
 
+  team.rotationLockedByUser = true;
   const existingRotIdx = team.rotationOrder.indexOf(bullpenPlayerId);
   if (existingRotIdx >= 0) {
     const prevNormIdx =
@@ -5957,7 +6030,9 @@ export function swapRotationWithBullpen(
       team.rotationOrder[existingRotIdx],
       team.rotationOrder[rotationIndex],
     ];
-    if (prevNextStarterId) {
+    if (next.gamesPlayed === 0 || next.phase === 'OFFSEASON') {
+      team.nextStarterIdx = 0;
+    } else if (prevNextStarterId) {
       const keptIdx = team.rotationOrder.indexOf(prevNextStarterId);
       if (keptIdx >= 0) team.nextStarterIdx = keptIdx;
     }
@@ -7918,6 +7993,7 @@ export function openRolledOverRegularSeason(career: CareerSave): {
     }
     assignTeamBullpenRolesInPlace(next, tid, { forceReassign: false });
     reconcileTeamLineupPositionsInPlace(next, tid);
+    if (next.teams[tid]) next.teams[tid].nextStarterIdx = 0;
     normalizeGameDayActiveInPlace(next, tid, { fill: tid !== next.playerTeamId });
   }
   deduplicateAllTeamsUniformNumbersInPlace(next.players, buildExtraRetiredUniformMap(next));

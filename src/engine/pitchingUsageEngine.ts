@@ -259,9 +259,11 @@ export function getLastStartInfo(
   }
 
   // recentPitchLog가 비어 있는 레거시 세이브 호환: 선발 보직/선발 기록이 있고 직전 라운드(round-1/round)에 등판한 경우 차단
+  // (recentPitchLog가 존재하는데 isStarter 기록이 없으면 구원 등판만 한 투수이므로 선발 등판으로 오인하지 않음)
+  const hasRecentLog = (player.recentPitchLog?.length ?? 0) > 0;
   const hasStartIndicator =
     player.pitchRole === '선발' || Boolean(player.starterUsageType);
-  if (hasStartIndicator && player.lastPitchedRound > 0) {
+  if (!hasRecentLog && hasStartIndicator && player.lastPitchedRound > 0) {
     const roundDiff = currentRound - player.lastPitchedRound;
     const dayDiff = player.lastPitchedDate
       ? diffCalendarDays(player.lastPitchedDate, currentDate)
@@ -601,7 +603,36 @@ export function buildRealisticPitchingPlan(
     if (startInfo.daysSinceLastStart !== null && startInfo.daysSinceLastStart < minStarterRestDays) {
       return false;
     }
-    return getPitcherRestDays(p, date, round) >= minStarterRestDays && p.fatigue < maxFatigue;
+    const restDays = getPitcherRestDays(p, date, round);
+    // 불펜에서 선발 로테이션으로 방금 전환된 투수(최근 선발 등판 이력 없음)는
+    // 짧은 구원 등판 후 2일 이상 휴식 & 피로도 여유(< 48%)가 있으면 정상 선발 투입 허용
+    if (
+      startInfo.daysSinceLastStart === null &&
+      restDays >= 2 &&
+      p.fatigue < Math.min(48, maxFatigue)
+    ) {
+      return true;
+    }
+    return restDays >= minStarterRestDays && p.fatigue < maxFatigue;
+  };
+
+  // tState.nextStarterIdx는 전체 tState.rotationOrder 기준 인덱스이므로,
+  // 부상·국대 차출 등으로 일부 선발이 제외된 effectiveRotation에서도 인덱스가 밀리지 않도록 정확히 매핑·갱신
+  const advanceRotationCursor = (chosen: Player): void => {
+    const fullLen = tState.rotationOrder.length;
+    if (fullLen > 0) {
+      const fullIdx = tState.rotationOrder.indexOf(chosen.id);
+      if (fullIdx >= 0) {
+        tState.nextStarterIdx = (fullIdx + 1) % fullLen;
+        return;
+      }
+    }
+    if (effectiveRotation.length > 0) {
+      const effIdx = effectiveRotation.indexOf(chosen);
+      if (effIdx >= 0) {
+        tState.nextStarterIdx = (effIdx + 1) % effectiveRotation.length;
+      }
+    }
   };
 
   let starter: Player | undefined;
@@ -609,10 +640,27 @@ export function buildRealisticPitchingPlan(
   let openerFollower: Player | undefined;
 
   if (effectiveRotation.length > 0) {
-    // Check scheduled starter first
-    const scheduledIdx = tState.nextStarterIdx % effectiveRotation.length;
+    // tState.nextStarterIdx가 가리키는 tState.rotationOrder 슬롯부터 순환 탐색해 실제 등판 예정 선발 매핑
+    const effIndexById = new Map<string, number>();
+    effectiveRotation.forEach((p, idx) => effIndexById.set(p.id, idx));
+    let scheduledIdx =
+      ((tState.nextStarterIdx % effectiveRotation.length) + effectiveRotation.length) %
+      effectiveRotation.length;
+    if (tState.rotationOrder.length > 0) {
+      const fullLen = tState.rotationOrder.length;
+      const startFull = ((tState.nextStarterIdx % fullLen) + fullLen) % fullLen;
+      for (let step = 0; step < fullLen; step++) {
+        const candId = tState.rotationOrder[(startFull + step) % fullLen];
+        const hit = effIndexById.get(candId);
+        if (hit !== undefined) {
+          scheduledIdx = hit;
+          break;
+        }
+      }
+    }
     const scheduled = effectiveRotation[scheduledIdx];
     const schedSlumpingBadly =
+      teamId !== career.playerTeamId &&
       !isPostseason &&
       scheduled.fatigue >= 76 &&
       scheduled.form <= -4 &&
@@ -620,7 +668,7 @@ export function buildRealisticPitchingPlan(
 
     if (isEligibleForRegularStart(scheduled, 80) && !schedSlumpingBadly) {
       starter = scheduled;
-      tState.nextStarterIdx = (scheduledIdx + 1) % effectiveRotation.length;
+      advanceRotationCursor(scheduled);
     } else {
       // Find another rested rotation starter (e.g., after doubleheader or compressed schedule)
       let foundIdx = -1;
@@ -635,7 +683,7 @@ export function buildRealisticPitchingPlan(
 
       if (foundIdx >= 0) {
         starter = effectiveRotation[foundIdx];
-        tState.nextStarterIdx = (foundIdx + 1) % effectiveRotation.length;
+        advanceRotationCursor(starter);
       } else if (!isPostseason) {
         // Regular season: look for 대체 선발 (2군/1군 비로테이션 자연 SP · 2군 외국인/아시아쿼터 상한 준수) -> 3일 휴식 정규 선발 로테이션 순환 -> 최후 수단 임시선발/오프너
         const rotIds = new Set(tState.rotationOrder);
@@ -705,8 +753,7 @@ export function buildRealisticPitchingPlan(
         } else if (shortRestRotationCandidate) {
           starter = shortRestRotationCandidate;
           starterUsageType = '정규선발';
-          tState.nextStarterIdx =
-            (effectiveRotation.indexOf(shortRestRotationCandidate) + 1) % effectiveRotation.length;
+          advanceRotationCursor(shortRestRotationCandidate);
         } else {
           // 최후 수단(더블헤더 2차전 또는 선발진 심각한 공백): 롱릴리프 임시선발 또는 오프너 — 마무리·셋업·필승조 절대 제외
           const freshLongReliever = eligibleFirstTeam
@@ -760,7 +807,7 @@ export function buildRealisticPitchingPlan(
               (a, b) => getPitcherRestDays(b, date, round) - getPitcherRestDays(a, date, round) || a.fatigue - b.fatigue
             )[0];
             starter = mostRested;
-            tState.nextStarterIdx = (effectiveRotation.indexOf(mostRested) + 1) % effectiveRotation.length;
+            advanceRotationCursor(mostRested);
           }
         }
       } else {
@@ -773,7 +820,7 @@ export function buildRealisticPitchingPlan(
           (a, b) => getPitcherRestDays(b, date, round) - getPitcherRestDays(a, date, round) || a.fatigue - b.fatigue
         )[0];
         starter = mostRested;
-        tState.nextStarterIdx = (effectiveRotation.indexOf(mostRested) + 1) % effectiveRotation.length;
+        advanceRotationCursor(mostRested);
       }
     }
   }
