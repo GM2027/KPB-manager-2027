@@ -68,6 +68,7 @@ import {
   buildDefaultExpansionLogoDataUrl,
   buildDefaultExpansionUniformDataUrl,
 } from '../utils/expansionClubRegistry';
+import { getHandednessBadgeClass, resolveForeignCandidateHandedness } from '../utils/handedness';
 import { DraftBoardPanel } from './DraftBoardPanel';
 import { StadiumImage } from './StadiumImage';
 import { TeamLogo } from './TeamLogo';
@@ -180,13 +181,27 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
     () => getTeamForeignQuotaLimits(career, '신생'),
     [career]
   );
+  const [foreignHandFilter, setForeignHandFilter] = useState<'전체' | '우투' | '좌투' | '우타' | '좌타' | '양타'>('전체');
   const foreignMarket = useMemo(() => {
     const all = getForeignScoutMarket(career);
-    if (foreignFilter === 'ASIA') return all.filter((c) => c.category === '아시아쿼터');
-    if (foreignFilter === 'GENERAL_P') return all.filter((c) => c.category === '외국인' && c.role === '투수');
-    if (foreignFilter === 'GENERAL_B') return all.filter((c) => c.category === '외국인' && c.role === '타자');
-    return all;
-  }, [career, foreignFilter]);
+    const byRole =
+      foreignFilter === 'ASIA'
+        ? all.filter((c) => c.category === '아시아쿼터')
+        : foreignFilter === 'GENERAL_P'
+        ? all.filter((c) => c.category === '외국인' && c.role === '투수')
+        : foreignFilter === 'GENERAL_B'
+        ? all.filter((c) => c.category === '외국인' && c.role === '타자')
+        : all;
+    if (foreignHandFilter === '전체') return byRole;
+    return byRole.filter((c) => {
+      const hand = resolveForeignCandidateHandedness(c);
+      if (foreignHandFilter === '우투') return hand.throws === 'R';
+      if (foreignHandFilter === '좌투') return hand.throws === 'L';
+      if (foreignHandFilter === '우타') return hand.bats === 'R';
+      if (foreignHandFilter === '좌타') return hand.bats === 'L';
+      return hand.bats === 'S';
+    });
+  }, [career, foreignFilter, foreignHandFilter]);
 
   const myPlayers = useMemo(
     () =>
@@ -1294,7 +1309,7 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
             </div>
           </div>
 
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 ['ALL', '전체 후보'],
@@ -1314,10 +1329,27 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
                 {lbl}
               </button>
             ))}
+            <select
+              value={foreignHandFilter}
+              onChange={(e) =>
+                setForeignHandFilter(e.target.value as '전체' | '우투' | '좌투' | '우타' | '좌타' | '양타')
+              }
+              aria-label="외국인 후보 투타 필터"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              <option value="전체">투타 전체</option>
+              <option value="우투">우투</option>
+              <option value="좌투">좌투</option>
+              <option value="우타">우타</option>
+              <option value="좌타">좌타</option>
+              <option value="양타">양타</option>
+            </select>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
-            {foreignMarket.slice(0, 36).map((cand) => (
+            {foreignMarket.slice(0, 36).map((cand) => {
+              const hand = resolveForeignCandidateHandedness(cand);
+              return (
               <div
                 key={cand.id}
                 className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 flex flex-col justify-between gap-2"
@@ -1330,8 +1362,15 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
                         {cand.category}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500">
-                      {cand.nationality} · {cand.position} · {cand.age}세
+                    <div className="text-[11px] text-slate-500 flex items-center gap-1.5 flex-wrap mt-0.5">
+                      <span>
+                        {cand.nationality} · {cand.position} · {cand.age}세
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${getHandednessBadgeClass(hand)}`}
+                      >
+                        {hand.label}
+                      </span>
                     </div>
                   </div>
                   <div className="text-right font-mono-stats">
@@ -1351,7 +1390,8 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
                   계약 체결
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

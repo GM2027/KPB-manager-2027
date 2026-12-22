@@ -3717,6 +3717,9 @@ export interface VirtualForeignPoolItem {
   category: '외국인' | '아시아쿼터';
   role: '투수' | '타자';
   position: 'SP' | 'RP' | 'CL' | 'RF' | 'LF' | '1B' | '3B' | 'DH';
+  /** 주 사용손(투타) 정보 — 영입 전 확인 및 계약 후 선수 프로필 1:1 연동 */
+  throws?: Player['throws'];
+  bats?: Player['bats'];
   age: number;
   ability: number;
   potential: number;

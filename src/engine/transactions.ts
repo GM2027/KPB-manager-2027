@@ -36,7 +36,7 @@ import {
   toCoach,
 } from '../data/coachesData';
 import { createFreshDraftState } from '../data/draftPool';
-import { resolveCandidateHandedness } from '../utils/handedness';
+import { resolveCandidateHandedness, resolveForeignCandidateHandedness } from '../utils/handedness';
 import {
   CORPORATE_SPONSORS,
   DEFAULT_ACTIVE_SPEND_IDS,
@@ -1467,7 +1467,12 @@ export function getForeignScoutMarket(career: CareerSave): VirtualForeignPoolIte
       continue;
     }
     seen.add(norm);
-    merged.push(item);
+    const resolvedHand = resolveForeignCandidateHandedness(item);
+    merged.push({
+      ...item,
+      throws: resolvedHand.throws,
+      bats: resolvedHand.bats,
+    });
   }
   return merged;
 }
@@ -1913,6 +1918,8 @@ export function signForeignCandidate(
           : '선발'
         : undefined,
       age: candidate.age,
+      throws: resolveForeignCandidateHandedness(candidate).throws,
+      bats: resolveForeignCandidateHandedness(candidate).bats,
       birthYear: computedBirthYear,
       birthDate: generateVirtualBirthDate(
         new SeededRng(((next.seed || 2027) + computedBirthYear * 31 + newId.length * 17) >>> 0),
@@ -2250,6 +2257,8 @@ export function signTempInjuryForeignCandidate(
           : '선발'
         : undefined,
       age: candidate.age,
+      throws: resolveForeignCandidateHandedness(candidate).throws,
+      bats: resolveForeignCandidateHandedness(candidate).bats,
       birthYear: computedBirthYear,
       birthDate: generateVirtualBirthDate(
         new SeededRng(((next.seed || 2027) + computedBirthYear * 31 + newId.length * 17) >>> 0),

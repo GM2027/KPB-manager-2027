@@ -40,6 +40,7 @@ import {
   toCoach,
 } from '../data/coachesData';
 import { createFreshDraftState } from '../data/draftPool';
+import { resolveForeignCandidateHandedness } from '../utils/handedness';
 import {
   DEFAULT_ACTIVE_SPEND_IDS,
   DEFAULT_INVESTMENTS,
@@ -5732,6 +5733,14 @@ export function dispatchOverseasScout(
     scoutUsedUrls,
     `${scoutCandId}::${scoutCandName}`
   );
+  const scoutNote = `${region} 현지 스카우트 단독 발굴 · 초기 KBO 적응도 ${initialAdaptation}% 예상`;
+  const scoutHand = resolveForeignCandidateHandedness({
+    id: scoutCandId,
+    name: scoutCandName,
+    role: isPitcher ? '투수' : '타자',
+    position: pos,
+    scoutingNote: scoutNote,
+  });
   const cand: VirtualForeignPoolItem = {
     id: scoutCandId,
     name: scoutCandName,
@@ -5739,6 +5748,8 @@ export function dispatchOverseasScout(
     category: cfg.category,
     role: isPitcher ? '투수' : '타자',
     position: pos,
+    throws: scoutHand.throws,
+    bats: scoutHand.bats,
     age: rng.int(25, 31),
     ability,
     potential,
@@ -5747,7 +5758,7 @@ export function dispatchOverseasScout(
     suggestedTotalUsd: totalUsd,
     suggestedSigningBonusUsd: bonusUsd,
     suggestedSalaryUsd: salaryUsd,
-    scoutingNote: `${region} 현지 스카우트 단독 발굴 · 초기 KBO 적응도 ${initialAdaptation}% 예상`,
+    scoutingNote: scoutNote,
     isVirtual: true,
     portraitUrl: scoutPortraitUrl,
   };

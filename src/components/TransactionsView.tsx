@@ -151,6 +151,11 @@ import {
   TradeDraftPickAsset,
   VirtualForeignPoolItem,
 } from '../types/kbo';
+import {
+  getHandednessBadgeClass,
+  resolveCandidateHandedness,
+  resolveForeignCandidateHandedness,
+} from '../utils/handedness';
 import { CoachesManagementPanel } from './CoachesManagementPanel';
 import { ContractApprovalModal } from './ContractApprovalModal';
 import { PlayerCategoryTag } from './PlayerCategoryTag';
@@ -656,6 +661,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [tradeReceiveSearch, setTradeReceiveSearch] = useState<string>('');
   const [waiverReleaseSearch, setWaiverReleaseSearch] = useState<string>('');
   const [foreignMarketFilter, setForeignMarketFilter] = useState<'전체' | '외국인' | '아시아쿼터'>('전체');
+  const [foreignHandFilter, setForeignHandFilter] = useState<'전체' | '우투' | '좌투' | '우타' | '좌타' | '양타'>('전체');
   const [replaceId, setReplaceId] = useState<string>('');
   const [tempInjuryReplaceId, setTempInjuryReplaceId] = useState<string>('');
 
@@ -1064,8 +1070,9 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     ) {
       extraBlockingChecks.push('보유 슬롯이 만석입니다. 동일 카테고리 기존 선수를 해지하거나 교체 지정하세요.');
     }
+    const candHand = resolveForeignCandidateHandedness(cand);
     const preview = previewContractSalaryCapImpact(career, {
-      title: `${cand.name} [${cand.category}] 1년 영입 승인 ($${cand.suggestedTotalUsd.toLocaleString()})`,
+      title: `${cand.name} [${cand.category} · ${cand.position} · ${candHand.label}] 1년 영입 승인 ($${cand.suggestedTotalUsd.toLocaleString()})`,
       items: [
         {
           playerName: cand.name,
@@ -3300,10 +3307,32 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                             직전 소속: {fp.previousLeagueClub}
                           </div>
                         )}
-                        <div className="text-slate-500 font-mono-stats mt-0.5">
-                          {fp.position} · {fp.age}세 · 능력 {fp.ability}/{fp.potential} ·{' '}
-                          {fp.contract.startSeason ?? career.season}~
-                          {fp.contract.endSeason ?? career.season}시즌
+                        <div className="text-slate-500 font-mono-stats mt-0.5 flex items-center gap-1.5 flex-wrap">
+                          <span>
+                            {fp.position} · {fp.age}세
+                          </span>
+                          {(() => {
+                            const fpHand = resolveCandidateHandedness({
+                              permanentId: fp.permanentId,
+                              name: fp.name,
+                              birthYear: fp.birthYear,
+                              role: fp.role,
+                              position: fp.position,
+                              throws: fp.throws,
+                              bats: fp.bats,
+                            });
+                            return (
+                              <span
+                                className={`font-sans px-1.5 py-0.25 rounded border text-[10px] font-bold ${getHandednessBadgeClass(fpHand)}`}
+                              >
+                                {fpHand.label}
+                              </span>
+                            );
+                          })()}
+                          <span>
+                            · 능력 {fp.ability}/{fp.potential} · {fp.contract.startSeason ?? career.season}~
+                            {fp.contract.endSeason ?? career.season}시즌
+                          </span>
                         </div>
                         <div className="text-[10px] text-slate-600 dark:text-slate-300 mt-0.5">
                           시즌 평가: <span className="font-mono-stats font-semibold">{ev.statSummary}</span>
@@ -3461,9 +3490,25 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           </div>
 
           {(() => {
-            const filteredForeignMarket = visibleForeignMarket.filter((c) =>
-              matchesQuery(foreignSearch, c.name, c.position, c.nationality, c.category, c.previousLeagueClub)
-            );
+            const filteredForeignMarket = visibleForeignMarket.filter((c) => {
+              const hand = resolveForeignCandidateHandedness(c);
+              if (foreignHandFilter !== '전체') {
+                if (foreignHandFilter === '우투' && hand.throws !== 'R') return false;
+                if (foreignHandFilter === '좌투' && hand.throws !== 'L') return false;
+                if (foreignHandFilter === '우타' && hand.bats !== 'R') return false;
+                if (foreignHandFilter === '좌타' && hand.bats !== 'L') return false;
+                if (foreignHandFilter === '양타' && hand.bats !== 'S') return false;
+              }
+              return matchesQuery(
+                foreignSearch,
+                c.name,
+                c.position,
+                c.nationality,
+                c.category,
+                c.previousLeagueClub,
+                hand.label
+              );
+            });
             return (
           <div className="lg:col-span-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3496,10 +3541,25 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     type="text"
                     value={foreignSearch}
                     onChange={(e) => setForeignSearch(e.target.value)}
-                    placeholder="후보 이름·포지션·국적 검색"
+                    placeholder="이름·포지션·국적·투타 검색"
                     className="w-full pl-8 pr-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
                 </div>
+                <select
+                  value={foreignHandFilter}
+                  onChange={(e) =>
+                    setForeignHandFilter(e.target.value as '전체' | '우투' | '좌투' | '우타' | '좌타' | '양타')
+                  }
+                  aria-label="외국인 후보 투타 필터"
+                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  <option value="전체">투타 전체</option>
+                  <option value="우투">우투</option>
+                  <option value="좌투">좌투</option>
+                  <option value="우타">우타</option>
+                  <option value="좌타">좌타</option>
+                  <option value="양타">양타</option>
+                </select>
                 {(() => {
                   const refreshStat = getForeignMarketRefreshStatus(career);
                   return (
@@ -3633,10 +3693,22 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                                 : `${c.ability}/${c.potential}`}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between text-[11px] text-slate-500">
-                            <span>
-                              {c.position} · {c.age}세
-                            </span>
+                          <div className="flex items-center justify-between gap-1.5 text-[11px] text-slate-500">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span>
+                                {c.position} · {c.age}세
+                              </span>
+                              {(() => {
+                                const hand = resolveForeignCandidateHandedness(c);
+                                return (
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${getHandednessBadgeClass(hand)}`}
+                                  >
+                                    {hand.label}
+                                  </span>
+                                );
+                              })()}
+                            </div>
                             <div className="flex items-center gap-1">
                               {c.isVirtual && (
                                 <span className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold">

@@ -1,5 +1,6 @@
 import { SeededRng } from '../engine/rng';
 import { CareerSave, ChampionRecord, FuturesTeamId, TeamId, TeamInfo, VirtualForeignPoolItem } from '../types/kbo';
+import { resolveForeignCandidateHandedness } from '../utils/handedness';
 import {
   allocateUniqueVirtualForeignPortraitUrl,
   pickNationalityWithAvailablePortrait,
@@ -493,6 +494,8 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
     category: '외국인',
     role: '투수',
     position: 'SP',
+    throws: 'R',
+    bats: 'R',
     age: 29,
     ability: 77,
     potential: 80,
@@ -509,6 +512,8 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
     category: '외국인',
     role: '투수',
     position: 'SP',
+    throws: 'L',
+    bats: 'L',
     age: 31,
     ability: 76,
     potential: 78,
@@ -646,6 +651,15 @@ export function generateVirtualForeignMarket(
       `${candId}::${fullName}`
     );
 
+    const regNote = `[가상 외국인 · ${resolvedNat} · 영입난이도:${signingDifficulty}] ${tpl.style}`;
+    const regHand = resolveForeignCandidateHandedness({
+      id: candId,
+      name: fullName,
+      role: tpl.role,
+      position: tpl.pos,
+      scoutingNote: regNote,
+    });
+
     results.push({
       id: candId,
       name: fullName,
@@ -664,13 +678,15 @@ export function generateVirtualForeignMarket(
       category: '외국인',
       role: tpl.role,
       position: tpl.pos,
+      throws: regHand.throws,
+      bats: regHand.bats,
       age,
       ability,
       potential,
       suggestedTotalUsd: boundedTotal,
       suggestedSigningBonusUsd: bonusUsd,
       suggestedSalaryUsd: salaryUsd,
-      scoutingNote: `[가상 외국인 · ${resolvedNat} · 영입난이도:${signingDifficulty}] ${tpl.style}`,
+      scoutingNote: regNote,
       isVirtual: true,
       portraitUrl,
     });
@@ -708,6 +724,14 @@ export function generateVirtualForeignMarket(
       usedPortraits,
       `${candId}::${ap.name}`
     );
+    const asiaNote = `[가상 아시아쿼터 · ${ap.nat}] ${ap.note}`;
+    const asiaHand = resolveForeignCandidateHandedness({
+      id: candId,
+      name: ap.name,
+      role: ap.role,
+      position: ap.pos,
+      scoutingNote: asiaNote,
+    });
     results.push({
       id: candId,
       name: ap.name,
@@ -721,13 +745,15 @@ export function generateVirtualForeignMarket(
       category: '아시아쿼터',
       role: ap.role,
       position: ap.pos,
+      throws: asiaHand.throws,
+      bats: asiaHand.bats,
       age: rng.int(23, 29),
       ability,
       potential,
       suggestedTotalUsd: totalUsd,
       suggestedSigningBonusUsd: 0,
       suggestedSalaryUsd: totalUsd,
-      scoutingNote: `[가상 아시아쿼터 · ${ap.nat}] ${ap.note}`,
+      scoutingNote: asiaNote,
       isVirtual: true,
       portraitUrl,
     });

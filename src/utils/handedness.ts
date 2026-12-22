@@ -107,6 +107,42 @@ export function resolveCandidateHandedness(cand: {
   };
 }
 
+export function resolveForeignCandidateHandedness(cand: {
+  id: string;
+  name: string;
+  role: '투수' | '타자';
+  position: Position;
+  scoutingNote?: string;
+  throws?: ThrowHand | null;
+  bats?: BatHand | null;
+}): ResolvedHandedness {
+  const note = cand.scoutingNote ?? '';
+  let hintedThrows: ThrowHand | null | undefined = cand.throws;
+  let hintedBats: BatHand | null | undefined = cand.bats;
+
+  if (!hintedThrows) {
+    if (note.includes('좌완') || note.includes('좌투')) hintedThrows = 'L';
+    else if (note.includes('우완') || note.includes('우투')) hintedThrows = 'R';
+  }
+  if (!hintedBats) {
+    if (note.includes('양타') || note.includes('스위치')) hintedBats = 'S';
+    else if (note.includes('좌타')) hintedBats = 'L';
+    else if (note.includes('우타')) hintedBats = 'R';
+  }
+
+  const hand = deriveRealisticHandedness({
+    seedKey: `${cand.id}::${cand.name}`,
+    role: cand.role,
+    position: cand.position,
+    existingThrows: hintedThrows,
+    existingBats: hintedBats,
+  });
+  return {
+    ...hand,
+    label: formatHandednessKo(hand.throws, hand.bats),
+  };
+}
+
 export function getHandednessBadgeClass(hand: PlayerHandedness): string {
   if (hand.throws === 'L') {
     return 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300';
