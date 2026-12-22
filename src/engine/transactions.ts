@@ -8797,16 +8797,6 @@ export function advanceToNextSeason(
     const isBenchStagnant =
       p.rosterTier === '1군' && !hadMeaningful1st && !hadMeaningful2nd && p.age <= 25;
 
-    // 나이는 syncAllAgesToDateInPlace(next, `${nextSeasonNum}-01-01`)에서 생년월일 기준으로 이미 정확 동기화됨 (중복 +1 방지)
-    if (next.lastServiceCreditedSeason !== finishedSeasonNum) {
-      p.serviceYears += p.rosterTier === '1군' ? 1 : 0;
-    }
-    if (p.category === '국내') {
-      const minDaysForService = (p.serviceYears ?? 0) * 145 + (p.nationalTeamBonusDays ?? 0);
-      if ((p.registrationDays ?? 0) < minDaysForService) {
-        p.registrationDays = minDaysForService;
-      }
-    }
     const isIncomingDraftRookie =
       p.acquisitionInfo?.type === '드래프트' && p.acquisitionInfo?.draftYear === nextSeasonNum;
     const isIncomingForeignSigning =
@@ -8816,9 +8806,29 @@ export function advanceToNextSeason(
       (p.acquiredSeason === nextSeasonNum ||
         ((p.acquisitionInfo?.type === '외국인' || p.acquisitionInfo?.type === '아시아쿼터') &&
           p.acquisitionInfo?.draftYear === nextSeasonNum));
+    const isIncomingPreRolloverTransfer =
+      p.signedAsFaSeason === nextSeasonNum ||
+      p.acquiredSeason === nextSeasonNum ||
+      p.faCompensationTransferredSeason === nextSeasonNum;
+
+    // 나이는 syncAllAgesToDateInPlace(next, `${nextSeasonNum}-01-01`)에서 생년월일 기준으로 이미 정확 동기화됨 (중복 +1 방지)
+    // 차기 시즌 신인·신규 외국인은 데뷔 전 연도 전환에서 1군 서비스 연차가 선반영되지 않도록 제외
+    if (
+      next.lastServiceCreditedSeason !== finishedSeasonNum &&
+      !isIncomingDraftRookie &&
+      !isIncomingForeignSigning
+    ) {
+      p.serviceYears += p.rosterTier === '1군' ? 1 : 0;
+    }
+    if (p.category === '국내') {
+      const minDaysForService = (p.serviceYears ?? 0) * 145 + (p.nationalTeamBonusDays ?? 0);
+      if ((p.registrationDays ?? 0) < minDaysForService) {
+        p.registrationDays = minDaysForService;
+      }
+    }
     if (
       (p.rosterTier === '1군' || p.rosterTier === '2군') &&
-      p.signedAsFaSeason !== nextSeasonNum &&
+      !isIncomingPreRolloverTransfer &&
       !isIncomingDraftRookie &&
       !isIncomingForeignSigning
     ) {

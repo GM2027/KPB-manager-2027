@@ -135,7 +135,7 @@ function run() {
   liveManager.resumeFromSuspend('live_session');
   assert.equal(liveManager.getState().currentTrack.id, repeatedId, '한 곡 반복 모드에서는 경기 종료 후에도 현재 곡을 유지해야 합니다');
 
-  console.log('bgmShuffleVariety.test.ts PASSED (71-track smart shuffle, reload persistence, patch auto-inject, live resume fresh track)');
+  console.log(`bgmShuffleVariety.test.ts PASSED (${BGM_PLAYLIST.length}-track smart shuffle, reload persistence, patch auto-inject, live resume fresh track)`);
 }
 
 run();

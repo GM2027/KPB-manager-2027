@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { KBO_TEAMS } from '../../data/kboTeams';
 import { createNewCareer } from '../../data/newGameTemplate';
+import { resolveHistoricalTeamLabel } from '../../components/PlayerSeasonStatsTable';
+import { setActiveCustomTeamNames } from '../../utils/customTeamNameRegistry';
 import {
   archiveCareerSeasonStatsToHistoricalInPlace,
   recordCompletedSeasonToHistoricalSeasonsInPlace,
@@ -124,6 +126,7 @@ import { emptyBatterStats } from '../stats';
     },
   ];
   ncTradeTarget.teamId = 'SSG';
+  ncTradeTarget.clubTenureSeasons = 1;
   ncTradeTarget.acquiredSeason = finishedSeason + 1;
   appendPlayerTeamHistoryInPlace(
     ncTradeTarget,
@@ -152,6 +155,28 @@ import { emptyBatterStats } from '../stats';
     `연도 전환 후에도 연도 전환 전 트레이드 선수의 ${finishedSeason}시즌 기록 소속팀은 NC(${ncShort})여야 함 (got ${rolledTradeRow?.team})`
   );
   assert.equal(rolled.players[ncBatter.id].teamId, 'SSG', '새 시즌 현재 소속팀은 정상적으로 SSG 유지');
+  assert.equal(
+    rolled.players[ncTradeTarget.id].clubTenureSeasons,
+    1,
+    '연도 전환 전 트레이드 합류 선수는 새 구단 1년차로 시작해야 함 (중복 +1 금지)'
+  );
+
+  // (D) 가상 구단명('랩터스')으로 저장된 과거 시즌 기록도 로스터 패치/사용자 구단명 적용 시 현재 구단 약칭으로 자동 표시
+  try {
+    setActiveCustomTeamNames({ NC: { name: 'NC 다이노스', shortName: 'NC' } });
+    assert.equal(
+      resolveHistoricalTeamLabel('랩터스', finishedSeason, rolled.players[ncBatter.id]),
+      'NC',
+      '기본 가상 구단명(랩터스)으로 저장된 과거 기록도 로스터 패치 구단명(NC)으로 표시돼야 함'
+    );
+    assert.equal(
+      resolveHistoricalTeamLabel('창원 랩터스', finishedSeason, rolled.players[ncBatter.id]),
+      'NC',
+      '기본 가상 구단 풀네임(창원 랩터스)도 로스터 패치 구단명(NC)으로 표시돼야 함'
+    );
+  } finally {
+    setActiveCustomTeamNames(null);
+  }
 }
 
 // ============================================================================

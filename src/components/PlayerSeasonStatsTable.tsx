@@ -1,6 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
 import { resolvePlayerTeamIdForSeason } from '../data/playerMetadata';
+import {
+  getCustomTeamNamesVersion,
+  getDefaultTeamName,
+  subscribeCustomTeamNames,
+} from '../utils/customTeamNameRegistry';
 import {
   computeBatterSaber,
   computePitcherSaber,
@@ -221,7 +226,7 @@ function estimatePitcherSeasonWar(params: {
   return Math.max(-3.5, runsSaved / 9.6 + leverageBonus);
 }
 
-function resolveHistoricalTeamLabel(
+export function resolveHistoricalTeamLabel(
   rawTeam: string | null | undefined,
   season: number,
   player: Player
@@ -232,11 +237,11 @@ function resolveHistoricalTeamLabel(
     if (trimmed in KBO_TEAMS) {
       return KBO_TEAMS[trimmed as TeamId].shortName;
     }
-    const matchedTid = STANDARD_TEAM_IDS.find(
-      (tid) =>
-        KBO_TEAMS[tid].name === trimmed ||
-        KBO_TEAMS[tid].shortName === trimmed
-    );
+    const matchedTid = STANDARD_TEAM_IDS.find((tid) => {
+      if (KBO_TEAMS[tid].name === trimmed || KBO_TEAMS[tid].shortName === trimmed) return true;
+      const def = getDefaultTeamName(tid);
+      return Boolean(def && (def.name === trimmed || def.shortName === trimmed));
+    });
     if (matchedTid) return KBO_TEAMS[matchedTid].shortName;
     return trimmed;
   }
@@ -723,6 +728,11 @@ export const PlayerSeasonStatsTable: React.FC<PlayerSeasonStatsTableProps> = ({
   player,
   saberEnv,
 }) => {
+  const teamNamesVersion = useSyncExternalStore(
+    subscribeCustomTeamNames,
+    getCustomTeamNamesVersion,
+    getCustomTeamNamesVersion
+  );
   const club = KBO_TEAMS[player.teamId];
   const accentColor = club?.primaryColor || '#e11d48';
   const seasonTeamId = resolvePlayerTeamIdForSeason(player, career.season);
@@ -731,6 +741,9 @@ export const PlayerSeasonStatsTable: React.FC<PlayerSeasonStatsTableProps> = ({
   const isServingSangmu = isMilitaryServing(player.militaryStatus);
 
   const [twoWayMode, setTwoWayMode] = useState<'타자' | '투수'>(player.role);
+  useEffect(() => {
+    setTwoWayMode(player.role);
+  }, [player.id, player.role]);
   const activeMode: '타자' | '투수' = player.isTwoWay ? twoWayMode : player.role;
 
   // 1군 연도별 행 (현재 시즌 + 과거 공식 시즌, 연도 내림차순)
@@ -790,7 +803,7 @@ export const PlayerSeasonStatsTable: React.FC<PlayerSeasonStatsTableProps> = ({
     bRows.sort((a, b) => b.season - a.season || b.stintOrder - a.stintOrder);
     pRows.sort((a, b) => b.season - a.season || b.stintOrder - a.stintOrder);
     return { firstTeamBatterRows: bRows, firstTeamPitcherRows: pRows };
-  }, [career.season, currentTeamLabel, player, saberEnv]);
+  }, [career.season, currentTeamLabel, player, saberEnv, teamNamesVersion]);
 
   // 퓨처스 연도별 행 (현재 시즌 futuresStats + 2026 verifiedFutures2026, 연도 내림차순)
   const { futuresBatterRows, futuresPitcherRows } = useMemo(() => {
