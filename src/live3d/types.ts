@@ -196,6 +196,10 @@ export interface PlaybackScript {
   pitch: LivePitch | null;
   /** 타격(컨택) 시각 — 타구 정보 표시 시점 */
   contactT?: number | null;
+  /** 투구가 홈플레이트에 도착하는 시각 — 구속·투구 수 표시 시점 (없으면 결과와 함께) */
+  pitchT?: number | null;
+  /** 결과(점수·주자·볼카운트·문자중계)를 화면에 공개하는 시각 — 없으면 장면 시작과 함께 공개 */
+  revealT?: number | null;
   /** 투구 전 공을 투수가 쥐고 있는 구간 (글러브 → 던지는 손 → 릴리스) — 없으면 공 궤적 키 그대로 */
   pitchHold?: { actorId: string; t0: number; tRelease: number } | null;
 }

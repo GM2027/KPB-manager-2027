@@ -71,7 +71,12 @@ function runWithPlayback(seeds: number[]) {
         assert.ok(Number.isFinite(script.duration) && script.duration > 0 && script.duration < 40, `duration ${script.duration}`);
         for (const k of script.ball) assert.ok(k.pos.every(Number.isFinite), 'ball key finite');
         for (const a of script.actors) for (const k of a.keys) if (k.pos) assert.ok(k.pos.every(Number.isFinite), 'actor key finite');
+        // 결과 공개 시점: 장면 안에서, 투구 도착보다 늦게 (점수·문자중계가 3D 보다 먼저 뜨지 않도록)
+        const reveal = script.revealT;
+        assert.ok(typeof reveal === 'number' && reveal > 0 && reveal < script.duration, `결과 공개 시각 ${reveal} / ${script.duration} [${script.summary.outcome}]`);
+        if (typeof script.pitchT === 'number') assert.ok(reveal > script.pitchT, '결과는 투구 도착 뒤에 공개');
         const bb = script.battedBall;
+        if (bb && typeof script.contactT === 'number') assert.ok(reveal >= script.contactT + 0.3, '타구 결과는 타격 뒤에 공개');
         if (bb) {
           inPlay += 1;
           outcomes.set(bb.outcome, (outcomes.get(bb.outcome) ?? 0) + 1);

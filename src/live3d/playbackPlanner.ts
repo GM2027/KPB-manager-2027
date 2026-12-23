@@ -318,7 +318,7 @@ function finalize(
   key: string,
   cast: CastMember[],
   ctx: Pick<Ctx, 'offenseTeamId' | 'defenseTeamId'>,
-  extras: Pick<PlaybackScript, 'highlight' | 'summary' | 'battedBall' | 'pitch'> & { contactT?: number | null },
+  extras: Pick<PlaybackScript, 'highlight' | 'summary' | 'battedBall' | 'pitch'> & { contactT?: number | null; pitchT?: number | null; revealT?: number | null },
   minDuration = 0
 ): PlaybackScript {
   const actors = [...tl.actors.entries()].map(([actorId, keys]) => ({
@@ -342,6 +342,8 @@ function finalize(
     caption: tl.caption,
     pitchHold: tl.pitchHold,
     ...extras,
+    // 결과 공개는 늦어도 장면이 끝나기 전에
+    revealT: typeof extras.revealT === 'number' ? Math.min(extras.revealT, duration - 0.1) : null,
   };
 }
 
@@ -618,17 +620,22 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   // ── 투구 단독 (타석 진행 중) ──
   if (newPitch && !newPlay) {
     finishPitchOnly(tl, ctx, newPitch, batterId, tA, rand);
+    // 결과 공개: 포구·심판 콜 순간 (주자가 움직이면 베이스 도착 순간)
+    let revealT = tA + 0.3;
     // 투구 중 도루·폭투 등으로 주자가 바뀐 경우
     if (sameHalf && basesChanged) {
       const endT = moveRunnersByDiff(tl, prev, next, tR + 0.1, pitcherThrows, false);
       tl.cam(tA + 0.2, 'infield');
       tl.end = Math.max(tl.end, endT);
+      revealT = Math.max(revealT, endT - 0.5);
     }
     return finalize(tl, key, cast, ctx, {
       highlight: false,
       summary: { outcome: `pitch:${newPitch.result}`, ballCaughtInAir: false, ballOverFence: false, batterEndBase: null },
       battedBall: null,
       pitch: newPitch,
+      pitchT: tA,
+      revealT,
     });
   }
 
@@ -642,6 +649,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
     const fates = computeFates(ctx, isK ? 'so' : 'walk', play.isOut);
     const tStart = tA + (isK ? 0.9 : 0.55);
     let endT = tStart;
+    let revealT = isK ? tA + 0.35 : tStart;
     for (const f of fates) {
       const id = `O:${f.person.id}`;
       if (f.end === 'out') {
@@ -659,6 +667,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
         if (f.end === 4) {
           tl.key(id, { t: arr + 0.8, visible: false });
           tl.sound(arr, 'cheer', 0.9);
+          revealT = Math.max(revealT, arr);
         }
         endT = Math.max(endT, arr);
       }
@@ -683,6 +692,8 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
       },
       battedBall: null,
       pitch: newPitch,
+      pitchT: newPitch ? tA : null,
+      revealT,
     }, endT);
   }
 
@@ -705,6 +716,16 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   const batterRunStart = tC + (bb.kind === 'bunt' ? 0.15 : 0.32);
   const batterFrom = batterBoxPosition(batSide);
   let endT = result.settleT;
+  // 결과 공개 시각: 홈런 = 담장을 넘는 순간, 뜬공 = 포구, 땅볼 = 송구 도착, 안타 = 타자 주자 도착 (득점이 있으면 홈인까지)
+  const isHr = bb.outcome === 'hr';
+  const outTimes = Object.values(result.outAtBase);
+  let revealT = isHr
+    ? tC + result.flightT * 0.85
+    : result.caughtInAir && result.catchT !== null
+      ? result.catchT
+      : play.isOut && outTimes.length > 0
+        ? Math.max(...outTimes)
+        : tC + result.flightT;
   for (const f of fates) {
     const id = `O:${f.person.id}`;
     const speed = bb.outcome === 'hr' ? TROT_SPEED : RUN_SPEED;
@@ -747,6 +768,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
         from: f.start === 0 ? batterFrom : undefined,
         endClip: f.end === 4 ? (bb.outcome === 'hr' ? 'celebrate' : 'idle') : 'idle',
       });
+      if (!isHr && (f.end === 4 || (f.start === 0 && !play.isOut))) revealT = Math.max(revealT, arr);
       if (f.end === 4) {
         tl.key(id, { t: arr + 1.0, visible: false });
         tl.sound(arr, 'cheer', bb.outcome === 'hr' ? 0.6 : 0.95);
@@ -757,9 +779,8 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   }
 
   if (banner) {
-    const t = bb.outcome === 'hr' ? tC + result.flightT * 0.85 : result.settleT - 0.3;
     const tone = banner.kind === 'homerun' || banner.kind === 'walkoff' ? 'gold' : 'big';
-    tl.caption.push({ t: Math.max(tC + 0.3, t), text: banner.title, sub: banner.subtitle, tone });
+    tl.caption.push({ t: Math.max(tC + 0.3, revealT), text: banner.title, sub: banner.subtitle, tone });
   }
 
   const batterFate = fates.find((f) => f.start === 0);
@@ -776,6 +797,8 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
     battedBall: bb,
     pitch: newPitch,
     contactT: tC,
+    pitchT: newPitch ? tA : null,
+    revealT: Math.max(tC + 0.3, revealT),
   }, Math.min(endT, result.settleT + 14));
 }
 
@@ -1190,6 +1213,7 @@ function planBaseMove(prev: Live3DSnapshot, next: Live3DSnapshot): PlaybackScrip
     summary: { outcome: anyOut ? 'caught_stealing' : 'steal', ballCaughtInAir: false, ballOverFence: false, batterEndBase: null },
     battedBall: null,
     pitch: null,
+    revealT: Math.max(0.5, endT - 0.5),
   }, endT);
 }
 

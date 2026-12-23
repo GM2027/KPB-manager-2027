@@ -616,6 +616,16 @@ const FieldView: React.FC<{ g: LiveBaseballGame; tick: number }> = ({ g }) => {
   );
 };
 
+/** 3D 중계에서 결과 순간까지 이전 내용으로 유지하는 표시 묶음 */
+interface ResultPanels {
+  scoreTable: React.ReactNode;
+  recentLog: LiveLogEntry[];
+  matchup: React.ReactNode;
+  log: React.ReactNode;
+  box: React.ReactNode;
+  lineup: React.ReactNode;
+}
+
 const LOG_TONE_CLASS: Record<string, string> = {
   pitch: 'text-slate-400',
   normal: 'text-slate-200 font-semibold',
@@ -709,7 +719,19 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   const announcedRunsRef = useRef<{ away: number; home: number } | null>(null);
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const frozenLogRef = useRef<LiveLogEntry[]>([]);
+  // 3D 중계: 결과 순간까지 점수·문자중계·기록 표시를 이전 상태로 유지 (경기 진행·기록에는 영향 없음)
+  const [resultHeld, setResultHeld] = useState(false);
+  const resultHeldRef = useRef(false);
+  const afterRevealRef = useRef<(() => void)[]>([]);
+  const latestPanelsRef = useRef<ResultPanels | null>(null);
+  const frozenPanelsRef = useRef<ResultPanels | null>(null);
+  const releaseResult = useCallback(() => {
+    resultHeldRef.current = false;
+    setResultHeld(false);
+    const queued = afterRevealRef.current;
+    afterRevealRef.current = [];
+    queued.forEach((fn) => fn());
+  }, []);
   const [sfxVolume, setSfxVolume] = useState(() => audioManager.getSettings().sfxVolume);
   const view3D = broadcastView !== 'text2d' && webglOk && !fatal3d;
   const view3DRef = useRef(view3D);
@@ -720,6 +742,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     audioManager.startStadiumAmbience(g.input.isPostseason ? 1.3 : 1);
     return () => audioManager.stopStadiumAmbience();
   }, [view3D, soundOn, g]);
+  useEffect(() => {
+    if (!view3D) releaseResult();
+  }, [view3D, releaseResult]);
   const setBroadcastView = useCallback((v: BroadcastView) => {
     setBroadcastViewState(v);
     setStageBusy(false);
@@ -761,7 +786,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   }, []);
 
   const showToast = useCallback((text: string, tone: 'ok' | 'err' | 'info' = 'info') => {
-    setToast({ text, tone });
+    const show = () => setToast({ text, tone });
+    if (resultHeldRef.current) afterRevealRef.current.push(show);
+    else show();
   }, []);
 
   useEffect(() => {
@@ -772,7 +799,17 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
   // 단일 진행 + 효과음
   const step = useCallback(
-    (action: () => void, withFeedback = true) => {
+    (action: () => void, withFeedback = true, holdResult = true) => {
+      const prevVersion = g.version;
+      const wasHeld = resultHeldRef.current;
+      if (view3DRef.current && holdResult) {
+        // 이전 장면의 결과가 아직 안 나왔는데 다음으로 넘긴 경우: 이전 결과까지는 표시
+        if (wasHeld) {
+          releaseResult();
+          frozenPanelsRef.current = latestPanelsRef.current;
+        }
+        resultHeldRef.current = true;
+      }
       const prevPitchId = g.lastRevealedPitch?.id ?? null;
       const prevPlaySeq = g.lastPlay?.seq ?? null;
       const prevBannerSeq = g.banner?.seq ?? null;
@@ -807,16 +844,21 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         }
         if (newBanner) {
           setBannerVisibleSeq(newBanner.seq);
-          if (newBanner.kind === 'final') play('postseason_clinch', 0.8);
+          if (newBanner.kind === 'final') {
+            if (resultHeldRef.current) afterRevealRef.current.push(() => play('postseason_clinch', 0.8));
+            else play('postseason_clinch', 0.8);
+          }
         } else if (newPitch || newPlay || !g.banner) {
           setBannerVisibleSeq(null);
         }
       } else if (!g.banner) {
         setBannerVisibleSeq(null);
       }
+      if (resultHeldRef.current && holdResult && g.version !== prevVersion) setResultHeld(true);
+      else releaseResult();
       bump();
     },
-    [g, play, bump]
+    [g, play, bump, releaseResult]
   );
 
   const doAdvance = useCallback(() => step(() => g.advance()), [g, step]);
@@ -832,7 +874,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   useEffect(() => {
     if (!autoPlay || g.isFinal || modal) return;
     // 3D 중계: 현재 장면 재생이 끝난 뒤 다음 진행
-    if (view3D && stageBusy) return;
+    if (view3D && (stageBusy || resultHeld)) return;
     const km = g.getKeyMoment();
     if (pauseOnKey && km && km.key !== ackKey) {
       setAutoPlay(false);
@@ -845,7 +887,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     const byPa = view3D && broadcastView !== 'pitch3d';
     const t = setTimeout(() => (byPa ? step(() => g.advanceToEndOfPa()) : doAdvance()), delay);
     return () => clearTimeout(t);
-  }, [autoPlay, tick, speed, pauseOnKey, ackKey, modal, g, doAdvance, showToast, view3D, stageBusy, broadcastView, step]);
+  }, [autoPlay, tick, speed, pauseOnKey, ackKey, modal, g, doAdvance, showToast, view3D, stageBusy, resultHeld, broadcastView, step]);
 
   useEffect(() => {
     if (g.isFinal) setAutoPlay(false);
@@ -876,10 +918,10 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     }
   }, [tick, rightTab]);
 
-  const runBatch = (fn: () => void, label: string) => {
+  const runBatch = (fn: () => void, label: string, holdResult = true) => {
     setAutoPlay(false);
     const prevBannerSeq = g.banner?.seq ?? null;
-    step(fn, false);
+    step(fn, false, holdResult);
     if (g.banner && g.banner.seq !== prevBannerSeq) {
       setBannerVisibleSeq(g.banner.seq);
     } else {
@@ -1009,18 +1051,14 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, g]);
 
-  // 3D 화면 아래 최근 문자중계 — 장면 재생 중에는 결과가 먼저 보이지 않도록 이전 내용 유지
-  if (!(view3D && stageBusy)) frozenLogRef.current = logGroups.slice(0, 4);
-  const recentLog = frozenLogRef.current;
-
-  // 득점 알림 — 3D 장면 재생이 끝난 뒤 표시 (결과 미리 보기 방지)
+  // 득점 알림 — 3D 장면에서 득점한 순간 표시 (결과 미리 보기 방지)
   useEffect(() => {
     const now = { away: g.awayRuns, home: g.homeRuns };
     if (!announcedRunsRef.current) {
       announcedRunsRef.current = now;
       return;
     }
-    if (view3D && stageBusy) return;
+    if (view3D && resultHeld) return;
     const prev = announcedRunsRef.current;
     const da = now.away - prev.away;
     const dh = now.home - prev.home;
@@ -1031,7 +1069,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     const scoreLine = [...g.log].reverse().find((l) => /득점|홈인|홈런|밀어내기/.test(l.text));
     setScoreAlert({ id: Date.now(), teamId: scoring, runs, away: now.away, home: now.home, text: scoreLine?.text ?? '' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, stageBusy, view3D]);
+  }, [tick, resultHeld, view3D]);
   useEffect(() => {
     if (!scoreAlert) return;
     const t = setTimeout(() => setScoreAlert(null), 3800);
@@ -1073,7 +1111,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     !modal &&
     keyMoment!.key === ackKey &&
     dismissedKmKey !== keyMoment!.key &&
-    !(view3D && stageBusy);
+    !(view3D && (stageBusy || resultHeld));
 
   // ─────────────────────────── Render helpers ───────────────────────────
   function scoringTeamId(t: string): TeamId {
@@ -1364,6 +1402,115 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       </div>
     );
   };
+
+  // 결과가 드러나는 표시 묶음 — 3D 장면이 결과 순간에 이르기 전에는 직전 묶음을 그대로 보여 줌
+  const renderScoreTable = () => (
+            <table className="w-full text-[11px] tabular-nums min-w-[520px]">
+              <thead>
+                <tr className="text-slate-500">
+                  <th className="text-left font-bold px-1 w-16">팀</th>
+                  {Array.from({ length: inningCols }).map((_, i) => (
+                    <th key={i} className={`font-bold w-6 ${g.inning === i + 1 && !g.isFinal ? 'text-amber-300' : ''}`}>
+                      {i + 1}
+                    </th>
+                  ))}
+                  <th className="font-black text-white w-7">R</th>
+                  <th className="font-bold w-7">H</th>
+                  <th className="font-bold w-7">E</th>
+                </tr>
+              </thead>
+              <tbody>
+                {([
+                  [awayTeam, linescore.away, g.awayRuns, g.awayHits, awayErrors],
+                  [homeTeam, linescore.home, g.homeRuns, g.homeHits, homeErrors],
+                ] as const).map(([tid, inn, r, h, e]) => (
+                  <tr key={tid} className="text-slate-200">
+                    <td className="text-left font-black px-1">{teamShort(tid)}</td>
+                    {Array.from({ length: inningCols }).map((_, i) => (
+                      <td key={i} className="text-center">
+                        {inn[i] === undefined ? '' : inn[i] === null ? 'X' : inn[i]}
+                      </td>
+                    ))}
+                    <td className="text-center font-black text-white">{r}</td>
+                    <td className="text-center">{h}</td>
+                    <td className="text-center">{e}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+  );
+  const livePanels: ResultPanels = {
+    scoreTable: renderScoreTable(),
+    recentLog: logGroups.slice(0, 4),
+    matchup: (
+      <>
+          <div className="rounded-xl border border-white/10 bg-[#0a1424] p-3">
+            <div className="grid grid-cols-2 gap-3">
+              {renderPlayerCard(pitcherRt.player, 'pitcher')}
+              {batterSlot ? renderPlayerCard(batterSlot.player, 'batter') : <div />}
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400">
+              <span>{halfLabel} · {g.outs}아웃</span>
+              <span>다음 타자: {g.onDeckSlot?.player.name ?? '-'}</span>
+            </div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#0a1424] p-3">
+            <div className="flex items-start gap-3">
+              <div className="w-[48%] shrink-0">
+                <StrikeZone pitches={[...displayPitches]} batterIsLefty={batterIsLefty} dim={g.phase !== 'IN_PA'} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[10px] text-slate-400 font-bold">{g.phase === 'IN_PA' ? '현재 타석' : '직전 타석'} · 마지막 투구</div>
+                {lastPitch ? (
+                  <>
+                    <div className="text-3xl font-black tabular-nums leading-tight" style={{ color: pitchColor(lastPitch) }}>
+                      {lastPitch.velocityKmh}
+                      <span className="text-sm text-slate-300 ml-1">km/h</span>
+                    </div>
+                    <div className="text-sm font-black text-white">{lastPitch.pitchType} · {lastPitch.label}</div>
+                  </>
+                ) : (
+                  <div className="text-sm text-slate-500 mt-1">투구 대기 중</div>
+                )}
+                <div className="mt-2 space-y-0.5 max-h-36 overflow-y-auto pr-1">
+                  {displayPitches.map((p) => (
+                    <div key={p.id} className="flex items-center gap-1.5 text-[11px]">
+                      <span className="w-4 h-4 rounded-full text-[9px] font-black text-slate-950 flex items-center justify-center" style={{ background: pitchColor(p) }}>
+                        {p.paSeq}
+                      </span>
+                      <span className="text-slate-200 font-semibold w-14">{p.label}</span>
+                      <span className="text-slate-400">{p.velocityKmh}km {p.pitchType}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+      </>
+    ),
+    log: (
+              <div className="space-y-0.5">
+                <div ref={logEndRef} />
+                {logGroups.map((l: LiveLogEntry) => (
+                  <div key={l.id} className={LOG_TONE_CLASS[l.tone] ?? 'text-slate-200'}>
+                    {l.text}
+                  </div>
+                ))}
+              </div>
+    ),
+    box: (
+              <div className="space-y-4">
+                {renderBoxScore(g.away)}
+                {renderBoxScore(g.home)}
+              </div>
+    ),
+    lineup: renderLineupPanel(),
+  };
+  latestPanelsRef.current = livePanels;
+  const holding = view3D && resultHeld;
+  if (!holding || !frozenPanelsRef.current) frozenPanelsRef.current = livePanels;
+  const panels = frozenPanelsRef.current;
+  const recentLog = panels.recentLog;
 
   // ─────────────────────────── Modals ───────────────────────────
   const renderModal = () => {
@@ -1788,7 +1935,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
             <button type="button" onClick={() => setSoundOn((v) => !v)} className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 cursor-pointer" title="효과음">
               {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
-            {g.isFinal ? (
+            {g.isFinal && !holding ? (
               <button type="button" onClick={() => setShowFinal(true)} className="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer">
                 결과 확정
               </button>
@@ -1830,39 +1977,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
           </div>
           {/* Linescore */}
           <div className="mt-1.5 overflow-x-auto">
-            <table className="w-full text-[11px] tabular-nums min-w-[520px]">
-              <thead>
-                <tr className="text-slate-500">
-                  <th className="text-left font-bold px-1 w-16">팀</th>
-                  {Array.from({ length: inningCols }).map((_, i) => (
-                    <th key={i} className={`font-bold w-6 ${g.inning === i + 1 && !g.isFinal ? 'text-amber-300' : ''}`}>
-                      {i + 1}
-                    </th>
-                  ))}
-                  <th className="font-black text-white w-7">R</th>
-                  <th className="font-bold w-7">H</th>
-                  <th className="font-bold w-7">E</th>
-                </tr>
-              </thead>
-              <tbody>
-                {([
-                  [awayTeam, linescore.away, g.awayRuns, g.awayHits, awayErrors],
-                  [homeTeam, linescore.home, g.homeRuns, g.homeHits, homeErrors],
-                ] as const).map(([tid, inn, r, h, e]) => (
-                  <tr key={tid} className="text-slate-200">
-                    <td className="text-left font-black px-1">{teamShort(tid)}</td>
-                    {Array.from({ length: inningCols }).map((_, i) => (
-                      <td key={i} className="text-center">
-                        {inn[i] === undefined ? '' : inn[i] === null ? 'X' : inn[i]}
-                      </td>
-                    ))}
-                    <td className="text-center font-black text-white">{r}</td>
-                    <td className="text-center">{h}</td>
-                    <td className="text-center">{e}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {panels.scoreTable}
           </div>
         </div>
       </div>
@@ -1881,6 +1996,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   mode={VIEW_TO_MODE[broadcastView as Exclude<BroadcastView, 'text2d'>]}
                   hud={hud3d}
                   onPlaybackState={setStageBusy}
+                  onReveal={releaseResult}
                   onSound={on3DSound}
                   onFatal={on3DFatal}
                   sfxVolume={sfxVolume}
@@ -1996,48 +2112,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
         {/* Matchup + zone */}
         <div className={`${view3D ? 'lg:col-span-6' : 'lg:col-span-4'} space-y-3`}>
-          <div className="rounded-xl border border-white/10 bg-[#0a1424] p-3">
-            <div className="grid grid-cols-2 gap-3">
-              {renderPlayerCard(pitcherRt.player, 'pitcher')}
-              {batterSlot ? renderPlayerCard(batterSlot.player, 'batter') : <div />}
-            </div>
-            <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400">
-              <span>{halfLabel} · {g.outs}아웃</span>
-              <span>다음 타자: {g.onDeckSlot?.player.name ?? '-'}</span>
-            </div>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-[#0a1424] p-3">
-            <div className="flex items-start gap-3">
-              <div className="w-[48%] shrink-0">
-                <StrikeZone pitches={displayPitches} batterIsLefty={batterIsLefty} dim={g.phase !== 'IN_PA'} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-[10px] text-slate-400 font-bold">{g.phase === 'IN_PA' ? '현재 타석' : '직전 타석'} · 마지막 투구</div>
-                {lastPitch ? (
-                  <>
-                    <div className="text-3xl font-black tabular-nums leading-tight" style={{ color: pitchColor(lastPitch) }}>
-                      {lastPitch.velocityKmh}
-                      <span className="text-sm text-slate-300 ml-1">km/h</span>
-                    </div>
-                    <div className="text-sm font-black text-white">{lastPitch.pitchType} · {lastPitch.label}</div>
-                  </>
-                ) : (
-                  <div className="text-sm text-slate-500 mt-1">투구 대기 중</div>
-                )}
-                <div className="mt-2 space-y-0.5 max-h-36 overflow-y-auto pr-1">
-                  {displayPitches.map((p) => (
-                    <div key={p.id} className="flex items-center gap-1.5 text-[11px]">
-                      <span className="w-4 h-4 rounded-full text-[9px] font-black text-slate-950 flex items-center justify-center" style={{ background: pitchColor(p) }}>
-                        {p.paSeq}
-                      </span>
-                      <span className="text-slate-200 font-semibold w-14">{p.label}</span>
-                      <span className="text-slate-400">{p.velocityKmh}km {p.pitchType}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          {panels.matchup}
         </div>
 
         {/* Right tabs */}
@@ -2059,23 +2134,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
             ))}
           </div>
           <div className="flex-1 overflow-y-auto p-2.5 text-[12px] leading-relaxed">
-            {rightTab === 'log' && (
-              <div className="space-y-0.5">
-                <div ref={logEndRef} />
-                {logGroups.map((l: LiveLogEntry) => (
-                  <div key={l.id} className={LOG_TONE_CLASS[l.tone] ?? 'text-slate-200'}>
-                    {l.text}
-                  </div>
-                ))}
-              </div>
-            )}
-            {rightTab === 'box' && (
-              <div className="space-y-4">
-                {renderBoxScore(g.away)}
-                {renderBoxScore(g.home)}
-              </div>
-            )}
-            {rightTab === 'lineup' && renderLineupPanel()}
+            {rightTab === 'log' && panels.log}
+            {rightTab === 'box' && panels.box}
+            {rightTab === 'lineup' && panels.lineup}
           </div>
         </div>
       </div>
@@ -2083,7 +2144,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       {/* Control dock */}
       <div className="fixed bottom-0 inset-x-0 z-30 bg-[#050a14]/97 backdrop-blur border-t border-white/10">
         <div className="max-w-[1500px] mx-auto px-3 py-2 space-y-2">
-          {keyMoment && !g.isFinal && (
+          {keyMoment && !g.isFinal && !holding && (
             <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-300">
               <Zap className="w-3.5 h-3.5" /> 승부처: {keyMoment.reason}
             </div>
@@ -2098,7 +2159,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               className="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              {g.phase === 'HALF_END' ? '다음 이닝' : g.phase === 'PRE_PA' ? '타석 시작 (Space)' : '다음 투구 (Space)'}
+              {holding ? '다음 진행 (Space)' : g.phase === 'HALF_END' ? '다음 이닝' : g.phase === 'PRE_PA' ? '타석 시작 (Space)' : '다음 투구 (Space)'}
             </button>
             <button
               type="button"
@@ -2258,7 +2319,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 </button>
               </>
             )}
-            {g.defenseChangeNotice && g.defenseChangeNotice.seq > dismissedDefNoticeSeq && (
+            {!holding && g.defenseChangeNotice && g.defenseChangeNotice.seq > dismissedDefNoticeSeq && (
               <div className="w-full flex items-start gap-2 px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/40 text-[11px] text-sky-100">
                 <Shield className="w-3.5 h-3.5 mt-0.5 shrink-0 text-sky-300" />
                 <span className="flex-1"><b className="text-sky-300">수비 위치 자동 변경</b> · {g.defenseChangeNotice.text}</span>
@@ -2320,7 +2381,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 data-testid="live-run-to-end-btn"
                 onClick={() => {
                   setConfirmExit(false);
-                  runBatch(() => g.runToEnd(), '감독이 남은 경기를 진행했습니다');
+                  runBatch(() => g.runToEnd(), '감독이 남은 경기를 진행했습니다', false);
                   setShowFinal(true);
                 }}
                 className="flex-1 px-3 py-2 rounded-lg bg-amber-400 text-slate-950 text-xs font-black cursor-pointer"
@@ -2333,7 +2394,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       )}
 
       {renderModal()}
-      {renderFinal()}
+      {!holding && renderFinal()}
     </div>
   );
 };

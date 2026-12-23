@@ -84,6 +84,8 @@ export interface Live3DStageProps {
   mode: Live3DMode;
   hud: Live3DHud;
   onPlaybackState: (busy: boolean) => void;
+  /** 재생 장면이 결과 순간에 도달 — 이때부터 점수·문자중계 등 결과를 표시해도 됨 */
+  onReveal?: () => void;
   onSound: (cue: SoundCue, volume?: number) => void;
   onFatal: (message: string) => void;
   sfxVolume: number;
@@ -284,7 +286,7 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
 
 // ─────────────────────────── Stage ───────────────────────────
 
-const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlaybackState, onSound, onFatal, sfxVolume, onSfxVolume }) => {
+const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud, onPlaybackState, onReveal, onSound, onFatal, sfxVolume, onSfxVolume }) => {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [dprScale, setDprScale] = useState(1);
   // 중계 화면(CSS) 크기 — 렌더 픽셀 수 상한 계산용
@@ -344,8 +346,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const busyRef = useRef(false);
   const pendingFinalRef = useRef(false);
   const cursor = useRef({ sound: 0, caption: 0 });
-  const cbRef = useRef({ onPlaybackState, onSound, mode });
-  cbRef.current = { onPlaybackState, onSound, mode };
+  const cbRef = useRef({ onPlaybackState, onReveal, onSound, mode });
+  cbRef.current = { onPlaybackState, onReveal, onSound, mode };
   const captionSeq = useRef(0);
 
   const pbRef = useRef<PlaybackState>({
@@ -360,12 +362,23 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     actorPos: new Map(),
   });
   const [castKey, setCastKey] = useState(pbRef.current.script.key);
-  // 빅보드 표시 상태: 재생 장면이 타구 순간(또는 장면 끝)에 도달한 뒤에만 새 상태를 보여 줌
-  //  (홈런·득점·승리 연출이 3D 장면보다 먼저 전광판에 뜨지 않도록 — 표시 전용)
-  const [boardSnap, setBoardSnap] = useState(snapshot);
+  // 화면 표시 상태(스코어 바·볼카운트·전광판·선수 이름): 재생 장면이 결과 순간(script.revealT)에 도달한 뒤에만 새 상태를 보여 줌
+  //  (경기 결과가 3D 장면보다 먼저 뜨지 않도록 — 표시 전용)
+  const liveHudRef = useRef(liveHud);
+  liveHudRef.current = liveHud;
+  const latestRef = useRef({ snapshot, hud: liveHud });
+  const [shown, setShown] = useState(latestRef.current);
+  const revealedRef = useRef(false);
+  /** 홈플레이트에 도착한 투구 id — 구속·투구 수 표시용 */
+  const [arrivedPitchId, setArrivedPitchId] = useState<string | number | null>(null);
+  const boardSnap = shown.snapshot;
+  const hud = shown.hud;
   const revealBoard = useCallback(() => {
-    const s = snapRef.current;
-    setBoardSnap((cur) => (cur === s ? cur : s));
+    const latest = latestRef.current;
+    setShown((cur) => (cur === latest ? cur : latest));
+    if (revealedRef.current) return;
+    revealedRef.current = true;
+    cbRef.current.onReveal?.();
   }, []);
 
   pbRef.current.rate = settings.rate;
@@ -391,8 +404,12 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       setShowBatted(null);
       setCastKey(script.key + (opts?.replay ? ':r' : ''));
       setBusy(!opts?.idle);
+      // 결과 시각이 없는 장면(정지 화면·이닝 시작 등)이나 일시정지 중에는 바로 공개
+      if (typeof script.revealT !== 'number' || st.rate <= 0) {
+        revealBoard();
+      }
     },
-    [setBusy]
+    [setBusy, revealBoard]
   );
 
   const finalScript = useCallback((s: Live3DSnapshot): PlaybackScript => {
@@ -427,6 +444,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     return () => {
       // 언마운트 시 대기 상태 해제 (자동 중계가 멈추지 않도록)
       cbRef.current.onPlaybackState(false);
+      cbRef.current.onReveal?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -436,6 +454,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     snapRef.current = snapshot;
     const prev = prevSnapRef.current;
     prevSnapRef.current = snapshot;
+    // 이전 장면을 다 보기 전에 다음으로 넘긴 경우: 이전 결과까지는 표시
+    const before = latestRef.current;
+    setShown((cur) => (cur === before ? cur : before));
+    latestRef.current = { snapshot, hud: liveHudRef.current };
+    if (prev.version !== snapshot.version) revealedRef.current = false;
     if (prev.version === snapshot.version) {
       // 교체·수비 위치 변경 등 진행 없는 변화: 재생 중이 아니면 정지 장면 갱신
       if (!busyRef.current) start(planIdle(snapshot), { idle: true });
@@ -505,8 +528,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       }
       if (sc.battedBall && !st.replay && typeof sc.contactT === 'number' && st.t > sc.contactT + 0.3) {
         setShowBatted((cur) => (cur === sc.battedBall ? cur : sc.battedBall));
-        revealBoard();
       }
+      if (typeof sc.pitchT === 'number' && st.t >= sc.pitchT && sc.pitch) setArrivedPitchId(sc.pitch.id);
+      if (!st.replay && typeof sc.revealT === 'number' && st.t >= sc.revealT) revealBoard();
       if (busyRef.current && st.t >= sc.duration) {
         revealBoard();
         // 하이라이트 리플레이 (홈런 · 끝내기 · 결정적 장타)
@@ -561,6 +585,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   // 실제 구장 LED 에 입힌 상하 반전 사본 텍스처 — 사본은 원본의 needsUpdate 를 따라가지 않으므로 다시 그릴 때마다 직접 갱신
   const ledCloneRef = useRef<THREE.Texture | null>(null);
   useEffect(() => {
+    const snapshot = boardSnap;
     drawScoreboard(boardCanvas, {
       awayName: snapshot.away.shortName,
       homeName: snapshot.home.shortName,
@@ -581,7 +606,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     });
     boardTex.needsUpdate = true;
     if (ledCloneRef.current) ledCloneRef.current.needsUpdate = true;
-  }, [snapshot, boardCanvas, boardTex]);
+  }, [boardSnap, boardCanvas, boardTex]);
 
   // GPU 리소스 해제
   useEffect(
@@ -623,7 +648,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
     return t;
   }, [bigCanvas]);
   useEffect(() => () => bigTex.dispose(), [bigTex]);
-  // 재생 장면이 없거나 끝났으면 바로 최신 상태 표시 (재생 중이면 타구 순간·장면 끝에서 onTick 이 갱신)
+  // 재생 장면이 없거나 끝났으면 바로 최신 상태 표시 (재생 중이면 결과 순간·장면 끝에서 onTick 이 갱신)
   useEffect(() => {
     if (!busyRef.current) revealBoard();
   }, [snapshot, busy, revealBoard]);
@@ -734,7 +759,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
   const ledTex = sajikBoard ? sajikTex : bigboard ? bigTex : boardTex;
   // 실제 구장 모델의 관중 그림판은 쓰지 않음 (새 관중으로 교체 · 항상 숨김)
   useEffect(() => setCrowdOccupancy(shell, snapshot.stadium.occupancy), [shell, snapshot.stadium.occupancy]);
-  useEffect(() => setFacadeLights(shell, snapshot.homeRuns, snapshot.awayRuns), [shell, snapshot.homeRuns, snapshot.awayRuns]);
+  useEffect(() => setFacadeLights(shell, boardSnap.homeRuns, boardSnap.awayRuns), [shell, boardSnap.homeRuns, boardSnap.awayRuns]);
   // 실제 구장 전광판에 경기 전광판 화면 입히기
   useEffect(() => {
     const led = shell?.led;
@@ -779,9 +804,16 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
       return { ...s, [k]: v };
     });
 
-  const lp = snapshot.lastPitch;
+  // 구속·투구 수는 공이 도착한 순간, 나머지 결과는 결과 순간에 표시
+  const viewSnap = useMemo<Live3DSnapshot>(
+    () => (boardSnap !== snapshot && snapshot.lastPitch && snapshot.lastPitch.id === arrivedPitchId && snapshot.lastPitch.id !== boardSnap.lastPitch?.id
+        ? { ...boardSnap, lastPitch: snapshot.lastPitch, pitcherPitchCount: snapshot.pitcherPitchCount }
+        : boardSnap),
+    [arrivedPitchId, boardSnap, snapshot]
+  );
+  const lp = viewSnap.lastPitch;
   const bb = showBatted;
-  const awayBatting = snapshot.half === 'top';
+  const awayBatting = viewSnap.half === 'top';
   const tv = hud.broadcast ?? null;
 
   return (
@@ -846,39 +878,39 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
 
       {/* ── 방송 그래픽: 스코어 버그 ── */}
       {tv ? (
-        <BroadcastGraphics snapshot={snapshot} data={tv} batted={bb} playing={busy} />
+        <BroadcastGraphics snapshot={viewSnap} data={tv} batted={bb} playing={busy} />
       ) : (
       <div className="absolute left-2 top-2 pointer-events-none" data-testid="live3d-scorebug">
         <div className="flex items-stretch rounded-md overflow-hidden shadow-xl border border-white/15 text-white text-[12px] font-black bg-black/70 backdrop-blur-sm">
           <div className="flex flex-col">
             {[
-              [snapshot.away, snapshot.awayRuns, awayBatting],
-              [snapshot.home, snapshot.homeRuns, !awayBatting],
+              [viewSnap.away, viewSnap.awayRuns, awayBatting],
+              [viewSnap.home, viewSnap.homeRuns, !awayBatting],
             ].map(([t, r, bat], i) => (
               <div key={i} className="flex items-center gap-1.5 px-2 py-0.5" style={{ borderLeft: `4px solid ${(t as Live3DSnapshot['away']).primary}` }}>
                 <span className="w-10 truncate">{(t as Live3DSnapshot['away']).shortName}</span>
-                {bat && !snapshot.isFinal && <span className="text-amber-300 text-[9px]">●</span>}
+                {bat && !viewSnap.isFinal && <span className="text-amber-300 text-[9px]">●</span>}
                 <span className="ml-auto tabular-nums text-[15px]">{r as number}</span>
               </div>
             ))}
           </div>
           <div className="flex flex-col items-center justify-center px-2 bg-white/10">
-            <span className="text-[10px]">{snapshot.isFinal ? 'FIN' : `${snapshot.half === 'top' ? '▲' : '▼'}${snapshot.inning}`}</span>
+            <span className="text-[10px]">{viewSnap.isFinal ? 'FIN' : `${viewSnap.half === 'top' ? '▲' : '▼'}${viewSnap.inning}`}</span>
             <svg viewBox="0 0 30 22" className="w-7 h-5">
               {[
                 [22, 12, 0],
                 [15, 5, 1],
                 [8, 12, 2],
               ].map(([x, y, i]) => (
-                <rect key={i} x={x - 3.5} y={y - 3.5} width={7} height={7} transform={`rotate(45 ${x} ${y})`} fill={snapshot.bases[i] ? '#fbbf24' : 'rgba(255,255,255,0.18)'} stroke="rgba(255,255,255,0.6)" strokeWidth={0.8} />
+                <rect key={i} x={x - 3.5} y={y - 3.5} width={7} height={7} transform={`rotate(45 ${x} ${y})`} fill={viewSnap.bases[i] ? '#fbbf24' : 'rgba(255,255,255,0.18)'} stroke="rgba(255,255,255,0.6)" strokeWidth={0.8} />
               ))}
             </svg>
           </div>
           <div className="flex flex-col justify-center gap-0.5 px-2">
             {[
-              ['B', snapshot.balls, 3, '#22c55e'],
-              ['S', snapshot.strikes, 2, '#facc15'],
-              ['O', snapshot.phase === 'HALF_END' ? 0 : snapshot.outs, 2, '#ef4444'],
+              ['B', viewSnap.balls, 3, '#22c55e'],
+              ['S', viewSnap.strikes, 2, '#facc15'],
+              ['O', viewSnap.phase === 'HALF_END' ? 0 : viewSnap.outs, 2, '#ef4444'],
             ].map(([l, n, m, c]) => (
               <div key={l as string} className="flex items-center gap-0.5">
                 <span className="w-2.5 text-[9px] text-slate-300">{l as string}</span>
@@ -890,7 +922,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud, onPlayba
           </div>
         </div>
         <div className="mt-1 text-[10px] text-slate-200 font-bold bg-black/55 rounded px-1.5 py-0.5 inline-block">
-          투구수 {snapshot.pitcherPitchCount}
+          투구수 {viewSnap.pitcherPitchCount}
         </div>
       </div>
       )}
