@@ -605,7 +605,9 @@ export function generate150DraftCandidates(
       for (const tc of trimCandidates) {
         if (excess <= 0) break;
         tc.potential = 79;
-        tc.scoutedPotential = Math.min(tc.scoutedPotential, 79);
+        if (typeof tc.scoutedPotential === 'number') {
+          tc.scoutedPotential = Math.min(tc.scoutedPotential, 79);
+        }
         excess -= 1;
       }
     }

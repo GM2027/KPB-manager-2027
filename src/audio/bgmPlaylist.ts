@@ -83,6 +83,12 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'chopper-grid', title: 'CHOPPER GRID (초격차)', file: '73_chopper_grid.mp3', mood: '열정 · 스피드' },
   { id: 'grip-tape', title: 'Grip Tape', file: '74_grip_tape.mp3', mood: '서머 · 경쾌' },
   { id: 'gyeok', title: '격 (Gyeok)', file: '75_gyeok.mp3', mood: '메인 테마' },
+  { id: 'yeobaek', title: '여백 (Yeobaek - Emptiness in Ink)', file: '76_yeobaek.mp3', mood: '감성 · 엔딩' },
+  { id: 'yeoun', title: '여운 (餘韻)', file: '77_yeoun.mp3', mood: '감성 · 엔딩' },
+  { id: 'rewind', title: '역주행 (Rewind)', file: '78_rewind.mp3', mood: '열정 · 스피드' },
+  { id: 'afterimage', title: '잔상 (Afterimage)', file: '79_afterimage.mp3', mood: '감성 · 엔딩' },
+  { id: 'aesthetics-of-curiosity', title: '호기심의 미학 (Aesthetics of Curiosity)', file: '80_aesthetics_of_curiosity.mp3', mood: '서머 · 경쾌' },
+  { id: 'hojeop-pungun', title: '호접풍운 (Tiger Wind & Cloud Flight)', file: '81_hojeop_pungun.mp3', mood: '메인 테마' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
