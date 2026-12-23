@@ -1,3 +1,4 @@
+import { advanceCampDevelopmentInPlace } from './playerDevelopmentEngine';
 import { legacyFnv } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits, restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
@@ -840,6 +841,7 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
         p.originType !== 'virtual' &&
         !editorTouchedPlayerIds.has(p.id) &&
         p.name === '김동재' &&
+        !p.convertedPrimaryPosition &&
         p.position === 'SS' &&
         (p.teamId === '두산' || p.birthDate === '2002-09-04')
       ) {
@@ -863,7 +865,7 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
           p.birthDate = '2008-12-18';
           p.birthYear = 2008;
         }
-        if (p.position !== 'C' || (p.positionProficiency?.C ?? 0) < 50) {
+        if (!p.convertedPrimaryPosition && (p.position !== 'C' || (p.positionProficiency?.C ?? 0) < 50)) {
           p.position = 'C';
           p.secondaryPositions = [];
           p.positionProficiency = {
@@ -895,6 +897,7 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
         p.originType !== 'virtual' &&
         !editorTouchedPlayerIds.has(p.id) &&
         (p.id === '2026-HT-26' || (p.name === '카스트라' && p.teamId === 'KIA')) &&
+        !p.convertedPrimaryPosition &&
         (p.positionProficiency?.['1B'] ?? 0) < 80
       ) {
         p.position = '1B';
@@ -3750,6 +3753,16 @@ export function runSpringCamp(
       p.kboAdaptation = Math.min(100, (p.kboAdaptation ?? 78) + 5);
     }
   }
+
+  // 승인된 구종 개발·전향 과제 집중 훈련 (우리 구단은 캠프 참가 선수, 타 구단은 전 선수)
+  const devTrainees = advanceCampDevelopmentInPlace(
+    next,
+    '스프링캠프',
+    campSeason,
+    `${campSeason}-02-20`,
+    (p) => p.teamId !== next.playerTeamId || p.rosterTier === '1군' || invitedSet.has(p.id)
+  ).filter((name) => Object.values(next.players).some((p) => p.name === name && p.teamId === next.playerTeamId));
+  if (devTrainees.length > 0) standoutNames.push(`구종·전향 훈련 ${devTrainees.length}명`);
 
   const detailedReport = buildDetailedSpringCampReport(
     next,

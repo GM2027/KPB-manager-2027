@@ -2704,7 +2704,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                               ))}
                             </div>
                             {(() => {
-                              const ALL_PITCH_TYPES: PitchTypeName[] = ['포심', '투심', '커터', '슬라이더', '스위퍼', '커브', '체인지업', '포크볼', '스플리터'];
+                              const ALL_PITCH_TYPES: PitchTypeName[] = ['포심', '투심', '커터', '슬라이더', '스위퍼', '커브', '체인지업', '포크볼', '스플리터', '싱커', '너클커브', '서클체인지업'];
                               const owned = new Set(ootp.pitching!.pitches.map((x) => x.name));
                               const addable = ALL_PITCH_TYPES.filter((n) => !owned.has(n));
                               if (addable.length === 0) return null;

@@ -234,6 +234,25 @@
 - 미해결 문제
 - 다음 작업 계획
 
+### 2026-12-24 · 패치 2026.12.24-2 · 구종 개발·포지션 전향·보직 전향
+
+- 추가 기능
+  - 선수 상세 프로필에 '구종 개발·포지션 전향' 메뉴 추가 (대상 선택 → 코치 의견 → 승인)
+  - 투수: 신규 구종 습득, 구종별 집중 훈련(균형·구위·제구·변화량·구속), 활용도 낮은 구종 제외, 구종별 평균·최고 구속. 싱커·너클커브·서클체인지업 추가
+  - 야수: 포지션 훈련(숙련도 60 보조 포지션, 80 주 포지션 전향 가능), 기존 포지션 숙련도 유지
+  - 투수 보직 전향: 선발·롱릴리프·중간계투·셋업맨·마무리 추천, 적응 기간, 불펜 전향 시 구위 변화 개인차
+  - 훈련 진행: 팀 10경기마다 1회(기존 성장 평가와 같은 주기, 1군·2군·육성 공통), 스프링캠프·마무리캠프 집중 훈련
+  - AI 구단도 같은 규칙으로 개발·전향 진행, 전체 이력 저장
+- 제한: 선수당 한 과제, 구단당 8건, 시즌당 신규 구종 1·구종 강화 2·포지션 1·보직 1·주 포지션 변경 1. 보유 구종 최대 6개. 훈련으로 오르는 OVR은 기존 시즌 성장 상한 안에서만 적용
+- 수정된 버그: 보조 포지션을 막 얻은 선수의 숙련도가 재계산 때 60에서 최대 82까지 저절로 오르던 문제
+- 세이브: 새 필드는 모두 선택 항목이라 기존 세이브를 변환 없이 불러옴
+- 변경된 파일: `src/engine/playerDevelopmentEngine.ts`·`pitchDevelopmentEffects.ts`(신규), `src/components/PlayerDevelopmentPanel.tsx`(신규), `positionEngine.ts`, `gamePlayEngine.ts`, `liveGameEngine.ts`, `simulator.ts`, `transactions.ts`, `deepFranchise.ts`, `stoveLeagueSpringCampEngine.ts`, `ootpRatingsEngine.ts`, `playbackPlanner.ts`, `pitchMixRevision.ts`, `kbo.ts`, `PlayerDetailModal.tsx`, `RosterLineupView.tsx`, `GameEditorView.tsx`
+- 테스트 결과: `playerDevelopment20261224.test.ts` 10개 항목 통과. 전체 테스트는 `supportConfig.test.ts`(이번 패치 전부터 실패)를 빼고 통과. 타입 검사·빌드 통과. 2시즌 실제 경기 시뮬레이션(시드 2개) 뒤 평균 OVR 64.64·64.83(이전 코드 64.60·64.68), POT 71.14·71.23(이전 71.06·71.06)
+- 미해결 문제
+  - `supportConfig.test.ts`가 기대하는 후원 링크 주소와 실제 설정 주소가 다름
+  - 투타겸업 선수의 포지션·보직 전향은 기존 투타겸업 설정에서 관리하며 이 메뉴에서는 지원하지 않음
+  - 선수단 화면의 빠른 보직 변경에는 적응 기간이 적용되지 않음(기존 동작 유지)
+
 ## 16. 프로젝트 인수인계 지시
 
 이 문서는 프로젝트의 개발 방향과 요구사항을 정의한다.

@@ -85,7 +85,7 @@ function applyMeasuredPitchMixInPlace(p: Player): void {
  * (훈련으로 구종이 바뀌었거나 에디터로 수정한 투수는 제외되며, 다시 실행해도 결과가 같음)
  */
 export function revisePitchMixInPlace(p: Player, userEdited: boolean): void {
-  if (userEdited || p.ootpRatings?.userEdited || p.originType === 'virtual') return;
+  if (userEdited || p.ootpRatings?.userEdited || p.pitchArsenalCustomized || p.originType === 'virtual') return;
   applyMeasuredPitchMixInPlace(p);
   if (p.category !== '국내') return;
   const pitching = p.ootpRatings?.pitching;

@@ -516,7 +516,7 @@ export function syncLegacyRatingsFromOotpInPlace(p: Player, preserveCurrentOvrPo
       p.pitchRepertoire.maxVelocityKmh = o.pitching.maxVelocityKmh;
       p.pitchRepertoire.command = o.pitching.control.cur;
       p.pitchRepertoire.stamina = o.pitching.stamina;
-      const nonFb = o.pitching.pitches.filter((x) => x.name !== '포심' && x.name !== '투심');
+      const nonFb = o.pitching.pitches.filter((x) => x.name !== '포심' && x.name !== '투심' && x.name !== '싱커');
       if (nonFb.length > 0) {
         p.pitchRepertoire.breakingSharpness = rInt(
           nonFb.reduce((s, x) => s + x.cur, 0) / nonFb.length,
@@ -546,7 +546,7 @@ export function syncLegacyRatingsFromOotpInPlace(p: Player, preserveCurrentOvrPo
 export function syncPitchSummaryFromOotpInPlace(p: Player): void {
   const pit = p.ootpRatings?.pitching;
   if (!pit || !p.pitchRepertoire || (p.role !== '투수' && !p.isTwoWay) || pit.pitches.length === 0) return;
-  const nonFb = pit.pitches.filter((x) => x.name !== '포심' && x.name !== '투심');
+  const nonFb = pit.pitches.filter((x) => x.name !== '포심' && x.name !== '투심' && x.name !== '싱커');
   p.pitchRepertoire = {
     ...p.pitchRepertoire,
     avgVelocityKmh: pit.avgVelocityKmh,

@@ -25,7 +25,7 @@ const POSITION_DIFFICULTY_PENALTY_SCALE: Record<Position, number> = {
   CL: 1,
 };
 
-const NATURAL_ADJACENCY: Partial<Record<Position, Partial<Record<Position, number>>>> = {
+export const NATURAL_ADJACENCY: Partial<Record<Position, Partial<Record<Position, number>>>> = {
   SS: { '2B': 54, '3B': 48, LF: 34 },
   '2B': { SS: 50, '3B': 46, LF: 34 },
   '3B': { '1B': 52, '2B': 42, SS: 38, LF: 36 },
@@ -89,8 +89,11 @@ export function ensurePlayerPositionProficiencyInPlace(p: Player): Partial<Recor
   }
 
   // 주 포지션(또는 투타겸업 야수 포지션)은 최소 76 이상 보장 (전담 DH는 최상위 지명타자 숙련도 보장)
+  // 전향으로 바뀐 주 포지션은 실제로 쌓은 숙련도를 그대로 사용
+  const primaryFloor =
+    effectiveBatPos === 'DH' ? 94 : p.convertedPrimaryPosition === effectiveBatPos ? 76 : primaryDefault;
   map[effectiveBatPos] = clamp(
-    Math.max(map[effectiveBatPos] ?? primaryDefault, effectiveBatPos === 'DH' ? 94 : primaryDefault),
+    Math.max(map[effectiveBatPos] ?? primaryDefault, primaryFloor),
     effectiveBatPos === 'DH' ? 92 : 76,
     100
   );
@@ -104,7 +107,7 @@ export function ensurePlayerPositionProficiencyInPlace(p: Player): Partial<Recor
       const sp = p.secondaryPositions[i];
       if (!sp || sp === effectiveBatPos || sp === 'DH' || !ALL_FIELD_POSITIONS.includes(sp)) continue;
       if (!cleanedSec.includes(sp)) cleanedSec.push(sp);
-      const minSec = clamp(primaryDefault - 14 - i * 4, 60, 82);
+      const minSec = p.trainedPositions?.includes(sp) ? 60 : clamp(primaryDefault - 14 - i * 4, 60, 82);
       map[sp] = clamp(Math.max(map[sp] ?? minSec, minSec), 60, 96);
     }
     p.secondaryPositions = cleanedSec;
@@ -389,6 +392,7 @@ export function recordPositionAppearanceAndGrowProficiencyInPlace(
     if (!p.secondaryPositions) p.secondaryPositions = [];
     if (!p.secondaryPositions.includes(playedPos)) {
       p.secondaryPositions.push(playedPos);
+      p.trainedPositions = [...(p.trainedPositions ?? []), playedPos];
       unlockedSecondary = true;
     }
   }
@@ -422,7 +426,21 @@ export function applyPositionTrainingProgressInPlace(
       : 1.0;
 
   for (const p of Object.values(career.players)) {
-    if (p.teamId !== teamId || (p.role !== '타자' && !p.isTwoWay)) continue;
+    if (p.teamId !== teamId) continue;
+    const gained = trainPlayerPositionOnceInPlace(p, defCoachBonus, academyMult);
+    if (gained) results.push(gained);
+  }
+
+  return results;
+}
+
+/** 선수 1명의 포지션 훈련 1회분 (정규시즌 10경기 주기·캠프 공용). 전향 과제가 있으면 적합도·정체 여부를 함께 반영 */
+export function trainPlayerPositionOnceInPlace(
+  p: Player,
+  defCoachBonus: number,
+  academyMult = 1
+): { playerId: string; playerName: string; targetPos: Position; prev: number; next: number; unlocked: boolean } | null {
+    if (p.role !== '타자' && !p.isTwoWay) return null;
     if (
       p.rosterTier === '은퇴' ||
       p.rosterTier === '해외이적' ||
@@ -430,22 +448,24 @@ export function applyPositionTrainingProgressInPlace(
       p.rosterTier === '제외후보' ||
       p.rosterTier === '대기'
     ) {
-      continue;
+      return null;
     }
-    if (p.injury || isMilitaryServing(p.militaryStatus) || p.overseasTrainingLocation) continue;
+    if (p.injury || isMilitaryServing(p.militaryStatus) || p.overseasTrainingLocation) return null;
 
     const targetPos = p.positionTrainingTarget;
     const primaryBatPos = resolveBatterPrimaryPosition(p) ?? p.position;
-    if (!targetPos || targetPos === primaryBatPos || !ALL_FIELD_POSITIONS.includes(targetPos)) continue;
+    if (!targetPos || targetPos === primaryBatPos || !ALL_FIELD_POSITIONS.includes(targetPos)) return null;
+    const project = p.devProject?.kind === 'POSITION' && p.devProject.targetPosition === targetPos ? p.devProject : null;
+    if (project?.stalled) return null;
 
     const map = ensurePlayerPositionProficiencyInPlace(p)!;
     const prev = map[targetPos] ?? getPositionProficiency(p, targetPos);
     const maxCap = targetPos === 'C' ? 80 : p.age <= 26 ? 90 : 84;
-    if (prev >= maxCap) continue;
+    if (prev >= maxCap) return null;
 
     const ageMult = p.age <= 23 ? 1.35 : p.age <= 27 ? 1.15 : p.age <= 31 ? 0.95 : 0.7;
     const focusBoost = p.trainingFocus === '수비' ? 1.25 : 1.0;
-    const rawGain = (2.6 + defCoachBonus) * ageMult * focusBoost * (0.9 + academyMult * 0.15);
+    const rawGain = (2.6 + defCoachBonus) * ageMult * focusBoost * (0.9 + academyMult * 0.15) * (project?.speed ?? 1);
     const gain = Math.max(1, Math.min(6, Math.round(rawGain)));
     const next = clamp(Math.min(maxCap, prev + gain), 0, 100);
     map[targetPos] = next;
@@ -455,21 +475,12 @@ export function applyPositionTrainingProgressInPlace(
       if (!p.secondaryPositions) p.secondaryPositions = [];
       if (!p.secondaryPositions.includes(targetPos)) {
         p.secondaryPositions.push(targetPos);
+        p.trainedPositions = [...(p.trainedPositions ?? []), targetPos];
         unlocked = true;
       }
     }
 
-    if (next > prev) {
-      results.push({
-        playerId: p.id,
-        playerName: p.name,
-        targetPos,
-        prev,
-        next,
-        unlocked,
-      });
-    }
-  }
-
-  return results;
+    return next > prev
+      ? { playerId: p.id, playerName: p.name, targetPos, prev, next, unlocked }
+      : null;
 }

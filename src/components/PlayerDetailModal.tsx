@@ -97,6 +97,7 @@ import {
   ScoutingRadarChart,
 } from './PlayerVisualCharts';
 import { PlayerCategoryTag } from './PlayerCategoryTag';
+import { PlayerDevelopmentPanel } from './PlayerDevelopmentPanel';
 import { PlayerPortrait } from './PlayerPortrait';
 import { PlayerHandednessBadge } from './PlayerStatusCompact';
 import { FuturesTeamLogo, TeamLogo } from './TeamLogo';
@@ -1014,6 +1015,11 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                 playerGrowthLogs={playerGrowthLogs}
               />
             </>
+          )}
+
+          {/* 구종 개발·포지션 전향·보직 전향 (타 구단은 정밀 스카우트 완료 선수만 열람) */}
+          {!scoutView.isFogged && ['1군', '2군', '육성'].includes(player.rosterTier) && (
+            <PlayerDevelopmentPanel key={`dev-${player.id}`} career={career} player={player} onUpdateCareer={onUpdateCareer} />
           )}
 
           {/* 공식 확인 선수 기본 프로필 (생년월일 · 신장/체중 · 투타 · 출신학교 · 입단/드래프트 · 등번호) */}

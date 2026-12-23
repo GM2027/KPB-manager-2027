@@ -1,3 +1,4 @@
+import { advanceTeamDevelopmentInPlace } from './playerDevelopmentEngine';
 import { legacyFnv } from '../data/legacyNameSeeds';
 import { isBattingFocus, isStuffFocus, isTrainingFocusMatched } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
@@ -2930,6 +2931,8 @@ function runTenGameGrowthEvaluation(
 
     // 신규 포지션 집중 훈련 숙련도 성장 처리 (10경기 주기)
     applyPositionTrainingProgressInPlace(career, teamId);
+    // 구종 개발·포지션 전향·보직 전향 과제 진행 (전 구단 공통)
+    advanceTeamDevelopmentInPlace(career, teamId, teamGames, date);
 
     const coachProf = getTeamCoachingProfile(career, teamId);
     const clubFac = getEffectiveClubFacilityLevels(career, teamId);

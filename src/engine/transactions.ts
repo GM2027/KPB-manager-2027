@@ -1,3 +1,4 @@
+import { setPositionTrainingInPlace } from './playerDevelopmentEngine';
 import { applyPinnedOrder, getActiveLineupPins, syncLineupPinsToLineupInPlace } from './lineupPinEngine';
 import { isBattingFocus, isStuffFocus, recommendTrainingFocus } from './trainingFocus';
 import { syncCareerContractEndSeasonsInPlace } from './contractSeasonSync';
@@ -5237,12 +5238,16 @@ export function updateRosterPlacement(
 
   if (action.positionTrainingTarget !== undefined) {
     if (p.role === '타자') {
-      const target = action.positionTrainingTarget;
-      if (target && target !== p.position && ALL_FIELD_POSITIONS.includes(target)) {
-        ensurePlayerPositionProficiencyInPlace(p);
-        p.positionTrainingTarget = target;
+      if (p.isTwoWay) {
+        const target = action.positionTrainingTarget;
+        if (target && target !== p.position && ALL_FIELD_POSITIONS.includes(target)) {
+          ensurePlayerPositionProficiencyInPlace(p);
+          p.positionTrainingTarget = target;
+        } else {
+          p.positionTrainingTarget = null;
+        }
       } else {
-        p.positionTrainingTarget = null;
+        setPositionTrainingInPlace(next, p, action.positionTrainingTarget);
       }
     } else {
       p.positionTrainingTarget = null;

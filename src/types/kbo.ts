@@ -688,6 +688,18 @@ export interface Player {
   positionProficiency?: Partial<Record<Position, number>>;
   /** 신규 수비 포지션 집중 훈련 대상 (정규/2군 훈련 주기마다 숙련도 상승, 60+ 도달 시 보조 포지션 획득) */
   positionTrainingTarget?: Position | null;
+  /** 훈련·출전으로 새로 얻은 보조 포지션 (숙련도 하한 보정 대신 실제 획득 수치 사용) */
+  trainedPositions?: Position[];
+  /** 전향으로 바뀐 주 포지션 (실제 숙련도 사용) */
+  convertedPrimaryPosition?: Position;
+  /** 진행 중인 구종 개발·포지션 전향·보직 전향 */
+  devProject?: PlayerDevProject | null;
+  /** 구종 개발·전향 이력 (영구 보존) */
+  devHistory?: PlayerDevHistoryEntry[];
+  /** 보직 전향 적응 상태 */
+  roleAdaptation?: PitcherRoleAdaptation;
+  /** 육성으로 구종 구성이 바뀐 투수 (불러올 때 추정 구종으로 되돌리지 않음) */
+  pitchArsenalCustomized?: boolean;
   /** 시즌/통산 포지션별 수비 출전 누적 경기 수 (반복 출전 숙련도 성장 추적) */
   positionGamesPlayed?: Partial<Record<Position, number>>;
   /** 해당 오프시즌 FA 보상선수로 이적 완료된 시즌 연도 (당해 연도 재지명 자동 보호 규정용) */
@@ -1024,6 +1036,80 @@ export interface OotpPitchItem {
   usagePct: number;
   /** 확인된 실제 구종 vs 추정값 구분 */
   source: 'verified' | 'estimated';
+  /** 육성으로 습득한 시즌 (실전 등판으로 완성도가 추가 성장하는 구종) */
+  acquiredSeason?: number;
+  /** 집중 훈련으로 얻은 구종별 강점 (선수 기본 능력치에 더해지는 값) */
+  detail?: PitchDetailBonus;
+  /** 실전 성장 계산에 이미 반영한 아웃카운트 */
+  seenOuts?: number;
+}
+
+/** 구종별 집중 훈련 보정 (구위·제구·변화량 0~10, 구속 0~3km/h) */
+export interface PitchDetailBonus {
+  stuff?: number;
+  control?: number;
+  movement?: number;
+  veloKmh?: number;
+}
+
+export type PitchDevFocus = '균형' | '구위' | '제구' | '변화량' | '구속';
+export type PlayerDevKind = 'NEW_PITCH' | 'PITCH_POLISH' | 'POSITION' | 'ROLE';
+export type PlayerDevOutcome = '대성공' | '성공' | '부분 성공' | '정체' | '실패' | '중단';
+export type PlayerDevApprover = '단장' | 'AI구단';
+
+/** 진행 중인 구종 개발·포지션 전향·보직 전향 (선수당 1건, 승인 후에만 생성) */
+export interface PlayerDevProject {
+  id: string;
+  kind: PlayerDevKind;
+  teamId: TeamId;
+  season: number;
+  startDate: string;
+  approvedBy: PlayerDevApprover;
+  pitchType?: PitchTypeName;
+  pitchFocus?: PitchDevFocus;
+  targetPosition?: Position;
+  targetRole?: NonNullable<Player['pitchRole']>;
+  fromLabel?: string;
+  /** 시작 시점 값 (구종 완성도 · 포지션 숙련도 · 보직 적응도) */
+  startValue: number;
+  goalValue: number;
+  /** 진행도 0~100 */
+  progress: number;
+  ticks: number;
+  expectedTicks: number;
+  suitability: number;
+  successChance: number;
+  speed: number;
+  coachOpinion: string;
+  /** 다음 훈련 주기에 진척이 멈춘 상태 */
+  stalled?: boolean;
+  stallCount: number;
+  lastTickKey?: string;
+}
+
+/** 구종 개발·전향 이력 (영구 보존) */
+export interface PlayerDevHistoryEntry {
+  id: string;
+  kind: PlayerDevKind | 'PITCH_REMOVE' | 'PRIMARY_CHANGE';
+  season: number;
+  startDate: string;
+  endDate: string;
+  teamId: TeamId;
+  approvedBy: PlayerDevApprover;
+  label: string;
+  outcome: PlayerDevOutcome;
+  detail: string;
+}
+
+/** 보직 전향 적응 상태 */
+export interface PitcherRoleAdaptation {
+  role: NonNullable<Player['pitchRole']>;
+  /** 적응도 0~100 (100 미만이면 그만큼 구위·제구 소폭 감소) */
+  value: number;
+  /** 불펜에서 달라지는 구위 (개인차 -1.5 ~ +2) */
+  bullpenStuffDelta: number;
+  startedSeason: number;
+  seenOuts?: number;
 }
 
 export interface OotpPitcherRatings {
@@ -1182,7 +1268,10 @@ export type PitchTypeName =
   | '커브'
   | '체인지업'
   | '포크볼'
-  | '스플리터';
+  | '스플리터'
+  | '싱커'
+  | '너클커브'
+  | '서클체인지업';
 
 export interface PitchGrade {
   name: PitchTypeName;

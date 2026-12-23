@@ -15,6 +15,7 @@ import {
   computeEffectiveFieldingAtPosition,
   getPositionProficiency,
 } from './positionEngine';
+import { getDevelopmentPitchingEdge } from './pitchDevelopmentEffects';
 import { SeededRng } from './rng';
 import { getPlayerSeasonPitcherStats } from './stats';
 
@@ -169,6 +170,8 @@ export function getPitcherSkills(
   }
   const throwsLeft =
     p.pitchRepertoire?.throws === '좌투' || p.throws === 'L';
+  // 구종 집중 훈련·보직 전향 보정 (육성 이력이 없으면 0)
+  const dev = getDevelopmentPitchingEdge(p, isStarter);
 
   // OOTP 세부 투구 능력치 76% + 종합 OVR(ability) 24% 앵커링
   // 84 이상 최상위 에이스 구간에는 완만한 체감 곡선(0.60x)을 적용해 순위 역전 없이 현실적인 KBO 에이스 ERA(1.95~2.55) 구현
@@ -178,10 +181,10 @@ export function getPitcherSkills(
   };
 
   return {
-    stuff: clamp(anchorOvr(num(opt?.stuff.cur, num(pt?.stuff, base))) + arsenalEdge + formAdj + focusStuff + gameDayShift, 22, 99),
-    control: clamp(anchorOvr(num(opt?.control.cur, num(pt?.control, num(p.pitchRepertoire?.command, base)))) + formAdj + focusCtrl + gameDayShift, 22, 99),
-    hrPrevent: clamp(anchorOvr(num(opt?.hrPrevent.cur, num(pt?.hr_prevention, base))) + formAdj * 0.85 + gameDayShift * 0.55, 22, 99),
-    hitPrevent: clamp(anchorOvr(num(opt?.hitPrevent.cur, num(pt?.run_prevention, base))) + formAdj * 0.9 + gameDayShift, 22, 99),
+    stuff: clamp(anchorOvr(num(opt?.stuff.cur, num(pt?.stuff, base))) + arsenalEdge + dev.stuff + formAdj + focusStuff + gameDayShift, 22, 99),
+    control: clamp(anchorOvr(num(opt?.control.cur, num(pt?.control, num(p.pitchRepertoire?.command, base)))) + dev.control + formAdj + focusCtrl + gameDayShift, 22, 99),
+    hrPrevent: clamp(anchorOvr(num(opt?.hrPrevent.cur, num(pt?.hr_prevention, base))) + dev.prevent + formAdj * 0.85 + gameDayShift * 0.55, 22, 99),
+    hitPrevent: clamp(anchorOvr(num(opt?.hitPrevent.cur, num(pt?.run_prevention, base))) + dev.prevent + formAdj * 0.9 + gameDayShift, 22, 99),
     vsLHB: clamp(anchorOvr(num(opt?.vsLHB.cur, base)), 22, 99),
     vsRHB: clamp(anchorOvr(num(opt?.vsRHB.cur, base)), 22, 99),
     stamina,

@@ -1,3 +1,4 @@
+import { advanceCampDevelopmentInPlace } from './playerDevelopmentEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { getActiveTeamIds, KBO_TEAMS, NPB_CLUBS } from '../data/kboTeams';
 import {
@@ -388,6 +389,8 @@ export function executeStoveLeagueProgram(
       affectedIds.push(pr.id);
       highlights.push(`${pr.name}(${pr.position} OVR+1)`);
     }
+    const trained = advanceCampDevelopmentInPlace(next, '마무리캠프', targetSeason, dateStr, (p) => p.teamId === myTeam);
+    if (trained.length > 0) highlights.push(`구종·전향 훈련 ${trained.length}명`);
   } else if (programId === 'DRIVELINE_LAB') {
     const coreCandidates = clubPlayers
       .filter((p) => p.age <= 28 && !p.injury)

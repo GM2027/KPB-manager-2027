@@ -40,6 +40,7 @@ import {
 } from './gamePlayEngine';
 import { getPositionProficiency } from './positionEngine';
 import { getPlayerSeasonBatterStats } from './stats';
+import { FASTBALL_PITCHES, getDevelopmentPitchingEdge, PITCH_VELO_OFFSET } from './pitchDevelopmentEffects';
 import { SeededRng } from './rng';
 
 function num(v: unknown, fallback: number): number {
@@ -241,18 +242,8 @@ interface PaPlan {
 
 type CountToken = 'B' | 'S' | 'F2';
 
-const FASTBALL_TYPES = new Set<PitchTypeName>(['포심', '투심', '커터']);
-const VELO_OFFSET: Record<PitchTypeName, number> = {
-  포심: 0,
-  투심: -2,
-  커터: -5,
-  슬라이더: -11,
-  스위퍼: -14,
-  커브: -22,
-  체인지업: -14,
-  포크볼: -11,
-  스플리터: -9,
-};
+const FASTBALL_TYPES = FASTBALL_PITCHES;
+const VELO_OFFSET = PITCH_VELO_OFFSET;
 
 function weightedPick<T>(rng: SeededRng, items: readonly T[], weights: readonly number[]): T {
   const total = weights.reduce((s, w) => s + Math.max(0, w), 0);
@@ -2573,7 +2564,8 @@ export class LiveBaseballGame {
     const fresh = isStarter ? 85 : 22;
     const fatigueDrop = Math.min(3.5, Math.max(0, pitchCount - fresh) * 0.05);
     const noise = (this.rng.next() + this.rng.next() - 1) * 2.4;
-    let v = avg + VELO_OFFSET[type] + noise - fatigueDrop;
+    const trained = pitcher.ootpRatings?.pitching?.pitches.find((x) => x.name === type)?.detail?.veloKmh ?? 0;
+    let v = avg + VELO_OFFSET[type] + trained + getDevelopmentPitchingEdge(pitcher, isStarter).veloKmh + noise - fatigueDrop;
     if (type === '포심') v = Math.min(v + (this.rng.next() < 0.08 ? 2.5 : 0), max);
     return Math.round(clamp(v, 95, max));
   }

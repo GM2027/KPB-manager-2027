@@ -496,7 +496,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
       trainingFocus?: TrainingFocus;
       positionTrainingTarget?: Position | null;
     }
-  ) => {
+  ): boolean => {
     try {
       setNotice(null);
       const next = updateRosterPlacement(career, playerId, action);
@@ -515,8 +515,10 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
           );
         }
       }
+      return true;
     } catch (err) {
       setNotice(err instanceof Error ? err.message : '엔트리 조정 중 오류가 발생했습니다.');
+      return false;
     }
   };
 
@@ -4827,9 +4829,10 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         value={selectedPlayer.positionTrainingTarget ?? ''}
                         onChange={(e) => {
                           const target = (e.target.value || null) as Position | null;
-                          handleRosterAction(selectedPlayer.id, {
+                          const applied = handleRosterAction(selectedPlayer.id, {
                             positionTrainingTarget: target,
                           });
+                          if (!applied) return;
                           setNotice(
                             target
                               ? `${selectedPlayer.name} 선수에게 [${target}] 신규 포지션 훈련을 배정했습니다.`
