@@ -1,5 +1,8 @@
 import { setPositionTrainingInPlace } from './playerDevelopmentEngine';
 import { applyPinnedOrder, getActiveLineupPins, syncLineupPinsToLineupInPlace } from './lineupPinEngine';
+import { runAiStructuredLongTermExtensionsInPlace } from './longTermContractEngine';
+import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
+import { isPlayerBlockedFromFirstTeamByRehab } from './injuryRehabEngine';
 import { isBattingFocus, isStuffFocus, recommendTrainingFocus } from './trainingFocus';
 import { syncCareerContractEndSeasonsInPlace } from './contractSeasonSync';
 import { computeStagnantSeasons, isRookieGrowthProtected, STAGNANT_SEASONS_FOR_POT_DECLINE } from './youngPlayerGrowth';
@@ -481,6 +484,11 @@ export function terminateCoachContract(
     summary: `코칭스태프 계약 해지: ${target.role} ${target.name} → FA 시장 전환`,
     detail: `기존 미지급 장부는 자동 상계되지 않으며 해당 보직은 FA 영입 전까지 공석입니다.`,
   });
+  if (target.role === '감독') {
+    queueMediaInterviewInPlace(next, 'MANAGER_CHANGE', {
+      managerName: `${target.name} 감독 경질`,
+    });
+  }
 
   next.version = bumpVersion(next.version);
   next.updatedAt = new Date().toISOString();
@@ -609,6 +617,11 @@ export function hireFaCoach(
         ? `계약금 ${bonus.toFixed(1)}억 원 자동 정산 완료 (연봉 시즌 분할 지급 · 잔액 ${next.finances.cashBalanceBillion?.toFixed(2)}억 원)`
         : `계약금 ${bonus.toFixed(1)}억 원 현금 확보 시 자동 결제 대기 (연봉 시즌 분할 지급)`),
   });
+  if (signedCoach.role === '감독') {
+    queueMediaInterviewInPlace(next, 'MANAGER_CHANGE', {
+      managerName: `${signedCoach.name} 신임 감독 선임`,
+    });
+  }
 
   next.version = bumpVersion(next.version);
   next.updatedAt = new Date().toISOString();
@@ -2087,6 +2100,9 @@ export function signForeignCandidate(
       { pushNewsAlert: false }
     );
 
+    queueMediaInterviewInPlace(next, 'FOREIGN_REPLACEMENT', {
+      playerName: candidate.name,
+    });
     next.version = bumpVersion(next.version);
     next.updatedAt = new Date().toISOString();
   });
@@ -2369,6 +2385,9 @@ export function signTempInjuryForeignCandidate(
       isHighlight: true,
     });
 
+    queueMediaInterviewInPlace(next, 'FOREIGN_REPLACEMENT', {
+      playerName: candidate.name,
+    });
     next.version = bumpVersion(next.version);
     next.updatedAt = new Date().toISOString();
   });
@@ -4234,6 +4253,12 @@ export function executeTradeProposal(
     movedPeakOvr >= 78 ||
     resolvedGivePicks.some((pk) => pk.round === 1) ||
     resolvedReceivePicks.some((pk) => pk.round === 1);
+  if (isBlockbusterTrade) {
+    queueMediaInterviewInPlace(next, 'BLOCKBUSTER_TRADE', {
+      partnerTeamName: KBO_TEAMS[targetTeamId]?.name ?? targetTeamId,
+      playerName: recNames || giveNames,
+    });
+  }
   pushNews(next, {
     date: today,
     category: '이적·계약',
@@ -5084,6 +5109,10 @@ export function autoCompleteRemainingDraft(career: CareerSave): {
         : `지명 신인 계약금 합계 ${bonusSum.toFixed(1)}억 원 정산`,
   });
 
+  queueMediaInterviewInPlace(next, 'ROOKIE_DRAFT', {
+    playerName: myPicks[0]?.playerName ?? '1라운드 지명 신인',
+  });
+
   next.rngState = rng.getState();
   next.version = bumpVersion(next.version);
   next.updatedAt = new Date().toISOString();
@@ -5152,6 +5181,11 @@ export function updateRosterPlacement(
       if (p.rosterTier === '육성') {
         throw new Error(`${p.name} 선수는 육성선수입니다. 먼저 정식선수 전환(2군 등록)을 완료한 뒤 1군에 콜업하세요.`);
       }
+      if (isPlayerBlockedFromFirstTeamByRehab(p)) {
+        throw new Error(
+          `${p.name} 선수는 현재 재활 ${p.injury?.rehabStage ?? 1}단계(${p.injury?.rehabStageLabel ?? '치료 및 회복'}) 진행 중이므로 1군에 등록할 수 없습니다. 재활 완료(7단계) 후 1군 복귀를 승인하세요.`
+        );
+      }
       const current1st = Object.values(next.players).filter(
         (x) => x.teamId === next.playerTeamId && x.rosterTier === '1군'
       );
@@ -5201,6 +5235,11 @@ export function updateRosterPlacement(
       throw new Error('1군 등록 선수만 당일 출장 명단에 넣을 수 있습니다.');
     }
     if (action.gameDayActive && p.injury) {
+      if (isPlayerBlockedFromFirstTeamByRehab(p)) {
+        throw new Error(
+          `${p.name} 선수는 재활 ${p.injury.rehabStage ?? 1}단계(${p.injury.rehabStageLabel ?? '재활중'}) 진행 중으로 1군 경기 출전이 제한됩니다.`
+        );
+      }
       throw new Error(`${p.name} 선수는 부상 회복 중(${p.injury.daysRemaining}일 남음)입니다.`);
     }
     if (action.gameDayActive && !p.gameDayActive) {
@@ -5286,6 +5325,11 @@ export function callUpPlayer(career: CareerSave, playerId: string): CareerSave {
   if (pCur.rehabReplacedByPlayerId) {
     throw new Error(
       `${pCur.name} 선수는 현재 6주 부상 대체 외국인이 투입되어 재활 명단(대기)에 등록 중입니다. 계약·트레이드 > 외국인 탭의 [원소속 복귀] 버튼으로 복귀해 주세요.`
+    );
+  }
+  if (isPlayerBlockedFromFirstTeamByRehab(pCur)) {
+    throw new Error(
+      `${pCur.name} 선수는 현재 재활 ${pCur.injury?.rehabStage ?? 1}단계(${pCur.injury?.rehabStageLabel ?? '치료 및 회복'}) 진행 중이므로 1군에 콜업할 수 없습니다. 재활 완료(7단계) 후 1군 복귀 등록을 승인하세요.`
     );
   }
   if (
@@ -7855,15 +7899,18 @@ export function openRolledOverRegularSeason(career: CareerSave): {
         years: openPendingExt.years,
         yearsRemaining: Math.max(1, extEnd - seasonNum + 1),
         annualSalary: openPendingExt.annualSalary,
+        annualSalariesByYear: openPendingExt.annualSalariesByYear,
         signingBonus: openPendingExt.signingBonus ?? 0,
         totalValue: openPendingExt.totalValue,
         startSeason: openPendingExt.startSeason,
         endSeason: extEnd,
         isFAEligible: false,
         faGrade: null,
-        optionType: '없음',
-        optionYearSalary: undefined,
+        optionType: openPendingExt.optionType ?? '없음',
+        optionYearSalary: openPendingExt.optionYearSalary,
+        optionBuyoutBillion: openPendingExt.optionBuyoutBillion,
         incentiveTarget: openPendingExt.incentiveTarget,
+        incentiveConditionCode: openPendingExt.incentiveConditionCode,
         incentiveTotalBillion: openPendingExt.incentiveTotalBillion,
         incentiveBonusBillion: openPendingExt.incentiveBonusBillion,
         incentivePaid: false,
@@ -8582,8 +8629,9 @@ export function advanceToNextSeason(
     injectUndraftedUlsanPlayersIntoDraft(next, next.draftState);
     ensureDraftPickProvenanceInPlace(next);
   }
-  // 스토브리그 동안 AI 구단끼리 성사된 트레이드 (직전 시즌 최종 순위 기준)
+  // 스토브리그 동안 AI 구단끼리 성사된 트레이드 (직전 시즌 최종 순위 기준) & AI 구조화 장기계약 연장
   processOffseasonAiClubTradesInPlace(next, [...reverseOrder].reverse());
+  runAiStructuredLongTermExtensionsInPlace(next, rng, `${next.season}-01-20`);
   // 매년 신규 구단 유니폼 발표(#17) 및 고교/대학 최대어·드래프트 초청자 선정(#21)
   unveilAnnualClubUniformsInPlace(next);
   selectAnnualTopAmateurProspectsInPlace(next, true);
@@ -9390,15 +9438,18 @@ export function advanceToNextSeason(
         years: pendingExt.years,
         yearsRemaining: Math.max(1, extEndSeason - nextSeasonNum + 1),
         annualSalary: pendingExt.annualSalary,
+        annualSalariesByYear: pendingExt.annualSalariesByYear,
         signingBonus: pendingExt.signingBonus ?? 0,
         totalValue: pendingExt.totalValue,
         startSeason: pendingExt.startSeason,
         endSeason: extEndSeason,
         isFAEligible: false,
         faGrade: null,
-        optionType: '없음',
-        optionYearSalary: undefined,
+        optionType: pendingExt.optionType ?? '없음',
+        optionYearSalary: pendingExt.optionYearSalary,
+        optionBuyoutBillion: pendingExt.optionBuyoutBillion,
         incentiveTarget: pendingExt.incentiveTarget,
+        incentiveConditionCode: pendingExt.incentiveConditionCode,
         incentiveTotalBillion: pendingExt.incentiveTotalBillion,
         incentiveBonusBillion: pendingExt.incentiveBonusBillion,
         incentivePaid: false,
@@ -9429,6 +9480,16 @@ export function advanceToNextSeason(
     if (p.contract.status === '확정' && effectiveEndSeason >= nextSeasonNum) {
       p.contract.endSeason = effectiveEndSeason;
       p.contract.yearsRemaining = Math.max(1, effectiveEndSeason - nextSeasonNum + 1);
+      if (Array.isArray(p.contract.annualSalariesByYear) && p.contract.annualSalariesByYear.length > 0) {
+        const elapsedIdx = Math.max(
+          0,
+          Math.min(
+            p.contract.annualSalariesByYear.length - 1,
+            nextSeasonNum - (p.contract.startSeason ?? nextSeasonNum)
+          )
+        );
+        p.contract.annualSalary = p.contract.annualSalariesByYear[elapsedIdx];
+      }
       p.salaryNegotiationStatus = '협상완료';
     } else if (p.contract.yearsRemaining > 1) {
       p.contract.yearsRemaining -= 1;
@@ -11344,6 +11405,12 @@ export function signExternalFaPlayer(
     }
 
     const today = getCurrentCareerDate(next).isoDate || `${next.season}-11-24`;
+    if (exactBreakdown.totalBillion >= 40) {
+      queueMediaInterviewInPlace(next, 'BIG_FA_SIGNING', {
+        playerName: p.name,
+        contractSummary: `${exactBreakdown.years}년 총 ${exactBreakdown.totalBillion.toFixed(1)}억 원`,
+      });
+    }
     if (isReleasedFreeAgent) {
       markReleasedPlayerSignedInPlace(next, p.id, next.playerTeamId, today);
     }

@@ -64,6 +64,7 @@ import { MlbTeamLogo } from './MlbTeamLogo';
 import { formatOverseasClubName, sanitizeOverseasDisplayText } from '../data/overseasLeagueBranding';
 import { NewsArticleVisual } from './NewsArticleVisual';
 import { TeamLogo } from './TeamLogo';
+import { GmCareerAndMediaPanel } from './GmCareerAndMediaPanel';
 import { isVirtualOrGeneratedPlayer } from '../engine/playerPortraitEngine';
 import {
   buildNewsVisualIndex,
@@ -400,7 +401,14 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
               label: `구단 사건·면담 (${unresolvedEvents.length + unresolvedComplaints.length})`,
             },
             { id: 'coach' as const, label: `코치 컨디션 보고 (${activeCoachReports.length})` },
-            { id: 'owner' as const, label: '구단주 평가·이직' },
+            {
+              id: 'owner' as const,
+              label: `구단주 평가·단장 커리어·인터뷰${
+                (career.pendingMediaInterviews?.length ?? 0) > 0
+                  ? ` (${career.pendingMediaInterviews!.length})`
+                  : ''
+              }`,
+            },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -416,6 +424,25 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
           ))}
         </div>
       </div>
+
+      {/* 대기 중인 언론 인터뷰 알림 배너 (다른 탭에 있을 때 빠른 이동 지원) */}
+      {subTab !== 'owner' && (career.pendingMediaInterviews?.length ?? 0) > 0 && (
+        <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="font-semibold text-amber-800 dark:text-amber-300">
+            대기 중인 공식 언론 인터뷰 · 기자회견 {career.pendingMediaInterviews!.length}건:{' '}
+            <span className="font-normal text-slate-700 dark:text-slate-200">
+              [{career.pendingMediaInterviews![0].triggerLabel}] {career.pendingMediaInterviews![0].question}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSubTab('owner')}
+            className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold"
+          >
+            인터뷰 응답하기 →
+          </button>
+        </div>
+      )}
 
       {/* TAB 1: NEWS FEED */}
       {subTab === 'news' && (
@@ -1778,14 +1805,20 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
         </div>
       )}
 
-      {/* TAB 4: OWNER EVALUATION & GM CLUB TRANSFER */}
+      {/* TAB 4: OWNER EVALUATION, GM CAREER & MEDIA INTERVIEWS */}
       {subTab === 'owner' && (
         <div className="space-y-4">
+          <GmCareerAndMediaPanel
+            career={career}
+            onUpdateCareer={onUpdateCareer}
+            onNotice={(msg) => onNotify(msg, 'success')}
+          />
+
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
                 <div className="text-xs font-semibold team-accent-text">
-                  {career.season}시즌 구단주 다면 단장 평가 · 5대 경영 지표 (100점 만점)
+                  {career.season}시즌 구단주 다면 단장 평가 · 6대 경영 지표 (100점 만점)
                 </div>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                   목표: {ownerEval.targetRankLabel}
@@ -1813,14 +1846,15 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
               </div>
             </div>
 
-            {/* 5-Pillar Composite Breakdown */}
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+            {/* 6-Pillar Composite Breakdown */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
               {[
                 { label: '성적 목표', score: liveOwnerReport.performanceScore, max: 40, note: '순위·가을야구·우승' },
                 { label: '재정·균형세', score: liveOwnerReport.financeScore, max: 20, note: '흑자·샐러리캡 준수' },
                 { label: '유망주 육성', score: liveOwnerReport.developmentScore, max: 15, note: '24세 이하 성장·기용' },
                 { label: '팬·관중·라이벌', score: liveOwnerReport.fanScore, max: 15, note: '팬 여론·관중·더비' },
                 { label: '기강·리더십', score: liveOwnerReport.leadershipScore, max: 10, note: '사기·사건대응·주장' },
+                { label: '영입·트레이드', score: liveOwnerReport.acquisitionScore ?? 6, max: 10, note: 'FA·외인·트레이드 성과' },
               ].map((pillar) => {
                 const pct = Math.min(100, Math.round((pillar.score / pillar.max) * 100));
                 return (

@@ -1,6 +1,8 @@
 import { KBO_TEAMS } from '../data/kboTeams';
 import type { CareerSave, GmInaugurationQuestionKey, GmInaugurationRecord } from '../types/kbo';
 import { pushNews } from './franchiseSystems';
+import { ensureGmCareerState } from './gmCareerEngine';
+import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 
 /**
  * 단장 취임식 인터랙티브 시네마틱 선택지
@@ -228,5 +230,9 @@ export function applyGmInaugurationChoicesInPlace(
     title,
     appliedAt: date,
   };
+  ensureGmCareerState(career);
+  queueMediaInterviewInPlace(career, 'INAUGURATION', {
+    detailNote: `${clubName} 신임 단장 취임식("${title}") 직후 공식 기자회견`,
+  });
   return true;
 }

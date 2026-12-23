@@ -1,5 +1,12 @@
 import { advanceTeamDevelopmentInPlace } from './playerDevelopmentEngine';
 import { legacyFnv } from '../data/legacyNameSeeds';
+import {
+  archiveCompletedInjuryInPlace,
+  hydrateInjuryRehabStateInPlace,
+  tickPostInjurySharpnessInPlace,
+} from './injuryRehabEngine';
+import { verifyPlayerIncentiveConditionAchieved } from './longTermContractEngine';
+import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { isBattingFocus, isStuffFocus, isTrainingFocusMatched } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
 import { processInSeasonAiClubTradesInPlace } from './aiClubTradeEngine';
@@ -2499,6 +2506,14 @@ function simulateSingleGame(
     p.injuryHistoryCount = (p.injuryHistoryCount ?? 0) + 1;
     p.rehabGamesLeft = severity === '장기' ? 6 : severity === '보통' ? 3 : 0;
     p.gameDayActive = false;
+    hydrateInjuryRehabStateInPlace(career, p);
+    if (p.teamId === career.playerTeamId && p.ability >= 76 && days >= 14) {
+      queueMediaInterviewInPlace(career, 'KEY_PLAYER_INJURY', {
+        playerName: p.name,
+        injuryDesc: desc,
+        daysOut: days,
+      });
+    }
     newInjuries.push({
       id: injId,
       date,
@@ -2589,6 +2604,14 @@ function simulateSingleGame(
       p.injuryHistoryCount = (p.injuryHistoryCount ?? 0) + 1;
       p.rehabGamesLeft = severity === '장기' ? 6 : severity === '보통' ? 3 : 0;
       p.gameDayActive = false;
+      hydrateInjuryRehabStateInPlace(career, p);
+      if (p.teamId === career.playerTeamId && p.ability >= 76 && days >= 14) {
+        queueMediaInterviewInPlace(career, 'KEY_PLAYER_INJURY', {
+          playerName: p.name,
+          injuryDesc: desc,
+          daysOut: days,
+        });
+      }
 
       newInjuries.push({
         id: injId,
@@ -2895,19 +2918,47 @@ function advanceDailyRecoveryAndInjuries(
     }
     trackInjuryMissedGameInPlace(career, p);
     if (p.injury) {
-      p.injury.daysRemaining -= 1;
-      updateMedicalRehabProgress(p);
-      if (p.injury.daysRemaining <= 0) {
-        // 부상 중 2군 말소된 사용자 구단 선수는 완치 후 1군 자동 복귀 대기로 표시
-        markInjuryDemotedPlayerForRecallInPlace(career, p);
-        p.injury = null;
-        p.form = Math.max(-5, p.form - 2); // v4.58: post-injury return starts with lower form, not permanent ability drop
-        // 출장 정원(28) 유지하며 복귀 (정원이 차 있으면 같은 역할 비주전 1명과 교체)
-        restoreHealedPlayerGameDayActiveInPlace(career, p.id);
+      p.injury.daysRemaining = Math.max(0, p.injury.daysRemaining - 1);
+      if (p.injury.daysRemaining <= 4 && (p.injury.rehabGamesTarget ?? 0) > 0) {
+        p.injury.rehabGamesPlayed = Math.min(
+          p.injury.rehabGamesTarget!,
+          (p.injury.rehabGamesPlayed ?? 0) + 1
+        );
       }
-    } else if (p.rosterTier === '1군' && (p.rehabGamesLeft ?? 0) > 0) {
-      // 1군 복귀 선수도 경기일 경과에 따라 재활 실전 감각 페널티 자연 해소 (시즌 영구 디버프 고착 방지)
-      p.rehabGamesLeft = Math.max(0, (p.rehabGamesLeft ?? 0) - 1);
+      hydrateInjuryRehabStateInPlace(career, p);
+      if (p.injury.daysRemaining <= 0) {
+        const completedSnap = { ...p.injury };
+        // 사용자 구단의 21일+ 장기 부상(7단계 도달)은 단장 최종 1군 복귀 승인 대기 상태로 유지 (재활 위임 여부와 무관하게 최종 등록은 사용자 결정)
+        if (
+          p.teamId === career.playerTeamId &&
+          completedSnap.daysTotal >= 21 &&
+          p.rosterTier !== '1군'
+        ) {
+          p.injury.awaitingUserActivation = true;
+          p.injury.rehabStage = 7;
+          p.injury.rehabStageLabel = '7. 1군 복귀 가능';
+          p.injury.medicalClearance = '완전회복';
+        } else {
+          archiveCompletedInjuryInPlace(career, p, completedSnap, { rushedReturn: false });
+          // 부상 중 2군 말소된 사용자 구단 선수는 완치 후 1군 자동 복귀 대기로 표시
+          markInjuryDemotedPlayerForRecallInPlace(career, p);
+          p.injury = null;
+          // 단순 경미 부상은 컨디션·능력치 과도 하락 방지
+          if (completedSnap.severity !== '경미') {
+            p.form = Math.max(-5, p.form - 2);
+          }
+          // 출장 정원(28) 유지하며 복귀 (정원이 차 있으면 같은 역할 비주전 1명과 교체)
+          restoreHealedPlayerGameDayActiveInPlace(career, p.id);
+        }
+      }
+    } else if (p.rosterTier === '1군') {
+      if ((p.rehabGamesLeft ?? 0) > 0) {
+        // 1군 복귀 선수도 경기일 경과에 따라 재활 실전 감각 페널티 자연 해소 (시즌 영구 디버프 고착 방지)
+        p.rehabGamesLeft = Math.max(0, (p.rehabGamesLeft ?? 0) - 1);
+      }
+      if (p.postInjuryRust) {
+        tickPostInjurySharpnessInPlace(p, 1);
+      }
     }
   }
 }
@@ -4208,7 +4259,9 @@ function simulateRegularGames(
     if (!p.contract.incentiveBonusBillion || p.contract.incentivePaid) continue;
     const targetText = p.contract.incentiveTarget ?? '';
     let achieved = false;
-    if (p.role === '타자' || p.isTwoWay) {
+    if (p.contract.incentiveConditionCode) {
+      achieved = verifyPlayerIncentiveConditionAchieved(p, p.contract.incentiveConditionCode);
+    } else if (p.role === '타자' || p.isTwoWay) {
       const b = getPlayerSeasonBatterStats(p);
       if (b) {
         if (targetText.includes('400타석') || targetText.includes('OPS 0.800')) {
@@ -4220,7 +4273,7 @@ function simulateRegularGames(
         }
       }
     }
-    if (!achieved && (p.role === '투수' || p.isTwoWay)) {
+    if (!achieved && !p.contract.incentiveConditionCode && (p.role === '투수' || p.isTwoWay)) {
       const ps = getPlayerSeasonPitcherStats(p);
       if (ps) {
         if (targetText.includes('130이닝') || targetText.includes('10승')) {
@@ -4551,6 +4604,35 @@ function simulateRegularGames(
       },
       champion: null,
     };
+  }
+
+  // 5연승 / 5연패 시 언론 인터뷰 이벤트 발생 (경기 결과·능력치 조작 없음)
+  {
+    const myGames = next.gamesLedger
+      .filter((g) => g.round <= 144 && (g.homeTeam === next.playerTeamId || g.awayTeam === next.playerTeamId))
+      .slice(-8);
+    let winStreak = 0;
+    let loseStreak = 0;
+    for (let gi = myGames.length - 1; gi >= 0; gi -= 1) {
+      const g = myGames[gi];
+      const isHome = g.homeTeam === next.playerTeamId;
+      const myR = isHome ? g.homeRuns : g.awayRuns;
+      const oppR = isHome ? g.awayRuns : g.homeRuns;
+      if (myR > oppR) {
+        if (loseStreak > 0) break;
+        winStreak += 1;
+      } else if (myR < oppR) {
+        if (winStreak > 0) break;
+        loseStreak += 1;
+      } else {
+        break;
+      }
+    }
+    if (winStreak >= 5) {
+      queueMediaInterviewInPlace(next, 'WIN_STREAK', { streakCount: winStreak });
+    } else if (loseStreak >= 5) {
+      queueMediaInterviewInPlace(next, 'LOSE_STREAK', { streakCount: loseStreak });
+    }
   }
 
   next.rngState = rng.getState();
@@ -5088,6 +5170,15 @@ export function simulateNextPostseasonGame(
           : `KS MVP: ${ksMvp.playerName} (${ksMvp.statSummary})`,
       });
 
+      if (isUserWinner) {
+        queueMediaInterviewInPlace(next, 'CHAMPIONSHIP_TITLE', {
+          detailNote: `${next.season} KPB 챔피언십 시리즈 V${totalV} 우승`,
+        });
+      } else if (ps.standingsSeed?.includes(next.playerTeamId)) {
+        queueMediaInterviewInPlace(next, 'POSTSEASON_RESULT', {
+          detailNote: `${next.season} 포스트시즌 일정 마무리`,
+        });
+      }
       // 임시 주장 동기화 (#15)
       for (const tid of getActiveTeamIds(next)) {
         syncActingCaptainInPlace(next, tid, false);
@@ -5172,6 +5263,35 @@ export function simulateNextPostseasonGame(
       releaseExpiredFaPlayersToMarket(next, tradeReopenDate);
       // 한국시리즈 직후 시상식·연도 전환 전에는 트레이드 제안 팝업을 선행 발송하지 않고,
       // 차기 시즌 오프시즌 단장실 진입(enterNextSeasonOffseason) 시점에 정산된 로스터 기준으로 일원화해 생성한다.
+    }
+  }
+
+  // 5연승 / 5연패 시 언론 인터뷰 이벤트 발생 (경기 결과·능력치 조작 없음)
+  {
+    const myGames = next.gamesLedger
+      .filter((g) => g.round <= 144 && (g.homeTeam === next.playerTeamId || g.awayTeam === next.playerTeamId))
+      .slice(-8);
+    let winStreak = 0;
+    let loseStreak = 0;
+    for (let gi = myGames.length - 1; gi >= 0; gi -= 1) {
+      const g = myGames[gi];
+      const isHome = g.homeTeam === next.playerTeamId;
+      const myR = isHome ? g.homeRuns : g.awayRuns;
+      const oppR = isHome ? g.awayRuns : g.homeRuns;
+      if (myR > oppR) {
+        if (loseStreak > 0) break;
+        winStreak += 1;
+      } else if (myR < oppR) {
+        if (winStreak > 0) break;
+        loseStreak += 1;
+      } else {
+        break;
+      }
+    }
+    if (winStreak >= 5) {
+      queueMediaInterviewInPlace(next, 'WIN_STREAK', { streakCount: winStreak });
+    } else if (loseStreak >= 5) {
+      queueMediaInterviewInPlace(next, 'LOSE_STREAK', { streakCount: loseStreak });
     }
   }
 

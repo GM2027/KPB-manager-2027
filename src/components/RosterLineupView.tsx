@@ -32,6 +32,13 @@ import {
   setTeamCaptain,
 } from '../engine/deepFranchise';
 import {
+  approveRehabFirstTeamActivation,
+  hydrateInjuryRehabStateInPlace,
+  isPlayerBlockedFromFirstTeamByRehab,
+  REHAB_STAGES,
+  togglePlayerRehabDelegation,
+} from '../engine/injuryRehabEngine';
+import {
   applyOptimizedBattingLineup,
   evaluatePlayerSlotSuitability,
   getBattingOrderTier,
@@ -3604,6 +3611,15 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             >
                               상무 복무중
                             </button>
+                          ) : isPlayerBlockedFromFirstTeamByRehab(p) ? (
+                            <button
+                              type="button"
+                              disabled
+                              title={`재활 ${p.injury?.rehabStage ?? 1}단계(${p.injury?.rehabStageLabel ?? '치료 및 회복'}) 진행 중 — 재활 7단계(1군 복귀 가능) 도달 후 최종 승인 필요`}
+                              className="px-2 py-0.5 rounded text-[11px] font-semibold border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 cursor-not-allowed whitespace-nowrap"
+                            >
+                              재활 {p.injury?.rehabStage ?? 1}/7단계
+                            </button>
                           ) : (
                             <button
                               type="button"
@@ -4215,86 +4231,192 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {injuredPlayers.map((p) => {
-                const inj = p.injury!;
+                const displayCopy = structuredClone(p);
+                hydrateInjuryRehabStateInPlace(career, displayCopy);
+                const inj = displayCopy.injury!;
                 const healed = inj.daysRemaining <= 0;
-                const progress = healed
+                const progress = inj.rehabProgress ?? (healed
                   ? 100
-                  : Math.max(0, Math.min(99, Math.round(((inj.daysTotal - inj.daysRemaining) / Math.max(1, inj.daysTotal)) * 100)));
-                const canEarly = !healed && progress >= 60;
-                const waitingFinalDays = !healed && inj.daysRemaining <= 1;
-                const rehabUsedToday = !healed && !waitingFinalDays && hasUsedIntensiveRehabToday(career, p);
+                  : Math.max(0, Math.min(99, Math.round(((inj.daysTotal - inj.daysRemaining) / Math.max(1, inj.daysTotal)) * 100))));
+                const stageNum = inj.rehabStage ?? 1;
+                const stageLabel = inj.rehabStageLabel ?? '부상 진단';
+                const readyForActivation = healed || stageNum === 7 || Boolean(inj.awaitingUserActivation);
+                const canEarly = !readyForActivation && progress >= 60;
+                const waitingFinalDays = !readyForActivation && inj.daysRemaining <= 1;
+                const rehabUsedToday = !readyForActivation && !waitingFinalDays && hasUsedIntensiveRehabToday(career, p);
                 return (
-                  <div key={p.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div className="space-y-1 flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
+                  <div key={p.id} className="py-3.5 space-y-2.5 text-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="space-y-1.5 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => openPlayerCard(p.id)}
+                            className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 hover:underline cursor-pointer"
+                          >
+                            {p.name}
+                          </button>
+                          <span className="text-slate-500">({p.position} · 만 {p.age}세)</span>
+                          {inj.bodyPart && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
+                              {inj.bodyPart}
+                            </span>
+                          )}
+                          <span className="text-rose-600 dark:text-rose-400 font-semibold">{inj.severity}</span>
+                          <span className="text-slate-600 dark:text-slate-300">— {inj.description}</span>
+                          {inj.rehabDelegated && (
+                            <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 text-[10px] font-bold">
+                              재활 위임 중
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-stats text-[11px]">
+                          <span>잔여 {inj.daysRemaining}일 / 총 {inj.daysTotal}일</span>
+                          {inj.estimatedReturnDate && (
+                            <span className="text-slate-500">예상 복귀 {inj.estimatedReturnDate}</span>
+                          )}
+                          <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                            {stageNum}/7단계 · {stageLabel} ({progress}%)
+                          </span>
+                          <span className="text-emerald-700 dark:text-emerald-400">
+                            컨디션 {inj.rehabCondition ?? 50}%
+                          </span>
+                          <span
+                            className={
+                              (inj.reinjuryRiskPct ?? 0) >= 25
+                                ? 'text-rose-600 dark:text-rose-400 font-bold'
+                                : (inj.reinjuryRiskPct ?? 0) >= 12
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-emerald-600 dark:text-emerald-400'
+                            }
+                          >
+                            재발 위험 {inj.reinjuryRiskPct ?? 0}%
+                          </span>
+                        </div>
+                        {/* 7단계 재활 파이프라인 스테퍼 */}
+                        <div className="grid grid-cols-7 gap-1 pt-0.5">
+                          {REHAB_STAGES.map((st) => {
+                            const done = stageNum > st.stage || (readyForActivation && st.stage === 7);
+                            const current = stageNum === st.stage && !done;
+                            return (
+                              <div
+                                key={st.stage}
+                                title={`${st.stage}단계: ${st.label}`}
+                                className={`px-1 py-0.5 rounded text-center text-[10px] font-semibold truncate border ${
+                                  done
+                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                                    : current
+                                    ? 'bg-indigo-600 text-white border-indigo-600 font-bold'
+                                    : 'bg-slate-50 dark:bg-slate-900/60 text-slate-400 border-slate-200 dark:border-slate-800'
+                                }`}
+                              >
+                                {st.stage}.{st.shortLabel}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {(inj.medicalOpinion || inj.coachOpinion) && (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[11px] pt-1">
+                            {inj.medicalOpinion && (
+                              <div className="px-2 py-1 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                                <strong className="text-sky-700 dark:text-sky-400">의료진:</strong> {inj.medicalOpinion}
+                              </div>
+                            )}
+                            {inj.coachOpinion && (
+                              <div className="px-2 py-1 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                                <strong className="text-amber-700 dark:text-amber-400">코칭스태프:</strong> {inj.coachOpinion}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          onClick={() => openPlayerCard(p.id)}
-                          className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 hover:underline cursor-pointer"
+                          onClick={() => {
+                            try {
+                              const res = togglePlayerRehabDelegation(career, p.id, !inj.rehabDelegated);
+                              onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                              setNotice(
+                                `${p.name} 선수의 재활 관리를 ${!inj.rehabDelegated ? '트레이닝 파트에 위임했습니다 (최종 1군 등록은 단장 승인 필요).' : '직접 관리로 전환했습니다.'}`
+                              );
+                            } catch (err) {
+                              setNotice(err instanceof Error ? err.message : '재활 위임 설정 오류');
+                            }
+                          }}
+                          className={`px-2 py-1.5 rounded border text-[11px] font-semibold ${
+                            inj.rehabDelegated
+                              ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                              : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                          title="재활 단계 관리는 트레이닝 파트에 위임할 수 있으며, 최종 1군 등록은 단장이 승인합니다."
                         >
-                          {p.name}
+                          {inj.rehabDelegated ? '재활 위임 해제' : '재활 위임'}
                         </button>
-                        <span className="text-slate-500">({p.position} · 만 {p.age}세)</span>
-                        <span className="text-rose-600 dark:text-rose-400 font-semibold">{inj.severity}</span>
-                        <span className="text-slate-600 dark:text-slate-300">— {inj.description}</span>
+                        {readyForActivation ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              try {
+                                const res = approveRehabFirstTeamActivation(career, p.id);
+                                onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                                setNotice(res.message);
+                              } catch (err) {
+                                setNotice(err instanceof Error ? err.message : '1군 복귀 승인 오류');
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                          >
+                            1군 복귀 등록 최종 승인
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={!canEarly}
+                              onClick={() => {
+                                try {
+                                  const res = decideMedicalReturn(career, p.id, 'early');
+                                  onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                                  setNotice(res.message);
+                                } catch (err) {
+                                  setNotice(err instanceof Error ? err.message : '조기 복귀 오류');
+                                }
+                              }}
+                              className="px-2.5 py-1.5 rounded border border-amber-500/70 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white disabled:opacity-40 font-bold"
+                            >
+                              조기 복귀 강행
+                            </button>
+                            <button
+                              type="button"
+                              disabled={waitingFinalDays || rehabUsedToday}
+                              title={
+                                waitingFinalDays
+                                  ? `${inj.daysRemaining}일 뒤 7단계(1군 복귀 가능)에 도달합니다`
+                                  : rehabUsedToday
+                                    ? '집중 재활은 선수당 하루 1번만 가능합니다'
+                                    : undefined
+                              }
+                              onClick={() => {
+                                try {
+                                  const res = decideMedicalReturn(career, p.id, 'full');
+                                  onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                                  setNotice(res.message);
+                                } catch (err) {
+                                  setNotice(err instanceof Error ? err.message : '의료 승인 오류');
+                                }
+                              }}
+                              className="px-2.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {waitingFinalDays
+                                ? `${inj.daysRemaining}일 뒤 복귀 가능`
+                                : rehabUsedToday
+                                  ? '오늘 집중 재활 완료'
+                                  : `집중 재활 (-${Math.min(5, inj.daysRemaining - 1)}일 · 1.2억)`}
+                            </button>
+                          </>
+                        )}
                       </div>
-                      <div className="flex items-center gap-3 font-mono-stats text-[11px]">
-                        <span>잔여 {inj.daysRemaining}일 / 총 {inj.daysTotal}일</span>
-                        <span>·</span>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                          재활 {progress}% ({healed ? '완전회복' : canEarly ? '조기복귀가능' : '재활중'})
-                        </span>
-                      </div>
-                      <div className="h-1.5 max-w-xs bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${progress}%` }} />
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={!canEarly}
-                        onClick={() => {
-                          try {
-                            const res = decideMedicalReturn(career, p.id, 'early');
-                            onUpdateCareer(res.nextCareer, res.backupSnapshot);
-                            setNotice(res.message);
-                          } catch (err) {
-                            setNotice(err instanceof Error ? err.message : '조기 복귀 오류');
-                          }
-                        }}
-                        className="px-2.5 py-1.5 rounded border border-amber-500/70 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white disabled:opacity-40 font-bold"
-                      >
-                        조기 복귀 강행
-                      </button>
-                      <button
-                        type="button"
-                        disabled={waitingFinalDays || rehabUsedToday}
-                        title={
-                          waitingFinalDays
-                            ? `${inj.daysRemaining}일 뒤 자동으로 완전 회복됩니다`
-                            : rehabUsedToday
-                              ? '집중 재활은 선수당 하루 1번만 가능합니다'
-                              : undefined
-                        }
-                        onClick={() => {
-                          try {
-                            const res = decideMedicalReturn(career, p.id, 'full');
-                            onUpdateCareer(res.nextCareer, res.backupSnapshot);
-                            setNotice(res.message);
-                          } catch (err) {
-                            setNotice(err instanceof Error ? err.message : '의료 승인 오류');
-                          }
-                        }}
-                        className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600"
-                      >
-                        {healed
-                          ? '완전 회복 승인'
-                          : waitingFinalDays
-                            ? `${inj.daysRemaining}일 뒤 완전 회복`
-                            : rehabUsedToday
-                              ? '오늘 집중 재활 완료'
-                              : `집중 재활 (-${Math.min(5, inj.daysRemaining - 1)}일 · 1.2억)`}
-                      </button>
                     </div>
                   </div>
                 );
@@ -5214,6 +5336,15 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       className="px-3 py-1 rounded border border-slate-300 dark:border-slate-700 text-slate-400 dark:text-slate-500 font-semibold cursor-not-allowed"
                     >
                       상무 복무중 (1군 콜업 불가)
+                    </button>
+                  ) : isPlayerBlockedFromFirstTeamByRehab(selectedPlayer) ? (
+                    <button
+                      type="button"
+                      disabled
+                      title={`재활 ${selectedPlayer.injury?.rehabStage ?? 1}단계(${selectedPlayer.injury?.rehabStageLabel ?? '치료 및 회복'}) 진행 중 — 재활 7단계(1군 복귀 가능) 도달 후 최종 승인 필요`}
+                      className="px-3 py-1 rounded border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-semibold cursor-not-allowed"
+                    >
+                      재활중 · {selectedPlayer.injury?.rehabStage ?? 1}/7단계 (1군 콜업 불가)
                     </button>
                   ) : (
                     <button

@@ -1504,7 +1504,17 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
             )}
             {player.contract.optionType && player.contract.optionType !== '없음' && (
               <div className="text-[11px] text-indigo-600 dark:text-indigo-400">
-                옵션: {player.contract.optionType} (+1년 {player.contract.optionYearSalary ?? 0}억)
+                옵션: {player.contract.optionType} (+1년 {player.contract.optionYearSalary ?? 0}억
+                {(player.contract.optionBuyoutBillion ?? 0) > 0
+                  ? ` · 미실행 바이아웃 ${player.contract.optionBuyoutBillion}억`
+                  : ''}
+                )
+              </div>
+            )}
+            {player.contract.annualSalariesByYear && player.contract.annualSalariesByYear.length > 1 && (
+              <div className="text-[11px] font-mono-stats text-slate-600 dark:text-slate-300">
+                연도별 연봉 스케줄:{' '}
+                {player.contract.annualSalariesByYear.map((v, i) => `${i + 1}년차 ${v.toFixed(1)}억`).join(' · ')}
               </div>
             )}
             {player.contract.pendingExtension && (
@@ -1532,8 +1542,42 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
             )}
             {player.injury && (
               <div className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
-                부상 내역: {player.injury.description} ({player.injury.severity}) — 잔여 {player.injury.daysRemaining}일 · 재활 진행도{' '}
-                {player.injury.rehabProgress ?? 0}% ({player.injury.medicalClearance ?? '재활중'})
+                부상·재활: {player.injury.bodyPart ? `[${player.injury.bodyPart}] ` : ''}
+                {player.injury.description} ({player.injury.severity}) — 잔여 {player.injury.daysRemaining}일 ·{' '}
+                {player.injury.rehabStage ? `${player.injury.rehabStage}/7단계(${player.injury.rehabStageLabel})` : '재활중'}{' '}
+                {player.injury.rehabProgress ?? 0}%
+                {player.injury.estimatedReturnDate ? ` · 예상복귀 ${player.injury.estimatedReturnDate}` : ''}
+                {typeof player.injury.reinjuryRiskPct === 'number' ? ` · 재발위험 ${player.injury.reinjuryRiskPct}%` : ''}
+              </div>
+            )}
+            {player.postInjuryRust && player.postInjuryRust.gamesRemaining > 0 && (
+              <div className="text-[11px] text-amber-700 dark:text-amber-300 font-medium bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1">
+                장기 부상 복귀 실전 감각 회복 중: 경기 감각 {player.postInjuryRust.sharpnessPct}% · 완전 회복까지 약{' '}
+                {player.postInjuryRust.gamesRemaining}경기
+                {player.postInjuryRust.recoveredFromDescription ? ` (${player.postInjuryRust.recoveredFromDescription})` : ''}
+              </div>
+            )}
+            {player.injuryHistoryRecords && player.injuryHistoryRecords.length > 0 && (
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1 text-[11px]">
+                <div className="font-bold text-slate-700 dark:text-slate-200">
+                  영구 부상 · 재활 이력 ({player.injuryHistoryRecords.length}건)
+                </div>
+                <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
+                  {player.injuryHistoryRecords.slice(0, 8).map((rec) => (
+                    <div
+                      key={rec.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-2 py-1 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/70 font-mono-stats text-[10px]"
+                    >
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {rec.season}시즌 · [{rec.bodyPart}] {rec.description} ({rec.severity})
+                      </span>
+                      <span className="text-slate-500">
+                        결장 {rec.actualDaysOut ?? rec.daysTotal}일 · {rec.rushedReturn ? '조기복귀' : '완전회복'}
+                        {rec.returnDate ? ` (${rec.returnDate})` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
             {isServingSangmu && (

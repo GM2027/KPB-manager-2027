@@ -159,6 +159,7 @@ import {
 } from '../utils/handedness';
 import { CoachesManagementPanel } from './CoachesManagementPanel';
 import { ContractApprovalModal } from './ContractApprovalModal';
+import { LongTermContractModal } from './LongTermContractModal';
 import { PlayerCategoryTag } from './PlayerCategoryTag';
 import {
   FranchiseStarIcon,
@@ -198,6 +199,7 @@ interface FaMarketOfferRowProps {
     confirmLabel?: string;
     execute: () => void;
   }) => void;
+  onOpenLongTermNegotiation?: (playerId: string) => void;
 }
 
 const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
@@ -213,6 +215,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
     onUpdateCareer,
     onNotice,
     onOpenPendingContract,
+    onOpenLongTermNegotiation,
   }) => {
     const p = item.player;
     const [years, setYears] = useState<number>(() =>
@@ -539,6 +542,16 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
             >
               원소속 재계약 제안
             </button>
+            {onOpenLongTermNegotiation && (
+              <button
+                type="button"
+                onClick={() => onOpenLongTermNegotiation(p.id)}
+                className="px-2.5 py-1.5 rounded border border-amber-500/60 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 font-bold"
+                title="연도별 연봉 구조 · 구단/선수/상호옵션 · 바이아웃 · 인센티브 조건 상세 협상"
+              >
+                상세 장기계약
+              </button>
+            )}
             </>
           ) : (() => {
             const extLifetime = isLifetimeOneClubFaRetentionPlayer(
@@ -611,6 +624,17 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
                 >
                   공식 제안
                 </button>
+                {onOpenLongTermNegotiation && (
+                  <button
+                    type="button"
+                    disabled={Boolean(career.pendingFaProtection)}
+                    onClick={() => onOpenLongTermNegotiation(p.id)}
+                    className="px-2.5 py-1.5 rounded border border-amber-500/60 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 disabled:opacity-40 font-bold"
+                    title="연도별 연봉 구조 · 구단/선수/상호옵션 · 바이아웃 · 인센티브 조건 상세 협상"
+                  >
+                    상세 장기계약
+                  </button>
+                )}
               </>
             );
           })()}
@@ -717,6 +741,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     confirmLabel?: string;
     execute: () => void;
   } | null>(null);
+  const [longTermTargetId, setLongTermTargetId] = useState<string | null>(null);
+  const handleOpenLongTermNegotiation = useCallback((playerId: string) => {
+    setLongTermTargetId(playerId);
+  }, []);
 
   const handleSetNotice = useCallback(
     (nextNotice: { type: 'ok' | 'err'; text: string } | null) => setNotice(nextNotice),
@@ -2276,6 +2304,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     onUpdateCareer={onUpdateCareer}
                     onNotice={handleSetNotice}
                     onOpenPendingContract={handleOpenPendingContract}
+                    onOpenLongTermNegotiation={handleOpenLongTermNegotiation}
                   />
                 ))}
               </div>
@@ -2342,6 +2371,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     onUpdateCareer={onUpdateCareer}
                     onNotice={handleSetNotice}
                     onOpenPendingContract={handleOpenPendingContract}
+                    onOpenLongTermNegotiation={handleOpenLongTermNegotiation}
                   />
                 ))}
               </div>
@@ -2889,6 +2919,14 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                                   : '장기계약 제안'
                                 : '비FA 다년 제안'}
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => setLongTermTargetId(p.id)}
+                              className="px-2 py-1 rounded border border-indigo-500/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/10 font-bold"
+                              title="연도별 연봉 구조 · 구단/선수/상호옵션 · 바이아웃 · 성과 인센티브 3단계 상세 협상"
+                            >
+                              옵션·상세 협상
+                            </button>
                           </div>
                         </div>
                       );
@@ -3093,14 +3131,24 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         <td className="py-2 px-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             {p.contract.optionType && p.contract.optionType !== '없음' && (
-                              <button
-                                type="button"
-                                onClick={() => handleExerciseOption(p.id, true)}
-                                className="px-2 py-1 rounded text-[11px] font-bold border border-emerald-500/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white"
-                                title={`${p.contract.optionType} (+1년 ${p.contract.optionYearSalary ?? 0}억) 실행`}
-                              >
-                                옵션실행
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleExerciseOption(p.id, true)}
+                                  className="px-2 py-1 rounded text-[11px] font-bold border border-emerald-500/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white whitespace-nowrap"
+                                  title={`${p.contract.optionType} (+1년 ${p.contract.optionYearSalary ?? 0}억) 실행`}
+                                >
+                                  옵션실행
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleExerciseOption(p.id, false)}
+                                  className="px-2 py-1 rounded text-[11px] font-semibold border border-rose-400/60 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white whitespace-nowrap"
+                                  title={`${p.contract.optionType} 미실행${(p.contract.optionBuyoutBillion ?? 0) > 0 ? ` (바이아웃 ${p.contract.optionBuyoutBillion}억 지급)` : ''}`}
+                                >
+                                  미실행{(p.contract.optionBuyoutBillion ?? 0) > 0 ? `(${p.contract.optionBuyoutBillion}억)` : ''}
+                                </button>
+                              </>
                             )}
                             {isLockedMultiYear ? (
                               <span
@@ -5483,6 +5531,19 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           action?.execute();
         }}
       />
+
+      {longTermTargetId && career.players[longTermTargetId] && (
+        <LongTermContractModal
+          career={career}
+          player={career.players[longTermTargetId]}
+          onClose={() => setLongTermTargetId(null)}
+          onSigned={(nextCareer, backupSnapshot, summary) => {
+            onUpdateCareer(nextCareer, backupSnapshot);
+            setNotice({ type: 'ok', text: summary });
+            setLongTermTargetId(null);
+          }}
+        />
+      )}
     </div>
   );
 };

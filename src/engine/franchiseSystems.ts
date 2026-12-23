@@ -1,5 +1,11 @@
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import {
+  computeAcquisitionAndTradeScore,
+  recordGmClubTransferInPlace,
+  recordGmSeasonEvaluationInPlace,
+} from './gmCareerEngine';
+import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
+import {
   applyCustomHistoryName,
   resolveCustomArchiveHolder,
   resolveCustomRetiredLegendName,
@@ -6164,9 +6170,22 @@ export function computeLiveOwnerEvaluationReport(career: CareerSave): OwnerEvalu
     concerns.push(`미해결 선수단 불만 ${unresolvedComplaints}건 누적 — 클럽하우스 관리 필요`);
   }
 
+  const acqEval = computeAcquisitionAndTradeScore(career, teamId);
+  if (acqEval.highlight) highlights.push(acqEval.highlight);
+  if (acqEval.concern) concerns.push(acqEval.concern);
+  const acqAdj = Math.round((acqEval.score - 5) * 0.4);
+  leadershipScore = Math.max(1, Math.min(10, leadershipScore + acqAdj));
+
   const totalScore = Math.max(
     0,
-    Math.min(100, performanceScore + financeScore + developmentScore + fanScore + leadershipScore)
+    Math.min(
+      100,
+      performanceScore +
+        financeScore +
+        developmentScore +
+        fanScore +
+        leadershipScore
+    )
   );
 
   let projectedGrade: OwnerEvaluationBreakdown['projectedGrade'] = 'B';
@@ -6208,6 +6227,7 @@ export function computeLiveOwnerEvaluationReport(career: CareerSave): OwnerEvalu
     developmentScore,
     fanScore,
     leadershipScore,
+    acquisitionScore: acqEval.score,
     totalScore,
     projectedGrade,
     highlights: highlights.slice(0, 4),
@@ -6274,6 +6294,23 @@ export function evaluateSeasonOwnerGrade(next: CareerSave): void {
   if (evalState.isFired) {
     next.gmJobOffers = generateGmJobOffers(next);
   }
+  recordGmSeasonEvaluationInPlace(next, {
+    grade,
+    verdict,
+    totalScore: breakdown.totalScore,
+    acquisitionScore: breakdown.acquisitionScore ?? 6,
+    isFired: Boolean(evalState.isFired),
+  });
+  if (evalState.isFired) {
+    queueMediaInterviewInPlace(next, 'GM_TRANSFER_OR_FIRED', {
+      detailNote: `${KBO_TEAMS[next.playerTeamId].name} 단장 경질 통보 이후 차기 행보`,
+    });
+  } else if (grade === 'C') {
+    queueMediaInterviewInPlace(next, 'GOAL_MISSED', {
+      rank: finalRank,
+      targetRank: evalState.targetRank,
+    });
+  }
 
   // 차기 시즌 구단주 성과급/지원금 반영 (현금 운용 모드일 때)
   if (next.finances.cashBalanceBillion !== null && (grade === 'S' || grade === 'A')) {
@@ -6322,6 +6359,10 @@ export function applyToNewTeamAsGm(
   next.complaints = [];
   next.coachSwapReports = [];
   next.gmJobOffers = [];
+  recordGmClubTransferInPlace(next, oldTeam, newTeamId, 3);
+  queueMediaInterviewInPlace(next, 'GM_TRANSFER_OR_FIRED', {
+    detailNote: `${KBO_TEAMS[oldTeam].shortName}에서 ${KBO_TEAMS[newTeamId].name} 신임 단장으로의 이직`,
+  });
   for (const ev of next.clubEvents ?? []) {
     if (!ev.resolved) {
       ev.resolved = true;
@@ -6671,6 +6712,7 @@ export function exercisePlayerOption(
         : Number(((p.contract.totalValue ?? 0) + optSal).toFixed(2));
     p.contract.optionType = '없음';
     p.contract.optionYearSalary = undefined;
+    p.contract.optionBuyoutBillion = undefined;
     p.contract.status = '확정';
     if (p.contract.pendingExtension && p.contract.pendingExtension.startSeason <= p.contract.endSeason) {
       const shift = p.contract.endSeason + 1 - p.contract.pendingExtension.startSeason;
@@ -6682,8 +6724,29 @@ export function exercisePlayerOption(
     }
     p.morale = '만족';
   } else {
+    const buyoutBillion =
+      p.contract.currency === 'KRW' ? Math.max(0, p.contract.optionBuyoutBillion ?? 0) : 0;
+    const declinedOptionType = p.contract.optionType;
     p.contract.optionType = '없음';
     p.contract.optionYearSalary = undefined;
+    p.contract.optionBuyoutBillion = undefined;
+    if (buyoutBillion > 0) {
+      if (next.finances.cashBalanceBillion !== null) {
+        next.finances.cashBalanceBillion = Number(
+          (next.finances.cashBalanceBillion - buyoutBillion).toFixed(2)
+        );
+      }
+      next.finances.seasonExpenseBillion = Number(
+        (next.finances.seasonExpenseBillion + buyoutBillion).toFixed(2)
+      );
+      next.transactionLogs.unshift({
+        id: `tx-buyout-${Date.now()}-${p.id}`,
+        date: getCareerCurrentIsoDate(next),
+        type: '재정',
+        teamId: next.playerTeamId,
+        summary: `[옵션 바이아웃 지급] ${p.name} ${declinedOptionType} 미행사 바이아웃 ${buyoutBillion.toFixed(1)}억 원 정산`,
+      });
+    }
     // 정규시즌·포스트시즌 진행 중에는 당해 시즌 보장 계약을 즉시 파기/이탈시키지 않고 옵션 조항만 포기
     const isInSeasonOptionDecline =
       next.phase === 'REGULAR_SEASON' || next.phase === 'POSTSEASON';
