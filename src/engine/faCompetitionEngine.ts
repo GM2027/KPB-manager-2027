@@ -29,7 +29,7 @@ import {
   getKboFaCompensationRuleForSeason,
   getPriorFaQualificationCount,
   resolveFaProtectionAndCompensationSelection,
-  resolveKboFaGradeWithExceptions,
+  resolveKboFaGradeForPlayer,
 } from './faCompensationEngine';
 import {
   applyFranchiseStarTransferConsequencesInPlace,
@@ -424,16 +424,8 @@ export function evaluateFaGradeAndComp(
   career: CareerSave,
   p: Player
 ): RealisticFaValuation {
-  const rawGrade: 'A' | 'B' | 'C' =
-    p.faApproved2027Grade ??
-    p.contract.faGrade ??
-    (p.ability >= 82 || p.contract.annualSalary >= 5.0
-      ? 'A'
-      : p.ability >= 76 || p.contract.annualSalary >= 2.5
-      ? 'B'
-      : 'C');
   const faCycleSeason = getFaMarketCycleSeason(career);
-  const grade = resolveKboFaGradeWithExceptions(p, rawGrade, faCycleSeason).grade;
+  const grade = resolveKboFaGradeForPlayer(career, p, faCycleSeason).grade;
   const minSal = faCycleSeason >= 2027 ? 0.33 : 0.3;
   const prevSal = Math.max(
     minSal,
@@ -1593,8 +1585,16 @@ export function syncFaCompetitionMarketInPlace(
         mlbStatus: '미제안',
       };
       state.negotiations[p.id] = neg;
-    } else if (neg.mlbOverseasFaEligible === undefined) {
-      neg.mlbOverseasFaEligible = overseasEligible;
+    } else {
+      if (neg.mlbOverseasFaEligible === undefined) {
+        neg.mlbOverseasFaEligible = overseasEligible;
+      }
+      if (neg.status !== '계약완료') {
+        neg.faGrade = comp.grade;
+      }
+    }
+    if (p.rosterTier === 'FA' && p.signedAsFaSeason !== faCycleSeason && p.contract.faGrade !== comp.grade) {
+      p.contract.faGrade = comp.grade;
     }
 
     if (neg.status === '계약완료' || p.signedAsFaSeason === faCycleSeason) {

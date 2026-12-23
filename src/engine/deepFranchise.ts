@@ -33,8 +33,9 @@ import {
 import {
   buildTeamFaProtectionPool,
   evaluateAiCompensationDecision,
+  getFaRequalificationRemainingSeasons,
   resolveFaProtectionAndCompensationSelection,
-  resolveKboFaGradeWithExceptions,
+  resolveKboFaGradeForPlayer,
 } from './faCompensationEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { getScoutedRatingDisplay } from './scoutingFogEngine';
@@ -1856,8 +1857,31 @@ export function computeFaQualification(
   const shortenedSeasonsByNt = Math.max(0, creditedSeasons - baseSeasons);
   const isCollege = p.rookieInfo?.originType === '대학';
   const requiredSeasons = isCollege ? 7 : 8;
+  const faCycleSeason =
+    career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason !== career.season
+      ? career.season + 1
+      : career.season;
+
+  // KBO FA 재자격 취득 4년 규정: FA 계약 후 4시즌 미경과 시 재자격 미충족 (단, 이미 FA 시장에 공시된 선수는 제외)
+  const requalRemaining = getFaRequalificationRemainingSeasons(p, faCycleSeason);
+  if (p.category === '국내' && requalRemaining > 0) {
+    return {
+      registrationDays: regDays,
+      nationalTeamBonusDays: bonusDays,
+      shortenedSeasonsByNt,
+      creditedSeasons,
+      requiredSeasons,
+      isFaEligible: false,
+      grade: null,
+      compensationRule: `FA 재자격 취득까지 ${requalRemaining}시즌 필요 (FA 계약 후 4년 규정)`,
+    };
+  }
+
   const isFaEligible =
-    p.category === '국내' && (creditedSeasons >= requiredSeasons || p.contract.isFAEligible === true);
+    p.category === '국내' &&
+    (creditedSeasons >= requiredSeasons ||
+      p.contract.isFAEligible === true ||
+      (faCycleSeason === 2027 && Boolean(p.faApproved2027Grade)));
 
   if (!isFaEligible) {
     return {
@@ -1872,39 +1896,17 @@ export function computeFaQualification(
     };
   }
 
-  // Compute A/B/C grade from team & league domestic salary rank (KBO official rule)
-  const domesticActive = Object.values(career.players).filter(
-    (x) => x.category === '국내' && x.rosterTier !== '은퇴' && x.rosterTier !== '해외이적' && x.contract.currency === 'KRW'
-  );
-  const teamSorted = domesticActive
-    .filter((x) => x.teamId === p.teamId)
-    .sort((a, b) => b.contract.annualSalary - a.contract.annualSalary);
-  const leagueSorted = [...domesticActive].sort((a, b) => b.contract.annualSalary - a.contract.annualSalary);
+  const { grade, exceptionNote } = resolveKboFaGradeForPlayer(career, p, faCycleSeason);
 
-  const teamRank = teamSorted.findIndex((x) => x.id === p.id) + 1;
-  const leagueRank = leagueSorted.findIndex((x) => x.id === p.id) + 1;
-
-  let rawGrade: 'A' | 'B' | 'C' = 'C';
-  if (teamRank > 0 && teamRank <= 3 && leagueRank > 0 && leagueRank <= 30) {
-    rawGrade = 'A';
-  } else if (teamRank > 0 && teamRank <= 10 && leagueRank > 0 && leagueRank <= 60) {
-    rawGrade = 'B';
-  } else {
-    rawGrade = 'C';
-  }
-  const faCycleSeason =
-    career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason !== career.season
-      ? career.season + 1
-      : career.season;
-  const { grade, exceptionNote } = resolveKboFaGradeWithExceptions(p, rawGrade, faCycleSeason);
-
-  const baseCompRule =
-    grade === 'A'
-      ? 'A등급: 보호선수 20인 외 보상선수 1명 + 직전 연봉 200% (또는 연봉 300%)'
-      : grade === 'B'
-      ? 'B등급: 보호선수 25인 외 보상선수 1명 + 직전 연봉 100% (또는 연봉 200%)'
-      : 'C등급: 보상선수 없음 · 직전 연봉 150% 금전 보상';
-  const compensationRule = exceptionNote ? `${baseCompRule} · [${exceptionNote}]` : baseCompRule;
+  const baseCompRule = p.releasedAfter2026
+    ? '방출 자유계약 (보상금·보상선수 없음)'
+    : grade === 'A'
+    ? 'A등급: 보호선수 20인 외 보상선수 1명 + 직전 연봉 200% (또는 연봉 300%)'
+    : grade === 'B'
+    ? 'B등급: 보호선수 25인 외 보상선수 1명 + 직전 연봉 100% (또는 연봉 200%)'
+    : 'C등급: 보상선수 없음 · 직전 연봉 150% 금전 보상';
+  const compensationRule =
+    !p.releasedAfter2026 && exceptionNote ? `${baseCompRule} · [${exceptionNote}]` : baseCompRule;
 
   return {
     registrationDays: regDays,
@@ -6189,7 +6191,11 @@ export function buildAnalyticsReport(
       estimatedCostLabel = '예상 계약: 단년 최저연봉~1억 원대';
     } else if (isMarketFa) {
       route = 'FA 영입';
-      const grade = p.contract.faGrade ?? p.faApproved2027Grade ?? (p.age >= 35 ? 'C' : p.ability >= 80 ? 'A' : p.ability >= 73 ? 'B' : 'C');
+      const faCycleSeason =
+        career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason !== career.season
+          ? career.season + 1
+          : career.season;
+      const grade = resolveKboFaGradeForPlayer(career, p, faCycleSeason).grade;
       const estYears = p.age >= 35 ? 2 : p.age >= 32 ? 3 : 4;
       const estAnnual = Math.max(1.5, Number(((p.ability - 64) * 0.72).toFixed(1)));
       const estTotal = Number((estYears * estAnnual).toFixed(1));

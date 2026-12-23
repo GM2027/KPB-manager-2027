@@ -10610,16 +10610,14 @@ export interface ExternalFaListing {
 
 function buildFaListing(career: CareerSave, p: Player): ExternalFaListing | null {
   const q = computeFaQualification(career, p);
-  const negGrade = career.faCompetition?.negotiations[p.id]?.faGrade;
-  const grade =
-    p.faApproved2027Grade ??
-    p.contract.faGrade ??
-    negGrade ??
-    q.grade ??
-    (p.rosterTier === 'FA' ? 'C' : null);
-  if (!grade) return null;
-  const val = evaluateFaGradeAndComp(career, p);
   const faCycleSeason = getFaMarketCycleSeason(career);
+  const val = evaluateFaGradeAndComp(career, p);
+  const grade: 'A' | 'B' | 'C' | null = p.releasedAfter2026
+    ? 'C'
+    : faCycleSeason === 2027 && p.faApproved2027Grade
+    ? p.faApproved2027Grade
+    : q.grade ?? (p.rosterTier === 'FA' ? val.grade : null);
+  if (!grade) return null;
   const faRule = getKboFaCompensationRuleForSeason(faCycleSeason, grade);
   const minSal = getKboMinSalaryBillion(faCycleSeason);
   const prevSalBasis = Math.max(

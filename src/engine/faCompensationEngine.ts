@@ -94,6 +94,164 @@ export function resolveKboFaGradeWithExceptions(
   };
 }
 
+const FA_GRADE_ORDER: Record<'A' | 'B' | 'C', number> = { A: 3, B: 2, C: 1 };
+
+function higherFaGrade(a: 'A' | 'B' | 'C', b: 'A' | 'B' | 'C'): 'A' | 'B' | 'C' {
+  return FA_GRADE_ORDER[a] >= FA_GRADE_ORDER[b] ? a : b;
+}
+
+export const KBO_FA_REQUALIFICATION_COOLDOWN_SEASONS = 4;
+
+/**
+ * 선수의 FA 재자격 취득 대기(4년 규정) 잔여 시즌 수 계산
+ * - KBO 규정상 FA 계약 체결 후 4시즌을 채워야 FA 재자격 취득 가능
+ * - 이미 FA 시장에 공시된 선수(rosterTier === 'FA')는 현재 시장 계약을 진행 중이므로 차단하지 않음
+ */
+export function getFaRequalificationRemainingSeasons(
+  p: Player,
+  faCycleSeason: number
+): number {
+  if (p.rosterTier === 'FA') return 0;
+  if (typeof p.signedAsFaSeason !== 'number' || p.signedAsFaSeason <= 0) return 0;
+  const elapsed = faCycleSeason - p.signedAsFaSeason;
+  if (elapsed < 0) return 0;
+  return elapsed < KBO_FA_REQUALIFICATION_COOLDOWN_SEASONS
+    ? KBO_FA_REQUALIFICATION_COOLDOWN_SEASONS - elapsed
+    : 0;
+}
+
+/**
+ * 구단·리그 국내 선수 연봉 순위(KBO 공식 A/B/C 기준)와 핵심 기량 순위를 통합해
+ * 선수의 KBO FA 등급(예외 규정 포함)을 단일 기준으로 산출합니다.
+ */
+export function resolveKboFaGradeForPlayer(
+  career: CareerSave,
+  p: Player,
+  faCycleSeason: number
+): {
+  grade: 'A' | 'B' | 'C';
+  rawGrade: 'A' | 'B' | 'C';
+  exceptionNote: string | null;
+  priorFaCount: number;
+} {
+  const priorFaCount = getPriorFaQualificationCount(p, faCycleSeason);
+
+  // 1) 방출 자유계약 선수는 KBO FA 보상 대상이 아니므로 항상 C등급(무보상)
+  if (p.releasedAfter2026) {
+    return {
+      grade: 'C',
+      rawGrade: 'C',
+      exceptionNote: '방출 자유계약 (보상선수·보상금 없음)',
+      priorFaCount,
+    };
+  }
+
+  // 2) 2027 KBO 공식 공시 FA 등급은 2027 FA 사이클에 한해 원안 그대로 존중 (중복 하향·2028+ 누수 방지)
+  if (faCycleSeason === 2027 && p.faApproved2027Grade) {
+    return {
+      grade: p.faApproved2027Grade,
+      rawGrade: p.faApproved2027Grade,
+      exceptionNote: null,
+      priorFaCount,
+    };
+  }
+
+  // 3) KBO 공식 연봉 순위 + 예비 FA 핵심 기량 순위 통합 산정 (단일 패스 O(N))
+  const getEffectiveClubId = (x: Player): TeamId =>
+    x.rosterTier === 'FA' && x.formerTeamId ? x.formerTeamId : x.teamId;
+  const getEffectiveKrwSalary = (x: Player): number => {
+    if (x.contract.currency === 'KRW' && (x.contract.annualSalary ?? 0) > 0) {
+      return x.contract.annualSalary;
+    }
+    return Math.max(0, x.previousAnnualSalary ?? 0);
+  };
+  const getMeritScore = (x: Player, sal: number): number =>
+    x.ability * 100 + Math.min(12, sal) * 8;
+
+  const targetClubId = getEffectiveClubId(p);
+  const targetSal = getEffectiveKrwSalary(p);
+  const targetMerit = getMeritScore(p, targetSal);
+
+  let teamSalAhead = 0;
+  let leagueSalAhead = 0;
+  let teamMeritAhead = 0;
+  let leagueMeritAhead = 0;
+
+  const activeClubIds = new Set<TeamId>();
+  for (const x of Object.values(career.players)) {
+    if (x.category !== '국내') continue;
+    if (
+      x.rosterTier === '은퇴' ||
+      x.rosterTier === '해외이적' ||
+      x.rosterTier === '제외후보' ||
+      x.rosterTier === '육성'
+    ) {
+      continue;
+    }
+    if (x.releasedAfter2026) continue;
+    if (x.contract.currency !== 'KRW') continue;
+
+    const xClub = getEffectiveClubId(x);
+    activeClubIds.add(xClub);
+    if (x.id === p.id) continue;
+
+    const xSal = getEffectiveKrwSalary(x);
+    const salBeats = xSal > targetSal || (xSal === targetSal && x.ability > p.ability);
+    if (salBeats) {
+      leagueSalAhead += 1;
+      if (xClub === targetClubId) teamSalAhead += 1;
+    }
+
+    const xMerit = getMeritScore(x, xSal);
+    const meritBeats = xMerit > targetMerit || (xMerit === targetMerit && xSal > targetSal);
+    if (meritBeats) {
+      leagueMeritAhead += 1;
+      if (xClub === targetClubId) teamMeritAhead += 1;
+    }
+  }
+
+  const activeClubCount = Math.max(10, activeClubIds.size);
+  const teamSalRank = teamSalAhead + 1;
+  const leagueSalRank = leagueSalAhead + 1;
+  const teamMeritRank = teamMeritAhead + 1;
+  const leagueMeritRank = leagueMeritAhead + 1;
+
+  // 3-a) KBO 연봉 순위 기준: 구단 3위 & 리그 30위(구단수×3) 이내 A / 구단 10위 & 리그 60위(구단수×6) 이내 B
+  let salaryGrade: 'A' | 'B' | 'C' = 'C';
+  if (teamSalRank <= 3 && leagueSalRank <= activeClubCount * 3) {
+    salaryGrade = 'A';
+  } else if (teamSalRank <= 10 && leagueSalRank <= activeClubCount * 6) {
+    salaryGrade = 'B';
+  }
+
+  // 3-b) 예비 첫 FA 핵심 선수 보정: 다년 FA 고액 계약자들에게 연봉 순위가 밀려 A/B급 주전·에이스가 C등급으로 추락하는 현상 방지
+  let meritGrade: 'A' | 'B' | 'C' = 'C';
+  if (
+    p.ability >= 79 &&
+    targetSal >= 1.5 &&
+    teamMeritRank <= 4 &&
+    leagueMeritRank <= Math.round(activeClubCount * 4.0)
+  ) {
+    meritGrade = 'A';
+  } else if (
+    p.ability >= 72 &&
+    targetSal >= 0.8 &&
+    teamMeritRank <= 10 &&
+    leagueMeritRank <= Math.round(activeClubCount * 10.0)
+  ) {
+    meritGrade = 'B';
+  }
+
+  const rawGrade = higherFaGrade(salaryGrade, meritGrade);
+  const resolved = resolveKboFaGradeWithExceptions(p, rawGrade, faCycleSeason);
+  return {
+    grade: resolved.grade,
+    rawGrade,
+    exceptionNote: resolved.exceptionNote,
+    priorFaCount: resolved.priorFaCount,
+  };
+}
+
 /**
  * 보호선수 명단·보상선수 지명 화면용 선수 시즌 성적 요약 문자열
  */

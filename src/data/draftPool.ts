@@ -559,7 +559,7 @@ export function generate150DraftCandidates(
     }
   }
 
-  // 하위 라운드 로또(Sleeper Gems): 4~11라운드 구간(id 36~148)에 숨겨진 고잠재력(POT 81~89) 로또 유망주 4명 배치
+  // 하위 라운드 로또(Sleeper Gems): 4~11라운드 구간(id 36~148)에 숨겨진 고잠재력(POT 81~88) 로또 유망주 3명 배치
   // 초기 스카우트 등급·추정치는 평범하게 유지해 하위 라운드까지 내려오며, 정밀 스카우트 또는 다음 시즌 합류 후 진가가 드러남
   if (!includeConfirmedHanwha && candidates.length >= 60) {
     const sleeperRng = new SeededRng(
@@ -570,7 +570,7 @@ export function generate150DraftCandidates(
     );
     const sleeperTraits = ['성장 가속형', '대형 거포 잠재', '구위 급상승형', '빠른 1군 적응', '클러치 강심장'];
     const usedSleeperIds = new Set<number>();
-    const targetSleeperCount = Math.min(4, sleeperPool.length);
+    const targetSleeperCount = Math.min(3, sleeperPool.length);
     for (let s = 0; s < targetSleeperCount; s += 1) {
       let picked: DraftCandidate | null = null;
       for (let attempt = 0; attempt < 25; attempt += 1) {
@@ -582,7 +582,7 @@ export function generate150DraftCandidates(
         }
       }
       if (!picked) continue;
-      const truePot = sleeperRng.int(81, 89);
+      const truePot = sleeperRng.int(81, 88);
       const trueAb = Math.min(54, Math.max(picked.ability, picked.ability + sleeperRng.int(2, 5)));
       picked.ability = trueAb;
       picked.potential = Math.max(picked.potential, truePot);
@@ -592,6 +592,21 @@ export function generate150DraftCandidates(
       picked.scoutedPotential = Math.max(64, Math.min(77, truePot - sleeperRng.int(7, 13)));
       if (!picked.hiddenTrait) {
         picked.hiddenTrait = sleeperTraits[sleeperRng.int(0, sleeperTraits.length - 1)];
+      }
+    }
+
+    // 클래스 전체 POT 80+ 희소성 유지 (로또 3명 포함 총 8명 이내, 상위 5순위는 보존)
+    const pot80List = candidates.filter((c) => c.potential >= 80);
+    if (pot80List.length > 8) {
+      const trimCandidates = pot80List
+        .filter((c) => !usedSleeperIds.has(c.id) && c.id > 5 && !c.isTwoWay)
+        .sort((a, b) => a.potential - b.potential || b.id - a.id);
+      let excess = pot80List.length - 8;
+      for (const tc of trimCandidates) {
+        if (excess <= 0) break;
+        tc.potential = 79;
+        tc.scoutedPotential = Math.min(tc.scoutedPotential, 79);
+        excess -= 1;
       }
     }
   }
