@@ -4452,6 +4452,9 @@ function simulateRegularGames(
     }
   }
 
+  // 경기 후 콜업·영입·외국인 교체로 출장 정원을 넘긴 구단은 다음 경기 전에 초과분만 정리
+  for (const tid of activeTeamsNow) normalizeGameDayActiveInPlace(next, tid, { dateIso: seriesDate });
+
   const seriesRec = `${winsInSeries}승 ${lossesInSeries}패${drawsInSeries > 0 ? ` ${drawsInSeries}무` : ''}`;
   const fullSeriesWins = seriesGamesSoFar.filter((g) => g.winner === next.playerTeamId).length;
   const fullSeriesLosses = seriesGamesSoFar.filter((g) => g.loser === next.playerTeamId).length;
@@ -4907,6 +4910,8 @@ export function simulateNextPostseasonGame(
         dateStr,
         targetJoinSeason: next.season + 1,
       });
+      // 드래프트 당시 나이로 대기하던 신인을 합류 시점 만 나이로 동기화 (저장·불러오기 후 나이가 달라지던 문제 방지)
+      syncAllAgesToDateInPlace(next, dateStr);
 
       const runnerUp =
         winner === series.higherSeedTeam ? series.lowerSeedTeam : series.higherSeedTeam;

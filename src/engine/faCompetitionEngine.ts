@@ -1830,6 +1830,9 @@ function buildGuaranteedOriginalClubRetentionBid(
   };
 }
 
+/** AI 구단이 비전력 방출 선수 입찰을 멈추는 선수단 규모 (정식 68명 + 육성 24명) */
+const AI_RELEASED_SIGNING_CLUB_SIZE_LIMIT = 92;
+
 function evaluateAiClubBidsForPlayerInPlace(
   career: CareerSave,
   state: FaCompetitionState,
@@ -1852,11 +1855,34 @@ function evaluateAiClubBidsForPlayerInPlace(
   }
   const existingTopTotal = neg.bids.reduce((m, b) => Math.max(m, b.totalBillion), 0);
   const userAutoEnabled = state.autoBidForUserClub !== false;
+  // 방출 선수 입찰 시에만 구단별 전체 선수단(1군·2군·육성) 규모 집계
+  const clubSizeForReleased = new Map<TeamId, number>();
+  if (p.releasedAfter2026) {
+    for (const pl of Object.values(career.players)) {
+      if (pl.rosterTier !== '1군' && pl.rosterTier !== '2군' && pl.rosterTier !== '육성') continue;
+      clubSizeForReleased.set(pl.teamId, (clubSizeForReleased.get(pl.teamId) ?? 0) + 1);
+    }
+  }
 
   for (const tid of getActiveTeamIds(career)) {
     const isUserClub = tid === career.playerTeamId;
     const isOriginalClub = tid === neg.formerTeamId;
     if (lifetimeRetention.isLifetimeAnchor && !isOriginalClub) continue;
+    // 선수단이 이미 포화인 AI 구단이 1군 전력이 아닌 방출 선수를 수십 명씩 떠안는 현상 방지
+    if (
+      !isUserClub &&
+      p.releasedAfter2026 &&
+      p.ability < 65 &&
+      (clubSizeForReleased.get(tid) ?? 0) >= AI_RELEASED_SIGNING_CLUB_SIZE_LIMIT
+    ) {
+      neg.bids = neg.bids.filter((b) => b.teamId !== tid);
+      continue;
+    }
+    // 스스로 방출한 선수를 '원소속 잔류'로 다시 데려와 방출·재계약이 반복되지 않도록 방출 구단은 자동 입찰에서 제외
+    if (p.releasedAfter2026 && isOriginalClub && !lifetimeRetention.isLifetimeAnchor) {
+      neg.bids = neg.bids.filter((b) => b.teamId !== tid || !b.isAutoBid);
+      continue;
+    }
     if (isUserClub && !userAutoEnabled) continue;
     // 사용자 구단에 미제출 보호명단이 남아있으면 외부 FA 추가 자동 입찰 보류 (원소속 재계약은 허용)
     if (isUserClub && !isOriginalClub && career.pendingFaProtection) continue;

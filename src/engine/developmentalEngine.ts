@@ -576,7 +576,7 @@ export function processCoachDevelopmentalDecisionsInPlace(
         });
         next.releasedPlayersTracker = [
           {
-            id: `rel-coach-dev-${next.season}-${stagnantDev.id}`,
+            id: `rel-coach-dev-${next.season}-${stagnantDev.id}-${win.isoDate}`,
             playerId: stagnantDev.id,
             permanentId: stagnantDev.permanentId,
             playerName: stagnantDev.name,
@@ -595,7 +595,7 @@ export function processCoachDevelopmentalDecisionsInPlace(
         ].slice(0, 160);
         next.transactionLogs = [
           {
-            id: `tx-coach-dev-rel-${next.season}-${stagnantDev.id}`,
+            id: `tx-coach-dev-rel-${next.season}-${stagnantDev.id}-${win.isoDate}`,
             date: win.isoDate,
             type: '육성' as const,
             teamId: tid,
@@ -605,7 +605,7 @@ export function processCoachDevelopmentalDecisionsInPlace(
         ].slice(0, 120);
         next.newsFeed = [
           {
-            id: `news-coach-dev-rel-${next.season}-${stagnantDev.id}`,
+            id: `news-coach-dev-rel-${next.season}-${stagnantDev.id}-${win.isoDate}`,
             season: next.season,
             date: win.isoDate,
             category: '이적·계약' as const,

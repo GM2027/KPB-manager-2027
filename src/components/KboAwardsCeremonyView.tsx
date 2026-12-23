@@ -1054,7 +1054,7 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
               <div className="text-sm font-extrabold">타격 8개 부문 공식 타이틀홀더</div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                 {activeAwards.battingTitles.map((bt) => (
-                  <div key={bt.category} className="py-1.5 flex items-center justify-between gap-2">
+                  <div key={`${bt.category}-${bt.playerId}`} className="py-1.5 flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400 font-semibold">{bt.category}</span>
                     <div className="flex items-center gap-1.5">
                       <TeamLogo teamId={bt.teamId} size="xs" />
@@ -1078,7 +1078,7 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
               <div className="text-sm font-extrabold">투수 6개 부문 공식 타이틀홀더</div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                 {activeAwards.pitchingTitles.map((pt) => (
-                  <div key={pt.category} className="py-1.5 flex items-center justify-between gap-2">
+                  <div key={`${pt.category}-${pt.playerId}`} className="py-1.5 flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400 font-semibold">{pt.category}</span>
                     <div className="flex items-center gap-1.5">
                       <TeamLogo teamId={pt.teamId} size="xs" />

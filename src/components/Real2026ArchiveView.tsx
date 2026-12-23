@@ -385,7 +385,7 @@ export const Real2026ArchiveView: React.FC<Real2026ArchiveViewProps> = ({
                 const pid = aw.playerName ? findPlayerId(aw.playerName, aw.teamId) : undefined;
                 return (
                   <div
-                    key={aw.category}
+                    key={`${aw.category}-${aw.playerName ?? ""}`}
                     className={`p-3 rounded border space-y-1.5 ${
                       aw.status === '확정'
                         ? 'border-emerald-500/40 bg-white dark:bg-slate-900'
@@ -452,7 +452,7 @@ export const Real2026ArchiveView: React.FC<Real2026ArchiveViewProps> = ({
                       : undefined;
                     return (
                       <div
-                        key={item.category}
+                        key={`${item.category}-${item.playerName ?? ""}`}
                         className="py-2 flex items-center justify-between gap-2"
                       >
                         <span className="font-semibold text-slate-600 dark:text-slate-400">

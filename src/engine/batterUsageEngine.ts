@@ -548,7 +548,9 @@ export function buildRealisticGameLineupAndBench(
       const spareHitters = clubHitters
         .filter(
           (p) =>
-            p.rosterTier === '1군' && p.position !== 'C' && p.category === '국내' && !tState.lineupOrder.includes(p.id)
+            p.rosterTier === '1군' && p.position !== 'C' && p.category === '국내' && !tState.lineupOrder.includes(p.id) &&
+            // 선발 로테이션을 도는 투타겸업 선수는 비주전 야수로 보지 않음
+            !tState.rotationOrder.includes(p.id)
         )
         .sort((a, b) => a.ability - b.ability);
       if (call && spareHitters.length >= 3) {

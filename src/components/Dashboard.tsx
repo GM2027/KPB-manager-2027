@@ -1801,7 +1801,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       /* 3-Zone Top Bar (Desktop / Online UI — unchanged) */
       <header className="sticky top-0 z-30 h-15 border-b border-slate-200/90 dark:border-slate-800/90 bg-white/98 dark:bg-slate-900/98 kbo-club-ambient-header shadow-[0_1px_8px_rgba(15,23,42,0.04)] dark:shadow-[0_1px_12px_rgba(0,0,0,0.35)] px-4 flex items-center justify-between gap-3">
         {/* Left: In-Game Date + Team & Save Identity */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 overflow-hidden">
           <div
             className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 shrink-0"
             title={`${currentCalendarDate.koreanFullDate} · ${currentCalendarDate.phaseLabel}`}
@@ -1958,7 +1958,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             title="전체 구단 선수 통합 검색 (Ctrl+K)"
           >
             <Search className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-            <span className="hidden md:inline">선수 검색</span>
+            <span className="hidden min-[1400px]:inline">선수 검색</span>
           </button>
 
           <button
@@ -1968,7 +1968,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             title="전체 구단 선수 1:1 정밀 비교"
           >
             <Scale className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-            <span className="hidden md:inline">1:1 비교</span>
+            <span className="hidden min-[1400px]:inline">1:1 비교</span>
           </button>
 
           {settings.fogOfWarScouting && (
@@ -2009,7 +2009,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             title="즉시 빠른 저장"
           >
             <Save className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="hidden md:inline">{quickSaveDone ? '저장됨 ✓' : '빠른 저장'}</span>
+            <span className="hidden min-[1400px]:inline">{quickSaveDone ? '저장됨 ✓' : '빠른 저장'}</span>
           </button>
 
           <button
@@ -2019,7 +2019,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             title="현재 세이브를 .json 파일로 내보내기"
           >
             <Upload className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-            <span className="hidden lg:inline">내보내기</span>
+            <span className="hidden min-[1400px]:inline">내보내기</span>
           </button>
 
           <BgmMiniControls variant="bordered" />
@@ -2075,7 +2075,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             title="타이틀 화면으로"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">시작 화면</span>
+            <span className="hidden min-[1400px]:inline">시작 화면</span>
           </button>
         </div>
       </header>

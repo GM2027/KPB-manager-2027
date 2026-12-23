@@ -7722,7 +7722,19 @@ export function openRolledOverRegularSeason(career: CareerSave): {
         : aiCandidates
             .map((tid) => {
               const cap = computeSalaryCapSummary(next, tid);
-              return { tid, score: (cap.capBillion - cap.teamTop40PayrollBillion) + (tid === originTeam ? 16 : 0) };
+              // 캡 여유가 가장 큰 한 구단이 잔여 선수를 모두 떠안지 않도록 정원 포화 구단은 감점 (시즌 전환 advanceToNextSeason과 동일 기준)
+              const clubCount = Object.values(next.players).filter(
+                (pl) =>
+                  pl.teamId === tid &&
+                  (pl.rosterTier === '1군' || pl.rosterTier === '2군' || pl.rosterTier === '육성')
+              ).length;
+              const saturationPenalty =
+                clubCount >= 68 ? 50 + (clubCount - 68) * 12 : clubCount >= 65 ? 18 : 0;
+              return {
+                tid,
+                score:
+                  cap.capBillion - cap.teamTop40PayrollBillion + (tid === originTeam ? 16 : 0) - saturationPenalty,
+              };
             })
             .sort((a, b) => b.score - a.score)[0]?.tid ?? originTeam;
       const stayedOriginal = destTeam === originTeam;
@@ -7996,6 +8008,14 @@ export function openRolledOverRegularSeason(career: CareerSave): {
         }
       }
     }
+    // 개막 정리 중 다른 구단으로 옮긴 선수가 이전 구단 벤치·불펜 명단에 남지 않도록 정리
+    const openingTeam = next.teams[tid];
+    if (openingTeam) {
+      const isOwnFirst = (id: string) =>
+        next.players[id]?.teamId === tid && next.players[id]?.rosterTier === '1군';
+      openingTeam.benchOrder = openingTeam.benchOrder.filter(isOwnFirst);
+      openingTeam.bullpenOrder = openingTeam.bullpenOrder.filter(isOwnFirst);
+    }
     assignTeamBullpenRolesInPlace(next, tid, { forceReassign: false });
     reconcileTeamLineupPositionsInPlace(next, tid);
     if (next.teams[tid]) next.teams[tid].nextStarterIdx = 0;
@@ -8006,6 +8026,7 @@ export function openRolledOverRegularSeason(career: CareerSave): {
 
   next.phase = 'REGULAR_SEASON';
   next.currentDate = `${seasonNum}-03-28`;
+  syncAllAgesToDateInPlace(next, next.currentDate);
   next.gamesPlayed = 0;
   next.currentSeriesIndex = 0;
   next.offseasonRolledOverSeason = undefined;
@@ -10326,7 +10347,7 @@ export function advanceToNextSeason(
           )
           .sort((a, b) => b.ability - a.ability)[0];
         if (backupCatcher2) {
-          const protectedSet = new Set<string>(t.lineupOrder);
+          const protectedSet = new Set<string>([...t.lineupOrder, ...t.rotationOrder]);
           const swapOutBat = actAfterFill
             .filter(
               (p) =>

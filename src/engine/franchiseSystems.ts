@@ -7546,6 +7546,8 @@ export function processLeagueManagerFiringsAndOtherClubGms(
           } else {
             t.benchOrder.push(newId);
           }
+          // 방출된 외국인이 출장 제외 상태였다면 새 외국인 합류로 출장 정원을 넘을 수 있어 비주전 1명을 제외 전환
+          enforceTeamGameDayActiveCapInPlace(next, tid, [newId]);
 
           pushNews(next, {
             date: dateStr,

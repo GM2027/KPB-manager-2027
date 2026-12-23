@@ -2,7 +2,7 @@ import { legacyCharCodeSum, legacyNameFirstCharCode } from '../data/legacyNameSe
 import { cloneCareerState } from './cloneCareerState';
 import { buildCoachSubRatings, isFieldPromotableCoachRole } from '../data/coachesData';
 import { getLiveCareerStats } from '../data/playerMetadata';
-import { calculateKoreanFullAge, parseIsoDate } from './ageEngine';
+import { calculateKoreanFullAge, parseIsoDate, syncAllAgesToDateInPlace } from './ageEngine';
 import {
   buildSeasonPositionUsage,
   computeLiveMvpRace,
@@ -3568,6 +3568,7 @@ export function completeAndAdvanceOffseason8Step(
   const stepIso = stepDateMap[targetStep];
   if (stepIso && (!next.currentDate || stepIso > next.currentDate)) {
     next.currentDate = stepIso;
+    syncAllAgesToDateInPlace(next, stepIso);
     const stadRng = new SeededRng(((next.rngState || next.seed) + next.season * 131) >>> 0);
     advanceStadiumSystemOnDateInPlace(next, stepIso, stadRng);
     next.rngState = stadRng.getState();
