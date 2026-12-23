@@ -389,21 +389,39 @@ export interface PitcherStats {
   isSynthetic?: boolean;
 }
 
+export type ContractIncentiveConditionCode =
+  | 'PA_450'
+  | 'HR_20'
+  | 'OPS_850'
+  | 'IP_140'
+  | 'WINS_10'
+  | 'ERA_350'
+  | 'SV_HLD_20'
+  | 'G_100';
+
 export interface PendingContractExtension {
   years: number;
   annualSalary: number; // in 억 KRW
+  /** 연도별 연봉 구조 (억 원 · 미지정 시 매년 annualSalary 균등 적용) */
+  annualSalariesByYear?: number[];
   signingBonus: number; // 비FA 다년계약은 항상 0
   /** 계약 기간 전체 옵션(인센티브) 총액 (억 원) */
   incentiveTotalBillion?: number;
   /** 시즌당 옵션(인센티브) 상한액 (억 원) */
   incentiveBonusBillion?: number;
   incentiveTarget?: string;
+  incentiveConditionCode?: ContractIncentiveConditionCode;
+  optionType?: '없음' | '구단옵션' | '선수옵션' | '상호옵션';
+  optionYearSalary?: number;
+  /** 옵션 미행사 시 지급하는 바이아웃 금액 (억 원) */
+  optionBuyoutBillion?: number;
   totalValue: number; // annualSalary * years + (incentiveTotalBillion ?? 0) + signingBonus
   startSeason: number;
   endSeason: number;
   signedSeason: number;
   signedDate: string;
   isFranchiseSpecial?: boolean;
+  isEarlyProspectExtension?: boolean;
   note: string;
 }
 
@@ -413,14 +431,19 @@ export interface PlayerContract {
   years: number;
   yearsRemaining: number;
   annualSalary: number; // in 억 KRW or USD
+  /** 연도별 연봉 구조 (억 원 · 미지정 시 annualSalary 균등 적용) */
+  annualSalariesByYear?: number[];
   signingBonus: number; // in 억 KRW or USD
   totalValue: number;
   note?: string;
   isFAEligible?: boolean;
   faGrade?: 'A' | 'B' | 'C' | null;
-  optionType?: '없음' | '구단옵션' | '선수옵션';
+  optionType?: '없음' | '구단옵션' | '선수옵션' | '상호옵션';
   optionYearSalary?: number;
+  /** 옵션 미행사 시 지급하는 바이아웃 금액 (억 원) */
+  optionBuyoutBillion?: number;
   incentiveTarget?: string;
+  incentiveConditionCode?: ContractIncentiveConditionCode;
   /** 시즌당 옵션(인센티브) 지급 상한액 (억 원) */
   incentiveBonusBillion?: number;
   /** 계약 전체 기간 옵션(인센티브) 총액 (억 원, 비FA 다년계약 등 표시용) */
@@ -434,6 +457,50 @@ export interface PlayerContract {
   earlyRenewalBaseUsd?: number;
   /** 당해 시즌 계약이 이미 완료된 상태에서 체결한 차기 시즌 발효 예정 연장계약 */
   pendingExtension?: PendingContractExtension;
+}
+
+export type RehabStageNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export type RehabStageLabel =
+  | '1. 부상 진단'
+  | '2. 치료 및 회복'
+  | '3. 기초 컨디션 회복'
+  | '4. 개인 훈련'
+  | '5. 팀 훈련 복귀'
+  | '6. 2군 재활 경기'
+  | '7. 1군 복귀 가능';
+
+export type InjuryBodyPart =
+  | '어깨'
+  | '팔꿈치'
+  | '허리'
+  | '햄스트링'
+  | '무릎'
+  | '발목'
+  | '손목·손가락'
+  | '내복사근'
+  | '근육 피로';
+
+export interface PlayerInjuryHistoryEntry {
+  id: string;
+  season: number;
+  occurredDate: string;
+  returnDate?: string;
+  bodyPart: InjuryBodyPart;
+  description: string;
+  severity: InjurySeverity;
+  daysTotal: number;
+  actualDaysOut?: number;
+  rehabGamesPlayed: number;
+  rushedReturn: boolean;
+  reinjuryFlag?: boolean;
+}
+
+export interface PostInjuryRustState {
+  gamesRemaining: number;
+  initialGames: number;
+  sharpnessPct: number; // 70..100
+  recoveredFromDescription?: string;
 }
 
 export interface InjuryRecord {
@@ -452,6 +519,20 @@ export interface InjuryRecord {
   rushedReturn?: boolean;
   /** 마지막 집중 재활 실시일과 그 직후 잔여일수 (선수당 하루 1번 제한용) */
   lastIntensiveRehab?: { date: string; daysRemaining: number };
+  /** 7단계 부상 재활 세부 상태 */
+  bodyPart?: InjuryBodyPart;
+  rehabStage?: RehabStageNumber;
+  rehabStageLabel?: RehabStageLabel;
+  estimatedReturnDate?: string;
+  rehabCondition?: number; // 0..100
+  reinjuryRiskPct?: number; // 0..100
+  medicalOpinion?: string;
+  coachOpinion?: string;
+  rehabDelegated?: boolean;
+  rehabGamesPlayed?: number;
+  rehabGamesTarget?: number;
+  /** 7단계(1군 복귀 가능) 도달 후 단장의 최종 1군 복귀 승인 대기 상태 */
+  awaitingUserActivation?: boolean;
 }
 
 export interface RookieProfile {
@@ -771,6 +852,10 @@ export interface Player {
   kboAdaptation?: number; // 0..100 for 외국인/아시아쿼터
   previousLeagueClub?: string; // e.g. 'MLB 샌프란시스코 · AAA 새크라멘토', 'NPB 소프트뱅크 호크스'
   injuryHistoryCount?: number;
+  /** 선수 프로필 영구 저장 부상·재활 이력 */
+  injuryHistoryRecords?: PlayerInjuryHistoryEntry[];
+  /** 장기 부상 복귀 직후 실전 감각 점진 회복 상태 */
+  postInjuryRust?: PostInjuryRustState | null;
   rehabGamesLeft?: number;
   recent3YrScore?: number; // 0..100 composite recent 3yr performance
   tradeRequested?: boolean;
@@ -1803,6 +1888,8 @@ export interface StaffPoachingOffer {
   outcome?: string;
 }
 
+export type GmOwnerPersonality = '우승 지향' | '재정 중시' | '육성 지향' | '균형형';
+
 export interface GmJobOffer {
   id: string;
   teamId: TeamId;
@@ -1810,6 +1897,130 @@ export interface GmJobOffer {
   budgetBillion: number;
   targetRankLabel: string;
   pitchMessage: string;
+  ownerPersonality?: GmOwnerPersonality;
+  currentPowerOvr?: number;
+  prevSeasonRank?: number;
+  offerReason?: '경질후제안' | '무직제안' | '타구단스카우트';
+}
+
+export interface GmCareerStintRecord {
+  teamId: TeamId;
+  teamName: string;
+  startSeason: number;
+  endSeason?: number;
+  seasons: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  postseasonAppearances: number;
+  championships: number;
+  finalStatus: '재임중' | '계약만료' | '이직' | '경질';
+}
+
+export interface GmSeasonArchiveEntry {
+  season: number;
+  teamId: TeamId;
+  rank: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  ownerGrade: 'S' | 'A' | 'B' | 'C' | 'F';
+  totalScore: number;
+  acquisitionScore: number;
+  verdict: string;
+  champion: boolean;
+}
+
+export interface GmPendingContractOffer {
+  id: string;
+  season: number;
+  teamId: TeamId;
+  offerType: '연장' | '재계약';
+  contractYears: number;
+  budgetBillion: number;
+  targetRankLabel: string;
+  message: string;
+  responded?: boolean;
+}
+
+export interface GmCareerProfile {
+  contractYears: number; // 2~5년
+  contractStartSeason: number;
+  contractEndSeason: number;
+  yearsInCurrentClub: number;
+  totalSeasonsManaged: number;
+  careerWins: number;
+  careerLosses: number;
+  careerDraws: number;
+  postseasonAppearances: number;
+  championships: number;
+  reputation: number; // 0..100
+  mediaEvaluation: number; // 0..100
+  employmentStatus: '재임중' | '무직';
+  unemployedSinceSeason?: number;
+  hallOfFameInducted?: boolean;
+  hallOfFameSeason?: number;
+  hallOfFameScore?: number;
+  hallOfFameTitle?: string;
+  stints: GmCareerStintRecord[];
+  seasonArchive: GmSeasonArchiveEntry[];
+  pendingExtensionOffer?: GmPendingContractOffer | null;
+  interviewCount?: number;
+}
+
+export type MediaInterviewTriggerType =
+  | 'INAUGURATION'
+  | 'BIG_FA_SIGNING'
+  | 'BLOCKBUSTER_TRADE'
+  | 'MANAGER_CHANGE'
+  | 'KEY_PLAYER_INJURY'
+  | 'WIN_STREAK'
+  | 'LOSE_STREAK'
+  | 'FOREIGN_REPLACEMENT'
+  | 'ROOKIE_DRAFT'
+  | 'POSTSEASON_RESULT'
+  | 'CHAMPIONSHIP_TITLE'
+  | 'GOAL_MISSED'
+  | 'GM_TRANSFER_OR_FIRED';
+
+export type MediaInterviewTone =
+  | '자신감'
+  | '신중함'
+  | '책임 인정'
+  | '선수단 보호'
+  | '원론적 답변';
+
+export interface MediaInterviewChoice {
+  id: string;
+  tone: MediaInterviewTone;
+  text: string;
+  fanDelta: number;
+  ownerTrustDelta: number;
+  moraleDelta: number;
+  mediaDelta: number;
+  reputationDelta: number;
+  pressReactionHeadline: string;
+  pressReactionBody: string;
+}
+
+export interface MediaInterviewEvent {
+  id: string;
+  templateId: string;
+  triggerType: MediaInterviewTriggerType;
+  triggerLabel: string;
+  importance: 'major' | 'minor';
+  season: number;
+  date: string;
+  reporterOutlet: string;
+  reporterName: string;
+  question: string;
+  contextSummary: string;
+  choices: MediaInterviewChoice[];
+  answeredChoiceId?: string;
+  answeredTone?: MediaInterviewTone;
+  skipped?: boolean;
+  resolvedDate?: string;
+  impactSummary?: string;
 }
 
 export interface RetirementCeremonyRecord {
@@ -3418,6 +3629,8 @@ export interface OwnerEvaluationBreakdown {
   fanScore: number;
   /** 선수단 기강 · 리더십 · 프랜차이즈 예우 (최대 10점) */
   leadershipScore: number;
+  /** 선수 영입 및 트레이드 성과 (0..10, 6축 다면 평가 표시 및 보정용) */
+  acquisitionScore?: number;
   /** 종합 점수 (0..100) */
   totalScore: number;
   projectedGrade: 'S' | 'A' | 'B' | 'C' | 'F';
@@ -3988,6 +4201,14 @@ export interface CareerSave {
   pendingFaCompensationPicks?: FaCompensationPickPending[];
   staffPoachingOffers?: StaffPoachingOffer[];
   gmJobOffers?: GmJobOffer[];
+  /** 단장 커리어 · 계약 기간 · 통산 기록 · 명예의 전당 상태 */
+  gmCareer?: GmCareerProfile;
+  /** 대기 중인 언론 인터뷰 / 기자회견 이벤트 */
+  pendingMediaInterviews?: MediaInterviewEvent[];
+  /** 완료·건너뛴 언론 인터뷰 아카이브 */
+  mediaInterviewHistory?: MediaInterviewEvent[];
+  /** 반복 출제 방지용 사용된 인터뷰 템플릿 ID 이력 */
+  usedInterviewTemplateIds?: string[];
   retirementCeremonies?: RetirementCeremonyRecord[];
   overseasReturnPool?: OverseasReturnCandidate[];
   tradeDeadlineRound?: number; // default 100 (7월 31일)

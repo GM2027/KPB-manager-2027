@@ -49,6 +49,11 @@ import {
   SPRING_CAMP_LOCATIONS,
 } from '../engine/deepFranchise';
 import {
+  ensureGmCareerState,
+  refreshUnemployedGmJobOffers,
+  respondToGmExtensionOffer,
+} from '../engine/gmCareerEngine';
+import {
   completeAndAdvanceOffseason8Step,
   executeMarkedOffseasonReleases,
   getContractExpiryAlerts,
@@ -1028,34 +1033,128 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
               </div>
             </div>
 
-            {career.ownerEval?.isFired && (career.gmJobOffers ?? []).length > 0 && (
-              <div className="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-3">
-                <div className="flex items-center gap-2 font-bold text-rose-700 dark:text-rose-300">
-                  <ShieldAlert className="w-4 h-4" />
-                  <span>구단주 경질 통보 — 타 구단 신임 단장 이직 제안을 선택하세요</span>
+            {/* 단장 재계약 / 계약 연장 승인 카드 (사용자 승인 필수) */}
+            {career.gmCareer?.pendingExtensionOffer && (
+              <div className="p-4 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-300 dark:border-indigo-700 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-indigo-800 dark:text-indigo-200">
+                      구단주 단장 {career.gmCareer.pendingExtensionOffer.offerType === '재계약' ? '재계약' : '계약 연장'} 제안 ({career.gmCareer.pendingExtensionOffer.contractYears}년 · ~{career.gmCareer.pendingExtensionOffer.season + career.gmCareer.pendingExtensionOffer.contractYears - 1}시즌)
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                      {career.gmCareer.pendingExtensionOffer.message} · 운영 예산 {career.gmCareer.pendingExtensionOffer.budgetBillion}억 원 · 목표: {career.gmCareer.pendingExtensionOffer.targetRankLabel}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          const res = respondToGmExtensionOffer(career, true);
+                          onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                          markAutoSaved(res.message);
+                        } catch (err) {
+                          setFeedback(err instanceof Error ? err.message : '단장 연장 수락 오류');
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+                    >
+                      계약 연장 승인
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          const res = respondToGmExtensionOffer(career, false);
+                          onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                          markAutoSaved(res.message);
+                        } catch (err) {
+                          setFeedback(err instanceof Error ? err.message : '단장 연장 거절 오류');
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold cursor-pointer"
+                    >
+                      거절
+                    </button>
+                  </div>
                 </div>
+              </div>
+            )}
+
+            {(career.ownerEval?.isFired || career.gmCareer?.employmentStatus === '무직' || (career.gmJobOffers ?? []).length > 0) && (
+              <div className={`p-4 rounded-lg border space-y-3 ${
+                career.ownerEval?.isFired || career.gmCareer?.employmentStatus === '무직'
+                  ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'
+                  : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800'
+              }`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className={`flex items-center gap-2 font-bold ${
+                    career.ownerEval?.isFired || career.gmCareer?.employmentStatus === '무직'
+                      ? 'text-rose-700 dark:text-rose-300'
+                      : 'text-slate-900 dark:text-white'
+                  }`}>
+                    <ShieldAlert className="w-4 h-4" />
+                    <span>
+                      {career.ownerEval?.isFired || career.gmCareer?.employmentStatus === '무직'
+                        ? '무직/경질 상태 — 타 구단 신임 단장 이직 제안 (세계관·리그 기록 유지)'
+                        : '타 구단 단장 영입 제안 (사용자 승인 후 이직 확정)'}
+                    </span>
+                  </div>
+                  {(career.ownerEval?.isFired || career.gmCareer?.employmentStatus === '무직') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = refreshUnemployedGmJobOffers(career);
+                        onUpdateCareer(res.nextCareer, res.backupSnapshot);
+                        markAutoSaved(`타 구단 영입 제안 ${res.offers.length}건을 수신했습니다.`);
+                      }}
+                      className="px-2.5 py-1 rounded border border-rose-400/60 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-600 hover:text-white cursor-pointer"
+                    >
+                      신규 구단 제안 탐색
+                    </button>
+                  )}
+                </div>
+                {(career.gmJobOffers ?? []).length === 0 ? (
+                  <p className="text-[11px] text-slate-500">
+                    현재 도착한 제안이 없습니다. 위 버튼으로 타 구단 영입 제안을 탐색하세요.
+                  </p>
+                ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {(career.gmJobOffers ?? []).map((offer) => (
                     <div
                       key={offer.id}
                       className="p-3.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <TeamLogo teamId={offer.teamId} size="sm" />
-                          <span className="font-bold text-slate-900 dark:text-white">
-                            {KBO_TEAMS[offer.teamId].name}
-                          </span>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <TeamLogo teamId={offer.teamId} size="sm" />
+                            <span className="font-bold text-slate-900 dark:text-white">
+                              {KBO_TEAMS[offer.teamId].name}
+                            </span>
+                          </div>
+                          {offer.ownerPersonality && (
+                            <span className="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-[10px] font-bold">
+                              {offer.ownerPersonality}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-2">{offer.pitchMessage}</p>
-                        <div className="text-[11px] font-mono-stats text-slate-700 dark:text-slate-300 mt-2">
-                          계약 {offer.contractYears}년 · 예산 {offer.budgetBillion}억 · 목표 {offer.targetRankLabel}
+                        <p className="text-[11px] text-slate-500">{offer.pitchMessage}</p>
+                        <div className="text-[11px] font-mono-stats text-slate-700 dark:text-slate-300 space-y-0.5">
+                          <div>계약 {offer.contractYears}년 · 예산 {offer.budgetBillion}억 원 · 목표 {offer.targetRankLabel}</div>
+                          {(offer.currentPowerOvr || offer.prevSeasonRank) && (
+                            <div className="text-slate-500">
+                              현재 전력 OVR {offer.currentPowerOvr ?? '-'}
+                              {offer.prevSeasonRank ? ` · 직전 ${offer.prevSeasonRank}위` : ''}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => {
                           try {
+                            ensureGmCareerState(career);
                             const { nextCareer, backupSnapshot } = acceptGmJobOffer(career, offer.id);
                             onUpdateCareer(nextCareer, backupSnapshot);
                             markAutoSaved(`${KBO_TEAMS[offer.teamId].name} 신임 단장으로 취임했습니다!`);
@@ -1070,6 +1169,7 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                     </div>
                   ))}
                 </div>
+                )}
               </div>
             )}
           </div>

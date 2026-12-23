@@ -4,6 +4,14 @@ import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits, restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
 import { markInjuryDemotedPlayerForRecallInPlace } from './injuryRecallEngine';
+import {
+  archiveCompletedInjuryInPlace,
+  getRehabStageFromProgress,
+  hydrateInjuryRehabStateInPlace,
+  inferInjuryBodyPart,
+} from './injuryRehabEngine';
+import { buildEnhancedGmJobOffers, recordGmClubTransferInPlace } from './gmCareerEngine';
+import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { adjustAiClubFinancesInPlace, transferPlayerClubFinancesInPlace } from './clubFinancesEngine';
 import { reconcileSecondaryDraftOnTeamChangeInPlace } from './secondaryDraftEngine';
@@ -1578,14 +1586,23 @@ export function updateOveruseAfterGame(
 // =============================================================================
 // 7. MEDICAL REHAB & CLEARANCE (#21)
 // =============================================================================
-export function updateMedicalRehabProgress(p: Player): void {
+export function updateMedicalRehabProgress(p: Player, career?: CareerSave): void {
   if (!p.injury) return;
+  if (career) {
+    hydrateInjuryRehabStateInPlace(career, p);
+    return;
+  }
   const total = Math.max(1, p.injury.daysTotal);
   const done = Math.max(0, total - p.injury.daysRemaining);
   // 잔여일수가 남아 있으면 반올림으로 100%·완전회복이 되지 않도록 99%까지만 표시
   const healed = p.injury.daysRemaining <= 0;
   const pct = healed ? 100 : Math.min(99, Math.round((done / total) * 100));
   p.injury.rehabProgress = pct;
+  if (!p.injury.bodyPart) p.injury.bodyPart = inferInjuryBodyPart(p.injury.description);
+  const st = getRehabStageFromProgress(pct, p.injury.daysRemaining, p.injury.rehabGamesPlayed ?? 0, p.injury.rehabGamesTarget ?? 0);
+  p.injury.rehabStage = st.stage;
+  p.injury.rehabStageLabel = st.label;
+  p.injury.rehabCondition = Math.max(25, Math.min(100, Math.round(30 + pct * 0.68)));
   if (healed) {
     p.injury.medicalClearance = '완전회복';
   } else if (pct >= 60) {
@@ -1624,6 +1641,8 @@ export function decideMedicalReturn(
       throw new Error('재활 진행도 60% 미만 상태에서는 의료진이 조기 복귀를 승인할 수 없습니다.');
     }
     const leftDays = p.injury.daysRemaining;
+    const earlyInjSnap = { ...p.injury };
+    archiveCompletedInjuryInPlace(next, p, earlyInjSnap, { rushedReturn: true });
     markInjuryDemotedPlayerForRecallInPlace(next, p);
     p.injury = null;
     p.fatigue = Math.min(85, p.fatigue + 28);
@@ -1671,6 +1690,8 @@ export function decideMedicalReturn(
     );
   }
 
+  const fullInjSnap = { ...p.injury };
+  archiveCompletedInjuryInPlace(next, p, fullInjSnap, { rushedReturn: false });
   markInjuryDemotedPlayerForRecallInPlace(next, p);
   p.injury = null;
   p.rehabGamesLeft = 0;
@@ -3944,27 +3965,10 @@ export function playExhibitionGames(
 // 14. GM DISMISSAL & OTHER CLUB JOB OFFERS (#18)
 // =============================================================================
 export function generateGmJobOffers(career: CareerSave): GmJobOffer[] {
-  const standings = computeStandings(career.gamesLedger, getActiveTeamIds(career));
-  const candidates = getActiveTeamIds(career).filter((t) => t !== career.playerTeamId)
-    .sort((a, b) => {
-      const ra = standings.find((s) => s.teamId === a)?.rank ?? 5;
-      const rb = standings.find((s) => s.teamId === b)?.rank ?? 5;
-      return rb - ra; // Lower-ranked rebuilding clubs eager for a new GM
-    })
-    .slice(0, 3);
-
-  return candidates.map((tid, idx) => {
-    const budget = getTeamOwnerBudgetCapBillion(tid);
-    const targetRank = idx === 0 ? '가을야구(5강) 진출' : idx === 1 ? '중위권 도약(6위 이상)' : '리빌딩 기반 구축';
-    return {
-      id: `gm-offer-${career.season}-${tid}`,
-      teamId: tid,
-      contractYears: 3,
-      budgetBillion: budget,
-      targetRankLabel: targetRank,
-      pitchMessage: `${KBO_TEAMS[tid].name} 구단주가 귀하의 프런트 경험을 높이 평가하며 3년 신임 단장직을 공식 제안했습니다.`,
-    };
-  });
+  return buildEnhancedGmJobOffers(
+    career,
+    career.ownerEval?.isFired ? '경질후제안' : '타구단스카우트'
+  );
 }
 
 export function acceptGmJobOffer(
@@ -4017,6 +4021,10 @@ export function acceptGmJobOffer(
     evaluationComment: `${KBO_TEAMS[offer.teamId].name} 신임 단장으로 취임했습니다.`,
   };
   next.gmJobOffers = [];
+  recordGmClubTransferInPlace(next, oldTeam, offer.teamId, offer.contractYears);
+  queueMediaInterviewInPlace(next, 'GM_TRANSFER_OR_FIRED', {
+    detailNote: `${KBO_TEAMS[offer.teamId].name} ${offer.contractYears}년 신임 단장 이직 취임`,
+  });
   next.transactionLogs.unshift({
     id: `tx-gm-move-${Date.now()}`,
     date: `${next.season}-11-10`,
