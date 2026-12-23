@@ -88,7 +88,8 @@ export function getDevelopmentPitchingEdge(p: Player, isStarter: boolean): Devel
     for (const x of pitches) {
       const w = Math.max(1, x.usagePct) / total;
       weighted += x.cur * w;
-      stuff += (x.detail?.stuff ?? 0) * w * 0.3;
+      // 구속 훈련은 구위로 경기에 반영 (+3km/h ≈ 구위 +1.8)
+      stuff += ((x.detail?.stuff ?? 0) * 0.3 + (x.detail?.veloKmh ?? 0) * 0.6) * w;
       control += (x.detail?.control ?? 0) * w * 0.3;
       prevent += (x.detail?.movement ?? 0) * w * 0.3;
     }

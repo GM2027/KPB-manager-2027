@@ -5,15 +5,15 @@ import {
   resolveSafeSupportUrl,
 } from '../supportConfig';
 
-// 1) 기본 설정은 공식 Fairy 후원 페이지(https://fairy.hada.io/@kpbgm2027)로 활성화되어 있어야 함
+// 1) 기본 설정은 공식 Fairy 후원 페이지(https://fairy.hada.io/@gm2027)로 활성화되어 있어야 함
 {
   assert.equal(FAIRY_SUPPORT_CONFIG.providerName, 'Fairy');
   assert.equal(FAIRY_SUPPORT_CONFIG.enabled, true);
-  assert.equal(FAIRY_SUPPORT_CONFIG.supportUrl, 'https://fairy.hada.io/@kpbgm2027');
+  assert.equal(FAIRY_SUPPORT_CONFIG.supportUrl, 'https://fairy.hada.io/@gm2027');
   const state = getFairySupportState();
   assert.equal(state.enabled, true);
   assert.equal(state.canOpenExternal, true);
-  assert.equal(state.safeSupportUrl, 'https://fairy.hada.io/@kpbgm2027');
+  assert.equal(state.safeSupportUrl, 'https://fairy.hada.io/@gm2027');
 }
 
 // 2) URL이 설정되어 있어도 enabled=false이면 외부 연결이 비활성화되어야 함

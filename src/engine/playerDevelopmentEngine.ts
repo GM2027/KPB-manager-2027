@@ -126,7 +126,17 @@ function getTrainableBlock(p: Player): string | null {
 }
 
 export function countActiveDevProjects(career: CareerSave, teamId: TeamId): number {
-  return Object.values(career.players).filter((p) => p.teamId === teamId && p.devProject).length;
+  return Object.values(career.players).filter((p) => p.teamId === teamId && getOwnDevProject(p) && !getTrainableBlock(p)).length;
+}
+
+/** 현재 구단에서 승인한 과제 (이적 전 구단의 과제는 효력이 없음) */
+export function getOwnDevProject(p: Player): PlayerDevProject | null {
+  return p.devProject && p.devProject.teamId === p.teamId ? p.devProject : null;
+}
+
+/** 이적 전 구단에서 남은 과제 정리 */
+function dropForeignProjectInPlace(career: CareerSave, p: Player): void {
+  if (p.devProject && !getOwnDevProject(p)) finishProject(career, p, '중단', '소속 변경으로 훈련 종료', getCareerCurrentIsoDate(career));
 }
 
 function seasonEntries(p: Player, season: number, kind: PlayerDevHistoryEntry['kind']): PlayerDevHistoryEntry[] {
@@ -138,7 +148,8 @@ export function getStartBlock(career: CareerSave, p: Player, kind: PlayerDevKind
   const base = getTrainableBlock(p);
   if (base) return base;
   if (p.injury) return `부상 회복 중(${p.injury.daysRemaining}일 남음)이라 시작할 수 없습니다.`;
-  if (p.devProject) return `이미 '${describeProject(p.devProject)}' 과제를 진행 중입니다. 한 번에 한 가지만 훈련할 수 있습니다.`;
+  const own = getOwnDevProject(p);
+  if (own) return `이미 '${describeProject(own)}' 과제를 진행 중입니다. 한 번에 한 가지만 훈련할 수 있습니다.`;
   if (p.positionTrainingTarget && kind !== 'POSITION') return `이미 ${p.positionTrainingTarget} 포지션 훈련을 진행 중입니다.`;
   if (countActiveDevProjects(career, p.teamId) >= MAX_ACTIVE_DEV_PROJECTS) {
     return `코칭스태프가 동시에 맡을 수 있는 과제는 ${MAX_ACTIVE_DEV_PROJECTS}건까지입니다.`;
@@ -462,6 +473,8 @@ export function previewPrimaryChangeOvr(p: Player, pos: Position): number {
   const o = ensurePlayerOotpRatingsInPlace(p);
   if (!o.batting) return p.ability;
   const probe = { ...p, position: pos } as Player;
+  // 원래 자리로 돌아가면 전향 때 낮아진 만큼은 되찾음
+  if (p.primaryChangeLoss?.from === pos) return Math.min(99, p.ability + p.primaryChangeLoss.ovr);
   return clamp(computeOotpOverall(probe), p.ability - MAX_PRIMARY_CHANGE_OVR_DROP, p.ability);
 }
 
@@ -476,6 +489,7 @@ function changePrimaryPositionInPlace(career: CareerSave, p: Player, pos: Positi
   if (lineup?.lineupOrder.includes(p.id) && !lineup.lineupPositions[p.id]) lineup.lineupPositions[p.id] = prevPos;
   p.position = pos;
   p.convertedPrimaryPosition = pos;
+  p.primaryChangeLoss = nextOvr < prevOvr ? { from: prevPos, ovr: prevOvr - nextOvr } : undefined;
   p.secondaryPositions = [
     ...(ALL_FIELD_POSITIONS.includes(prevPos) ? [prevPos] : []),
     ...(p.secondaryPositions ?? []).filter((x) => x !== pos && x !== prevPos),
@@ -485,6 +499,9 @@ function changePrimaryPositionInPlace(career: CareerSave, p: Player, pos: Positi
   if (oldProf !== undefined) map[prevPos] = oldProf;
   p.ability = nextOvr;
   p.potential = Math.max(p.potential, nextOvr);
+  if (p.devProject?.kind === 'POSITION' && p.devProject.targetPosition === pos) {
+    finishProject(career, p, '성공', `${pos} 숙련도 ${map[pos]}, 주 포지션 전향으로 훈련 완료`, getCareerCurrentIsoDate(career));
+  }
   if (p.positionTrainingTarget === pos) p.positionTrainingTarget = null;
   ensurePlayerPositionProficiencyInPlace(p);
   syncLegacyRatingsFromOotpInPlace(p, true);
@@ -664,12 +681,14 @@ export function startDevelopmentProject(career: CareerSave, playerId: string, re
   const cur = career.players[playerId];
   if (!cur || cur.teamId !== career.playerTeamId) throw new Error('우리 구단 선수만 훈련을 지시할 수 있습니다.');
   const probe = cloneCareerState(career);
+  dropForeignProjectInPlace(probe, probe.players[playerId]);
   const assessment = assessDevProject(probe, probe.players[playerId], req);
   if (assessment.block) throw new Error(assessment.block);
   const from = cur.role === '투수' ? getPitcherAssignedRole(career, cur) : cur.position;
   // 보직 전향은 기존 보직 변경 규칙(로테이션·불펜 인원 검증)을 그대로 거침
   const next = req.kind === 'ROLE' && req.role ? cloneCareerState(changePitcherRole(career, playerId, req.role)) : probe;
   const p = next.players[playerId];
+  dropForeignProjectInPlace(next, p);
   ensurePlayerOotpRatingsInPlace(p);
   const project = attachProjectInPlace(next, p, req, assessment, '단장', from);
   logDevelopment(next, p, `${p.name} 훈련 시작: ${describeProject(project)}`, assessment.coachOpinion);
@@ -730,6 +749,7 @@ export function changePrimaryPosition(career: CareerSave, playerId: string, pos:
 
 /** 기존 선수단 화면의 포지션 훈련 선택을 같은 과제로 연결 (선택 자체가 단장 승인) */
 export function setPositionTrainingInPlace(career: CareerSave, p: Player, target: Position | null): void {
+  dropForeignProjectInPlace(career, p);
   if (!target || target === p.position || !ALL_FIELD_POSITIONS.includes(target)) {
     if (p.devProject?.kind === 'POSITION') finishProject(career, p, '중단', '단장 지시로 훈련 중단', getCareerCurrentIsoDate(career));
     p.positionTrainingTarget = null;
@@ -808,6 +828,14 @@ function rollOutcome(chance: number, rng: SeededRng): PlayerDevOutcome {
   if (r < chance * 0.82) return '성공';
   if (r < chance + (1 - chance) * 0.35) return '부분 성공';
   return '정체';
+}
+
+/** 화면 표시용: 실제 추첨에서 '성공' 이상이 나올 확률 (구종 훈련은 정체 뒤 한 번 더 도전) */
+export function getDisplayedSuccessChance(kind: PlayerDevKind, chance: number): number {
+  const success = chance * 0.82;
+  if (kind !== 'NEW_PITCH' && kind !== 'PITCH_POLISH') return success;
+  const stall = (1 - chance) * 0.65;
+  return success * (1 + stall);
 }
 
 function completeNewPitch(career: CareerSave, p: Player, project: PlayerDevProject, outcome: PlayerDevOutcome, rng: SeededRng, date: string): void {
@@ -889,7 +917,8 @@ function pausedReason(career: CareerSave, p: Player): 'cancel' | 'pause' | null 
   // 이적한 선수는 새 구단의 승인을 다시 받아야 함
   if (project.teamId !== p.teamId) return 'cancel';
   if (p.rosterTier === '은퇴' || p.rosterTier === 'FA' || p.rosterTier === '해외이적' || p.rosterTier === '제외후보') return 'cancel';
-  if ((project.kind === 'POSITION') !== (p.role === '타자')) return 'cancel';
+  // 투타겸업 선수는 투수·타자 전환을 오가도 과제를 유지
+  if (!p.isTwoWay && (project.kind === 'POSITION') !== (p.role === '타자')) return 'cancel';
   if (project.approvedBy === 'AI구단' && p.teamId === career.playerTeamId) return 'cancel';
   return p.injury || getTrainableBlock(p) ? 'pause' : null;
 }
@@ -1012,6 +1041,10 @@ export function advanceTeamDevelopmentInPlace(career: CareerSave, teamId: TeamId
       p.devProject.lastTickKey = key;
       tickProject(career, p, devRng(career, `${p.id}:${key}`), '정규시즌', date);
     }
+    // 전향을 중단했거나 완전히 적응하지 못한 투수도 보직을 맡으면서 서서히 적응
+    if (p.roleAdaptation && p.roleAdaptation.value < 100 && p.devProject?.kind !== 'ROLE' && !p.injury && !getTrainableBlock(p)) {
+      p.roleAdaptation.value = Math.min(100, p.roleAdaptation.value + 3);
+    }
     growNewPitchesFromGames(p);
   }
   if (teamId !== career.playerTeamId && teamGames % 30 === 0) runAiDevelopmentInPlace(career, teamId, key);
@@ -1024,17 +1057,17 @@ export function advanceCampDevelopmentInPlace(
   season: number,
   date: string,
   joins: (p: Player) => boolean
-): string[] {
+): Player[] {
   const ticks = source === '스프링캠프' ? 3 : 2;
-  const names: string[] = [];
+  const trained: Player[] = [];
   const key = `${season}:${source}`;
   for (const p of Object.values(career.players)) {
     if (!p.devProject || p.devProject.lastTickKey === key || !joins(p)) continue;
     p.devProject.lastTickKey = key;
-    names.push(p.name);
+    trained.push(p);
     for (let i = 0; i < ticks && p.devProject; i++) tickProject(career, p, devRng(career, `${p.id}:${key}:${i}`), source, date);
   }
-  return names;
+  return trained;
 }
 
 // ─────────────────────────────── AI 구단 ───────────────────────────────

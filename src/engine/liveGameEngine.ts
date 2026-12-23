@@ -2565,9 +2565,11 @@ export class LiveBaseballGame {
     const fatigueDrop = Math.min(3.5, Math.max(0, pitchCount - fresh) * 0.05);
     const noise = (this.rng.next() + this.rng.next() - 1) * 2.4;
     const trained = pitcher.ootpRatings?.pitching?.pitches.find((x) => x.name === type)?.detail?.veloKmh ?? 0;
-    let v = avg + VELO_OFFSET[type] + trained + getDevelopmentPitchingEdge(pitcher, isStarter).veloKmh + noise - fatigueDrop;
-    if (type === '포심') v = Math.min(v + (this.rng.next() < 0.08 ? 2.5 : 0), max);
-    return Math.round(clamp(v, 95, max));
+    const extra = trained + getDevelopmentPitchingEdge(pitcher, isStarter).veloKmh;
+    const cap = max + Math.max(0, extra);
+    let v = avg + VELO_OFFSET[type] + extra + noise - fatigueDrop;
+    if (type === '포심') v = Math.min(v + (this.rng.next() < 0.08 ? 2.5 : 0), cap);
+    return Math.round(clamp(v, 95, cap));
   }
 
   private pitchLocation(result: LivePitchResult, type: PitchTypeName, batterIsLefty: boolean): { x: number; y: number } {

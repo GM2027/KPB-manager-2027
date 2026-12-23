@@ -698,6 +698,8 @@ export interface Player {
   devHistory?: PlayerDevHistoryEntry[];
   /** 보직 전향 적응 상태 */
   roleAdaptation?: PitcherRoleAdaptation;
+  /** 주 포지션 전향으로 낮아진 OVR (원래 자리로 복귀하면 되찾음) */
+  primaryChangeLoss?: { from: Position; ovr: number };
   /** 육성으로 구종 구성이 바뀐 투수 (불러올 때 추정 구종으로 되돌리지 않음) */
   pitchArsenalCustomized?: boolean;
   /** 시즌/통산 포지션별 수비 출전 누적 경기 수 (반복 출전 숙련도 성장 추적) */

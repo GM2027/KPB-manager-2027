@@ -11,6 +11,8 @@ import {
   DevAssessment,
   DevProjectRequest,
   formatExpectedDuration,
+  getDisplayedSuccessChance,
+  getOwnDevProject,
   GAMES_PER_DEV_TICK,
   getPitchRemovalBlock,
   getPrimaryChangeBlock,
@@ -103,7 +105,7 @@ export const PlayerDevelopmentPanel: React.FC<Props> = ({ career, player, onUpda
   }, [open, career, player.id]);
 
   const editable = Boolean(onUpdateCareer) && player.teamId === career.playerTeamId;
-  const project = player.devProject;
+  const project = getOwnDevProject(player);
   const summary = project ? `${describeProject(project)} 진행 중 ${project.progress}%` : player.devHistory?.length ? `지난 이력 ${player.devHistory.length}건` : editable ? '새 구종·포지션·보직 훈련 지시' : '보유 구종과 숙련도 보기';
 
   const apply = (fn: () => CareerSave, text: string) => {
@@ -140,7 +142,7 @@ export const PlayerDevelopmentPanel: React.FC<Props> = ({ career, player, onUpda
         : view.positions.find((x) => x.pos === req.position)!.a;
       title = selection.title;
       block = a.block;
-      detail = `적합도 ${a.suitability} (${suitabilityLabel(a.suitability)}), 예상 기간 ${formatExpectedDuration(a.expectedTicks)}${req.kind === 'POSITION' ? '' : `, 성공 가능성 ${Math.round(a.successChance * 100)}%`}`;
+      detail = `적합도 ${a.suitability} (${suitabilityLabel(a.suitability)}), 예상 기간 ${formatExpectedDuration(a.expectedTicks)}${req.kind === 'POSITION' ? '' : `, 성공 가능성 ${Math.round(getDisplayedSuccessChance(req.kind, a.successChance) * 100)}%`}`;
       if (req.kind === 'ROLE') detail += '. 승인하면 보직이 바로 바뀌고, 적응할 때까지 구위와 제구가 조금 떨어집니다.';
       run = () => startDevelopmentProject(career, p.id, req);
       done = `${p.name} 선수 훈련 시작: ${title}`;
@@ -149,7 +151,7 @@ export const PlayerDevelopmentPanel: React.FC<Props> = ({ career, player, onUpda
       block = getPitchRemovalBlock(p, selection.pitch);
       detail = '이 구종을 더 던지지 않고 나머지 구종의 사용률을 늘립니다. 다시 쓰려면 새로 익혀야 합니다.';
       run = () => removePitchFromArsenal(career, p.id, selection.pitch);
-      done = `${p.name} 선수의 구종에서 ${selection.pitch}을(를) 제외했습니다.`;
+      done = `${p.name} 선수 구종 제외: ${selection.pitch}`;
     } else {
       const nextOvr = previewPrimaryChangeOvr(p, selection.position);
       title = `주 포지션을 ${POSITION_LABEL[selection.position]}로 변경`;

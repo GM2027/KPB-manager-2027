@@ -249,9 +249,20 @@
 - 변경된 파일: `src/engine/playerDevelopmentEngine.ts`·`pitchDevelopmentEffects.ts`(신규), `src/components/PlayerDevelopmentPanel.tsx`(신규), `positionEngine.ts`, `gamePlayEngine.ts`, `liveGameEngine.ts`, `simulator.ts`, `transactions.ts`, `deepFranchise.ts`, `stoveLeagueSpringCampEngine.ts`, `ootpRatingsEngine.ts`, `playbackPlanner.ts`, `pitchMixRevision.ts`, `kbo.ts`, `PlayerDetailModal.tsx`, `RosterLineupView.tsx`, `GameEditorView.tsx`
 - 테스트 결과: `playerDevelopment20261224.test.ts` 10개 항목 통과. 전체 테스트는 `supportConfig.test.ts`(이번 패치 전부터 실패)를 빼고 통과. 타입 검사·빌드 통과. 2시즌 실제 경기 시뮬레이션(시드 2개) 뒤 평균 OVR 64.64·64.83(이전 코드 64.60·64.68), POT 71.14·71.23(이전 71.06·71.06)
 - 미해결 문제
-  - `supportConfig.test.ts`가 기대하는 후원 링크 주소와 실제 설정 주소가 다름
   - 투타겸업 선수의 포지션·보직 전향은 기존 투타겸업 설정에서 관리하며 이 메뉴에서는 지원하지 않음
   - 선수단 화면의 빠른 보직 변경에는 적응 기간이 적용되지 않음(기존 동작 유지)
+
+### 2026-12-24 · 패치 2026.12.24-3 · 구종 개발·전향 버그 수정
+
+- 수정된 버그
+  - 보직 전향을 중단하거나 완전히 적응하지 못하면 구위·제구 감점이 영구히 남던 문제(팀 10경기마다 적응도 +3)
+  - 구속 훈련이 중계 최고 구속에 막히고 경기 능력에 반영되지 않던 문제
+  - 투타겸업 투수가 타자로 전환하면 구종 훈련이 취소되던 문제
+  - 이적·방출 전 과제가 새 과제를 막거나 구단 8건 제한에 포함되던 문제
+  - 주 포지션을 되돌려도 전향 때 낮아진 OVR이 복구되지 않던 문제
+  - 표시된 성공 가능성이 실제 확률과 다르던 문제, 동명이인이 스프링캠프 훈련 인원에 잘못 포함되던 문제
+  - `supportConfig.test.ts`가 옛 후원 링크 주소를 기대하던 문제(실제 링크는 2026-12-22에 변경됨)
+- 세이브: 선택 필드 `primaryChangeLoss` 추가, 변환 불필요
 
 ## 16. 프로젝트 인수인계 지시
 

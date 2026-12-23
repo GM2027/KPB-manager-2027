@@ -3761,7 +3761,7 @@ export function runSpringCamp(
     campSeason,
     `${campSeason}-02-20`,
     (p) => p.teamId !== next.playerTeamId || p.rosterTier === '1군' || invitedSet.has(p.id)
-  ).filter((name) => Object.values(next.players).some((p) => p.name === name && p.teamId === next.playerTeamId));
+  ).filter((p) => p.teamId === next.playerTeamId);
   if (devTrainees.length > 0) standoutNames.push(`구종·전향 훈련 ${devTrainees.length}명`);
 
   const detailedReport = buildDetailedSpringCampReport(

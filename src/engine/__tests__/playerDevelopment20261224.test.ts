@@ -16,6 +16,8 @@ import {
   cancelDevelopmentProject,
   changePrimaryPosition,
   getPitchRemovalBlock,
+  getDisplayedSuccessChance,
+  getOwnDevProject,
   getPrimaryChangeBlock,
   getRecommendedNewPitches,
   getRecommendedRoles,
@@ -398,6 +400,55 @@ function testLongRunStability() {
   console.log(`  12시즌: 이력 ${entries}건, 평균 OVR 변화 ${(gain / start.size).toFixed(2)}`);
 }
 
+/** 패치 2026.12.24-3 회귀 */
+function testRegressions() {
+  // 중단한 보직 전향의 적응 감점은 서서히 사라짐
+  const pit = mine(base).find((x) => x.role === '투수' && !assessRole(base, x, '롱릴리프').block)!;
+  let c = cloneCareerState(cancelDevelopmentProject(startDevelopmentProject(base, pit.id, { kind: 'ROLE', role: '롱릴리프' }), pit.id));
+  assert.ok(getDevelopmentPitchingEdge(c.players[pit.id], false).control < 0);
+  for (let g = 10; g <= 280; g += 10) tick(c, g);
+  assert.equal(c.players[pit.id].roleAdaptation!.value, 100);
+
+  // 구속 훈련도 경기 능력에 반영
+  const fast = cloneCareerState(base).players[pit.id];
+  fast.pitchArsenalCustomized = true;
+  const before = getPitcherSkills(fast, 0, 0, 0, true).stuff;
+  for (const x of pitchesOf(fast)) x.detail = { veloKmh: 3 };
+  assert.ok(getPitcherSkills(fast, 0, 0, 0, true).stuff > before);
+
+  // 이적 전 구단의 과제는 새 과제를 막지 않고 정리됨
+  const target = mine(base).find((x) => x.role === '투수' && !getRecommendedNewPitches(base, x, 1)[0]?.block)!;
+  const pitch = getRecommendedNewPitches(base, target, 1)[0].pitch;
+  c = cloneCareerState(startDevelopmentProject(base, target.id, { kind: 'NEW_PITCH', pitch }));
+  c.players[target.id].devProject!.teamId = 'KT';
+  assert.equal(getOwnDevProject(c.players[target.id]), null);
+  const again = startDevelopmentProject(c, target.id, { kind: 'NEW_PITCH', pitch }).players[target.id];
+  assert.equal(again.devProject?.teamId, 'LG');
+  assert.equal(again.devHistory?.length, 1);
+
+  // 투타겸업 선수가 타자로 전환해도 구종 과제 유지
+  c = cloneCareerState(startDevelopmentProject(base, target.id, { kind: 'NEW_PITCH', pitch }));
+  c.players[target.id].isTwoWay = true;
+  c.players[target.id].role = '타자';
+  advanceTeamDevelopmentInPlace(c, 'LG', 10, '2027-05-01');
+  assert.ok(c.players[target.id].devProject);
+
+  // 전향 뒤 원래 자리로 돌아오면 OVR 복구 (그 이상은 오르지 않음)
+  let restored = 0;
+  for (const h of mine(base).filter((x) => x.role === '타자' && x.position !== 'DH')) {
+    const at = h.position === '1B' ? 'LF' : '1B';
+    c = cloneCareerState(base);
+    c.players[h.id].positionProficiency = { ...c.players[h.id].positionProficiency, [at]: 85 };
+    c = cloneCareerState(changePrimaryPosition(c, h.id, at));
+    if (c.players[h.id].ability === h.ability) continue;
+    c.season += 1;
+    assert.equal(changePrimaryPosition(c, h.id, h.position).players[h.id].ability, h.ability);
+    if (++restored >= 3) break;
+  }
+  assert.ok(restored > 0);
+  assert.ok(getDisplayedSuccessChance('ROLE', 0.8) < 0.8 && getDisplayedSuccessChance('NEW_PITCH', 0.88) < 0.88);
+}
+
 const cases: [string, () => void][] = [
   ['습득 확률 차이', testChanceDiffersByPlayer],
   ['승인 필수·날짜 불변', testApprovalRequiredAndNoDateChange],
@@ -408,6 +459,7 @@ const cases: [string, () => void][] = [
   ['보직 전향', testRoleConversion],
   ['캠프·동시 과제', testCampsAndProjectLimit],
   ['기존 세이브', testOldSave],
+  ['버그 수정 회귀', testRegressions],
   ['장기 안정성', testLongRunStability],
 ];
 let failed = 0;
