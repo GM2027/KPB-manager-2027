@@ -20,7 +20,7 @@ function createEmptyFuturesStats(): FuturesPlayerStats {
 export function cancelActiveMlbPostingsForPlayerInPlace(
   career: CareerSave,
   playerId: string,
-  reason = '선수 이적/이탈로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.'
+  reason = '선수 이적/이탈로 인해 진행 중이던 APB 포스팅 공시가 자동 취소되었습니다.'
 ): boolean {
   let cancelled = false;
   for (const rec of career.postingRecords ?? []) {

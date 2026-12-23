@@ -2949,7 +2949,7 @@ export function processSeriesEventsAndComplaints(
         position: postingStar.position,
         reason: '포스팅희망',
         severity: '경고',
-        message: `${postingStar.name}(${postingStar.age}세, ${postingStar.serviceYears}년차) 선수가 시즌 종료 후 MLB 포스팅 도전에 구단의 적극적인 지원을 요청했습니다.`,
+        message: `${postingStar.name}(${postingStar.age}세, ${postingStar.serviceYears}년차) 선수가 시즌 종료 후 APB 포스팅 도전에 구단의 적극적인 지원을 요청했습니다.`,
         createdDate: dateStr,
         unresolvedSeries: 0,
       });
@@ -3335,7 +3335,7 @@ export function resolvePlayerComplaint(
       p.tradeRequested = false;
     } else if (action === '포스팅지원') {
       if (p.category !== '국내') {
-        throw new Error(`${p.name} 선수는 국내 선수가 아니므로 MLB 포스팅 지원 대상이 아닙니다.`);
+        throw new Error(`${p.name} 선수는 국내 선수가 아니므로 APB 포스팅 지원 대상이 아닙니다.`);
       }
       if (isPlayerActiveFaStatus(p)) {
         throw new Error(
@@ -3343,7 +3343,7 @@ export function resolvePlayerComplaint(
         );
       }
       if (hasPlayerAttemptedMlbPosting(next, p)) {
-        throw new Error(`${p.name} 선수는 이미 MLB 포스팅 신청 이력이 있어 재지원이 불가합니다.`);
+        throw new Error(`${p.name} 선수는 이미 APB 포스팅 신청 이력이 있어 재지원이 불가합니다.`);
       }
       p.postingRequested = true;
       p.morale = '만족';
@@ -3351,7 +3351,7 @@ export function resolvePlayerComplaint(
       p.form = Math.min(5, p.form + 2);
       p.tradeRequested = false;
       tState.fanSentiment = Math.min(100, (tState.fanSentiment ?? 65) + 3);
-      note = `${p.name} 시즌 후 MLB 포스팅 전폭 지원 약속 → 선수 컨디션 +2 · 팬 여론 호평`;
+      note = `${p.name} 시즌 후 APB 포스팅 전폭 지원 약속 → 선수 컨디션 +2 · 팬 여론 호평`;
     } else if (action === '트레이드수용') {
       p.tradeRequested = true;
       p.morale = '보통';
@@ -6437,7 +6437,7 @@ export function retirePlayerUniformNumber(
       if (review.isOneClubMan === false) {
         const clubLabel = (review.kboClubs ?? []).map((id) => KBO_TEAMS[id]?.shortName ?? id).join('·');
         throw new Error(
-          `${matchedPlayer.name} 선수는 KBO 타 구단 이적 이력${clubLabel ? `(${clubLabel})` : ''}이 있어 영구결번 지정이 불가합니다. KBO 한 구단 원클럽맨(MLB 경력 무관)만 영구결번할 수 있습니다.`
+          `${matchedPlayer.name} 선수는 KBO 타 구단 이적 이력${clubLabel ? `(${clubLabel})` : ''}이 있어 영구결번 지정이 불가합니다. KBO 한 구단 원클럽맨(APB 경력 무관)만 영구결번할 수 있습니다.`
         );
       }
       throw new Error(
@@ -8147,12 +8147,12 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
     fromKboTeamId: '키움',
     position: 'CF',
     role: '타자',
-    mlbTeam: '샌프란시스코 자이언츠',
+    mlbTeam: '샌프란시스코 골든스',
     seasonExported: 2024,
     contractYears: 6,
     guaranteedUsdMillions: 113,
     status: '메이저리그 주전',
-    latestStatLine: '샌프란시스코 자이언츠 (MLB) 시즌 대기',
+    latestStatLine: '샌프란시스코 골든스 (APB) 시즌 대기',
     lastUpdatedDate: '2027-03-25',
     mlbGames: 0,
     mlbAVG: 0,
@@ -8166,12 +8166,12 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
     fromKboTeamId: '키움',
     position: 'SS',
     role: '타자',
-    mlbTeam: '디트로이트 타이거스',
+    mlbTeam: '디트로이트 모터스',
     seasonExported: 2021,
     contractYears: 1,
     guaranteedUsdMillions: 5,
     status: '메이저리그 주전',
-    latestStatLine: '디트로이트 타이거스 (MLB) 시즌 대기',
+    latestStatLine: '디트로이트 모터스 (APB) 시즌 대기',
     lastUpdatedDate: '2027-03-25',
     mlbGames: 0,
     mlbAVG: 0,
@@ -8185,12 +8185,12 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
     fromKboTeamId: '키움',
     position: '2B',
     role: '타자',
-    mlbTeam: 'LA 다저스',
+    mlbTeam: 'LA 모나크스',
     seasonExported: 2025,
     contractYears: 3,
     guaranteedUsdMillions: 12.5,
     status: '메이저리그 로스터',
-    latestStatLine: 'LA 다저스 (MLB) 시즌 대기',
+    latestStatLine: 'LA 모나크스 (APB) 시즌 대기',
     lastUpdatedDate: '2027-03-25',
     mlbGames: 0,
     mlbAVG: 0,
@@ -8204,12 +8204,12 @@ export const INITIAL_MLB_EXPORTS: MlbExportPlayerRecord[] = [
     fromKboTeamId: '키움',
     position: '3B',
     role: '타자',
-    mlbTeam: '샌디에이고 파드리스',
+    mlbTeam: '샌디에이고 네비게이터스',
     seasonExported: 2026,
     contractYears: 4,
     guaranteedUsdMillions: 15,
     status: '메이저리그 주전',
-    latestStatLine: '샌디에이고 파드리스 (MLB) 시즌 대기',
+    latestStatLine: '샌디에이고 네비게이터스 (APB) 시즌 대기',
     lastUpdatedDate: '2027-03-25',
     mlbGames: 0,
     mlbAVG: 0,
@@ -8451,10 +8451,10 @@ export function recordMlbExportPlayer(
       ? '해외 FA'
       : isForeignOrAsianRoute
       ? isNpb
-        ? `${playerRoleLabel} NPB 진출`
+        ? `${playerRoleLabel} JPB 진출`
         : isMinor
         ? `${playerRoleLabel} 마이너리그 계약`
-        : `${playerRoleLabel} MLB 역수출`
+        : `${playerRoleLabel} APB 역수출`
       : '포스팅';
   const initialStatus: MlbExportPlayerRecord['status'] = isNpb
     ? guaranteedUsdMillions / Math.max(1, years) >= 1.4 || player.ability >= 78
@@ -8468,7 +8468,7 @@ export function recordMlbExportPlayer(
     ? '메이저리그 주전'
     : '메이저리그 로스터';
   const latestStatLine = isNpb
-    ? `${exportSeason}시즌 ${mlbTeam} NPB 1군 입단 확정 (${years}년 $${guaranteedUsdMillions}M)`
+    ? `${exportSeason}시즌 ${mlbTeam} JPB 1군 입단 확정 (${years}년 $${guaranteedUsdMillions}M)`
     : isMinor
     ? `${exportSeason}시즌 ${mlbTeam} 마이너리그 계약 입단 (스프링캠프 초청 · AAA 시작)`
     : `${exportSeason}시즌 ${mlbTeam} ${routeLabel} 입단 확정 (${years}년 $${guaranteedUsdMillions}M)`;
@@ -8506,10 +8506,10 @@ export function recordMlbExportPlayer(
     exportSeason,
     endSeason,
     isNpb
-      ? `${exportSeason} NPB ${mlbTeam} 1군 진출 (${years}년 $${guaranteedUsdMillions}M)`
+      ? `${exportSeason} JPB ${mlbTeam} 1군 진출 (${years}년 $${guaranteedUsdMillions}M)`
       : isMinor
       ? `${exportSeason} ${mlbTeam} 마이너리그 계약 (스프링캠프 초청 · 승격 시 $${guaranteedUsdMillions}M)`
-      : `${exportSeason} MLB ${routeLabel} 진출 (${years}년 $${guaranteedUsdMillions}M)`,
+      : `${exportSeason} APB ${routeLabel} 진출 (${years}년 $${guaranteedUsdMillions}M)`,
     targetLeague
   );
 
@@ -8523,8 +8523,8 @@ export function recordMlbExportPlayer(
       exportRoute === '해외FA' ? ('KBO출신(해외FA)' as const) : ('KBO출신(포스팅)' as const);
     const resolvedReturnRestrictionNote =
       exportRoute === '해외FA'
-        ? `KBO 해외 FA MLB 진출 (${KBO_TEAMS[fromTeamId].shortName} 출신) — 국내 복귀 시 전 구단 자유 계약(해외 FA 복귀)`
-        : `KBO 포스팅 MLB 진출 (${KBO_TEAMS[fromTeamId].shortName} 원소속) — 국내 복귀 시 원소속 구단 복귀 규정 적용`;
+        ? `KBO 해외 FA APB 진출 (${KBO_TEAMS[fromTeamId].shortName} 출신) — 국내 복귀 시 전 구단 자유 계약(해외 FA 복귀)`
+        : `KBO 포스팅 APB 진출 (${KBO_TEAMS[fromTeamId].shortName} 원소속) — 국내 복귀 시 원소속 구단 복귀 규정 적용`;
     const annualSalaryUsdThousands = Math.round((guaranteedUsdMillions / Math.max(1, years)) * 1000);
     const startCfg = determineInitialOverseasLeague({
       originCategory: resolvedOriginCategory,
@@ -8535,7 +8535,7 @@ export function recordMlbExportPlayer(
       guaranteedUsdMillions,
       clubName: mlbTeam,
     });
-    const cleanTransferNote = `MLB ${routeLabel} ${years}년 $${guaranteedUsdMillions}M 계약`;
+    const cleanTransferNote = `APB ${routeLabel} ${years}년 $${guaranteedUsdMillions}M 계약`;
     const mappedMilitary = mapKboPlayerMilitaryToOverseas(player);
     if (existing) {
       existing.originCategory = resolvedOriginCategory;
@@ -8751,16 +8751,16 @@ export function simulateMlbExportsAndOtherClubNews(
               : exp.mlbGames >= 20 && avg >= 0.265
                 ? 'NPB 1군 주전'
                 : 'NPB 1군 로스터';
-          exp.latestStatLine = `NPB 1군 ${exp.mlbGames}G 타율 ${avg.toFixed(3).replace(/^0/, '')} · ${exp.mlbHR}홈런 (${exp.mlbTeam})`;
+          exp.latestStatLine = `JPB 1군 ${exp.mlbGames}G 타율 ${avg.toFixed(3).replace(/^0/, '')} · ${exp.mlbHR}홈런 (${exp.mlbTeam})`;
         } else if (isMinorAaa) {
           const calledUp = exp.mlbGames >= 28 && avg >= 0.295 && rng.next() < 0.22;
           if (calledUp) {
             exp.status = '메이저리그 로스터';
-            exp.latestStatLine = `MLB 승격 · ${exp.mlbGames}G 타율 ${avg.toFixed(3).replace(/^0/, '')} · ${exp.mlbHR}홈런 (${exp.mlbTeam})`;
+            exp.latestStatLine = `APB 승격 · ${exp.mlbGames}G 타율 ${avg.toFixed(3).replace(/^0/, '')} · ${exp.mlbHR}홈런 (${exp.mlbTeam})`;
             pushNews(next, {
               date: dateStr,
               category: 'MLB소식',
-              headline: `[MLB 빅리그 콜업] 전 KBO ${exp.exportRoute === '아시아쿼터역수출' ? '아시아쿼터' : '외국인'} ${exp.playerName}, ${exp.mlbTeam} 메이저리그 승격!`,
+              headline: `[APB 빅리그 콜업] 전 KBO ${exp.exportRoute === '아시아쿼터역수출' ? '아시아쿼터' : '외국인'} ${exp.playerName}, ${exp.mlbTeam} APB 빅리그 승격!`,
               body: `마이너리그 계약으로 미국 무대에 재도전한 전 ${KBO_TEAMS[exp.fromKboTeamId].shortName} ${exp.playerName} 선수가 트리플A 호성적(타율 ${avg.toFixed(3).replace(/^0/, '')} · ${exp.mlbHR}홈런)을 바탕으로 ${exp.mlbTeam} 26인 로스터에 전격 콜업됐습니다.`,
               teamId: exp.fromKboTeamId,
               isHighlight: true,
@@ -8776,7 +8776,7 @@ export function simulateMlbExportsAndOtherClubNews(
               : exp.mlbGames >= 25 && avg >= 0.265
                 ? '메이저리그 주전'
                 : '메이저리그 로스터';
-          exp.latestStatLine = `MLB ${exp.mlbGames}G 타율 ${avg.toFixed(3).replace(/^0/, '')} · ${exp.mlbHR}홈런 (${exp.mlbTeam})`;
+          exp.latestStatLine = `APB ${exp.mlbGames}G 타율 ${avg.toFixed(3).replace(/^0/, '')} · ${exp.mlbHR}홈런 (${exp.mlbTeam})`;
         }
       } else {
         // 투수는 선발(SP: MLB 34G / NPB 28G) / 불펜(RP·CL: MLB 75G / NPB 65G) 분리 적용
@@ -8821,16 +8821,16 @@ export function simulateMlbExportsAndOtherClubNews(
               : exp.mlbGames >= (isStarter ? 7 : 14) && era <= (isStarter ? 3.55 : 3.25)
                 ? 'NPB 1군 주전'
                 : 'NPB 1군 로스터';
-          exp.latestStatLine = `NPB 1군 ${exp.mlbGames}G ${exp.mlbWins ?? 0}승 · ${exp.mlbSO ?? 0}K · ERA ${era.toFixed(2)} (${exp.mlbTeam})`;
+          exp.latestStatLine = `JPB 1군 ${exp.mlbGames}G ${exp.mlbWins ?? 0}승 · ${exp.mlbSO ?? 0}K · ERA ${era.toFixed(2)} (${exp.mlbTeam})`;
         } else if (isMinorAaa) {
           const calledUp = exp.mlbGames >= callUpMinG && era <= 3.15 && rng.next() < 0.22;
           if (calledUp) {
             exp.status = '메이저리그 로스터';
-            exp.latestStatLine = `MLB 승격 · ${exp.mlbGames}G ${exp.mlbWins ?? 0}승 · ${exp.mlbSO ?? 0}K · ERA ${era.toFixed(2)} (${exp.mlbTeam})`;
+            exp.latestStatLine = `APB 승격 · ${exp.mlbGames}G ${exp.mlbWins ?? 0}승 · ${exp.mlbSO ?? 0}K · ERA ${era.toFixed(2)} (${exp.mlbTeam})`;
             pushNews(next, {
               date: dateStr,
               category: 'MLB소식',
-              headline: `[MLB 빅리그 콜업] 전 KBO ${exp.exportRoute === '아시아쿼터역수출' ? '아시아쿼터' : '외국인'} ${exp.playerName}, ${exp.mlbTeam} 메이저리그 승격!`,
+              headline: `[APB 빅리그 콜업] 전 KBO ${exp.exportRoute === '아시아쿼터역수출' ? '아시아쿼터' : '외국인'} ${exp.playerName}, ${exp.mlbTeam} APB 빅리그 승격!`,
               body: `마이너리그 계약으로 도전을 이어온 전 ${KBO_TEAMS[exp.fromKboTeamId].shortName} ${exp.playerName} 투수가 트리플A 호투(ERA ${era.toFixed(2)} · ${exp.mlbSO ?? 0}K)에 힘입어 ${exp.mlbTeam} 빅리그 로스터에 승격됐습니다.`,
               teamId: exp.fromKboTeamId,
               isHighlight: true,
@@ -8846,7 +8846,7 @@ export function simulateMlbExportsAndOtherClubNews(
               : exp.mlbGames >= starterMinG && era <= (isStarter ? 3.85 : 3.55)
                 ? '메이저리그 주전'
                 : '메이저리그 로스터';
-          exp.latestStatLine = `MLB ${exp.mlbGames}G ${exp.mlbWins ?? 0}승 · ${exp.mlbSO ?? 0}K · ERA ${era.toFixed(2)} (${exp.mlbTeam})`;
+          exp.latestStatLine = `APB ${exp.mlbGames}G ${exp.mlbWins ?? 0}승 · ${exp.mlbSO ?? 0}K · ERA ${era.toFixed(2)} (${exp.mlbTeam})`;
         }
       }
       exp.lastUpdatedDate = dateStr;
@@ -9017,8 +9017,8 @@ export function processOffseasonOtherClubMlbPostings(
       pushNews(next, {
         date: dateStr,
         category: 'MLB소식',
-        headline: `[MLB 포스팅 결렬] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, 빅리그 협상 불발로 KBO 잔류`,
-        body: `포스팅 시스템을 통해 메이저리그 진출에 도전한 ${KBO_TEAMS[fromTeamId].name} ${target.name}(${target.position}, ${target.age}세)가 MLB 구단들과의 계약 규모·보장 조건 이견으로 30일 협상 마감 내 합의에 실패해 원소속 구단에 잔류합니다.`,
+        headline: `[APB 포스팅 결렬] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, 빅리그 협상 불발로 KBO 잔류`,
+        body: `포스팅 시스템을 통해 APB 빅리그 진출에 도전한 ${KBO_TEAMS[fromTeamId].name} ${target.name}(${target.position}, ${target.age}세)가 APB 구단들과의 계약 규모·보장 조건 이견으로 30일 협상 마감 내 합의에 실패해 원소속 구단에 잔류합니다.`,
         teamId: fromTeamId,
         isHighlight: false,
       });
@@ -9062,7 +9062,7 @@ export function processOffseasonOtherClubMlbPostings(
       incentiveBonusBillion: undefined,
       incentivePaid: false,
       optionBonusPaidBillion: 0,
-      note: `${seasonKey} MLB 포스팅 진출 (${mlbTeam} ${years}년 $${usdM}M)`,
+      note: `${seasonKey} APB 포스팅 진출 (${mlbTeam} ${years}년 $${usdM}M)`,
     };
     detachDepartedPlayerFromClubInPlace(next, target, fromTeamId);
 
@@ -9070,7 +9070,7 @@ export function processOffseasonOtherClubMlbPostings(
     pushNews(next, {
       date: dateStr,
       category: 'MLB소식',
-      headline: `[MLB 포스팅 진출 확정] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, ${mlbTeam}과 ${years}년 $${usdM}M 계약!`,
+      headline: `[APB 포스팅 진출 확정] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, ${mlbTeam}과 ${years}년 $${usdM}M 계약!`,
       body: `${KBO_TEAMS[fromTeamId].name} 간판 스타 ${target.name}(${target.position}, ${target.age}세)가 구단 승인을 거쳐 포스팅 시스템을 통해 ${mlbTeam} 유니폼을 입으며 빅리그 진출에 성공했습니다.`,
       teamId: fromTeamId,
       isHighlight: true,
@@ -9376,7 +9376,7 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
       position: p.position,
       reason: '포스팅희망',
       severity: '심각',
-      message: `${cycleSeason}시즌을 마친 ${p.name}(${p.age}세 · 능력 ${p.ability} · ${p.serviceYears}년차) 선수가 구단에 MLB 포스팅 시스템 공식 신청을 요청했습니다. [포스팅] 탭에서 즉시 공시하거나 잔류 면담을 진행하세요.`,
+      message: `${cycleSeason}시즌을 마친 ${p.name}(${p.age}세 · 능력 ${p.ability} · ${p.serviceYears}년차) 선수가 구단에 APB 포스팅 시스템 공식 신청을 요청했습니다. [포스팅] 탭에서 즉시 공시하거나 잔류 면담을 진행하세요.`,
       createdDate: dateStr,
       unresolvedSeries: 0,
       resolved: false,
@@ -9385,8 +9385,8 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
     pushNews(next, {
       date: dateStr,
       category: 'MLB소식',
-      headline: `[MLB 포스팅 요청] ${KBO_TEAMS[myTeam].shortName} ${p.name}, 시즌 종료 후 빅리그 도전 공식 요청`,
-      body: `7시즌 이상 자격을 갖춘 ${p.name}(${p.position}, ${p.age}세) 선수가 ${cycleSeason}시즌을 마치고 단장실에 MLB 포스팅 신청 허가를 요청했습니다. 구단이 승인하면 MLB 30개 구단 공개 입찰과 이적료 수익을 얻을 수 있습니다.`,
+      headline: `[APB 포스팅 요청] ${KBO_TEAMS[myTeam].shortName} ${p.name}, 시즌 종료 후 빅리그 도전 공식 요청`,
+      body: `7시즌 이상 자격을 갖춘 ${p.name}(${p.position}, ${p.age}세) 선수가 ${cycleSeason}시즌을 마치고 단장실에 APB 포스팅 신청 허가를 요청했습니다. 구단이 승인하면 APB 30개 구단 공개 입찰과 이적료 수익을 얻을 수 있습니다.`,
       teamId: myTeam,
       isHighlight: true,
     });

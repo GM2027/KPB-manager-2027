@@ -43,6 +43,10 @@ import {
 } from '../types/kbo';
 import { getHandednessBadgeClass, resolveCandidateHandedness } from '../utils/handedness';
 import { MlbTeamLogo } from './MlbTeamLogo';
+import {
+  formatOverseasClubName,
+  formatOverseasLeagueLabel as formatFictionalLeagueLabel,
+} from '../data/overseasLeagueBranding';
 
 interface AmateurAndOverseasViewProps {
   career: CareerSave;
@@ -288,10 +292,10 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
           <div>
             <h2 className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <Globe2 className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-              <span>아마추어 야구 · MLB 스카우팅 · 해외파 · KBO 규약 제107조</span>
+              <span>아마추어 야구 · APB 스카우팅 · 해외파 · KPB 규약 제107조</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              고교·대학 유망주와 전국 대회 결과, MLB 30개 구단 국제 아마추어 계약, 해외파 월별 성적 및 KBO 국내 복귀 2년 유예 규정을 통합 관리합니다.
+              고교·대학 유망주와 전국 대회 결과, APB 30개 구단 국제 아마추어 계약, 해외파 월별 성적 및 KPB 국내 복귀 2년 유예 규정을 통합 관리합니다.
             </p>
           </div>
 
@@ -658,7 +662,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                         <div className={`text-[11px] ${OVERSEAS_SIGN_STATUS_TONE[p.overseasStatus]}`}>
                           {p.overseasStatus === '없음'
                             ? `진로: ${p.careerPath}`
-                            : `MLB ${p.overseasStatus}${topMlbClub ? ` · ${topMlbClub}` : ''}`}
+                            : `APB ${p.overseasStatus}${topMlbClub ? ` · ${formatOverseasClubName(topMlbClub)}` : ''}`}
                         </div>
                         {p.overseasStatus !== '없음' && (
                           <div className="text-[10px] font-mono-stats text-slate-500">
@@ -774,10 +778,10 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Plane className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                  <span>MLB 구단 관심 · 협상 · 계약 확정 아마추어 유망주</span>
+                  <span>APB 구단 관심 · 협상 · 계약 확정 아마추어 유망주</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  계약 확정 전까지 KBO 드래프트 대상 자격을 유지하며, 확정 시에만 드래프트 풀에서 제외되고 동일 고유 ID로 해외파로 이관됩니다.
+                  계약 확정 전까지 KPB 드래프트 대상 자격을 유지하며, 확정 시에만 드래프트 풀에서 제외되고 동일 고유 ID로 해외파로 이관됩니다.
                 </p>
               </div>
               <span className="font-mono-stats text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
@@ -787,7 +791,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
 
             {mlbInterestedProspects.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-500">
-                현재 MLB 스카우트의 집중 관찰 대상 유망주가 없습니다.
+                현재 APB 스카우트의 집중 관찰 대상 유망주가 없습니다.
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
@@ -830,7 +834,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                       <div className="text-left sm:text-right shrink-0">
                         <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center sm:justify-end gap-1.5">
                           {topClub && <MlbTeamLogo teamName={topClub} size="xs" />}
-                          <span>{topClub ?? '복수 MLB 구단 관찰'}</span>
+                          <span>{topClub ? formatOverseasClubName(topClub) : '복수 APB 구단 관찰'}</span>
                         </div>
                         <div className="font-mono-stats text-[11px] text-emerald-700 dark:text-emerald-400">
                           예상 계약금 ${Math.round(offerUsd / 1000).toLocaleString()}K
@@ -847,7 +851,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
           <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3">
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
               <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span>MLB 30개 구단 국제 아마추어 보너스 풀 ({career.season})</span>
+              <span>APB 30개 구단 국제 아마추어 보너스 풀 ({career.season})</span>
             </h3>
             <div className="max-h-[480px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {mlbBudgets.map((club) => {
@@ -865,7 +869,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                       <MlbTeamLogo teamName={club.clubName} size="xs" />
                       <div className="min-w-0">
                         <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                          {club.clubName}
+                          {formatOverseasClubName(club.clubName)}
                         </div>
                         <div className="text-[10px] text-slate-500">
                           {club.division} · 선호 포지션: {club.focusRole}
@@ -898,7 +902,7 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                   해외파 한국인 선수 현황 ({filteredOverseas.length}명)
                 </h3>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  MLB · AAA · AA · High-A · Single-A · Rookie 6단계 자동 시뮬레이션 (14일 주기 승격·강등 검토)
+                  APB · AAA · AA · High-A · Single-A · Rookie 6단계 자동 시뮬레이션 (14일 주기 승격·강등 검토)
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1">
@@ -914,7 +918,9 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                     }`}
                   >
                     {lv === 'KBO복귀'
-                      ? `KBO복귀 (${overseasPlayers.filter((o) => o.status === 'KBO복귀완료').length})`
+                      ? `국내복귀 (${overseasPlayers.filter((o) => o.status === 'KBO복귀완료').length})`
+                      : lv === 'MLB'
+                      ? 'APB'
                       : lv}
                   </button>
                 ))}
@@ -1027,10 +1033,12 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                                         : MLB_LEAGUE_TONE[normLv] ?? 'bg-slate-600 text-white'
                                     }`}
                                   >
-                                    {ov.status === 'KBO복귀완료' ? 'KBO' : normLv}
+                                    {ov.status === 'KBO복귀완료' ? 'KPB' : formatFictionalLeagueLabel(normLv)}
                                   </span>
                                   <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[130px]">
-                                    {clubLabel}
+                                    {clubLabel.startsWith('전 ')
+                                      ? `전 ${formatOverseasClubName(clubLabel.slice(2))}`
+                                      : formatOverseasClubName(clubLabel)}
                                   </span>
                                 </div>
                                 <div className="text-[10px] text-slate-500 mt-0.5">
@@ -1110,18 +1118,18 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                     <div className="mt-2 text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span>소속:</span>
-                        <strong>{selectedOverseas.clubName}</strong>
+                        <strong>{formatOverseasClubName(selectedOverseas.clubName)}</strong>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold font-mono-stats ${
                             MLB_LEAGUE_TONE[formatOverseasLeagueLabel(selectedOverseas.league)] ?? 'bg-slate-600 text-white'
                           }`}
                         >
-                          {formatOverseasLeagueLabel(selectedOverseas.league)}
+                          {formatFictionalLeagueLabel(formatOverseasLeagueLabel(selectedOverseas.league))}
                         </span>
                         <span>({selectedOverseas.status})</span>
                         {selectedOverseas.rehabFromLeague && (
                           <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                            · {formatOverseasLeagueLabel(selectedOverseas.rehabFromLeague)} 복귀 재활중
+                            · {formatFictionalLeagueLabel(formatOverseasLeagueLabel(selectedOverseas.rehabFromLeague))} 복귀 재활중
                           </span>
                         )}
                       </div>
@@ -1265,10 +1273,10 @@ export const AmateurAndOverseasView: React.FC<AmateurAndOverseasViewProps> = ({
                                           MLB_LEAGUE_TONE[lvLabel] ?? 'bg-slate-600 text-white'
                                         }`}
                                       >
-                                        {lvLabel}
+                                        {formatFictionalLeagueLabel(lvLabel)}
                                       </span>
                                       {overseasStatsTab === 'season' && (
-                                        <span className="text-[10px] text-slate-500">{row.clubName}</span>
+                                        <span className="text-[10px] text-slate-500">{formatOverseasClubName(row.clubName)}</span>
                                       )}
                                     </td>
                                     <td className="py-1.5 px-2 text-right">{row.g}</td>

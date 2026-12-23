@@ -88,6 +88,7 @@ import {
 import { CareerSave, Player } from '../types/kbo';
 import { CountryFlag, NationalityBadge } from './CountryFlag';
 import { MlbTeamLogo } from './MlbTeamLogo';
+import { formatOverseasClubName, sanitizeOverseasDisplayText } from '../data/overseasLeagueBranding';
 import { OotpRatingsPanel } from './OotpRatingsPanel';
 import {
   BatterSprayChart,
@@ -1175,7 +1176,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {mlbSeasons > 0 && (
                         <span className="px-1.5 py-0.5 rounded border border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300 text-[10px] font-bold font-mono-stats">
-                          MLB 통산 {mlbSeasons}시즌
+                          APB 통산 {mlbSeasons}시즌
                         </span>
                       )}
                       {player.isOneClubMan && (
@@ -1196,9 +1197,12 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                           ? `${h.fromSeason}`
                           : `${h.fromSeason}~${h.toSeason}`;
                       const cleanLabel = isMlb || isNpb
-                        ? h.teamLabel
-                            .replace(/\s*\((?:MLB|NPB)\)\s*$/i, '')
-                            .replace(/^(?:MLB|NPB)\s+/i, '')
+                        ? formatOverseasClubName(
+                            h.mlbTeamName ??
+                              h.teamLabel
+                                .replace(/\s*\((?:MLB|NPB|APB|JPB)\)\s*$/i, '')
+                                .replace(/^(?:MLB|NPB|APB|JPB)\s+/i, '')
+                          )
                         : h.teamLabel || h.teamId || '미상';
 
                       const transferTag =
@@ -1211,7 +1215,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                         `${cleanLabel} (${seasonRange})`,
                         transferTag,
                         h.endDate ? `종료 ${h.endDate}` : undefined,
-                        h.note,
+                        h.note ? sanitizeOverseasDisplayText(h.note) : undefined,
                       ]
                         .filter(Boolean)
                         .join(' · ');
@@ -1222,11 +1226,11 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                           {isNpb ? (
                             <span
                               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-amber-500/45 bg-amber-500/10 dark:bg-amber-950/60 text-amber-900 dark:text-amber-100"
-                              title={`NPB · ${detailTitle}`}
+                              title={`JPB · ${detailTitle}`}
                             >
                               <MlbTeamLogo teamName={h.mlbTeamName ?? cleanLabel} size="xs" />
                               <span className="text-[9px] font-black tracking-tight px-1 py-px rounded bg-amber-600 text-white leading-none">
-                                NPB
+                                JPB
                               </span>
                               <span className="font-bold">{cleanLabel}</span>
                               <span className="font-mono-stats text-amber-700 dark:text-amber-300">
@@ -1236,11 +1240,11 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                           ) : isMlb ? (
                             <span
                               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-sky-500/40 bg-sky-500/10 dark:bg-sky-950/60 text-sky-900 dark:text-sky-100"
-                              title={`MLB · ${detailTitle}`}
+                              title={`APB · ${detailTitle}`}
                             >
                               <MlbTeamLogo teamName={h.mlbTeamName ?? cleanLabel} size="xs" />
                               <span className="text-[9px] font-black tracking-tight px-1 py-px rounded bg-sky-700 text-white leading-none">
-                                MLB
+                                APB
                               </span>
                               <span className="font-bold">{cleanLabel}</span>
                               <span className="font-mono-stats text-sky-700 dark:text-sky-300">
@@ -1366,7 +1370,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
                       <Globe2 className="w-3.5 h-3.5" />
-                      <span>MLB · 마이너리그 해외 성적 ({ovRows.length}기록)</span>
+                      <span>APB · 마이너리그 해외 성적 ({ovRows.length}기록)</span>
                     </span>
                     <span className="text-[10px] text-slate-500 font-mono-stats">
                       {matchedOv.originCategory}
@@ -1416,9 +1420,9 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                                       : 'bg-slate-600 text-white'
                                   }`}
                                 >
-                                  {lv}
+                                  {lv === 'MLB' ? 'APB' : lv === 'NPB' ? 'JPB' : lv}
                                 </span>
-                                <span className="text-slate-600 dark:text-slate-300">{row.clubName}</span>
+                                <span className="text-slate-600 dark:text-slate-300">{formatOverseasClubName(row.clubName)}</span>
                               </td>
                               <td className="py-1 px-1.5 text-right">{row.g}</td>
                               {matchedOv.role === '타자' ? (

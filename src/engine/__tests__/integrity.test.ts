@@ -1451,7 +1451,7 @@ function runAllTests() {
   for (const club of MLB_CLUBS) {
     const meta = MLB_TEAM_META[club];
     assert.ok(meta, `Missing MLB_TEAM_META for ${club}`);
-    assert.ok(meta.mlbId > 0 && meta.koreanName.length > 0 && meta.abbr.length >= 2);
+    assert.ok(meta.league === 'APB' && meta.koreanName.length > 0 && meta.abbr.length >= 2 && meta.motif && meta.crestShape);
   }
 
   // 27. All 12 New Features Verification:
@@ -3126,7 +3126,7 @@ function runAllTests() {
       'MLB exported foreign pitcher must be logged in mlbExports'
     );
     assert.ok(
-      (sNext1.newsFeed ?? []).some((n) => n.headline.includes('MLB') && n.body.includes(userForeignPitcher.name)),
+      (sNext1.newsFeed ?? []).some((n) => /(?:APB|JPB|MLB|NPB)/.test(n.headline) && n.body.includes(userForeignPitcher.name)),
       'MLB export breaking news must be generated'
     );
     // Advance a second consecutive season to confirm zero regression
@@ -4104,19 +4104,22 @@ function runAllTests() {
       assert.ok(theme.bannerFrom && theme.bannerTo && theme.rgbDark && theme.primaryDark);
     }
 
-    // Detroit Tigers official logo matching across Korean/English variants (#23)
+    // Detroit Motorcars (legacy Detroit Tigers aliases) fictional APB emblem matching across Korean/English variants (#23)
     for (const detAlias of [
+      'Detroit Motorcars',
+      '디트로이트 모터스',
       'Detroit Tigers',
       '디트로이트 타이거즈',
       '디트로이트 타이거스',
       '디트로이트 산하',
       'MLB 디트로이트 타이거스 · AAA 톨레도 머드헨스',
+      'DTM',
       'DET',
     ]) {
       const meta = getMlbClubMeta(detAlias);
-      assert.equal(meta.mlbId, 116, `Expected mlbId 116 for '${detAlias}', got ${meta.mlbId}`);
-      assert.equal(meta.abbr, 'DET');
-      assert.equal(meta.espnAbbr, 'det');
+      assert.equal(meta.league, 'APB', `Expected APB league for '${detAlias}', got ${meta.league}`);
+      assert.equal(meta.abbr, 'DTM');
+      assert.equal(meta.koreanName, '디트로이트 모터스');
     }
   }
 
@@ -4159,7 +4162,7 @@ function runAllTests() {
     const reyes54 = all54.find((p) => p.name === '레이예즈' || p.name === '빅텐 레이예즈');
     assert.ok(reyes54, '레이예즈 must exist');
     const reyesMlb = (reyes54!.careerTeamHistory ?? []).filter(isMlbHistoryEntry);
-    assert.ok(reyesMlb.length >= 1 && reyesMlb[0].mlbTeamName === 'Detroit Tigers');
+    assert.ok(reyesMlb.length >= 1 && reyesMlb[0].mlbTeamName === 'Detroit Motorcars');
     assert.equal(countDistinctMlbSeasons(reyes54!.careerTeamHistory), 5, '레이예즈 MLB 5시즌 (2018~2022)');
 
     const austin54 = all54.find((p) => p.name === '오스턴' || p.name === '오스턴 둔');
@@ -13312,7 +13315,7 @@ function runNewsVisualAssetAndResolverTests() {
   );
   assert.equal(mlbVis.layout, 'mlb_spotlight');
   assert.equal(mlbVis.theme, 'mlb');
-  assert.equal(mlbVis.mlbTeamName, 'San Francisco Giants');
+  assert.equal(mlbVis.mlbTeamName, 'San Francisco Goldens');
   assert.ok(
     Boolean(mlbVis.externalPortraitUrl || mlbVis.matchedPlayer),
     'MLB article for 이정휘 must resolve a player portrait'
@@ -15241,10 +15244,13 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
 
   // --- Foreign & Asian Quota NPB + MLB Reverse-Export Regression ---
   {
-    // 1) NPB club logo meta lookup must not collide with MLB Tigers/Giants
-    assert.equal(getMlbClubMeta('한신 타이거즈').abbr, 'HT', 'Hanshin Tigers must resolve to NPB HT emblem');
-    assert.equal(getMlbClubMeta('요미우리 자이언츠').abbr, 'YG', 'Yomiuri Giants must resolve to NPB YG emblem');
-    assert.equal(getMlbClubMeta('후쿠오카 소프트뱅크 호크스').abbr, 'SB');
+    // 1) JPB (legacy NPB) club logo meta lookup must not collide with APB clubs & supports legacy aliases
+    assert.equal(getMlbClubMeta('한신 타이거즈').abbr, 'OSB', 'Legacy Hanshin Tigers must resolve to JPB OSB emblem');
+    assert.equal(getMlbClubMeta('오사카 뱅갈스').abbr, 'OSB', 'Osaka Bengals must resolve to JPB OSB emblem');
+    assert.equal(getMlbClubMeta('요미우리 자이언츠').abbr, 'TKO', 'Legacy Yomiuri Giants must resolve to JPB TKO emblem');
+    assert.equal(getMlbClubMeta('도쿄 오렌지스').abbr, 'TKO', 'Tokyo Oranges must resolve to JPB TKO emblem');
+    assert.equal(getMlbClubMeta('후쿠오카 소프트뱅크 호크스').abbr, 'FKF');
+    assert.equal(getMlbClubMeta('후쿠오카 팔콘스').abbr, 'FKF');
 
     // 2) Asian Quota qualification thresholds (standout pitcher & batter qualify for NPB/MLB; ordinary stays in KBO)
     const cAq = createNewCareer({ teamId: 'LG', gmName: '아쿼해외검증', seed: 94101 });
@@ -15414,8 +15420,8 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
     );
     assert.ok(updatedNpbRec && updatedNpbRec.mlbGames > 0, 'NPB export must accumulate games during regular season');
     assert.ok(
-      updatedNpbRec!.latestStatLine.startsWith('NPB 1군'),
-      `NPB export stat line must stay NPB 1군 (got "${updatedNpbRec!.latestStatLine}")`
+      updatedNpbRec!.latestStatLine.startsWith('JPB 1군'),
+      `JPB export stat line must stay JPB 1군 (got "${updatedNpbRec!.latestStatLine}")`
     );
   }
 
@@ -15626,10 +15632,10 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
       },
       cOpen
     );
-    assert.equal(npbNewsVis.mlbTeamName, '한신 타이거즈', 'NPB transfer news must resolve NPB club emblem');
+    assert.equal(npbNewsVis.mlbTeamName, '오사카 뱅갈스', 'JPB transfer news must resolve fictional JPB club emblem');
     assert.ok(
-      npbNewsVis.caption.startsWith('NPB · 한신 타이거즈'),
-      `NPB news visual caption must use NPB prefix (got "${npbNewsVis.caption}")`
+      npbNewsVis.caption.startsWith('JPB · 오사카 뱅갈스'),
+      `JPB news visual caption must use JPB prefix (got "${npbNewsVis.caption}")`
     );
 
     // 4) sanitizeDepartedPlayersInPlace must recognize npb-${season}-${pid} IDs and wipe stale prior-season stats
@@ -15804,16 +15810,18 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
       'Exhibition games must populate starterLine, batterLine, mvpName, and exact inning-summed boxscore report'
     );
 
-    // 7) 12개 공식 NPB 구단 실제 로고 에셋 매핑 및 파일 존재 검증
+    // 7) 12개 가상 JPB 구단 오리지널 엠블럼 메타 매핑 및 실존 NPB 로고 파일 제거 검증
     for (const npbClub of NPB_CLUBS) {
       const npbMeta = getMlbClubMeta(npbClub);
-      assert.ok(npbMeta.npbCode, `NPB club '${npbClub}' must map to an official npbCode`);
-      const logoFile = path.resolve(process.cwd(), 'public', 'logos', 'npb', `logo_${npbMeta.npbCode}.gif`);
-      assert.ok(
-        existsSync(logoFile) && statSync(logoFile).size > 1000,
-        `Official NPB logo asset must exist for '${npbClub}' at ${logoFile}`
-      );
+      assert.equal(npbMeta.league, 'JPB', `JPB club '${npbClub}' must map to JPB league`);
+      assert.ok(npbMeta.npbCode && npbMeta.abbr.length >= 2, `JPB club '${npbClub}' must have valid fictional code/abbr`);
+      assert.ok(npbMeta.motif && npbMeta.crestShape, `JPB club '${npbClub}' must have custom vector crest metadata`);
     }
+    assert.equal(
+      existsSync(path.resolve(process.cwd(), 'public', 'logos', 'npb')),
+      false,
+      'Real NPB logo files must be removed from public/logos/npb'
+    );
 
     // 8) MLB 배지훈 vs 신인 드래프트 동명이인 배지훈 뉴스 프로필 오매칭 방지 검증
     const cHomo = createNewCareer({ teamId: 'LG', gmName: '동명이인검증', seed: 202799 });
@@ -15856,7 +15864,7 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
       mlbBaeVisual.externalPortraitUrl?.includes('/portraits/kbo/OVERSEAS/'),
       `MLB Bae Ji-hwan news must resolve real OVERSEAS portrait (got ${mlbBaeVisual.externalPortraitUrl})`
     );
-    assert.equal(mlbBaeVisual.externalClubName, '밀워키 브루어스');
+    assert.equal(mlbBaeVisual.externalClubName, '밀워키 파운더스');
 
     const rookieBaeVisual = resolveNewsArticleVisual(
       {

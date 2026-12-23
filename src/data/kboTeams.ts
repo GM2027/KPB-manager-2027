@@ -1,6 +1,7 @@
 import { SeededRng } from '../engine/rng';
 import { CareerSave, ChampionRecord, FuturesTeamId, TeamId, TeamInfo, VirtualForeignPoolItem } from '../types/kbo';
 import { resolveForeignCandidateHandedness } from '../utils/handedness';
+import { APB_CLUBS, JPB_CLUBS } from './overseasLeagueBranding';
 import {
   allocateUniqueVirtualForeignPortraitUrl,
   pickNationalityWithAvailablePortrait,
@@ -490,7 +491,7 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
     id: 'scout-woodford',
     name: '제이준 우드포도',
     nationality: '미국',
-    previousLeagueClub: 'MLB 피츠버그 파이리츠 · AAA 인디애나폴리스',
+    previousLeagueClub: 'APB 피츠버그 스틸맨 · AAA 인디애나폴리스',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -502,13 +503,13 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
     suggestedTotalUsd: 850000,
     suggestedSigningBonusUsd: 200000,
     suggestedSalaryUsd: 650000,
-    scoutingNote: 'MLB 통산 80+경기 등판 우완 선발 후보',
+    scoutingNote: 'APB 통산 80+경기 등판 우완 선발 후보',
   },
   {
     id: 'scout-zimmermann',
     name: '브루즈 짐머멘',
     nationality: '미국',
-    previousLeagueClub: 'MLB 볼티모어 오리올스 · AAA 노퍽 타이즈',
+    previousLeagueClub: 'APB 볼티모어 베이호크스 · AAA 노퍽 타이즈',
     category: '외국인',
     role: '투수',
     position: 'SP',
@@ -520,7 +521,7 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
     suggestedTotalUsd: 750000,
     suggestedSigningBonusUsd: 150000,
     suggestedSalaryUsd: 600000,
-    scoutingNote: 'MLB 선발 경험 갖춘 안정형 좌완 후보',
+    scoutingNote: 'APB 선발 경험 갖춘 안정형 좌완 후보',
   },
 ];
 
@@ -546,27 +547,27 @@ const VIRTUAL_FOREIGN_NAME_POOLS: Record<
   },
 };
 const VIRTUAL_WESTERN_CLUBS = [
-  'AAA 라스베이거스 에비에이터스 (애슬레틱스 산하)',
+  'AAA 라스베이거스 에비에이터스 (새크라멘토 오크스 산하)',
   'AAA 새크라멘토 리버캣츠 (샌프란시스코 산하)',
-  'MLB 시카고 화이트삭스 · AAA 샬럿',
+  'APB 시카고 사우스사이더스 · AAA 샬럿',
   'AAA 엘패소 치와와스 (샌디에이고 산하)',
-  'MLB 콜로라도 로키스 · AAA 앨버커키',
+  'APB 콜로라도 서밋츠 · AAA 앨버커키',
   'AAA 타코마 레이니어스 (시애틀 산하)',
   'AAA 리하이밸리 아이언피그스 (필라델피아 산하)',
-  'MLB 마이애미 말린스 · AAA 잭슨빌',
-  'AAA 오클라호마시티 코메츠 (LA 다저스 산하)',
+  'APB 마이애미 리프스 · AAA 잭슨빌',
+  'AAA 오클라호마시티 코메츠 (LA 모나크스 산하)',
   'AAA 슈거랜드 스페이스 카우보이스 (휴스턴 산하)',
   'LMB 디아블로스 로호스 델 멕시코 (멕시코리그)',
   'AAA 그위넷 스트라이퍼스 (애틀랜타 산하)',
 ];
 const VIRTUAL_ASIAN_PLAYERS = [
-  { name: '사토 류세이', nat: '일본', club: 'NPB 사이타마 세이부 라이온즈 (2군)', role: '투수' as const, pos: 'SP' as const, note: '일본 독립/NPB 2군 출신 제구형 우완 (가상)' },
-  { name: '다카하시 켄토', nat: '일본', club: 'NPB 요코하마 DeNA 베이스타즈', role: '투수' as const, pos: 'RP' as const, note: '152km/h 스플리터 구사 필승조 우완 (가상)' },
+  { name: '사토 류세이', nat: '일본', club: 'JPB 사이타마 킹스 (2군)', role: '투수' as const, pos: 'SP' as const, note: '일본 독립/JPB 2군 출신 제구형 우완 (가상)' },
+  { name: '다카하시 켄토', nat: '일본', club: 'JPB 요코하마 블루스타즈', role: '투수' as const, pos: 'RP' as const, note: '152km/h 스플리터 구사 필승조 우완 (가상)' },
   { name: '린즈웨이', nat: '대만', club: 'CPBL 중신 브라더스', role: '투수' as const, pos: 'SP' as const, note: '대만 대표팀 경력 좌완 선발 유망주 (가상)' },
-  { name: '천위하오', nat: '대만', club: 'CPBL 웨이취안 드래곤스', role: '타자' as const, pos: 'RF' as const, note: '컨택·주루 겸비 아시아쿼터 외야수 (가상)' },
+  { name: '천위하오', nat: '대만', club: 'CPBL 웨이취안 나고야 와이번스', role: '타자' as const, pos: 'RF' as const, note: '컨택·주루 겸비 아시아쿼터 외야수 (가상)' },
   { name: '매튜 콜린스', nat: '호주', club: 'ABL 멜버른 에이시스', role: '투수' as const, pos: 'SP' as const, note: 'ABL 다승왕 출신 이닝이터 우완 (가상)' },
   { name: '리암 터너', nat: '호주', club: 'ABL 시드니 블루삭스', role: '타자' as const, pos: 'LF' as const, note: '장타력과 강한 송구를 갖춘 호주 대표팀 외야수 (가상)' },
-  { name: '나카무라 다이키', nat: '일본', club: 'NPB 오릭스 버펄로스 (2군)', role: '타자' as const, pos: '3B' as const, note: '강한 어깨와 선구안 갖춘 코너 내야수 (가상)' },
+  { name: '나카무라 다이키', nat: '일본', club: 'JPB 간사이 바이슨스 간사이 바이슨스 (2군)', role: '타자' as const, pos: '3B' as const, note: '강한 어깨와 선구안 갖춘 코너 내야수 (가상)' },
   { name: '우전하오', nat: '대만', club: 'CPBL 퉁이 라이온즈', role: '투수' as const, pos: 'RP' as const, note: '날카로운 슬라이더를 구사하는 대만 우완 불펜 (가상)' },
 ];
 
@@ -589,7 +590,7 @@ export function generateVirtualForeignMarket(
     { role: '투수', pos: 'SP', nat: '미국', style: '최고 154km/h 파워피처 · 트리플A 선발' },
     { role: '투수', pos: 'SP', nat: '도미니카', style: '싱커·슬라이더 땅볼 유도형 이닝이터' },
     { role: '투수', pos: 'SP', nat: '베네수엘라', style: '안정된 커맨드와 체인지업 구사 좌완 선발' },
-    { role: '투수', pos: 'SP', nat: '쿠바', style: 'MLB 불펜/스윙맨 경력 하이업사이드 우완' },
+    { role: '투수', pos: 'SP', nat: '쿠바', style: 'APB 불펜/스윙맨 경력 하이업사이드 우완' },
     { role: '타자', pos: '1B', nat: '도미니카', style: '30홈런 잠재력의 장타 특화 1루 거포' },
     { role: '타자', pos: 'RF', nat: '쿠바', style: '강한 어깨와 중장거리 갭파워 겸비 코너 외야' },
     { role: '타자', pos: 'LF', nat: '미국', style: '높은 출루율과 20-20 가능 5툴형 외야수' },
@@ -668,9 +669,9 @@ export function generateVirtualForeignMarket(
       overseasLeagueTier,
       overseasCareerSummary:
         overseasLeagueTier === 'MLB_REG'
-          ? `MLB 빅리그 실전 경력 보유 (${prevClub})`
+          ? `APB 빅리그 실전 경력 보유 (${prevClub})`
           : overseasLeagueTier === 'MLB_40MAN'
-          ? `MLB 40인 로스터 · AAA 주축 (${prevClub})`
+          ? `APB 40인 로스터 · AAA 주축 (${prevClub})`
           : `AAA 마이너리그 상위 레벨 (${prevClub})`,
       signingDifficulty,
       adaptationRisk,
@@ -762,53 +763,9 @@ export function generateVirtualForeignMarket(
   return results;
 }
 
-export const MLB_CLUBS: string[] = [
-  'New York Yankees',
-  'Los Angeles Dodgers',
-  'San Diego Padres',
-  'San Francisco Giants',
-  'Boston Red Sox',
-  'Seattle Mariners',
-  'Toronto Blue Jays',
-  'Chicago Cubs',
-  'Atlanta Braves',
-  'Houston Astros',
-  'Philadelphia Phillies',
-  'New York Mets',
-  'Texas Rangers',
-  'Baltimore Orioles',
-  'Minnesota Twins',
-  'Arizona Diamondbacks',
-  'St. Louis Cardinals',
-  'Cleveland Guardians',
-  'Detroit Tigers',
-  'Tampa Bay Rays',
-  'Kansas City Royals',
-  'Milwaukee Brewers',
-  'Cincinnati Reds',
-  'Pittsburgh Pirates',
-  'Los Angeles Angels',
-  'Athletics',
-  'Washington Nationals',
-  'Miami Marlins',
-  'Chicago White Sox',
-  'Colorado Rockies',
-];
+export const MLB_CLUBS: string[] = [...APB_CLUBS];
 
-export const NPB_CLUBS: string[] = [
-  '요미우리 자이언츠',
-  '한신 타이거즈',
-  '후쿠오카 소프트뱅크 호크스',
-  '오릭스 버팔로즈',
-  '지바 롯데 마린스',
-  '요코하마 DeNA 베이스타즈',
-  '도쿄 야쿠르트 스왈로즈',
-  '홋카이도 니혼햄 파이터즈',
-  '주니치 드래곤즈',
-  '히로시마 도요 카프',
-  '사이타마 세이부 라이온즈',
-  '도호쿠 라쿠텐 골든이글스',
-];
+export const NPB_CLUBS: string[] = [...JPB_CLUBS];
 
 export interface FuturesTeamMeta {
   teamId: TeamId | '상무' | '울산';

@@ -101,6 +101,7 @@ import {
 import { ContractApprovalModal } from './ContractApprovalModal';
 import { CountryFlag, NationalityBadge } from './CountryFlag';
 import { MlbTeamLogo } from './MlbTeamLogo';
+import { formatOverseasClubName, sanitizeOverseasDisplayText } from '../data/overseasLeagueBranding';
 import { CampReportItem, SpringCampGameReportModal } from './SpringCampGameReportModal';
 import { TeamLogo } from './TeamLogo';
 import { PreseasonUniformReminder } from './UniformNumberBoard';
@@ -1403,14 +1404,14 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                   if (myMlbExports.length === 0) return null;
                   return (
                     <div className="p-2 rounded bg-indigo-100/70 dark:bg-indigo-950/50 border border-indigo-300/70 dark:border-indigo-700 text-[11px] text-indigo-800 dark:text-indigo-200 font-semibold">
-                      MLB · NPB 해외 이탈:{' '}
+                      APB · JPB 해외 이탈:{' '}
                       {myMlbExports
                         .map((e) =>
                           e.targetLeague === 'NPB' || e.contractTier === 'NPB계약'
-                            ? `${e.playerName} → ${e.mlbTeam} (NPB ${e.contractYears}년 $${e.guaranteedUsdMillions}M)`
+                            ? `${e.playerName} → ${formatOverseasClubName(e.mlbTeam)} (JPB ${e.contractYears}년 $${e.guaranteedUsdMillions}M)`
                             : e.contractTier === '마이너계약'
-                            ? `${e.playerName} → ${e.mlbTeam} (마이너리그 계약·초청, 승격 시 $${e.guaranteedUsdMillions}M)`
-                            : `${e.playerName} → ${e.mlbTeam} (MLB ${e.contractYears}년 $${e.guaranteedUsdMillions}M)`
+                            ? `${e.playerName} → ${formatOverseasClubName(e.mlbTeam)} (마이너리그 계약·초청, 승격 시 $${e.guaranteedUsdMillions}M)`
+                            : `${e.playerName} → ${formatOverseasClubName(e.mlbTeam)} (APB ${e.contractYears}년 $${e.guaranteedUsdMillions}M)`
                         )
                         .join(', ')}
                     </div>
@@ -1455,7 +1456,7 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                               {quote.alreadyRenewedForTarget
                                 ? `${quote.targetSeason} 재계약 완료`
                                 : ev.tier === '마이너계약유력'
-                                ? 'NPB·MLB 오퍼 관심 · 잔류협상'
+                                ? 'JPB·APB 오퍼 관심 · 잔류협상'
                                 : ev.tier === '부진_교체검토'
                                 ? '부진 · 해지/할인유지'
                                 : '재계약 추천'}
@@ -2269,7 +2270,7 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                   </span>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                     <MapPin className="w-4 h-4 text-emerald-500" />
-                    <span>2차 실전 캠프 (청백전 · NPB/KBO 평가전 {secondMatchesPlayed}/{MAX_SECOND_MATCHES}G)</span>
+                    <span>2차 실전 캠프 (청백전 · JPB/KPB 평가전 {secondMatchesPlayed}/{MAX_SECOND_MATCHES}G)</span>
                   </h3>
                 </div>
                 {isSecondCampCompleted && activeCamp?.secondCampLocation ? (
@@ -2395,7 +2396,7 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                               : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
                           }`}
                         >
-                          {m.matchNo}차전 · {m.kind}
+                          {m.matchNo}차전 · {m.kind === 'NPB 평가전' ? 'JPB 평가전' : m.kind}
                         </span>
                         <span className="font-mono-stats text-[10px] text-slate-400">{m.date}</span>
                       </div>
@@ -2406,7 +2407,11 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                           ) : m.opponentTeamId ? (
                             <TeamLogo teamId={m.opponentTeamId} size="xs" />
                           ) : null}
-                          <span className="truncate">{m.opponentLabel}</span>
+                          <span className="truncate">
+                            {m.kind === 'NPB 평가전'
+                              ? `JPB ${formatOverseasClubName(m.opponentLabel)}`
+                              : sanitizeOverseasDisplayText(m.opponentLabel)}
+                          </span>
                         </span>
                         <span
                           className={`font-mono-stats shrink-0 ${

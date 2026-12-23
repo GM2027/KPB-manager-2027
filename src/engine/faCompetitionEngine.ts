@@ -1432,7 +1432,7 @@ function finalizeOverseasFaMlbSigningInPlace(
     incentiveBonusBillion: undefined,
     incentivePaid: false,
     optionBonusPaidBillion: 0,
-    note: `${faCycleSeason} 해외 FA MLB 진출 (${offer.mlbTeam} ${offer.years}년 $${offer.guaranteedUsdMillions}M)`,
+    note: `${faCycleSeason} 해외 FA APB 진출 (${offer.mlbTeam} ${offer.years}년 $${offer.guaranteedUsdMillions}M)`,
   };
 
   neg.status = '계약완료';
@@ -1463,8 +1463,8 @@ function finalizeOverseasFaMlbSigningInPlace(
     season: getFaMarketCycleSeason(career),
     date: dateStr,
     category: 'MLB소식',
-    headline: `[해외 FA MLB 진출 확정] 전 ${fromShort} ${p.name}, ${offer.mlbTeam}과 ${offer.years}년 $${offer.guaranteedUsdMillions}M 계약!`,
-    body: `해외 FA 자격을 얻은 ${p.name}(${p.position}, ${p.age}세) 선수가 구단 승인 없이 KBO와 MLB 제안을 직접 비교한 끝에 ${offer.mlbTeam} 입단을 확정 지었습니다. (${offer.evaluationNote})`,
+    headline: `[해외 FA APB 진출 확정] 전 ${fromShort} ${p.name}, ${offer.mlbTeam}과 ${offer.years}년 $${offer.guaranteedUsdMillions}M 계약!`,
+    body: `해외 FA 자격을 얻은 ${p.name}(${p.position}, ${p.age}세) 선수가 구단 승인 없이 KBO와 APB 제안을 직접 비교한 끝에 ${offer.mlbTeam} 입단을 확정 지었습니다. (${offer.evaluationNote})`,
     teamId: fromTeamId,
     isHighlight: true,
   });
@@ -1475,8 +1475,8 @@ function finalizeOverseasFaMlbSigningInPlace(
       date: dateStr,
       type: '계약',
       teamId: fromTeamId,
-      summary: `[해외 FA MLB 이적] ${p.name} → ${offer.mlbTeam} (${offer.years}년 $${offer.guaranteedUsdMillions}M)`,
-      detail: '해외 FA 자격으로 구단 승인 없이 MLB 구단과 직접 계약 체결 (이적료 없음)',
+      summary: `[해외 FA APB 이적] ${p.name} → ${offer.mlbTeam} (${offer.years}년 $${offer.guaranteedUsdMillions}M)`,
+      detail: '해외 FA 자격으로 구단 승인 없이 APB 구단과 직접 계약 체결 (이적료 없음)',
     });
   }
 }
@@ -2821,7 +2821,7 @@ export function submitUserClubFaBid(
       backupSnapshot,
       status: '단장승인대기',
       message: neg.mlbOffer
-        ? `${p.name} 선수가 MLB(${neg.mlbOffer.mlbTeam}) 제안보다 우리 구단 조건(${years}년 ${totalBillion.toFixed(1)}억 · 연평균 ${annualBillion.toFixed(2)}억)을 높게 평가해 수락했습니다! [최종 계약 승인] 버튼을 눌러야 계약이 확정됩니다.`
+        ? `${p.name} 선수가 APB(${neg.mlbOffer.mlbTeam}) 제안보다 우리 구단 조건(${years}년 ${totalBillion.toFixed(1)}억 · 연평균 ${annualBillion.toFixed(2)}억)을 높게 평가해 수락했습니다! [최종 계약 승인] 버튼을 눌러야 계약이 확정됩니다.`
         : `${p.name} 선수가 우리 구단 조건(${years}년 ${totalBillion.toFixed(1)}억 · 연평균 ${annualBillion.toFixed(2)}억)을 최우선으로 수락했습니다! [최종 계약 승인] 버튼을 눌러야 계약이 확정됩니다.`,
     };
   }
@@ -2833,7 +2833,7 @@ export function submitUserClubFaBid(
   }
 
   const leaderLabel = mlbBeatsUser && neg.mlbOffer
-    ? `MLB ${neg.mlbOffer.mlbTeam}(${neg.mlbOffer.years}년 $${neg.mlbOffer.guaranteedUsdMillions}M)`
+    ? `APB ${neg.mlbOffer.mlbTeam}(${neg.mlbOffer.years}년 $${neg.mlbOffer.guaranteedUsdMillions}M)`
     : topBid
     ? `${KBO_TEAMS[topBid.teamId].shortName}(${topBid.years}년 ${topBid.totalBillion.toFixed(1)}억 · AAV ${topBid.annualBillion.toFixed(1)}억)`
     : '시장 적정가 미달';
@@ -2922,7 +2922,7 @@ export function advanceFaCompetitionRoundInPlace(
             : 0.1;
         if (rng.next() < failChance) {
           neg.mlbStatus = 'MLB협상결렬';
-          neg.mlbFailureReason = `${activeMlbOffer.mlbTeam}와 보장 조건·마이너 옵션 이견으로 MLB 협상 결렬 → KBO 잔류 및 국내 FA 협상 지속`;
+          neg.mlbFailureReason = `${activeMlbOffer.mlbTeam}와 보장 조건·마이너 옵션 이견으로 APB 협상 결렬 → KBO 잔류 및 국내 FA 협상 지속`;
           neg.mlbOffer = undefined;
           if (!next.newsFeed) next.newsFeed = [];
           next.newsFeed.unshift({
@@ -2930,7 +2930,7 @@ export function advanceFaCompetitionRoundInPlace(
             season: getFaMarketCycleSeason(next),
             date: dateStr,
             category: 'MLB소식',
-            headline: `[해외 FA MLB 협상 결렬] ${p.name}, ${activeMlbOffer.mlbTeam} 계약 불발… KBO FA 협상 복귀`,
+            headline: `[해외 FA APB 협상 결렬] ${p.name}, ${activeMlbOffer.mlbTeam} 계약 불발… KBO FA 협상 복귀`,
             body: `해외 FA로 빅리그 진출을 타진하던 ${p.name} 선수가 ${activeMlbOffer.mlbTeam}과의 세부 조건 합의에 실패해 KBO 국내 FA 협상으로 복귀했습니다.`,
             teamId: neg.formerTeamId,
           });
@@ -2938,7 +2938,7 @@ export function advanceFaCompetitionRoundInPlace(
         }
         finalizeOverseasFaMlbSigningInPlace(next, neg, p, activeMlbOffer, dateStr);
         signedSummaries.push(
-          `MLB ${activeMlbOffer.mlbTeam} ← ${p.name} (해외 FA ${activeMlbOffer.years}년 $${activeMlbOffer.guaranteedUsdMillions}M)`
+          `APB ${activeMlbOffer.mlbTeam} ← ${p.name} (해외 FA ${activeMlbOffer.years}년 $${activeMlbOffer.guaranteedUsdMillions}M)`
         );
         continue;
       }
@@ -3135,7 +3135,7 @@ export function resolveRemainingAiFaCompetitionInPlace(
       const failChance = activeMlbOffer.guaranteedUsdMillions < 18 ? 0.24 : 0.08;
       if (rng.next() >= failChance) {
         finalizeOverseasFaMlbSigningInPlace(career, neg, p, activeMlbOffer, dateStr);
-        summaries.push(`MLB ${activeMlbOffer.mlbTeam} ← ${p.name} (해외 FA)`);
+        summaries.push(`APB ${activeMlbOffer.mlbTeam} ← ${p.name} (해외 FA)`);
         continue;
       } else {
         neg.mlbStatus = 'MLB협상결렬';

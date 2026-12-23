@@ -9,6 +9,7 @@ export { inferNewsEventType };
 import { resolveLicensedPortraitByPermanentId } from '../data/playerPortraitRegistry';
 import { isVirtualOrGeneratedPlayer, resolvePlayerPortraitSync } from './playerPortraitEngine';
 import { MLB_TEAM_META, NPB_TEAM_META } from '../components/MlbTeamLogo';
+import { formatOverseasClubName, formatOverseasLeagueLabel } from '../data/overseasLeagueBranding';
 import {
   CareerSave,
   NewsArticle,
@@ -330,7 +331,7 @@ function detectMlbTeam(
   const isMlbContext =
     article.category === 'MLB소식' ||
     article.eventType === 'OVERSEAS_TRANSFER' ||
-    /(MLB|NPB|메이저리그|일본\s*프로야구|빅리그|포스팅|마이너리그|AAA|트리플A|윈터미팅|역수출|해외\s*FA|해외\s*직행|미국\s*진출|일본\s*진출)/i.test(
+    /(APB|JPB|MLB|NPB|메이저리그|일본\s*프로야구|빅리그|포스팅|마이너리그|AAA|트리플A|윈터미팅|역수출|해외\s*FA|해외\s*직행|미국\s*진출|일본\s*진출)/i.test(
       combined
     );
   if (!isMlbContext) return undefined;
@@ -382,7 +383,7 @@ function isOverseasArticleContext(
     return true;
   }
   const combined = `${article.headline ?? ''} ${article.body ?? ''}`;
-  return /(MLB|NPB|메이저리그|마이너리그|일본\s*프로야구|빅리그|AAA|트리플A|더블A|포스팅|해외파|해외\s*직행|제107조|역수출)/i.test(
+  return /(APB|JPB|MLB|NPB|메이저리그|마이너리그|일본\s*프로야구|빅리그|AAA|트리플A|더블A|포스팅|해외파|해외\s*직행|제107조|역수출)/i.test(
     combined
   );
 }
@@ -683,9 +684,9 @@ export function resolveNewsArticleVisual(
   } else if (eventType === 'OVERSEAS_TRANSFER' || article.category === 'MLB소식' || mlbTeam) {
     layout = 'mlb_spotlight';
     const leagueTag =
-      mlbTeam?.league === 'NPB' || (/\bNPB\b|일본\s*프로야구/.test(combined) && !/\bMLB\b/.test(headline))
-        ? 'NPB'
-        : 'MLB';
+      mlbTeam?.league === 'NPB' || (/\b(NPB|JPB)\b|일본\s*프로야구/.test(combined) && !/\b(MLB|APB)\b/.test(headline))
+        ? 'JPB'
+        : 'APB';
     caption = mlbTeam
       ? `${leagueTag} · ${mlbTeam.koreanName}${matchedPlayer ? ` · ${matchedPlayer.name}` : matchedExternal ? ` · ${matchedExternal.name}` : ''}`
       : matchedExternal
@@ -737,7 +738,8 @@ export function resolveNewsArticleVisual(
         : KBO_TEAMS[matchedPlayer.teamId]?.shortName ?? '';
       caption = `${clubLabel} ${matchedPlayer.name} (${matchedPlayer.position})${contractSummary ? ` · ${contractSummary}` : ''}`;
     } else if (matchedExternal) {
-      caption = `${matchedExternal.clubName ? `${matchedExternal.clubName} · ` : ''}${matchedExternal.name}`;
+      const extClub = matchedExternal.clubName ? formatOverseasClubName(matchedExternal.clubName) : '';
+      caption = `${extClub ? `${extClub} · ` : ''}${matchedExternal.name}`;
     }
   } else if (primaryTeamId) {
     layout = 'league_emblem';
@@ -770,8 +772,8 @@ export function resolveNewsArticleVisual(
     matchedPlayer,
     externalPortraitUrl: matchedExternal?.portraitUrl,
     externalPortraitName: matchedExternal?.name,
-    externalClubName: matchedExternal?.clubName,
-    externalLeague: matchedExternal?.league,
+    externalClubName: matchedExternal?.clubName ? formatOverseasClubName(matchedExternal.clubName) : undefined,
+    externalLeague: matchedExternal?.league ? formatOverseasLeagueLabel(matchedExternal.league) : undefined,
     externalPosition: matchedExternal?.position,
     externalAge: matchedExternal?.age,
     stadiumCutoutUrl,

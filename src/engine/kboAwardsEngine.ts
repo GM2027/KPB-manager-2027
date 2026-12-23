@@ -253,7 +253,7 @@ export function resolveGoldenGloveHitterGroup(
 export function hasOverseasProBaseballCareer(player: Player): boolean {
   if (player.category !== '국내') return true;
   const prev = player.previousLeagueClub ?? '';
-  if (/MLB|NPB|CPBL|ABL|AAA|AA|마이너|메이저|일본\s*프로|대만\s*프로|미국\s*프로|해외\s*프로|호주\s*프로/i.test(prev)) {
+  if (/APB|JPB|MLB|NPB|CPBL|ABL|AAA|AA|마이너|메이저|빅리그|일본\s*프로|대만\s*프로|미국\s*프로|해외\s*프로|호주\s*프로/i.test(prev)) {
     return true;
   }
   const kboTeamSet = new Set<string>(ALL_TEAM_IDS);
@@ -262,7 +262,7 @@ export function hasOverseasProBaseballCareer(player: Player): boolean {
     if ((h.league && h.league !== 'KBO') || h.mlbTeamName) return true;
     // KBO 10개 구단 소속 이력(예: '롯데 자이언츠')은 해외 구단 키워드 오탐 방지
     if (h.league === 'KBO' || (h.teamId && kboTeamSet.has(h.teamId))) continue;
-    if (/MLB|NPB|CPBL|AAA|AA|마이너|메이저|요미우리|소프트뱅크|오릭스|한신|지바롯데|다저스|양키스|샌프란시스코\s*자이언츠|파드리스|컵스|블루제이스/i.test(h.teamLabel)) {
+    if (/APB|JPB|MLB|NPB|CPBL|AAA|AA|마이너|메이저|빅리그|요미우리|소프트뱅크|오릭스|한신|지바롯데|다저스|양키스|샌프란시스코\s*자이언츠|파드리스|컵스|블루제이스|모나크스|엠파이어스|골든스|네비게이터스|오렌지스|뱅갈스|팔콘스/i.test(h.teamLabel)) {
       return true;
     }
   }

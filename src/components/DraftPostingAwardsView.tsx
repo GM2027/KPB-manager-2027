@@ -305,18 +305,18 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                   <Plane className="w-3.5 h-3.5 shrink-0" />
                   {postingUsed > 0 ? (
                     <span>
-                      {postingCycleSeason}시즌 MLB 포스팅 신청 {isPostingQuotaFull ? '완료' : '가능'} ({postingUsed} / {postingLimit}회 사용 ·{' '}
+                      {postingCycleSeason}시즌 APB 포스팅 신청 {isPostingQuotaFull ? '완료' : '가능'} ({postingUsed} / {postingLimit}회 사용 ·{' '}
                       {clubSeasonPostings.map((r) => `${r.playerName} ${r.status}`).join(', ')})
                     </span>
                   ) : (
-                    <span>{postingCycleSeason}시즌 MLB 포스팅 신청 가능 (0 / {postingLimit}회)</span>
+                    <span>{postingCycleSeason}시즌 APB 포스팅 신청 가능 (0 / {postingLimit}회)</span>
                   )}
                 </div>
                 <p className="text-[11px] opacity-85">
-                  MLB 포스팅은 <strong>시즌당 {postingLimit}회 · 선수당 통산 1회</strong>만 신청 가능합니다.
+                  APB 포스팅은 <strong>시즌당 {postingLimit}회 · 선수당 통산 1회</strong>만 신청 가능합니다.
                   {isPostingQuotaFull
-                    ? ' 이번 시즌 포스팅 기회를 모두 사용했으므로, 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 MLB에 진출할 수 있습니다.'
-                    : ' 포스팅에 신청하지 않거나 결렬된 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 MLB에 진출할 수 있습니다.'}
+                    ? ' 이번 시즌 포스팅 기회를 모두 사용했으므로, 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 APB에 진출할 수 있습니다.'
+                    : ' 포스팅에 신청하지 않거나 결렬된 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 APB에 진출할 수 있습니다.'}
                 </p>
               </div>
               <span className="px-2 py-0.5 rounded-full font-mono-stats text-[11px] font-extrabold border border-current/25 shrink-0">
@@ -325,9 +325,9 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
             </div>
 
             <div>
-              <div className="text-sm font-bold">MLB 진출 · 포스팅 자격 및 빅리그 스카우트 평가</div>
+              <div className="text-sm font-bold">APB 진출 · 포스팅 자격 및 빅리그 스카우트 평가</div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                <strong>포스팅(KBO 규약 1군 등록일수 7시즌 · 1,015일 + 구단 승인 · 1회 제한)</strong>은 이적료 수취 방식이며, <strong>나머지 해외 FA 자격 선수(FA 취득 7~8시즌+)</strong>는 구단 승인 없이 [FA 시장]에서 MLB와 KBO 제안을 직접 비교해 진출합니다.
+                <strong>포스팅(KPB 규약 1군 등록일수 7시즌 · 1,015일 + 구단 승인 · 1회 제한)</strong>은 이적료 수취 방식이며, <strong>나머지 해외 FA 자격 선수(FA 취득 7~8시즌+)</strong>는 구단 승인 없이 [FA 시장]에서 APB와 KPB 제안을 직접 비교해 진출합니다.
               </p>
             </div>
             <div className="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded">
@@ -338,7 +338,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                     <th className="py-2 px-2">포지션</th>
                     <th className="py-2 px-2 text-right">능력</th>
                     <th className="py-2 px-2 text-right">1군 등록 (7시즌 기준)</th>
-                    <th className="py-2 px-2">MLB · 연령 · 성적 평가</th>
+                    <th className="py-2 px-2">APB · 연령 · 성적 평가</th>
                     <th className="py-2 px-2">예상 규모</th>
                     <th className="py-2 px-3 text-right">포스팅</th>
                   </tr>
@@ -464,7 +464,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
               <div className="p-3 rounded border border-orange-500/40 bg-orange-500/5 space-y-1">
                 <div className="font-extrabold text-orange-700 dark:text-orange-300 flex items-center gap-1.5">
                   <Plane className="w-3.5 h-3.5" />
-                  <span>MLB 포스팅 (현재 화면 · 구단 승인제)</span>
+                  <span>APB 포스팅 (현재 화면 · 구단 승인제)</span>
                 </div>
                 <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 leading-snug">
                   <li>• 대상: <strong>1군 등록 7시즌(1,015일)</strong> 충족 · 구단 보유 계약 선수</li>
@@ -479,8 +479,8 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                   </div>
                   <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 leading-snug">
                     <li>• 대상: <strong>FA 자격 취득</strong> (고졸 8 · 대졸 7시즌+) 완료 선수</li>
-                    <li>• 방식: 구단 승인 불필요 · 이적료 없음 · 국내/MLB 자유 협상</li>
-                    <li>• 복귀 규정: 해외 계약 종료 시 <strong>KBO 전 구단 자유 계약</strong></li>
+                    <li>• 방식: 구단 승인 불필요 · 이적료 없음 · 국내/APB 자유 협상</li>
+                    <li>• 복귀 규정: 해외 계약 종료 시 <strong>KPB 전 구단 자유 계약</strong></li>
                   </ul>
                 </div>
                 {onOpenFaMarket && (
@@ -620,7 +620,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
               첫 $25M 20% + 초과~$50M 구간 17.5% + $50M 초과분 15% 누진 합산
             </p>
             <div>
-              <label className="block mb-1 font-semibold">MLB 보장 총액 (백만 달러 $M)</label>
+              <label className="block mb-1 font-semibold">APB 보장 총액 (백만 달러 $M)</label>
               <input
                 type="number"
                 min={1}
@@ -638,18 +638,18 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
             </div>
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
               <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                주요 MLB 포스팅 참가 구단 (30개 구단 로고 지원)
+                주요 APB 포스팅 참가 구단 (30개 가상 구단 로고 지원)
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  'Los Angeles Dodgers',
-                  'San Francisco Giants',
-                  'San Diego Padres',
-                  'New York Yankees',
-                  'New York Mets',
-                  'Chicago Cubs',
-                  'Boston Red Sox',
-                  'Seattle Mariners',
+                  'Los Angeles Monarchs',
+                  'San Francisco Goldens',
+                  'San Diego Navigators',
+                  'New York Empires',
+                  'New York Metros',
+                  'Chicago Lakefront',
+                  'Boston Harborers',
+                  'Seattle Cascades',
                 ].map((club) => (
                   <div
                     key={club}

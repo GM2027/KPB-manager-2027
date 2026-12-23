@@ -278,8 +278,8 @@ export function evaluateForeignPlayerSeasonOutcome(
         statSummary,
         hasMeaningfulSample: true,
         reason: isAsian
-          ? `KBO 압도적 아시아쿼터 에이스 투구(${statSummary}) — 시즌 종료 시 NPB 1군·MLB 메이저 계약 진출 유력`
-          : `KBO 압도적 에이스 투구(${statSummary}) — 시즌 종료 시 MLB 메이저·NPB 1군 대형 계약 역수출 유력`,
+          ? `KBO 압도적 아시아쿼터 에이스 투구(${statSummary}) — 시즌 종료 시 JPB 1군·APB 메이저 계약 진출 유력`
+          : `KBO 압도적 에이스 투구(${statSummary}) — 시즌 종료 시 APB 메이저·JPB 1군 대형 계약 역수출 유력`,
         recommendedAction: 'MLB자동진출',
       };
     }
@@ -329,8 +329,8 @@ export function evaluateForeignPlayerSeasonOutcome(
         statSummary,
         hasMeaningfulSample: true,
         reason: isAsian
-          ? `아시아쿼터 최상위권 투구 활약(${statSummary}) — 시즌 종료 시 NPB 1군·MLB 오퍼 유력`
-          : `리그 최상위권 투구 활약(${statSummary}) — 시즌 종료 시 NPB 1군·MLB 마이너 계약 오퍼 가능`,
+          ? `아시아쿼터 최상위권 투구 활약(${statSummary}) — 시즌 종료 시 JPB 1군·APB 오퍼 유력`
+          : `리그 최상위권 투구 활약(${statSummary}) — 시즌 종료 시 JPB 1군·APB 마이너 계약 오퍼 가능`,
         recommendedAction: '마이너계약유력',
       };
     }
@@ -395,7 +395,7 @@ export function evaluateForeignPlayerSeasonOutcome(
       statSummary,
       hasMeaningfulSample: true,
       reason: hotMlbPace
-        ? `MLB·NPB 스카우트 주목 페이스(${statSummary}) — 시즌 끝까지 호투 시 NPB·MLB 오퍼 가능`
+        ? `APB·JPB 스카우트 주목 페이스(${statSummary}) — 시즌 끝까지 호투 시 JPB·APB 오퍼 가능`
         : `안정적인 KBO 활약(${statSummary}) — 차기 시즌 계약 유지(재계약) 추천`,
       recommendedAction: '계약유지',
     };
@@ -437,8 +437,8 @@ export function evaluateForeignPlayerSeasonOutcome(
       statSummary,
       hasMeaningfulSample: true,
       reason: isAsian
-        ? `KBO 리그 지배 아시아쿼터 타격(${statSummary}) — 시즌 종료 시 NPB 1군·MLB 메이저 계약 진출 유력`
-        : `KBO 최상위 리그 지배 타격(${statSummary}) — 시즌 종료 시 MLB 메이저·NPB 1군 대형 계약 역수출 유력`,
+        ? `KBO 리그 지배 아시아쿼터 타격(${statSummary}) — 시즌 종료 시 JPB 1군·APB 메이저 계약 진출 유력`
+        : `KBO 최상위 리그 지배 타격(${statSummary}) — 시즌 종료 시 APB 메이저·JPB 1군 대형 계약 역수출 유력`,
       recommendedAction: 'MLB자동진출',
     };
   }
@@ -479,8 +479,8 @@ export function evaluateForeignPlayerSeasonOutcome(
       statSummary,
       hasMeaningfulSample: true,
       reason: isAsian
-        ? `아시아쿼터 최상위권 타격 활약(${statSummary}) — 시즌 종료 시 NPB 1군·MLB 오퍼 유력`
-        : `리그 최상위권 타격 활약(${statSummary}) — 시즌 종료 시 NPB 1군·MLB 마이너 계약 오퍼 가능`,
+        ? `아시아쿼터 최상위권 타격 활약(${statSummary}) — 시즌 종료 시 JPB 1군·APB 오퍼 유력`
+        : `리그 최상위권 타격 활약(${statSummary}) — 시즌 종료 시 JPB 1군·APB 마이너 계약 오퍼 가능`,
       recommendedAction: '마이너계약유력',
     };
   }
@@ -542,7 +542,7 @@ export function evaluateForeignPlayerSeasonOutcome(
     statSummary,
     hasMeaningfulSample: true,
     reason: hotMlbPace
-      ? `MLB·NPB 스카우트 주목 페이스(${statSummary}) — 시즌 끝까지 맹타 시 NPB·MLB 오퍼 가능`
+      ? `APB·JPB 스카우트 주목 페이스(${statSummary}) — 시즌 끝까지 맹타 시 JPB·APB 오퍼 가능`
       : `안정적인 KBO 활약(${statSummary}) — 차기 시즌 계약 유지(재계약) 추천`,
     recommendedAction: '계약유지',
   };
@@ -706,13 +706,13 @@ function spawnAiReplacementForeignPlayerInPlace(
     `${repId}::${repName}`
   );
   const prevClubByNat: Record<string, string> = {
-    일본: 'NPB 퍼시픽리그 1군',
+    일본: 'JPB 퍼시픽리그 1군',
     대만: 'CPBL 중화프로야구 1군',
     호주: 'ABL 호주프로야구 1군',
-    미국: 'MLB 40인 · AAA 트리플A',
-    도미니카: 'MLB 40인 · LIDOM 윈터리그',
-    베네수엘라: 'MLB 40인 · LVBP 윈터리그',
-    쿠바: 'MLB 40인 · AAA 트리플A',
+    미국: 'APB 40인 · AAA 트리플A',
+    도미니카: 'APB 40인 · LIDOM 윈터리그',
+    베네수엘라: 'APB 40인 · LVBP 윈터리그',
+    쿠바: 'APB 40인 · AAA 트리플A',
   };
 
   const repAge = rng.int(26, 31);
@@ -735,7 +735,7 @@ function spawnAiReplacementForeignPlayerInPlace(
     category: departed.category,
     nationality: repNat,
     licensedPhotoUrl: repPortraitUrl,
-    previousLeagueClub: prevClubByNat[repNat] ?? (isAsian ? 'NPB 퍼시픽리그 1군' : 'MLB 40인 · AAA 트리플A'),
+    previousLeagueClub: prevClubByNat[repNat] ?? (isAsian ? 'JPB 퍼시픽리그 1군' : 'APB 40인 · AAA 트리플A'),
     role: departed.role,
     position: departed.position,
     pitchRole: isP ? (departed.position === 'SP' ? '선발' : '중간') : undefined,
@@ -1136,9 +1136,9 @@ export function processForeignPlayersMlbExportInPlace(
       status: '만료',
       yearsRemaining: 0,
       note: isNpb
-        ? `${nextSeasonNum - 1} KBO 맹활약 후 NPB ${clubName} 1군 진출 (${years}년 $${usdMillions}M)`
+        ? `${nextSeasonNum - 1} KBO 맹활약 후 JPB ${clubName} 1군 진출 (${years}년 $${usdMillions}M)`
         : isMajor
-        ? `${nextSeasonNum - 1} KBO 맹활약 후 ${clubName} MLB 메이저 계약 (${years}년 $${usdMillions}M)`
+        ? `${nextSeasonNum - 1} KBO 맹활약 후 ${clubName} APB 메이저 계약 (${years}년 $${usdMillions}M)`
         : `${nextSeasonNum - 1} KBO 호활약 후 ${clubName} 마이너리그 계약 (스프링캠프 초청 · 빅리그 승격 시 $${usdMillions}M)`,
     };
 
@@ -1164,9 +1164,9 @@ export function processForeignPlayersMlbExportInPlace(
     );
     exportedSummaries.push(
       isNpb
-        ? `${p.name}(${KBO_TEAMS[originTeamId].shortName}→${clubName} NPB ${years}년 $${usdMillions}M)`
+        ? `${p.name}(${KBO_TEAMS[originTeamId].shortName}→${clubName} JPB ${years}년 $${usdMillions}M)`
         : isMajor
-        ? `${p.name}(${KBO_TEAMS[originTeamId].shortName}→${clubName} MLB ${years}년 $${usdMillions}M)`
+        ? `${p.name}(${KBO_TEAMS[originTeamId].shortName}→${clubName} APB ${years}년 $${usdMillions}M)`
         : `${p.name}(${KBO_TEAMS[originTeamId].shortName}→${clubName} 마이너 계약)`
     );
 
@@ -1177,14 +1177,14 @@ export function processForeignPlayersMlbExportInPlace(
       ? `news-for-mlb-${nextSeasonNum}-${p.id}`
       : `news-for-milb-${nextSeasonNum}-${p.id}`;
     const headline = isNpb
-      ? `[${catLabel} NPB 진출] ${KBO_TEAMS[originTeamId].shortName} ${p.name}, 일본 ${clubName}와 ${years}년 $${usdMillions}M 계약!`
+      ? `[${catLabel} JPB 진출] ${KBO_TEAMS[originTeamId].shortName} ${p.name}, 일본 ${clubName}와 ${years}년 $${usdMillions}M 계약!`
       : isMajor
-      ? `[${catLabel} MLB 메이저 계약] ${KBO_TEAMS[originTeamId].shortName} ${p.name}, ${clubName}와 ${years}년 $${usdMillions}M 계약!`
+      ? `[${catLabel} APB 메이저 계약] ${KBO_TEAMS[originTeamId].shortName} ${p.name}, ${clubName}와 ${years}년 $${usdMillions}M 계약!`
       : `[${catLabel} 마이너리그 계약] ${KBO_TEAMS[originTeamId].shortName} ${p.name}, ${clubName}와 마이너리그 계약(스프링캠프 초청)!`;
     const body = isNpb
-      ? `KBO에서 빼어난 성적(${ev.statSummary})을 남긴 ${catLabel} ${p.name}(${p.position})이 일본 프로야구 구단들의 적극적인 영입전 끝에 NPB ${clubName}와 ${years}년 총액 $${usdMillions}M 1군 계약을 체결하며 일본 무대로 향했습니다.`
+      ? `KBO에서 빼어난 성적(${ev.statSummary})을 남긴 ${catLabel} ${p.name}(${p.position})이 일본 프로야구 구단들의 적극적인 영입전 끝에 JPB ${clubName}와 ${years}년 총액 $${usdMillions}M 1군 계약을 체결하며 일본 무대로 향했습니다.`
       : isMajor
-      ? `KBO에서 압도적 성적(${ev.statSummary})을 남긴 ${catLabel} ${p.name}(${p.position})이 메이저리그 구단들의 러브콜 끝에 ${clubName}와 ${years}년 총액 $${usdMillions}M 메이저 보장 계약을 맺고 MLB에 진출했습니다.`
+      ? `KBO에서 압도적 성적(${ev.statSummary})을 남긴 ${catLabel} ${p.name}(${p.position})이 APB 빅리그 구단들의 러브콜 끝에 ${clubName}와 ${years}년 총액 $${usdMillions}M 메이저 보장 계약을 맺고 APB에 진출했습니다.`
       : `KBO에서 인상적인 활약(${ev.statSummary})을 펼친 ${catLabel} ${p.name}(${p.position})이 빅리그 도전을 선택하며 ${clubName}와 스프링캠프 초청권이 포함된 마이너리그 계약(AAA 시작 · 빅리그 승격 시 연봉 $${usdMillions}M 스플릿)을 체결했습니다.`;
 
     if (!career.newsFeed.some((n) => n.id === newsId || n.headline === headline)) {
@@ -1203,9 +1203,9 @@ export function processForeignPlayersMlbExportInPlace(
     if (originTeamId === career.playerTeamId) {
       exportedUserNames.push(
         isNpb
-          ? `${p.name}→${clubName}(NPB)`
+          ? `${p.name}→${clubName}(JPB)`
           : isMajor
-          ? `${p.name}→${clubName}(MLB)`
+          ? `${p.name}→${clubName}(APB)`
           : `${p.name}→${clubName}(마이너)`
       );
       career.transactionLogs.unshift({
@@ -1218,15 +1218,15 @@ export function processForeignPlayersMlbExportInPlace(
         type: '포스팅',
         teamId: originTeamId,
         summary: isNpb
-          ? `[${catLabel} NPB 진출] ${p.name} → ${clubName} (NPB ${years}년 $${usdMillions}M)`
+          ? `[${catLabel} JPB 진출] ${p.name} → ${clubName} (JPB ${years}년 $${usdMillions}M)`
           : isMajor
-          ? `[${catLabel} MLB 메이저 계약] ${p.name} → ${clubName} (${years}년 $${usdMillions}M)`
+          ? `[${catLabel} APB 메이저 계약] ${p.name} → ${clubName} (${years}년 $${usdMillions}M)`
           : `[${catLabel} 마이너리그 계약] ${p.name} → ${clubName} (마이너 AAA · 스프링캠프 초청 · 승격 시 $${usdMillions}M)`,
         detail: isNpb
-          ? `시즌 호활약(${ev.statSummary})으로 NPB 1군 진출 확정 — 빈 ${catLabel} 슬롯 신규 영입 필요`
+          ? `시즌 호활약(${ev.statSummary})으로 JPB 1군 진출 확정 — 빈 ${catLabel} 슬롯 신규 영입 필요`
           : isMajor
-          ? `시즌 압도적 활약(${ev.statSummary})으로 MLB 메이저 역수출 확정 — 빈 ${catLabel} 슬롯 신규 영입 필요`
-          : `시즌 우수 활약(${ev.statSummary})으로 MLB 마이너리그(초청선수) 계약 이탈 — 빈 ${catLabel} 슬롯 신규 영입 필요`,
+          ? `시즌 압도적 활약(${ev.statSummary})으로 APB 메이저 역수출 확정 — 빈 ${catLabel} 슬롯 신규 영입 필요`
+          : `시즌 우수 활약(${ev.statSummary})으로 APB 마이너리그(초청선수) 계약 이탈 — 빈 ${catLabel} 슬롯 신규 영입 필요`,
       });
     } else {
       spawnAiReplacementForeignPlayerInPlace(
@@ -1237,9 +1237,9 @@ export function processForeignPlayersMlbExportInPlace(
         dateStr,
         rng,
         isNpb
-          ? `${catLabel} NPB 이탈 대체 영입`
+          ? `${catLabel} JPB 이탈 대체 영입`
           : isMajor
-          ? `${catLabel} MLB 이탈 대체 영입`
+          ? `${catLabel} APB 이탈 대체 영입`
           : `${catLabel} 마이너리그 이탈 대체 영입`
       );
     }

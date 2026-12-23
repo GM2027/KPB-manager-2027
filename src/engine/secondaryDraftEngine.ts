@@ -290,7 +290,7 @@ function executeSingleSecondaryPickInPlace(
   cancelActiveMlbPostingsForPlayerInPlace(
     career,
     p.id,
-    '2차 드래프트 이적으로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.'
+    '2차 드래프트 이적으로 인해 진행 중이던 APB 포스팅 공시가 자동 취소되었습니다.'
   );
   const { maxRegistered: sdMaxReg, maxGameDayActive: sdMaxAct } = getKboFirstTeamLimits(career);
   const dest1st = Object.values(career.players).filter(

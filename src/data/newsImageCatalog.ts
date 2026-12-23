@@ -772,13 +772,13 @@ export const NEWS_IMAGE_CATALOG: Record<NewsEventType, NewsImageCatalogEntry> = 
     filename: 'overseas_transfer.webp',
     publicPath: '/assets/news/overseas_transfer.webp',
     section: '11. 일반 뉴스 및 추가 이벤트',
-    badgeLabel: 'MLB·해외 진출',
+    badgeLabel: 'APB·해외 진출',
     badgeTone: 'indigo',
     defaultImportance: 'major',
     portalGroup: 'MLB_INTERNATIONAL',
     legacyTheme: 'mlb',
     containsHumanSilhouette: false,
-    sceneSummaryKo: '황혼의 메이저리그 클래식 야구장 전경과 해외 무대 도전 분위기',
+    sceneSummaryKo: '황혼의 APB 빅리그 클래식 야구장 전경과 해외 무대 도전 분위기',
     promptEn:
       'Photorealistic 16:9 majestic twilight panorama of a classic American Major League style baseball ballpark with towering upper decks, warm sunset orange-and-indigo sky, blazing stadium floodlights over lush diamond infield, clean space for player portrait and club logo overlay, no text, no logos.',
   },
@@ -863,7 +863,7 @@ export const NEWS_PORTAL_FILTER_GROUPS: Array<{
   { id: 'ROOKIE_PROSPECT', label: '신인 · 유망주' },
   { id: 'AWARDS_POSTSEASON', label: '시상식 · 포스트시즌' },
   { id: 'CLUB_STAFF_EXPANSION', label: '구단 · 감독 · 창단' },
-  { id: 'MLB_INTERNATIONAL', label: 'MLB · 국제' },
+  { id: 'MLB_INTERNATIONAL', label: 'APB · 국제' },
 ];
 
 /**
@@ -986,7 +986,7 @@ export function inferNewsEventType(
   }
   if (/(FA|자유계약).*(영입|계약|이적|잔류|확정|합류)/.test(h) || article.category === '이적·계약') {
     if (/(방출|웨이버|임의해지|보류선수\s*제외)/.test(h)) return 'PLAYER_RELEASED';
-    if (/(포스팅|MLB|메이저리그|해외\s*진출)/.test(h)) return 'OVERSEAS_TRANSFER';
+    if (/(포스팅|APB|JPB|MLB|NPB|메이저리그|빅리그|해외\s*진출)/.test(h)) return 'OVERSEAS_TRANSFER';
     return 'FA_SIGNING';
   }
 
@@ -997,7 +997,7 @@ export function inferNewsEventType(
   if (/(스토브리그|오프시즌|윈터미팅)/.test(h)) return 'STOVE_LEAGUE';
 
   // 11. 기타 국제·MLB·방출·재정·불만·연승·연패·경기
-  if (article.category === 'MLB소식' || article.mlbTeamName || /(MLB|메이저리그|포스팅|해외\s*진출|미국\s*진출)/.test(h)) {
+  if (article.category === 'MLB소식' || article.mlbTeamName || /(APB|JPB|MLB|NPB|메이저리그|빅리그|포스팅|해외\s*진출|미국\s*진출)/.test(h)) {
     return 'OVERSEAS_TRANSFER';
   }
   if (article.category === '국제·병역' || /(국가대표|태극마크|WBC|아시안게임|프리미어12|올림픽|상무)/.test(combined)) {

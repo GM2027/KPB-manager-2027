@@ -922,7 +922,7 @@ export function acceptIncomingTradeOffer(
     cancelActiveMlbPostingsForPlayerInPlace(
       next,
       pid,
-      '트레이드 이적으로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.'
+      '트레이드 이적으로 인해 진행 중이던 APB 포스팅 공시가 자동 취소되었습니다.'
     );
     p.userTradeBlocked = undefined;
     next.teams[myTeamId].lineupOrder = next.teams[myTeamId].lineupOrder.filter((id) => id !== pid);
@@ -952,7 +952,7 @@ export function acceptIncomingTradeOffer(
     cancelActiveMlbPostingsForPlayerInPlace(
       next,
       pid,
-      '트레이드 이적으로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.'
+      '트레이드 이적으로 인해 진행 중이던 APB 포스팅 공시가 자동 취소되었습니다.'
     );
     reassignNonConflictingUniformNumber(next, p, fromTeamId);
 
@@ -999,7 +999,7 @@ export function acceptIncomingTradeOffer(
     cancelActiveMlbPostingsForPlayerInPlace(
       next,
       pid,
-      '트레이드 이적으로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.'
+      '트레이드 이적으로 인해 진행 중이던 APB 포스팅 공시가 자동 취소되었습니다.'
     );
     p.userTradeBlocked = undefined;
     next.teams[fromTeamId].lineupOrder = next.teams[fromTeamId].lineupOrder.filter((id) => id !== pid);

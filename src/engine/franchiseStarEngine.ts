@@ -1101,7 +1101,7 @@ export function evaluateKboOneClubManStatus(player: Player): {
     kboClubs,
     hasMlbHistory,
     reason: hasMlbHistory
-      ? `KBO ${KBO_TEAMS[player.teamId]?.shortName ?? player.teamId} 원클럽맨 충족 (MLB 경력 무관)`
+      ? `KBO ${KBO_TEAMS[player.teamId]?.shortName ?? player.teamId} 원클럽맨 충족 (APB 경력 무관)`
       : `KBO ${KBO_TEAMS[player.teamId]?.shortName ?? player.teamId} 원클럽맨 충족`,
   };
 }
@@ -1294,7 +1294,7 @@ export function approveRetiredNumberReview(
   if (!review.eligible) {
     throw new Error(
       review.isOneClubMan === false
-        ? `${player.name} 선수는 KBO 타 구단 이적 이력이 있어 영구결번 지정이 불가합니다. (KBO 한 구단 원클럽맨만 영구결번 가능 · MLB 경력 무관)`
+        ? `${player.name} 선수는 KBO 타 구단 이적 이력이 있어 영구결번 지정이 불가합니다. (KBO 한 구단 원클럽맨만 영구결번 가능 · APB 경력 무관)`
         : `${player.name} 선수는 영구결번 심사 기준을 충족하지 못했습니다. (WAR ${(review.careerWar ?? 0).toFixed(1)} · 구단 ${review.tenureSeasons ?? 0}시즌 · ${review.verdict})`
     );
   }

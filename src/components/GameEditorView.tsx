@@ -1136,14 +1136,14 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       nextCareer.maxMlbPostingsPerSeason = limit;
       nextCareer.updatedAt = new Date().toISOString();
       onUpdateCareer?.(nextCareer, activeCareer);
-      notify(`한 시즌 MLB 포스팅 한도를 ${limit}명으로 변경했습니다.`, 'success');
+      notify(`한 시즌 APB 포스팅 한도를 ${limit}명으로 변경했습니다.`, 'success');
       return;
     }
     persistPreGameUpdate(
       { ...activeCareer, maxMlbPostingsPerSeason: limit },
       { ...preGameStore, maxMlbPostingsPerSeason: limit, updatedAt: new Date().toISOString() }
     );
-    notify(`새 게임의 한 시즌 MLB 포스팅 한도를 ${limit}명으로 설정했습니다.`, 'success');
+    notify(`새 게임의 한 시즌 APB 포스팅 한도를 ${limit}명으로 설정했습니다.`, 'success');
   };
 
   const editorNoInjuries = Boolean(
@@ -4741,7 +4741,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           </div>
           <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-sm font-black">한 시즌 MLB 포스팅 한도</h3>
+              <h3 className="text-sm font-black">한 시즌 APB 포스팅 한도</h3>
               <p className="text-slate-600 dark:text-slate-300">
                 한 시즌에 포스팅을 신청할 수 있는 최대 인원입니다. 기본값은 구단당 1명입니다.
               </p>
@@ -4751,7 +4751,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
               </p>
             </div>
             <select
-              aria-label="한 시즌 MLB 포스팅 한도"
+              aria-label="한 시즌 APB 포스팅 한도"
               value={mlbPostingLimit}
               onChange={(e) => handleChangeMlbPostingLimit(Number(e.target.value))}
               className="shrink-0 px-3 py-2 rounded-lg font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"

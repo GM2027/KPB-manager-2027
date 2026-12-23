@@ -110,7 +110,7 @@ function movePlayer(career: CareerSave, p: Player, from: TeamId, to: TeamId, fir
   p.markedForOffseasonRelease = false;
   p.userTradeBlocked = undefined;
   resetPlayerDissatisfactionOnTransferInPlace(career, p, '트레이드');
-  cancelActiveMlbPostingsForPlayerInPlace(career, p.id, '트레이드 이적으로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.');
+  cancelActiveMlbPostingsForPlayerInPlace(career, p.id, '트레이드 이적으로 인해 진행 중이던 APB 포스팅 공시가 자동 취소되었습니다.');
   prunePlayerFromPendingFaCompensationPicksInPlace(career, p.id);
   appendPlayerTeamHistoryInPlace(p, to, career.season, `${from}→${to} 트레이드`, {
     transferDate: date,

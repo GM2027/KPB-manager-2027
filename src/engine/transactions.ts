@@ -1685,7 +1685,7 @@ export function signForeignCandidate(
     );
     if (overseasHolder) {
       throw new Error(
-        `${candidate.name} 선수는 현재 해외 리그(MLB·NPB)와 계약 중이므로 영입할 수 없습니다.`
+        `${candidate.name} 선수는 현재 해외 리그(APB·JPB)와 계약 중이므로 영입할 수 없습니다.`
       );
     }
     if (activeHolder) {
@@ -1906,8 +1906,8 @@ export function signForeignCandidate(
         'previousLeagueClub' in candidate && candidate.previousLeagueClub
           ? candidate.previousLeagueClub
           : candidate.category === '아시아쿼터'
-          ? 'NPB / ABL 해외 리그'
-          : 'MLB / AAA 마이너리그',
+          ? 'JPB / ABL 해외 리그'
+          : 'APB / AAA 마이너리그',
       role: candidate.role,
       position: candidate.position,
       pitchRole: isP
@@ -2152,7 +2152,7 @@ export function signTempInjuryForeignCandidate(
     );
     if (overseasHolder) {
       throw new Error(
-        `${candidate.name} 선수는 현재 해외 리그(MLB·NPB)와 계약 중이므로 영입할 수 없습니다.`
+        `${candidate.name} 선수는 현재 해외 리그(APB·JPB)와 계약 중이므로 영입할 수 없습니다.`
       );
     }
     if (activeHolder) {
@@ -2246,7 +2246,7 @@ export function signTempInjuryForeignCandidate(
       previousLeagueClub:
         'previousLeagueClub' in candidate && candidate.previousLeagueClub
           ? candidate.previousLeagueClub
-          : 'MLB / AAA 마이너리그',
+          : 'APB / AAA 마이너리그',
       role: candidate.role,
       position: candidate.position,
       pitchRole: isP
@@ -3911,7 +3911,7 @@ export function executeTradeProposal(
     cancelActiveMlbPostingsForPlayerInPlace(
       next,
       pid,
-      '트레이드 이적으로 인해 진행 중이던 MLB 포스팅 공시가 자동 취소되었습니다.'
+      '트레이드 이적으로 인해 진행 중이던 APB 포스팅 공시가 자동 취소되었습니다.'
     );
 
     if (p.rosterTier === '1군') {
@@ -6277,7 +6277,7 @@ export function evaluateMlbPostingReadiness(
       estimatedGuaranteeRange: alreadyDeparted
         ? '해외 진출 완료'
         : isAlreadyFa
-        ? 'FA(해외 FA)로 MLB 진출'
+        ? 'FA(해외 FA)로 APB 진출'
         : attemptedEver
         ? '포스팅 기사용 · FA 진출'
         : clubQuotaUsedByOther
@@ -6288,17 +6288,17 @@ export function evaluateMlbPostingReadiness(
       reason: alreadyDeparted
         ? '이미 해외 진출 또는 은퇴한 선수입니다.'
         : isAlreadyFa
-        ? 'FA 신분 선수는 포스팅 대신 FA 시장(해외 FA)에서 MLB 구단 제안을 받아 직접 진출할 수 있습니다.'
+        ? 'FA 신분 선수는 포스팅 대신 FA 시장(해외 FA)에서 APB 구단 제안을 받아 직접 진출할 수 있습니다.'
         : attemptedEver
-        ? 'MLB 포스팅은 선수당 통산 1회만 신청 가능합니다. 추가 MLB 진출은 FA(해외 FA) 자격을 통해 진행할 수 있습니다.'
+        ? 'APB 포스팅은 선수당 통산 1회만 신청 가능합니다. 추가 APB 진출은 FA(해외 FA) 자격을 통해 진행할 수 있습니다.'
         : clubQuotaUsedByOther
-        ? `이번 시즌 구단 MLB 포스팅 신청(${postingLimit}회)을 이미 사용했습니다(${clubSeasonRecords.map((r) => r.playerName).join(', ')}). 나머지 선수는 FA(해외 FA)로 MLB에 진출할 수 있습니다.`
+        ? `이번 시즌 구단 APB 포스팅 신청(${postingLimit}회)을 이미 사용했습니다(${clubSeasonRecords.map((r) => r.playerName).join(', ')}). 나머지 선수는 FA(해외 FA)로 APB에 진출할 수 있습니다.`
         : !qual.meetsSevenSeasonRule
         ? `KBO 규약상 1군 등록일수 7시즌(1,015일) 충족 필요 — 현재 ${qual.qualifiedSeasons}시즌(${qual.registrationDays}일)`
         : player.postingBlockedUntilNextNov
-        ? '이전 포스팅 협상 결렬로 재신청 불가 — 이후 MLB 진출은 FA(해외 FA)로 가능'
+        ? '이전 포스팅 협상 결렬로 재신청 불가 — 이후 APB 진출은 FA(해외 FA)로 가능'
         : player.postedThisYear
-        ? '이번 시즌 이미 MLB 포스팅 공시/협상이 진행 중이거나 완료되었습니다.'
+        ? '이번 시즌 이미 APB 포스팅 공시/협상이 진행 중이거나 완료되었습니다.'
         : '국내 선수만 가능',
     };
   }
@@ -6316,7 +6316,7 @@ export function evaluateMlbPostingReadiness(
       recentStatNote: recentPerf.label,
       acceptanceChancePct: 0,
       estimatedGuaranteeRange: '입찰 불가 ($0 · 연령 초과)',
-      reason: `나이(${player.age}세)가 MLB 다년 포스팅 투자 상한(만 32세 이하)을 초과해 빅리그 구단 입찰 불가`,
+      reason: `나이(${player.age}세)가 APB 다년 포스팅 투자 상한(만 32세 이하)을 초과해 빅리그 구단 입찰 불가`,
     };
   }
 
@@ -6360,7 +6360,7 @@ export function evaluateMlbPostingReadiness(
       estimatedGuaranteeRange: chance === 0 ? '입찰 불가 ($0)' : '$6M ~ $14M (1~3년)',
       reason:
         chance === 0
-          ? `경계선 평가(능력치 ${player.ability})와 연령(${player.age}세) 부담으로 MLB 입찰 구단 없음`
+          ? `경계선 평가(능력치 ${player.ability})와 연령(${player.age}세) 부담으로 APB 입찰 구단 없음`
           : `경계선 평가(능력치 ${player.ability} · ${player.age}세 · ${recentPerf.label}) — 무응찰·협상결렬 위험 높음`,
     };
   }
@@ -6371,7 +6371,7 @@ export function evaluateMlbPostingReadiness(
     recentStatNote: recentPerf.label,
     acceptanceChancePct: 0,
     estimatedGuaranteeRange: '입찰 불가 ($0)',
-    reason: `MLB 빅리그 스카우트 최상위 기준(능력치 82 이상 · 종합 83 이상) 미달 (능력치 ${player.ability} · ${recentPerf.label}) — 공시 시 무응찰 결렬`,
+    reason: `APB 빅리그 스카우트 최상위 기준(능력치 82 이상 · 종합 83 이상) 미달 (능력치 ${player.ability} · ${recentPerf.label}) — 공시 시 무응찰 결렬`,
   };
 }
 
@@ -6381,20 +6381,20 @@ export function submitMlbPosting(
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   if (career.phase === 'REGULAR_SEASON' || career.phase === 'POSTSEASON') {
     throw new Error(
-      'MLB 포스팅 공시는 정규시즌·포스트시즌 종료 후 오프시즌(11월~개막 전)에만 신청할 수 있습니다.'
+      'APB 포스팅 공시는 정규시즌·포스트시즌 종료 후 오프시즌(11월~개막 전)에만 신청할 수 있습니다.'
     );
   }
   const p = career.players[playerId];
   if (!p || p.teamId !== career.playerTeamId) throw new Error('선수를 찾을 수 없습니다.');
-  if (p.category !== '국내') throw new Error('국내 선수만 MLB 포스팅 신청이 가능합니다.');
+  if (p.category !== '국내') throw new Error('국내 선수만 APB 포스팅 신청이 가능합니다.');
   if (p.rosterTier === '해외이적' || p.rosterTier === '은퇴' || p.rosterTier === '제외후보') {
     throw new Error(`${p.name} 선수는 이미 해외 진출·은퇴 또는 웨이버/방출 상태입니다.`);
   }
   if (p.rosterTier === '육성') {
-    throw new Error(`${p.name} 선수는 육성선수 신분으로 MLB 포스팅 신청 대상이 아닙니다.`);
+    throw new Error(`${p.name} 선수는 육성선수 신분으로 APB 포스팅 신청 대상이 아닙니다.`);
   }
   if (isMilitaryServing(p.militaryStatus)) {
-    throw new Error(`${p.name} 선수는 현재 군 복무 중이므로 MLB 포스팅을 신청할 수 없습니다.`);
+    throw new Error(`${p.name} 선수는 현재 군 복무 중이므로 APB 포스팅을 신청할 수 없습니다.`);
   }
   if (isPlayerActiveFaStatus(p)) {
     throw new Error(
@@ -6405,7 +6405,7 @@ export function submitMlbPosting(
     (r) => r.playerId === playerId && r.status === '협상중'
   );
   if (existingActive) {
-    throw new Error(`${p.name} 선수는 이미 MLB 포스팅 협상이 진행 중입니다. (중복 공시 불가)`);
+    throw new Error(`${p.name} 선수는 이미 APB 포스팅 협상이 진행 중입니다. (중복 공시 불가)`);
   }
   const cycleSeason = getMlbPostingCycleSeason(career);
   const existingSignedThisSeason = (career.postingRecords ?? []).find(
@@ -6416,18 +6416,18 @@ export function submitMlbPosting(
         r.requestedDate?.startsWith(`${career.season}-`))
   );
   if (existingSignedThisSeason) {
-    throw new Error(`${p.name} 선수는 이미 이번 시즌 MLB 포스팅 계약이 성사되었습니다.`);
+    throw new Error(`${p.name} 선수는 이미 이번 시즌 APB 포스팅 계약이 성사되었습니다.`);
   }
   if (hasPlayerAttemptedMlbPosting(career, p)) {
     throw new Error(
-      `${p.name} 선수는 이미 MLB 포스팅을 신청한 이력이 있습니다. MLB 포스팅은 1회만 신청 가능하며, 이후 MLB 진출은 FA(해외 FA)로 진행할 수 있습니다.`
+      `${p.name} 선수는 이미 APB 포스팅을 신청한 이력이 있습니다. APB 포스팅은 1회만 신청 가능하며, 이후 APB 진출은 FA(해외 FA)로 진행할 수 있습니다.`
     );
   }
   const clubSeasonRecords = getClubSeasonMlbPostingRecords(career, career.playerTeamId);
   const postingLimit = getMlbPostingSeasonLimit(career);
   if (clubSeasonRecords.length >= postingLimit) {
     throw new Error(
-      `이번 시즌 MLB 포스팅 신청 기회(${postingLimit}회)를 이미 사용했습니다 (${clubSeasonRecords.map((r) => r.playerName).join(', ')}). 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 MLB에 진출할 수 있습니다.`
+      `이번 시즌 APB 포스팅 신청 기회(${postingLimit}회)를 이미 사용했습니다 (${clubSeasonRecords.map((r) => r.playerName).join(', ')}). 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 APB에 진출할 수 있습니다.`
     );
   }
   const qual = getPlayerPostingQualification(p);
@@ -6438,11 +6438,11 @@ export function submitMlbPosting(
   }
   if (p.postingBlockedUntilNextNov) {
     throw new Error(
-      `${p.name} 선수는 이전 포스팅 협상 결렬 이력이 있어 재신청이 불가합니다. 이후 MLB 진출은 FA(해외 FA)로 진행할 수 있습니다.`
+      `${p.name} 선수는 이전 포스팅 협상 결렬 이력이 있어 재신청이 불가합니다. 이후 APB 진출은 FA(해외 FA)로 진행할 수 있습니다.`
     );
   }
   if (p.postedThisYear) {
-    throw new Error(`${p.name} 선수는 이번 시즌 이미 MLB 포스팅 공시를 진행했습니다. (동일 시즌 중복 공시 불가)`);
+    throw new Error(`${p.name} 선수는 이번 시즌 이미 APB 포스팅 공시를 진행했습니다. (동일 시즌 중복 공시 불가)`);
   }
 
   const backupSnapshot = cloneCareer(career);
@@ -6454,10 +6454,10 @@ export function submitMlbPosting(
   if (!acceptedByMlb) {
     const rejectionReason =
       p.age >= 33
-        ? `MLB 30개 구단 연령 기준 초과(${p.age}세) — 장기 투자 메리트 부족으로 무응찰 거절`
+        ? `APB 30개 구단 연령 기준 초과(${p.age}세) — 장기 투자 메리트 부족으로 무응찰 거절`
         : p.ability < 82
-        ? `MLB 30개 구단 스카우트 기준(능력치 82 이상) 미달 — 현재 능력치 ${p.ability}로는 빅리그 로스터 경쟁력 부족으로 입찰 구단 없음`
-        : `MLB 구단 시장 수요 부족 및 연령(${p.age}세)·계약 규모 이견으로 30일 협상 창 내 정식 오퍼 미접수`;
+        ? `APB 30개 구단 스카우트 기준(능력치 82 이상) 미달 — 현재 능력치 ${p.ability}로는 빅리그 로스터 경쟁력 부족으로 입찰 구단 없음`
+        : `APB 구단 시장 수요 부족 및 연령(${p.age}세)·계약 규모 이견으로 30일 협상 창 내 정식 오퍼 미접수`;
 
     const failedRec: PostingRecord = {
       id: `post-${p.id}-${Date.now()}`,
@@ -6483,7 +6483,7 @@ export function submitMlbPosting(
       date: `${cycleSeason}-11-06`,
       type: '포스팅',
       teamId: next.playerTeamId,
-      summary: `${p.name}(${p.age}세) MLB 포스팅 거절(협상 결렬) · 능력치 ${p.ability} (이후 FA로 MLB 도전 가능)`,
+      summary: `${p.name}(${p.age}세) APB 포스팅 거절(협상 결렬) · 능력치 ${p.ability} (이후 FA로 APB 도전 가능)`,
       detail: rejectionReason,
     });
     next.rngState = rng.getState();
@@ -6549,7 +6549,7 @@ export function submitMlbPosting(
     date: `${cycleSeason}-11-06`,
     type: '포스팅',
     teamId: next.playerTeamId,
-    summary: `${p.name} MLB 포스팅 공시 완료 (${readiness.tier} 평가 · 오퍼 ${offers.length}건 접수 · 시즌 한도 ${clubSeasonRecords.length + 1}/${postingLimit}회 사용)`,
+    summary: `${p.name} APB 포스팅 공시 완료 (${readiness.tier} 평가 · 오퍼 ${offers.length}건 접수 · 시즌 한도 ${clubSeasonRecords.length + 1}/${postingLimit}회 사용)`,
   });
 
   next.rngState = rng.getState();
@@ -6568,7 +6568,7 @@ export function resolveMlbPosting(
   const rec = next.postingRecords.find((r) => r.id === postingId);
   if (!rec || rec.status !== '협상중') throw new Error('협상 중인 포스팅 건을 찾을 수 없습니다.');
   if (rec.teamId !== next.playerTeamId) {
-    throw new Error('현재 소속 구단의 MLB 포스팅 건만 처리할 수 있습니다.');
+    throw new Error('현재 소속 구단의 APB 포스팅 건만 처리할 수 있습니다.');
   }
 
   const p = next.players[rec.playerId];
@@ -6586,14 +6586,14 @@ export function resolveMlbPosting(
       date: resolvedDate,
       type: '포스팅',
       teamId: next.playerTeamId,
-      summary: `${rec.playerName} MLB 포스팅 협상 만료/결렬 → 원소속 잔류 (재포스팅 불가 · 이후 FA로 MLB 진출 가능)`,
+      summary: `${rec.playerName} APB 포스팅 협상 만료/결렬 → 원소속 잔류 (재포스팅 불가 · 이후 FA로 APB 진출 가능)`,
     });
   } else {
     if (next.phase === 'REGULAR_SEASON' || next.phase === 'POSTSEASON') {
-      throw new Error('MLB 포스팅 계약 수락은 정규시즌·포스트시즌 종료 후 오프시즌에만 가능합니다.');
+      throw new Error('APB 포스팅 계약 수락은 정규시즌·포스트시즌 종료 후 오프시즌에만 가능합니다.');
     }
     const offer = rec.offers[acceptedOfferIndex];
-    if (!offer) throw new Error('유효하지 않은 MLB 제안입니다.');
+    if (!offer) throw new Error('유효하지 않은 APB 제안입니다.');
     const recYear = rec.requestedDate?.slice(0, 4) ?? String(recCycleSeason);
     const alreadySignedDuplicate = next.postingRecords.some(
       (r) =>
@@ -6603,7 +6603,7 @@ export function resolveMlbPosting(
         (r.requestedDate?.slice(0, 4) ?? String(recCycleSeason)) === recYear
     );
     if ((p && p.rosterTier === '해외이적') || alreadySignedDuplicate) {
-      throw new Error(`${rec.playerName} 선수는 이미 MLB 포스팅 계약이 확정되어 중복 계약을 수락할 수 없습니다.`);
+      throw new Error(`${rec.playerName} 선수는 이미 APB 포스팅 계약이 확정되어 중복 계약을 수락할 수 없습니다.`);
     }
     if (
       !p ||
@@ -6612,7 +6612,7 @@ export function resolveMlbPosting(
       isMilitaryServing(p.militaryStatus)
     ) {
       throw new Error(
-        `${rec.playerName} 선수가 현재 우리 구단 현역(1군·2군) 로스터 소속이 아니므로 MLB 포스팅 계약을 수락할 수 없습니다.`
+        `${rec.playerName} 선수가 현재 우리 구단 현역(1군·2군) 로스터 소속이 아니므로 APB 포스팅 계약을 수락할 수 없습니다.`
       );
     }
     rec.status = '계약성사';
@@ -6626,7 +6626,7 @@ export function resolveMlbPosting(
         other.status = '협상결렬';
         other.feePaidUsd = 0;
         other.offers = [];
-        other.rejectionReason = '동일 선수의 MLB 포스팅 계약이 이미 성사되어 중복 공시가 자동 종료되었습니다.';
+        other.rejectionReason = '동일 선수의 APB 포스팅 계약이 이미 성사되어 중복 공시가 자동 종료되었습니다.';
       }
     }
 
@@ -6658,7 +6658,7 @@ export function resolveMlbPosting(
         incentiveBonusBillion: undefined,
         incentivePaid: false,
         optionBonusPaidBillion: 0,
-        note: `${recCycleSeason} MLB 포스팅 진출 (${offer.mlbTeam} ${offer.years}년 $${offer.guaranteedUsdMillions}M)`,
+        note: `${recCycleSeason} APB 포스팅 진출 (${offer.mlbTeam} ${offer.years}년 $${offer.guaranteedUsdMillions}M)`,
       };
       if (next.faCompetition?.negotiations?.[p.id]) {
         const faNeg = next.faCompetition.negotiations[p.id];
@@ -6691,7 +6691,7 @@ export function resolveMlbPosting(
       pushNews(next, {
         date: postingDate,
         category: 'MLB소식',
-        headline: `[MLB 진출 확정] ${KBO_TEAMS[fromTeamId].shortName} ${p.name}, ${offer.mlbTeam} ${offer.years}년 $${offer.guaranteedUsdMillions}M 계약!`,
+        headline: `[APB 진출 확정] ${KBO_TEAMS[fromTeamId].shortName} ${p.name}, ${offer.mlbTeam} ${offer.years}년 $${offer.guaranteedUsdMillions}M 계약!`,
         body: `${p.name}(${p.position}) 선수가 포스팅 시스템을 통해 ${offer.mlbTeam} 입단을 확정 지었습니다. 구단은 이적료 $${offer.postingFeeUsd.toLocaleString()}를 수령하게 됩니다.`,
         teamId: fromTeamId,
         isHighlight: true,
@@ -6727,7 +6727,7 @@ export function claimPostingFeeToCash(
 
   const rec = next.postingRecords.find((r) => r.id === postingId);
   if (!rec || rec.status !== '계약성사' || rec.feePaidUsd <= 0) {
-    throw new Error('정산 가능한 MLB 포스팅 이적료 건이 없습니다.');
+    throw new Error('정산 가능한 APB 포스팅 이적료 건이 없습니다.');
   }
   if (rec.teamId !== next.playerTeamId) {
     throw new Error('현재 소속 구단의 포스팅 이적료만 구단 자금으로 편입할 수 있습니다.');
@@ -6781,7 +6781,7 @@ export function claimPostingFeeToCash(
     date: getCareerCurrentIsoDate(next),
     type: '재정',
     teamId: next.playerTeamId,
-    summary: `MLB 포스팅 이적료 자금 편입: ${rec.playerName} (+${convertedBillion.toFixed(2)}억 원)`,
+    summary: `APB 포스팅 이적료 자금 편입: ${rec.playerName} (+${convertedBillion.toFixed(2)}억 원)`,
     detail: `$${rec.feePaidUsd.toLocaleString()} × 1,350원 환산 정산 · 시설 투자/FA 영입/미지급금 상환 사용 가능`,
   });
 

@@ -91,6 +91,7 @@ import { isVirtualForeignPortraitUrl, renderPlayerSilhouetteDataUrl } from '../e
 import { resolveLicensedPortraitByPermanentId } from '../data/playerPortraitRegistry';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { getMlbClubMeta, MlbTeamLogo } from './MlbTeamLogo';
+import { formatOverseasClubName, sanitizeOverseasDisplayText } from '../data/overseasLeagueBranding';
 import { PlayerPortrait } from './PlayerPortrait';
 import {
   advanceOverseasReturneeMarketRound,
@@ -350,10 +351,10 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
             )}
             {isOverseasFaEligible(p) && p.age < 33 && p.ability >= 80 && !neg?.mlbOffer && neg?.mlbStatus !== 'MLB협상결렬' && (
               <span
-                title="해외 FA 자격 보유 — 구단 승인 없이 FA 시장에서 MLB 구단 제안을 받아 직접 진출 가능"
+                title="해외 FA 자격 보유 — 구단 승인 없이 FA 시장에서 APB 구단 제안을 받아 직접 진출 가능"
                 className="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/45 text-[10px] font-bold text-sky-700 dark:text-sky-300 shrink-0"
               >
-                해외 FA · MLB 가능
+                해외 FA · APB 가능
               </span>
             )}
             <span className="font-mono-stats text-slate-500 dark:text-slate-400 shrink-0">
@@ -428,14 +429,14 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
                   >
                     <MlbTeamLogo teamName={neg.mlbOffer.mlbTeam} size="xs" />
                     <span>
-                      MLB {getMlbClubMeta(neg.mlbOffer.mlbTeam).koreanName} {neg.mlbOffer.years}년 $
+                      APB {getMlbClubMeta(neg.mlbOffer.mlbTeam).koreanName} {neg.mlbOffer.years}년 $
                       {neg.mlbOffer.guaranteedUsdMillions}M
                     </span>
                   </span>
                 )}
                 {neg.mlbStatus === 'MLB협상결렬' && (
                   <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold">
-                    MLB 협상 결렬 · KBO FA 잔류 협상 중
+                    APB 협상 결렬 · KPB FA 잔류 협상 중
                   </span>
                 )}
               </div>
@@ -1547,10 +1548,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         const aiClubCount = Math.max(1, leagueClubCount - 1);
         return (
         <div className="space-y-4 text-xs">
-          {/* FA 시장 vs MLB 포스팅 구분 안내 배너 */}
+          {/* FA 시장 vs APB 포스팅 구분 안내 배너 */}
           <div className="px-3.5 py-2.5 rounded-md border border-sky-500/35 bg-sky-500/5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="text-slate-700 dark:text-slate-300">
-              <strong className="text-sky-700 dark:text-sky-300">FA 시장 (자유계약 · 해외 FA)</strong>은 FA 자격 취득 선수의 국내/MLB 자유 협상(이적료 없음 · 해외 FA 복귀 시 전 구단 자유 계약) 공간입니다. 구단 보유 7시즌 선수의 <strong>MLB 포스팅(구단 승인 · 이적료 수취 · 복귀 시 원소속 단독)</strong>은 별도 메뉴에서 진행합니다.
+              <strong className="text-sky-700 dark:text-sky-300">FA 시장 (자유계약 · 해외 FA)</strong>은 FA 자격 취득 선수의 국내/APB 자유 협상(이적료 없음 · 해외 FA 복귀 시 전 구단 자유 계약) 공간입니다. 구단 보유 7시즌 선수의 <strong>APB 포스팅(구단 승인 · 이적료 수취 · 복귀 시 원소속 단독)</strong>은 별도 메뉴에서 진행합니다.
             </div>
             {onOpenPosting && (
               <button
@@ -1558,7 +1559,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                 onClick={onOpenPosting}
                 className="px-2.5 py-1 rounded border border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20 text-orange-700 dark:text-orange-300 font-bold shrink-0 cursor-pointer"
               >
-                MLB 포스팅 관리 →
+                APB 포스팅 관리 →
               </button>
             )}
           </div>
@@ -1692,10 +1693,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                 <div className="p-3 rounded border border-sky-500/45 bg-sky-500/10 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="font-extrabold text-sky-900 dark:text-sky-200">
-                      해외 FA → MLB 직접 진출 현황 (제안 {activeMlbNegs.length}건 · 진출 확정 {signedMlbNegs.length}명)
+                      해외 FA → APB 직접 진출 현황 (제안 {activeMlbNegs.length}건 · 진출 확정 {signedMlbNegs.length}명)
                     </div>
                     <span className="text-[10px] text-sky-800/80 dark:text-sky-300/80">
-                      포스팅(1회 제한) 외 나머지 해외 FA 선수는 구단 승인 없이 MLB 오퍼를 비교해 직접 진출합니다
+                      포스팅(1회 제한) 외 나머지 해외 FA 선수는 구단 승인 없이 APB 오퍼를 비교해 직접 진출합니다
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -3282,15 +3283,15 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                             </span>
                           ) : ev.tier === 'MLB자동진출' ? (
                             <span className="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold">
-                              {fp.category === '아시아쿼터' ? 'NPB·MLB 진출권' : 'MLB·NPB 진출권'}
+                              {fp.category === '아시아쿼터' ? 'JPB·APB 진출권' : 'APB·JPB 진출권'}
                             </span>
                           ) : ev.tier === '마이너계약유력' ? (
                             <span className="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[10px] font-bold">
-                              {fp.category === '아시아쿼터' ? 'NPB·MLB 오퍼 유력' : 'NPB·MLB 진출 유력'}
+                              {fp.category === '아시아쿼터' ? 'JPB·APB 오퍼 유력' : 'JPB·APB 진출 유력'}
                             </span>
                           ) : ev.mlbLikelihood === '유력' ? (
                             <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[10px] font-bold">
-                              MLB·NPB 주목
+                              APB·JPB 주목
                             </span>
                           ) : ev.tier === '부진_교체검토' ? (
                             <span className="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[10px] font-bold">
@@ -3304,7 +3305,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         </div>
                         {fp.previousLeagueClub && (
                           <div className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 mt-0.5 truncate">
-                            직전 소속: {fp.previousLeagueClub}
+                            직전 소속: {sanitizeOverseasDisplayText(fp.previousLeagueClub)}
                           </div>
                         )}
                         <div className="text-slate-500 font-mono-stats mt-0.5 flex items-center gap-1.5 flex-wrap">
@@ -3437,7 +3438,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               return (
                 <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px]">
                   <div className="font-bold text-indigo-700 dark:text-indigo-300">
-                    KBO → MLB · NPB 역수출 (외국인 · 아시아쿼터 {foreignMlbExports.length}명)
+                    KPB → APB · JPB 역수출 (외국인 · 아시아쿼터 {foreignMlbExports.length}명)
                   </div>
                   <div className="space-y-1">
                     {foreignMlbExports.slice(0, 8).map((ex) => {
@@ -3475,10 +3476,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                             }`}
                           >
                             {isNpb
-                              ? `→ ${ex.mlbTeam} (NPB ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M)`
+                              ? `→ ${formatOverseasClubName(ex.mlbTeam)} (JPB ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M)`
                               : isMinor
-                              ? `→ ${ex.mlbTeam} (마이너 초청 · 승격 시 $${ex.guaranteedUsdMillions}M)`
-                              : `→ ${ex.mlbTeam} (MLB ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M)`}
+                              ? `→ ${formatOverseasClubName(ex.mlbTeam)} (마이너 초청 · 승격 시 $${ex.guaranteedUsdMillions}M)`
+                              : `→ ${formatOverseasClubName(ex.mlbTeam)} (APB ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M)`}
                           </span>
                         </div>
                       );
@@ -3596,11 +3597,11 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 {(
                   [
-                    { region: '미국 AAA', cost: '4억' },
-                    { region: '일본 NPB 2군', cost: '3억' },
-                    { region: '중남미 윈터리그', cost: '3.5억' },
-                    { region: '대만 CPBL', cost: '2.5억' },
-                  ] as { region: ScoutDispatchMission['region']; cost: string }[]
+                    { region: '미국 AAA', label: '미국 AAA', cost: '4억' },
+                    { region: '일본 NPB 2군', label: '일본 JPB 2군', cost: '3억' },
+                    { region: '중남미 윈터리그', label: '중남미 윈터리그', cost: '3.5억' },
+                    { region: '대만 CPBL', label: '대만 CPBL', cost: '2.5억' },
+                  ] as { region: ScoutDispatchMission['region']; label: string; cost: string }[]
                 ).map((item) => (
                   <button
                     key={item.region}
@@ -3608,7 +3609,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     onClick={() => handleDispatchScout(item.region)}
                     className="px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-orange-500 text-left"
                   >
-                    <div className="font-bold text-[11px]">{item.region}</div>
+                    <div className="font-bold text-[11px]">{item.label}</div>
                     <div className="text-[10px] font-mono-stats text-orange-600 dark:text-orange-400">
                       파견비 {item.cost}
                     </div>

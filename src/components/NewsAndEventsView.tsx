@@ -61,6 +61,7 @@ import {
 import { getBreakoutStatusBadge } from '../engine/unexpectedStarEngine';
 import { getScoutedRatingDisplay } from '../engine/scoutingFogEngine';
 import { MlbTeamLogo } from './MlbTeamLogo';
+import { formatOverseasClubName, sanitizeOverseasDisplayText } from '../data/overseasLeagueBranding';
 import { NewsArticleVisual } from './NewsArticleVisual';
 import { TeamLogo } from './TeamLogo';
 import { isVirtualOrGeneratedPlayer } from '../engine/playerPortraitEngine';
@@ -667,10 +668,10 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                             )}
                           </div>
                           <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-2 leading-snug">
-                            {leadArticle.headline}
+                            {sanitizeOverseasDisplayText(leadArticle.headline)}
                           </h3>
                           <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 mt-2 leading-relaxed line-clamp-3">
-                            {leadArticle.body}
+                            {sanitizeOverseasDisplayText(leadArticle.body)}
                           </p>
                         </div>
 
@@ -794,10 +795,10 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                             )}
                           </div>
                           <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mt-1 leading-snug">
-                            {n.headline}
+                            {sanitizeOverseasDisplayText(n.headline)}
                           </h3>
                           <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed line-clamp-2">
-                            {n.body}
+                            {sanitizeOverseasDisplayText(n.body)}
                           </p>
                           <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
                             <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono-stats font-bold">
@@ -963,11 +964,11 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                       </div>
 
                       <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug">
-                        {art.headline}
+                        {sanitizeOverseasDisplayText(art.headline)}
                       </h2>
 
                       <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line pt-1">
-                        {art.body}
+                        {sanitizeOverseasDisplayText(art.body)}
                       </p>
                     </div>
 
@@ -1047,7 +1048,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                               </span>
                             </div>
                             <div className="text-xs text-slate-500 dark:text-slate-400">
-                              현재 소속: {vis.externalClubName ?? vis.mlbTeamName ?? '해외 구단'}
+                              현재 소속: {vis.externalClubName ? formatOverseasClubName(vis.externalClubName) : vis.mlbTeamName ? formatOverseasClubName(vis.mlbTeamName) : '해외 구단'}
                               {vis.externalPosition ? ` · ${vis.externalPosition}` : ''}
                               {vis.externalAge ? ` · ${vis.externalAge}세` : ''}
                             </div>
@@ -1117,7 +1118,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         </span>
                         {(ex.targetLeague === 'NPB' || ex.contractTier === 'NPB계약') && (
                           <span className="px-1 py-px rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-black shrink-0">
-                            NPB
+                            JPB
                           </span>
                         )}
                         {ex.exportRoute === '아시아쿼터역수출' && (
@@ -1137,7 +1138,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        {ex.mlbTeam} · 전 {KBO_TEAMS[ex.fromKboTeamId].shortName} ({ex.seasonExported} 진출)
+                        {formatOverseasClubName(ex.mlbTeam)} · 전 {KBO_TEAMS[ex.fromKboTeamId].shortName} ({ex.seasonExported} 진출)
                       </div>
                     </div>
                   </div>
@@ -1162,16 +1163,16 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    {ex.status}
+                    {sanitizeOverseasDisplayText(ex.status)}
                   </span>
                 </div>
                 <div className="text-[11px] font-mono-stats font-semibold text-slate-700 dark:text-slate-200">
-                  {ex.latestStatLine}
+                  {sanitizeOverseasDisplayText(ex.latestStatLine)}
                 </div>
                 <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
                   <span className="truncate">
                     {ex.contractTier === 'NPB계약' || ex.targetLeague === 'NPB'
-                      ? `NPB 1군 계약: ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M`
+                      ? `JPB 1군 계약: ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M`
                       : ex.contractTier === '마이너계약'
                       ? `마이너 계약 · 초청 (승격 시 $${ex.guaranteedUsdMillions}M)`
                       : `계약: ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M`}
@@ -1188,11 +1189,11 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                   <div>
                     <h3 className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <span>
-                        ⚾ MLB · NPB 진출 선수 현황 ({(career.mlbExports ?? []).length}명)
+                        ⚾ APB · JPB 진출 선수 현황 ({(career.mlbExports ?? []).length}명)
                       </span>
                     </h3>
                     <span className="text-[11px] text-slate-500">
-                      정규시즌 진행 중 메이저리그·NPB 현지 성적과 해외 진출 소식이 자동 업데이트됩니다
+                      정규시즌 진행 중 APB 빅리그·JPB 현지 성적과 해외 진출 소식이 자동 업데이트됩니다
                     </span>
                   </div>
                   <div className="flex items-center gap-1 text-[11px]">
@@ -1227,13 +1228,13 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[10px] font-black">
                           한국인
                         </span>
-                        <span>한국인 MLB · 마이너 진출 선수 ({koreanMlbExports.length}명)</span>
+                        <span>한국인 APB · 마이너 진출 선수 ({koreanMlbExports.length}명)</span>
                       </div>
                       <span className="text-[11px] text-slate-500">포스팅 · 해외 FA 진출</span>
                     </div>
                     {koreanMlbExports.length === 0 ? (
                       <div className="py-4 text-center text-xs text-slate-500">
-                        현재 등록된 한국인 MLB · 마이너 진출 선수가 없습니다.
+                        현재 등록된 한국인 APB · 마이너 진출 선수가 없습니다.
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
@@ -1251,13 +1252,13 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] font-black">
                           외국인·아쿼
                         </span>
-                        <span>외국인 · 아시아쿼터 MLB · NPB 역수출 선수 ({foreignMlbExports.length}명)</span>
+                        <span>외국인 · 아시아쿼터 APB · JPB 역수출 선수 ({foreignMlbExports.length}명)</span>
                       </div>
-                      <span className="text-[11px] text-slate-500">KBO 출신 MLB·NPB 역수출</span>
+                      <span className="text-[11px] text-slate-500">KPB 출신 APB·JPB 역수출</span>
                     </div>
                     {foreignMlbExports.length === 0 ? (
                       <div className="py-4 text-center text-xs text-slate-500">
-                        현재 MLB · NPB로 역수출된 외국인·아시아쿼터 선수가 없습니다.
+                        현재 APB · JPB로 역수출된 외국인·아시아쿼터 선수가 없습니다.
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
@@ -1664,7 +1665,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                             onClick={() => handleComplaint(cmp.id, '포스팅지원')}
                             className="px-2.5 py-1 rounded text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
                           >
-                            MLB 포스팅 지원
+                            APB 포스팅 지원
                           </button>
                         )}
                         <button

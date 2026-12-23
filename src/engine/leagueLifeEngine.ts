@@ -206,12 +206,12 @@ export function getAwardTradeValueMultiplier(player: Player): {
 export function isMlbHistoryEntry(h: PlayerTeamHistoryEntry): boolean {
   if (h.league === 'NPB' || h.league === 'KBO') return false;
   if (h.league === 'MLB' || Boolean(h.mlbTeamName)) return true;
-  return /\(MLB\)/i.test(h.teamLabel) || /^MLB\s+/i.test(h.teamLabel);
+  return /\((?:MLB|APB)\)/i.test(h.teamLabel) || /^(?:MLB|APB)\s+/i.test(h.teamLabel);
 }
 
 export function isNpbHistoryEntry(h: PlayerTeamHistoryEntry): boolean {
   if (h.league === 'NPB') return true;
-  return /\(NPB\)/i.test(h.teamLabel) || /^NPB\s+/i.test(h.teamLabel);
+  return /\((?:NPB|JPB)\)/i.test(h.teamLabel) || /^(?:NPB|JPB)\s+/i.test(h.teamLabel);
 }
 
 /**
@@ -242,8 +242,8 @@ export function inferMlbStintFromPreviousLeagueClub(
 ): PlayerTeamHistoryEntry | null {
   const prev = player.previousLeagueClub?.trim();
   if (!prev) return null;
-  if (/^MLB\s*\/\s*AAA/i.test(prev)) return null;
-  const match = prev.match(/MLB\s+([^·/(]+)/i);
+  if (/^(?:MLB|APB)\s*\/\s*AAA/i.test(prev)) return null;
+  const match = prev.match(/(?:MLB|APB)\s+([^·/(]+)/i);
   if (!match) return null;
   const clubName = match[1].replace(/\s*산하\s*$/, '').trim();
   if (!clubName || /^(AAA|AA|마이너리그|산하)$/i.test(clubName)) return null;
@@ -256,7 +256,7 @@ export function inferMlbStintFromPreviousLeagueClub(
     mlbTeamName: clubName,
     fromSeason,
     toSeason,
-    note: 'MLB 경력',
+    note: 'APB 경력',
   };
 }
 
@@ -273,8 +273,8 @@ export function appendPlayerMlbHistoryInPlace(
 ): void {
   const cleanClub =
     mlbTeamName
-      .replace(/^(?:MLB|NPB)\s+/i, '')
-      .replace(/\s*\((?:MLB|NPB)\)\s*$/i, '')
+      .replace(/^(?:MLB|NPB|APB|JPB)\s+/i, '')
+      .replace(/\s*\((?:MLB|NPB|APB|JPB)\)\s*$/i, '')
       .trim() || mlbTeamName;
 
   if (!player.careerTeamHistory || player.careerTeamHistory.length === 0) {
@@ -1678,10 +1678,10 @@ export function assignRetiredPlayerCareerInPlace(
     const trainYears = rng.next() < 0.6 ? 1 : 2;
     coachTrainingUntilSeason = career.season + trainYears;
     const dest = rng.pick([
-      '미국 MLB 애리조나 코치 연수',
-      '일본 NPB 소프트뱅크 2군 코치 연수',
+      '미국 APB 애리조나 코치 연수',
+      '일본 JPB 후쿠오카 팔콘스 2군 코치 연수',
       '미국 드라이브라인 지도자 연수',
-      '일본 NPB 오릭스 코치 연수',
+      '일본 JPB 간사이 바이슨스 코치 연수',
     ]);
     currentAffiliation = dest;
     currentRoleLabel = `코치 연수중 (${coachTrainingUntilSeason}년 수료 예정)`;
@@ -1857,7 +1857,7 @@ export function editRetiredPlayerCareerPath(
     if (existingFa) next.faCoaches!.splice(faIdx, 1);
     const teamName = KBO_TEAMS[rec.lastTeamId]?.name ?? 'KBO';
     const labels: Record<Exclude<RetiredCareerPath, '프로야구 코치'>, [string, string]> = {
-      '코치 연수': ['미국 MLB 애리조나 코치 연수', `코치 연수중 (${next.season + 1}년 수료 예정)`],
+      '코치 연수': ['미국 APB 애리조나 코치 연수', `코치 연수중 (${next.season + 1}년 수료 예정)`],
       '해설위원': [rec.currentAffiliation && rec.careerPath === '해설위원' ? rec.currentAffiliation : 'SPOTV', 'KBO 프로야구 해설위원'],
       '고교·대학 지도자': ['서울고 야구부', rec.position === 'SP' || rec.position === 'RP' || rec.position === 'CL' ? '투수 인스트럭터/코치' : '타격·수비 코치'],
       '스카우트': [`${teamName} 스카우트팀`, '아마추어 담당 스카우트'],

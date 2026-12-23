@@ -367,7 +367,7 @@ function pushNewsSafe(
 }
 
 const BOGUS_KBO_EXPORT_NOTE_RE = /^KBO에서 .+ 진출 \(.+ 시작 · .+\)$/;
-const START_LEAGUE_SUFFIX_RE = /\s*\((?:MLB|AAA|AA|High-A|Single-A|Rookie)\s*시작(?:\s*·\s*[^)]+)?\)$/;
+const START_LEAGUE_SUFFIX_RE = /\s*\((?:APB|MLB|AAA|AA|High-A|Single-A|Rookie)\s*시작(?:\s*·\s*[^)]+)?\)$/;
 
 export function sanitizeOverseasTransferHistoryNotesInPlace(ov: OverseasPlayerRecord): boolean {
   if (!Array.isArray(ov.transferHistory) || ov.transferHistory.length === 0) return false;
@@ -500,7 +500,7 @@ export function ensureAmateurAndOverseasStateInPlace(career: CareerSave): Amateu
     });
     const routeLabel = isOverseasFa ? '해외 FA' : '포스팅';
     const transferNote = mlbRec
-      ? `MLB ${routeLabel} ${mlbRec.contractYears}년 $${mlbRec.guaranteedUsdMillions}M 계약`
+      ? `APB ${routeLabel} ${mlbRec.contractYears}년 $${mlbRec.guaranteedUsdMillions}M 계약`
       : '';
     const mappedMilitary = mapKboPlayerMilitaryToOverseas(p);
     const origTeamId = p.formerTeamId ?? p.teamId;
@@ -1191,7 +1191,7 @@ export function completeOverseasReturnToKboInPlace(
         prevClubLabel,
         departureSeason,
         Math.max(departureSeason, career.season - 1),
-        'MLB/마이너 활약'
+        'APB/마이너 활약'
       );
     }
     syncOverseasClubsIntoCareerHistoryInPlace(existing.careerTeamHistory, ov, contractStartSeason);
@@ -1867,7 +1867,7 @@ function processMlbAmateurScoutingAndSigningsInPlace(
               fromClub: p.schoolName,
               toClub: `${topOffer.clubName} (${startCfg.league})`,
               toLeague: startCfg.league,
-              note: `MLB 국제 아마추어 계약 확정 (${startCfg.league} 시작 · 계약금 $${topOffer.offeredBonusUsd.toLocaleString()})`,
+              note: `APB 국제 아마추어 계약 확정 (${startCfg.league} 시작 · 계약금 $${topOffer.offeredBonusUsd.toLocaleString()})`,
             },
           ],
         };
@@ -1879,7 +1879,7 @@ function processMlbAmateurScoutingAndSigningsInPlace(
         date: isoDate,
         category: 'MLB소식',
         headline: `[해외 직행 확정] ${p.schoolName} ${p.name}(${p.position}), ${topOffer.clubName}과 $${Math.round(topOffer.offeredBonusUsd / 10000)}만 달러 계약`,
-        body: `초고교급/대어급 유망주 ${p.name}(${p.schoolName} ${p.grade}학년 · 잠재 ${p.potential})이 MLB ${topOffer.clubName}과 국제 아마추어 계약을 확정해 ${career.season} KBO 신인 드래프트 대상에서 제외됐습니다. (고유 ID ${p.permanentId} 유지)`,
+        body: `초고교급/대어급 유망주 ${p.name}(${p.schoolName} ${p.grade}학년 · 잠재 ${p.potential})이 APB ${topOffer.clubName}과 국제 아마추어 계약을 확정해 ${career.season} KBO 신인 드래프트 대상에서 제외됐습니다. (고유 ID ${p.permanentId} 유지)`,
         isHighlight: true,
       });
     }
@@ -2197,7 +2197,7 @@ export function integrateAmateurAndOverseasIntoDraftCandidates(
       scoutedPotential: amaScoutPot,
       scoutAccuracy: '보통',
       scoutGrade: grade,
-      scoutTag: p.overseasStatus !== '없음' ? `MLB ${p.overseasStatus}` : p.isEarlyDraftEligible ? '대학 얼리' : undefined,
+      scoutTag: p.overseasStatus !== '없음' ? `APB ${p.overseasStatus}` : p.isEarlyDraftEligible ? '대학 얼리' : undefined,
       amateurSummary: `${p.schoolName} ${p.grade}학년 · ${p.seasonStatSummary}`,
       signingBonusBillion: Number(Math.max(0.3, Math.min(3.5, (p.potential - 72) * 0.16)).toFixed(1)),
     });
@@ -2512,7 +2512,7 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             date: isoDate,
             season: newSeason,
             eventType: '강등',
-            fromClub: `${ov.clubName} (MLB)`,
+            fromClub: `${ov.clubName} (APB)`,
             toClub: `${ov.clubName} (AAA)`,
             fromLeague: 'MLB',
             toLeague: 'AAA',
@@ -2534,7 +2534,7 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             ov,
             endDate,
             `${ov.clubName} 성적 부진(${prevEval.summary}) 논텐더·방출`,
-            `[MLB 논텐더·방출] ${ov.name}(전 ${ov.clubName}), 성적 부진 결별 — KBO 복귀·타팀 이적 주목`,
+            `[APB 논텐더·방출] ${ov.name}(전 ${ov.clubName}), 성적 부진 결별 — KBO 복귀·타팀 이적 주목`,
             `전 시즌 ${prevEval.summary}로 부진했던 ${ov.name}(${ov.age}세 · ${ov.position}) 선수가 ${ov.clubName}와 결별했습니다.`
           );
         } else if (
@@ -2549,7 +2549,7 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             eventType: '트레이드',
             targetLeague: 'MLB',
             note: `전 시즌 부진(${prevEval.summary}) 후 ${oldClub} → ${newClub} 분위기 쇄신 트레이드`,
-            headline: `[MLB 윈터미팅 트레이드] ${ov.name}, ${oldClub} 떠나 ${newClub}에서 반등 도전`,
+            headline: `[APB 윈터미팅 트레이드] ${ov.name}, ${oldClub} 떠나 ${newClub}에서 반등 도전`,
             body: `전 시즌 ${prevEval.summary}로 아쉬움을 남긴 ${ov.name}(${ov.position}) 선수가 트레이드를 통해 ${newClub} 유니폼을 입고 재기에 나섭니다.`,
             isHighlight: true,
           });
@@ -2599,8 +2599,8 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             executeMlbClubTransferInPlace(career, ov, rng, newClub, isoDate, {
               eventType: '트레이드',
               targetLeague: nextTier,
-              note: `MLB 윈터미팅 트레이드 (${oldClub} ${afterLv} → ${newClub} ${nextTier})`,
-              headline: `[MLB 윈터미팅 트레이드] ${ov.name}, ${oldClub} → ${newClub}(${nextTier}) 전격 이적`,
+              note: `APB 윈터미팅 트레이드 (${oldClub} ${afterLv} → ${newClub} ${nextTier})`,
+              headline: `[APB 윈터미팅 트레이드] ${ov.name}, ${oldClub} → ${newClub}(${nextTier}) 전격 이적`,
               body: `${ov.name}(${ov.position} · 만 ${ov.age}세) 선수가 오프시즌 트레이드로 ${oldClub}을 떠나 ${newClub}(${nextTier})에 새 둥지를 틀었습니다.`,
               isHighlight: afterLv === 'MLB' || nextTier === 'MLB',
             });
@@ -2633,7 +2633,7 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             ov,
             endDate,
             `${ov.clubName} 계약 만료 후 KBO 복귀 의사 표명 (${prevEval.summary})`,
-            `[해외파 국내 복귀 선언] ${ov.name}(전 ${ov.clubName}), MLB FA 대신 KBO 복귀 가닥`,
+            `[해외파 국내 복귀 선언] ${ov.name}(전 ${ov.clubName}), APB FA 대신 KBO 복귀 가닥`,
             `${ov.clubName}와 계약이 만료된 ${ov.name}(${ov.age}세 · ${ov.position}) 선수가 국내 무대 복귀를 타진하고 있습니다.`
           );
         } else {
@@ -2663,10 +2663,10 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             annualSalaryUsdThousands: newSalaryK,
             contractType: '메이저보장',
             minorOptionsRemaining: ov.age >= 29 || newSalaryK >= 8000 ? 0 : 1,
-            note: `${newClub} MLB ${extYears}년 총액 $${totalM}M ${moved ? 'FA 이적' : '재계약'} (${prevEval.summary})`,
+            note: `${newClub} APB ${extYears}년 총액 $${totalM}M ${moved ? 'FA 이적' : '재계약'} (${prevEval.summary})`,
             headline: moved
-              ? `[MLB FA 이적] ${ov.name}, ${oldClub} 떠나 ${newClub}과 ${extYears}년 $${totalM}M 계약`
-              : `[MLB FA 재계약] ${ov.name}, ${newClub}과 ${extYears}년 $${totalM}M 잔류 합의`,
+              ? `[APB FA 이적] ${ov.name}, ${oldClub} 떠나 ${newClub}과 ${extYears}년 $${totalM}M 계약`
+              : `[APB FA 재계약] ${ov.name}, ${newClub}과 ${extYears}년 $${totalM}M 잔류 합의`,
             body: `전 시즌 ${prevEval.summary}를 기록한 ${ov.name}(${ov.position}) 선수가 ${newClub}과 ${extYears}년 총액 $${totalM}M 규모의 메이저 계약을 체결했습니다.`,
             isHighlight: true,
           });
@@ -2725,8 +2725,8 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             minorOptionsRemaining: 2,
             note: `${newClub}(${targetLv}) 1년 스플릿·마이너 재도전 계약 (${prevEval.summary})`,
             headline: moved
-              ? `[MLB 재도전 이적] ${ov.name}, ${oldClub} 떠나 ${newClub}(${targetLv})과 1년 계약`
-              : `[MLB 재도전 계약] ${ov.name}, ${newClub}(${targetLv})과 1년 재계약`,
+              ? `[APB 재도전 이적] ${ov.name}, ${oldClub} 떠나 ${newClub}(${targetLv})과 1년 계약`
+              : `[APB 재도전 계약] ${ov.name}, ${newClub}(${targetLv})과 1년 재계약`,
             body: `전 시즌 ${prevEval.summary}로 아쉬웠던 ${ov.name}(${ov.position}) 선수가 ${newClub} 산하 ${targetLv}에서 빅리그 재도전에 나섭니다.`,
             isHighlight: true,
           });
@@ -2770,7 +2770,7 @@ export function advanceAmateurAndOverseasSeasonInPlace(
             contractType: '마이너계약',
             minorOptionsRemaining: 2,
             note: `방출 후 ${newClub}(AAA) 스프링캠프 초청 마이너 계약`,
-            headline: `[MLB 마이너 계약] ${ov.name}, ${newClub}(AAA) 초청선수로 빅리그 재도전`,
+            headline: `[APB 마이너 계약] ${ov.name}, ${newClub}(AAA) 초청선수로 빅리그 재도전`,
             body: `방출 신분이던 ${ov.name}(${ov.position}) 선수가 ${newClub}과 마이너리그 계약을 맺고 재도전을 선택했습니다.`,
             isHighlight: false,
           });

@@ -58,7 +58,7 @@ export function resolveLastRealOverseasClubAndLeague(ov: OverseasPlayerRecord): 
 } {
   const stripSuffix = (raw: string): string =>
     raw
-      .replace(/\s*\((MLB|AAA|AA|High-A|Single-A|Rookie|A\+|A|IL|NPB|NPB2군|FA\/방출|[^)]*재활)\)\s*$/i, '')
+      .replace(/\s*\((APB|MLB|AAA|AA|High-A|Single-A|Rookie|A\+|A|IL|JPB|JPB2군|NPB|NPB2군|FA\/방출|[^)]*재활)\)\s*$/i, '')
       .trim();
 
   let clubName = ov.clubName && ov.clubName !== 'FA/방출' ? stripSuffix(ov.clubName) : '';
@@ -108,7 +108,7 @@ export function syncOverseasClubsIntoCareerHistoryInPlace(
 ): void {
   const stripSuffix = (raw: string): string =>
     raw
-      .replace(/\s*\((MLB|AAA|AA|High-A|Single-A|Rookie|A\+|A|IL|NPB|NPB2군|FA\/방출|[^)]*재활)\)\s*$/i, '')
+      .replace(/\s*\((APB|MLB|AAA|AA|High-A|Single-A|Rookie|A\+|A|IL|JPB|JPB2군|NPB|NPB2군|FA\/방출|[^)]*재활)\)\s*$/i, '')
       .trim();
 
   // seasonHistory + transferHistory에서 연도순 해외 구단 체류 구간 수집
@@ -179,7 +179,7 @@ export function syncOverseasClubsIntoCareerHistoryInPlace(
       mlbTeamName: item.isMlb ? item.club : undefined,
       fromSeason: item.fromSeason,
       toSeason: Math.max(item.fromSeason, Math.min(returnSeason - 1, item.toSeason)),
-      note: item.isMlb ? 'MLB 이적 활약' : '해외 리그 활약',
+      note: item.isMlb ? 'APB 이적 활약' : '해외 리그 활약',
     });
   }
 }
@@ -942,7 +942,7 @@ export function evaluateOverseasLevelMovement(
 } {
   const normLeague = normalizeOverseasLeagueLevel(ov.league);
   if (!isSixTierOverseasLeague(normLeague)) {
-    return { action: 'HOLD', reason: '비MLB 계층' };
+    return { action: 'HOLD', reason: '비APB 계층' };
   }
   const idx = OVERSEAS_6_TIER_LADDER.indexOf(normLeague);
   const compMod =
@@ -1045,7 +1045,7 @@ export function evaluateOverseasLevelMovement(
           if (pa >= minDfaPa && ops < dfaOpsCap) {
             return {
               action: 'DFA_RISK',
-              reason: `MLB 장기 부진(${pa}PA 타율 ${avg.toFixed(3)} 출루율 ${obp.toFixed(3)} OPS ${ops.toFixed(3)}) · 마이너 옵션 소진`,
+              reason: `APB 장기 부진(${pa}PA 타율 ${avg.toFixed(3)} 출루율 ${obp.toFixed(3)} OPS ${ops.toFixed(3)}) · 마이너 옵션 소진`,
             };
           }
           return { action: 'HOLD', reason: '고액 보장 계약 선수 부진 관찰 중' };
@@ -1136,7 +1136,7 @@ export function evaluateOverseasLevelMovement(
         if (ip >= minDfaIp) {
           return {
             action: 'DFA_RISK',
-            reason: `MLB 부진(${ip.toFixed(1)}IP ERA ${era.toFixed(2)} WHIP ${whip.toFixed(2)}) · 마이너 옵션 소진`,
+            reason: `APB 부진(${ip.toFixed(1)}IP ERA ${era.toFixed(2)} WHIP ${whip.toFixed(2)}) · 마이너 옵션 소진`,
           };
         }
         return { action: 'HOLD', reason: '고액 보장 투수 부진 관찰 중' };
@@ -1366,7 +1366,7 @@ export function processBiweeklyOverseasProgressionInPlace(
           date: isoDate,
           category: 'MLB소식',
           headline: isMlbDebut
-            ? `[MLB 콜업 데뷔] ${ov.name}(${ov.clubName}), ${activeLevel}에서 빅리그 승격!`
+            ? `[APB 콜업 데뷔] ${ov.name}(${ov.clubName}), ${activeLevel}에서 빅리그 승격!`
             : step === 2
               ? `[파격 2단계 승격] ${ov.name}(${ov.clubName}), ${activeLevel} → ${nextLevel} 초고속 승격`
               : `[리그 승격] ${ov.name}(${ov.clubName}), ${activeLevel} → ${nextLevel} 승격 확정`,
@@ -1433,7 +1433,7 @@ export function processBiweeklyOverseasProgressionInPlace(
           eventType: '트레이드',
           targetLeague: targetTier,
           note: `DFA 후 ${newClub}(${targetTier}) 트레이드/웨이버 클레임 이적 (${verdict.reason})`,
-          headline: `[MLB DFA 이적] ${ov.name}, ${oldClub} → ${newClub}(${targetTier}) 새 둥지`,
+          headline: `[APB DFA 이적] ${ov.name}, ${oldClub} → ${newClub}(${targetTier}) 새 둥지`,
           body: `부진으로 지명할당(DFA)된 ${ov.name}(${ov.position}) 선수가 ${newClub}으로 이적해 ${targetTier === 'MLB' ? '빅리그 반등' : 'AAA 재정비 후 콜업'} 기회를 노립니다.`,
           isHighlight: true,
         });
@@ -1453,7 +1453,7 @@ export function processBiweeklyOverseasProgressionInPlace(
           date: isoDate,
           season: career.season,
           eventType: '강등',
-          fromClub: `${oldClub} (MLB)`,
+          fromClub: `${oldClub} (APB)`,
           toClub: `${oldClub} (AAA)`,
           fromLeague: 'MLB',
           toLeague: 'AAA',
@@ -1485,11 +1485,11 @@ export function processBiweeklyOverseasProgressionInPlace(
           date: isoDate,
           season: career.season,
           eventType: '방출',
-          fromClub: `${oldClub} (MLB)`,
+          fromClub: `${oldClub} (APB)`,
           toClub: 'FA/방출',
           fromLeague: 'MLB',
           toLeague: 'FA/방출',
-          note: `MLB 부진 DFA 방출 (${verdict.reason})`,
+          note: `APB 부진 DFA 방출 (${verdict.reason})`,
         });
         pushOverseasNews(career, {
           date: isoDate,
@@ -1577,12 +1577,12 @@ export function processBiweeklyOverseasProgressionInPlace(
       // 빅마켓 AAA에 막혀 있던 선수가 여유 구단으로 트레이드되면 즉시 MLB 승격 기회 부여
       const promotedOnTrade: OverseasCanonicalTier =
         isBlockedInAaa && ov.ability >= 77 ? 'MLB' : activeLevel;
-      const tradeTag = isTradeDeadlineWindow ? 'MLB 트레이드 마감 이적' : 'MLB 시즌 중 트레이드 이적';
+      const tradeTag = isTradeDeadlineWindow ? 'APB 트레이드 마감 이적' : 'APB 시즌 중 트레이드 이적';
       executeMlbClubTransferInPlace(career, ov, rng, newClub, isoDate, {
         eventType: '트레이드',
         targetLeague: promotedOnTrade,
         note: `${tradeTag} (${oldClub} ${activeLevel} → ${newClub} ${promotedOnTrade}${isExpiring ? ' · 계약 만기 앞둔 이적' : ''})`,
-        headline: `[MLB 트레이드] ${ov.name}, ${oldClub} 떠나 ${newClub}(${promotedOnTrade}) 이적!`,
+        headline: `[APB 트레이드] ${ov.name}, ${oldClub} 떠나 ${newClub}(${promotedOnTrade}) 이적!`,
         body: `${ov.name}(${ov.position} · 만 ${ov.age}세) 선수가 ${tradeTag}을 통해 ${oldClub}에서 ${newClub}(${promotedOnTrade})으로 유니폼을 갈아입었습니다.`,
         isHighlight: activeLevel === 'MLB' || promotedOnTrade === 'MLB',
       });

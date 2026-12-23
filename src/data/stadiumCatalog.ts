@@ -1142,7 +1142,7 @@ export function buildInitialKboStadiums(): Record<string, StadiumEntity> {
         rightCenterM: 116,
         rightM: 101,
         fenceHeightM: 3.3,
-        asymmetryNote: 'MLB식 개방형 콘코스 · 탁 트인 시야와 쾌적한 최신식 관중 동선',
+        asymmetryNote: 'APB식 개방형 콘코스 · 탁 트인 시야와 쾌적한 최신식 관중 동선',
       },
       turfType: '천연잔디',
       ownershipType: '시립 위탁운영',

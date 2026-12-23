@@ -3,6 +3,7 @@ import { Award, ChevronRight, MapPin, Play, Sparkles, X } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { SpringCampMatchBoxReport, TeamId } from '../types/kbo';
 import { MlbTeamLogo } from './MlbTeamLogo';
+import { formatOverseasClubName, sanitizeOverseasDisplayText } from '../data/overseasLeagueBranding';
 import { TeamLogo } from './TeamLogo';
 
 export interface CampReportItem {
@@ -138,7 +139,9 @@ export const SpringCampGameReportModal: React.FC<SpringCampGameReportModalProps>
             <div className="flex items-center justify-end gap-2.5 min-w-0 flex-1 text-right">
               <div className="min-w-0">
                 <div className="text-[10px] font-bold text-slate-400 uppercase">OPPONENT</div>
-                <div className="text-sm sm:text-base font-black truncate">{item.opponentLabel}</div>
+                <div className="text-sm sm:text-base font-black truncate">
+                  {item.isNpbOpponent ? `JPB ${formatOverseasClubName(item.opponentLabel)}` : sanitizeOverseasDisplayText(item.opponentLabel)}
+                </div>
               </div>
               <div className="p-1.5 rounded-xl bg-white/10 border border-white/15 shrink-0">
                 {item.isNpbOpponent ? (
@@ -217,7 +220,7 @@ export const SpringCampGameReportModal: React.FC<SpringCampGameReportModalProps>
                   </tr>
                   <tr>
                     <td className="py-2 px-3 text-left font-sans font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                      {item.opponentLabel.replace(/^NPB\s+/, '').slice(0, 10)}
+                      {(item.isNpbOpponent ? formatOverseasClubName(item.opponentLabel) : sanitizeOverseasDisplayText(item.opponentLabel)).replace(/^(?:NPB|JPB)\s+/, '').slice(0, 10)}
                     </td>
                     {rep.inningScoresOpp.map((r, i) => (
                       <td

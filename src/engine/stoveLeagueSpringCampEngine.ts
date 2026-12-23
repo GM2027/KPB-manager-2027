@@ -122,14 +122,14 @@ export const SECOND_SPRING_CAMP_LOCATIONS: SecondSpringCampLocationMeta[] = [
   {
     id: '일본 오키나와 실전캠프',
     costBillion: 2.2,
-    matchTypeLabel: '청백전 1G + NPB 1G + KBO 1G',
-    desc: '일본 오키나와 리그에 합류해 NPB·KBO 구단과 고강도 실전 평가전을 치르며 개막 감각을 완성합니다.',
+    matchTypeLabel: '청백전 1G + JPB 1G + KBO 1G',
+    desc: '일본 오키나와 리그에 합류해 JPB·KBO 구단과 고강도 실전 평가전을 치르며 개막 감각을 완성합니다.',
   },
   {
     id: '일본 미야자키 구춘리그',
     costBillion: 2.5,
-    matchTypeLabel: '청백전 1G + NPB 강팀 2G',
-    desc: 'NPB 퍼시픽·센트럴 강팀과 맞붙는 미야자키 구춘대회 참가로 투수 커맨드와 실전 대응력을 극대화합니다.',
+    matchTypeLabel: '청백전 1G + JPB 강팀 2G',
+    desc: 'JPB 퍼시픽·센트럴 강팀과 맞붙는 미야자키 구춘대회 참가로 투수 커맨드와 실전 대응력을 극대화합니다.',
   },
   {
     id: '대만 가오슝·타이난',
@@ -288,7 +288,7 @@ export function buildStoveLeagueReport(career: CareerSave): StoveLeagueReport {
   for (const n of prioritizedStoveNews) {
     const h = n.headline;
     let tag: StoveLeagueReport['leagueHotMoves'][number]['tag'] | null = null;
-    if (/(MLB|NPB|포스팅|마이너리그|역수출|해외\s*FA|해외\s*직행)/.test(h)) tag = '해외진출';
+    if (/(APB|JPB|MLB|NPB|포스팅|마이너리그|역수출|해외\s*FA|해외\s*직행)/.test(h)) tag = '해외진출';
     else if (/(FA|자유계약)/.test(h)) tag = 'FA';
     else if (/트레이드/.test(h)) tag = '트레이드';
     else if (/(외국인|아시아쿼터)/.test(h)) tag = '외국인';
@@ -1003,14 +1003,14 @@ function getSecondCampMatchSpecs(
     specs.push(
       {
         kind: 'NPB 평가전',
-        opponentLabel: `NPB ${npb1}`,
+        opponentLabel: `JPB ${npb1}`,
         stadiumLabel: '미야자키 히나타 선마린 스타디움',
         date: `${campSeason}-03-01`,
         oppPower: 79,
       },
       {
         kind: 'NPB 평가전',
-        opponentLabel: `NPB ${npb2}`,
+        opponentLabel: `JPB ${npb2}`,
         stadiumLabel: '미야자키 소켄 스타디움',
         date: `${campSeason}-03-04`,
         oppPower: 78,
@@ -1022,7 +1022,7 @@ function getSecondCampMatchSpecs(
     specs.push(
       {
         kind: 'NPB 평가전',
-        opponentLabel: `NPB ${npb1}`,
+        opponentLabel: `JPB ${npb1}`,
         stadiumLabel: '오키나와 아카마 볼파크',
         date: `${campSeason}-03-01`,
         oppPower: 78,

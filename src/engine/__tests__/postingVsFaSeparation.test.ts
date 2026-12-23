@@ -322,7 +322,7 @@ import {
   );
 
   const stove = buildStoveLeagueReport(mlbAnchorCareer);
-  const mlbMove = stove.leagueHotMoves.find((m) => m.headline.includes('해외 FA MLB 진출 확정'));
+  const mlbMove = stove.leagueHotMoves.find((m) => m.headline.includes('해외 FA APB 진출 확정'));
   assert.ok(mlbMove, 'Stove league hot moves should include overseas FA MLB signing');
   assert.equal(mlbMove.tag, '해외진출', 'Overseas FA MLB signing must be tagged 해외진출, not FA');
 }

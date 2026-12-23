@@ -3558,14 +3558,14 @@ export const SPRING_CAMP_LOCATIONS: {
     costBillion: 6.5,
     growthBonus: 3,
     fatigueDelta: 10,
-    desc: '최적의 건조 기후와 MLB 수준 훈련 인프라 · 신인·유망주 기량 향상 최대',
+    desc: '최적의 건조 기후와 APB 수준 훈련 인프라 · 신인·유망주 기량 향상 최대',
   },
   {
     id: '일본 오키나와',
     costBillion: 4.5,
     growthBonus: 2,
     fatigueDelta: 6,
-    desc: 'NPB 및 KBO 타 구단과 실전 연습경기 풍부 · 시즌 초반 실전 감각 최적화',
+    desc: 'JPB 및 KBO 타 구단과 실전 연습경기 풍부 · 시즌 초반 실전 감각 최적화',
   },
   {
     id: '호주 멜버른',
@@ -4070,7 +4070,7 @@ export function acknowledgeRetirementCeremony(
         if (review.isOneClubMan === false) {
           const clubLabel = (review.kboClubs ?? []).map((id) => KBO_TEAMS[id]?.shortName ?? id).join('·');
           throw new Error(
-            `${cer.playerName} 선수는 KBO 타 구단 이적 이력${clubLabel ? `(${clubLabel})` : ''}이 있어 영구결번 지정이 불가합니다. (KBO 원클럽맨 전용 · MLB 경력 무관) 은퇴식만 진행해 주세요.`
+            `${cer.playerName} 선수는 KBO 타 구단 이적 이력${clubLabel ? `(${clubLabel})` : ''}이 있어 영구결번 지정이 불가합니다. (KBO 원클럽맨 전용 · APB 경력 무관) 은퇴식만 진행해 주세요.`
           );
         }
         throw new Error(
@@ -4552,8 +4552,8 @@ export function signOverseasReturneeForTeamInPlace(
     };
     const realProf = findRealPlayerClubProfile(cand.playerName, cand.originalKboTeamId ?? undefined);
     const cleanOverseasClub = displayOverseasClub
-      .replace(/^(MLB|AAA|AA|High-A|Single-A|Rookie|NPB|NPB2군)\s+/i, '')
-      .replace(/\s*\(MLB\)\s*$/i, '')
+      .replace(/^(APB|MLB|AAA|AA|High-A|Single-A|Rookie|JPB|JPB2군|NPB|NPB2군)\s+/i, '')
+      .replace(/\s*\((?:APB|MLB|JPB|NPB)\)\s*$/i, '')
       .split(/[·(/]/)[0]
       .trim();
     const overseasFrom = Math.max(2018, next.season - Math.max(2, cand.age >= 29 ? 4 : 3));
@@ -4577,7 +4577,7 @@ export function signOverseasReturneeForTeamInPlace(
             mlbTeamName: cleanOverseasClub || displayOverseasClub,
             fromSeason: overseasFrom,
             toSeason: Math.max(overseasFrom, next.season - 1),
-            note: 'MLB 활약',
+            note: 'APB 활약',
           },
         ];
     if (matchedOv) {
@@ -5002,7 +5002,7 @@ export function maybeTriggerDeepFrontOfficeEvent(
         id: `ev-overseas-${career.season}-${career.gamesPlayed}`,
         date: dateStr,
         type: '핵심해외진출',
-        title: `핵심 전력 ${ace.name}, 시즌 후 해외 리그(MLB/NPB) 도전 공식 의향 전달`,
+        title: `핵심 전력 ${ace.name}, 시즌 후 해외 리그(APB/JPB) 도전 공식 의향 전달`,
         description: `${ace.name}(${ace.position} · 만 ${ace.age}세)이 시즌 종료 후 해외 진출 도전 의사를 구단에 전달했습니다. 전력 공백 대비 전략을 선택하세요.`,
         targetPlayerId: ace.id,
         metaCostBillion: 6,

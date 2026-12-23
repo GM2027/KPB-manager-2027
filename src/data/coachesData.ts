@@ -225,7 +225,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
       annualSalaryBillion: 1.7,
       signingBonusBillion: 0.5,
       nationality: '일본',
-      careerNote: '2027 LG 1군 배터리코치 (일본 NPB 오릭스·주니치 출신 포수 육성 전문가)',
+      careerNote: '2027 LG 1군 배터리코치 (일본 JPB 간사이 바이슨스·나고야 와이번스 출신 포수 육성 전문가)',
     },
     {
       role: '수비코치',
@@ -338,7 +338,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
       annualSalaryBillion: 1.8,
       signingBonusBillion: 0.5,
       nationality: '일본',
-      careerNote: '2027 SSG 1군 배터리코치 (일본 NPB·KBO 다수 구단 포수 육성 명장)',
+      careerNote: '2027 SSG 1군 배터리코치 (일본 JPB·KBO 다수 구단 포수 육성 명장)',
     },
     {
       role: '수비코치',
@@ -386,7 +386,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
       annualSalaryBillion: 2.0,
       signingBonusBillion: 0.6,
       nationality: '일본',
-      careerNote: '2027 삼성 1군 메인 타격코치 (전 NPB 소프트뱅크 1군 타격코치)',
+      careerNote: '2027 삼성 1군 메인 타격코치 (전 JPB 후쿠오카 팔콘스 1군 타격코치)',
     },
     {
       role: '배터리코치',
@@ -424,7 +424,7 @@ export const REAL_2026_TEAM_COACHES: Record<TeamId, CoachSeed[]> = {
       contractYears: 2,
       annualSalaryBillion: 1.7,
       signingBonusBillion: 0.4,
-      careerNote: '2027 NC 1군 수석코치 · MLB·대표팀 경험 기반 선수 관리·분위기 조율',
+      careerNote: '2027 NC 1군 수석코치 · APB·대표팀 경험 기반 선수 관리·분위기 조율',
     },
     {
       role: '투수코치',
@@ -1065,7 +1065,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     annualSalaryBillion: 2.3,
     signingBonusBillion: 0.6,
     nationality: '일본',
-    careerNote: 'FA(일본) · 전 삼성 왕조·주니치 투수총괄코치 (KBO 최고 외국인 투수코치 명장)',
+    careerNote: 'FA(일본) · 전 삼성 왕조·나고야 와이번스 투수총괄코치 (KBO 최고 외국인 투수코치 명장)',
   },
   {
     role: '투수코치',
@@ -1084,7 +1084,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     annualSalaryBillion: 1.9,
     signingBonusBillion: 0.5,
     nationality: '일본',
-    careerNote: 'FA(일본) · 전 소프트뱅크·삼성 투수 육성 총괄 지도자',
+    careerNote: 'FA(일본) · 전 후쿠오카 팔콘스·삼성 투수 육성 총괄 지도자',
   },
   {
     role: '투수코치',
@@ -1129,7 +1129,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     contractYears: 2,
     annualSalaryBillion: 1.6,
     signingBonusBillion: 0.4,
-    careerNote: 'FA · 전 한화·뉴욕 메츠·질롱코리아 감독 (대성불패 · 좌완 투수 멘토)',
+    careerNote: 'FA · 전 한화·뉴욕 메트로스·질롱코리아 감독 (대성불패 · 좌완 투수 멘토)',
   },
   {
     role: '투수코치',
@@ -1360,7 +1360,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     annualSalaryBillion: 1.8,
     signingBonusBillion: 0.5,
     nationality: '일본',
-    careerNote: 'FA(일본) · 전 KIA·주니치 배터리코치 (섬세한 볼배합·포수 수비 지도)',
+    careerNote: 'FA(일본) · 전 KIA·나고야 와이번스 배터리코치 (섬세한 볼배합·포수 수비 지도)',
   },
   {
     role: '배터리코치',
@@ -1566,7 +1566,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
     annualSalaryBillion: 5.5,
     signingBonusBillion: 2.0,
     nationality: '일본',
-    careerNote: '실존(일본) · 2023 WBC 일본 우승 감독 · 전 NPB 닛폰햄 우승 사령탑',
+    careerNote: '실존(일본) · 2023 WBC 일본 우승 감독 · 전 JPB 닛폰햄 우승 사령탑',
   },
   {
     role: '수석코치',
@@ -1621,7 +1621,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
     annualSalaryBillion: 2.1,
     signingBonusBillion: 0.5,
     nationality: '네덜란드',
-    careerNote: '실존(네덜란드) · 전 삼성·소프트뱅크 우승 에이스 · 바이오메카닉스 피칭 멘토',
+    careerNote: '실존(네덜란드) · 전 삼성·후쿠오카 팔콘스 우승 에이스 · 바이오메카닉스 피칭 멘토',
   },
   {
     role: '투수코치',
@@ -1658,7 +1658,7 @@ export const EXTRA_REAL_SCOUT_COACH_SEEDS: CoachSeed[] = [
     annualSalaryBillion: 2.3,
     signingBonusBillion: 0.6,
     nationality: '일본',
-    careerNote: '실존(일본) · 전 두산 수석코치 · NPB 세이부·치바롯데 우승 명포수·감독',
+    careerNote: '실존(일본) · 전 두산 수석코치 · JPB 사이타마 킹스·지바 웨이브스 우승 명포수·감독',
   },
 ];
 

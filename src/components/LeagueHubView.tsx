@@ -2458,7 +2458,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                 <span>{KBO_TEAMS[myTeam].shortName} 신규 영구결번 지정 (단장 직권)</span>
               </h3>
               <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2.5 py-1.5">
-                공식 기준: <strong>KBO 한 구단 원클럽맨</strong>(MLB 경력 무관 · KBO 타 구단 이적 선수 제외) ·{' '}
+                공식 기준: <strong>KPB 한 구단 원클럽맨</strong>(APB 경력 무관 · KPB 타 구단 이적 선수 제외) ·{' '}
                 <strong>통산 WAR {RETIRED_NUMBER_MIN_CAREER_WAR.toFixed(1)} 이상</strong> ·{' '}
                 <strong>구단 {RETIRED_NUMBER_MIN_CLUB_TENURE}~10시즌 이상</strong> (WAR 70+ &amp; 10시즌+ 만장일치 추천).
                 기준에 못 미쳐도 <strong>단장 직권</strong>으로 지정할 수 있고, 현역 선수는 은퇴할 때까지 그 번호를 계속 답니다.
