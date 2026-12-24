@@ -28,20 +28,24 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
 }) => {
   const isFa = player.rosterTier === 'FA';
   const pref = useMemo(() => computePlayerContractPreference(career, player), [career, player]);
+  const initialYears = isFa ? (pref.faFairYears ?? pref.preferredMinYears) : pref.preferredMinYears;
+  const initialTotalTarget = isFa
+    ? (pref.faFairTotalBillion ?? pref.estimatedMarketAavBillion * initialYears)
+    : pref.estimatedMarketAavBillion * initialYears;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [years, setYears] = useState<number>(pref.preferredMinYears);
+  const [years, setYears] = useState<number>(initialYears);
   const [totalBaseSalary, setTotalBaseSalary] = useState<number>(
-    Number(Math.max(2, pref.estimatedMarketAavBillion * pref.preferredMinYears * (isFa ? 0.72 : 0.96)).toFixed(1))
+    Number(Math.max(2, initialTotalTarget * (isFa ? 0.66 : 0.96)).toFixed(1))
   );
   const [signingBonus, setSigningBonus] = useState<number>(
-    isFa ? Number((pref.estimatedMarketAavBillion * pref.preferredMinYears * 0.28).toFixed(1)) : 0
+    isFa ? Number((initialTotalTarget * 0.28).toFixed(1)) : 0
   );
   const [salaryStructure, setSalaryStructure] = useState<ContractSalaryStructure>(
     pref.earlyExtensionEligible ? '백로드' : '균등'
   );
   const [incentiveTotal, setIncentiveTotal] = useState<number>(
-    Number(Math.max(0.5, pref.estimatedMarketAavBillion * 0.4).toFixed(1))
+    Number(Math.max(0.5, isFa ? initialTotalTarget * 0.06 : pref.estimatedMarketAavBillion * 0.4).toFixed(1))
   );
   const [incentiveCode, setIncentiveCode] = useState<ContractIncentiveConditionCode>(
     player.role === '투수' ? 'IP_140' : 'PA_450'
@@ -171,11 +175,40 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
                 <span>선수 계약 성향 ({pref.termPreference} · 보장금 중시도 {pref.guaranteePreference}%)</span>
               </span>
               <span className="font-mono-stats text-[11px]">
-                시장 추정 AAV {pref.estimatedMarketAavBillion.toFixed(1)}억 · FA까지 {pref.yearsUntilFa}시즌
+                {isFa && pref.faFairTotalBillion
+                  ? `FA 적정 기준 ${pref.faFairYears}년 ${pref.faFairTotalBillion.toFixed(1)}억 (AAV ${pref.estimatedMarketAavBillion.toFixed(1)}억)`
+                  : `시장 추정 AAV ${pref.estimatedMarketAavBillion.toFixed(1)}억 · FA까지 ${pref.yearsUntilFa}시즌`}
               </span>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-300">{pref.preferenceSummary}</p>
           </div>
+
+          {/* KBO FA 규정 · 보상 · 외부 FA 2명 한도 안내 */}
+          {isFa && (
+            <div className={`p-3 rounded-xl border space-y-1 text-[11px] ${
+              !pref.isOwnFormerFa && !pref.isReleasedFreeAgent && ((pref.externalFaSignedCount ?? 0) >= (pref.externalFaLimit ?? 2) || Boolean(career.pendingFaProtection))
+                ? 'border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+                : 'border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+            }`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                <span>
+                  {pref.isOwnFormerFa
+                    ? '원소속팀 FA 재계약 — 보상 없음 · 외부 FA 한도 미차감'
+                    : pref.isReleasedFreeAgent
+                    ? '방출 자유계약 — 보상 없음 · 외부 FA 한도 미차감'
+                    : `외부 FA ${pref.faGrade ?? 'B'}등급 공식 규정 적용`}
+                </span>
+                {!pref.isOwnFormerFa && !pref.isReleasedFreeAgent && (
+                  <span className="font-mono-stats">
+                    외부 FA 영입 현황: {pref.externalFaSignedCount ?? 0} / {pref.externalFaLimit ?? 2}명
+                  </span>
+                )}
+              </div>
+              {pref.faCompensationRule && (
+                <div className="text-[11px] opacity-90">보상 규정: {pref.faCompensationRule}</div>
+              )}
+            </div>
+          )}
 
           {errMsg && (
             <div className="p-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold">

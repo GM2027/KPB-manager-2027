@@ -10,12 +10,20 @@ import {
 import { getCareerCurrentIsoDate } from './ageEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { adjustAiClubFinancesInPlace } from './clubFinancesEngine';
-import { computeFaQualification } from './deepFranchise';
+import { computeFaQualification, evaluatePlayerContractAcceptance } from './deepFranchise';
+import {
+  getFaMarketCycleSeason,
+  getMaxRealisticFaYears,
+  getTeamExternalFaSigningCount,
+  MAX_EXTERNAL_FA_PER_CLUB,
+} from './faCompetitionEngine';
+import { isLifetimeOneClubFaRetentionPlayer } from './franchiseStarEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { SeededRng } from './rng';
 import { computeSalaryCapSummary } from './salaryCapEngine';
 import { calcERA, calcOPS } from './stats';
+import { buildFaListing, signExternalFaPlayer } from './transactions';
 
 export type ContractSalaryStructure = '균등' | '프론트로드' | '백로드';
 export type ContractOptionType = '없음' | '구단옵션' | '선수옵션' | '상호옵션';
@@ -30,6 +38,18 @@ export interface PlayerContractPreferenceProfile {
   earlyExtensionEligible: boolean;
   preferenceSummary: string;
   roleRequirement?: string;
+  /** FA 시장 선수일 때 실제 KBO FA 시장 기준 정보 (보상·외부 2명 한도·적정 총액 연동) */
+  isMarketFa?: boolean;
+  isOwnFormerFa?: boolean;
+  isReleasedFreeAgent?: boolean;
+  faGrade?: 'A' | 'B' | 'C' | null;
+  faCompensationRule?: string;
+  faFairTotalBillion?: number;
+  faFairYears?: number;
+  maxRealisticYears?: number;
+  externalFaSignedCount?: number;
+  externalFaLimit?: number;
+  competingHighestBidBillion?: number;
 }
 
 export interface StructuredLongTermProposal {
@@ -188,6 +208,80 @@ export function computePlayerContractPreference(
   const injCount = player.injuryHistoryCount ?? 0;
   const recent3 = player.recent3YrScore ?? player.ability;
   const effSkill = player.ability * 0.65 + recent3 * 0.35;
+  const hashBias = (player.id.charCodeAt(player.id.length - 1) % 15) - 7; // -7..+7 개인차
+
+  // FA 시장 선수는 실제 KBO FA 시장 적정가·원소속 잔류 프리미엄·경쟁 입찰가·외부 FA 2명 한도와 100% 연동
+  if (player.rosterTier === 'FA') {
+    const faCycleSeason = getFaMarketCycleSeason(career);
+    const pendingNeg =
+      career.faCompetition?.season === faCycleSeason
+        ? career.faCompetition.negotiations[player.id]
+        : undefined;
+    const originTeam = pendingNeg?.formerTeamId ?? player.formerTeamId ?? player.teamId;
+    const isOwnFormerFa = originTeam === career.playerTeamId;
+    const isReleasedFreeAgent = Boolean(player.releasedAfter2026);
+    const listing = buildFaListing(career, player);
+    const lifetime = isLifetimeOneClubFaRetentionPlayer(career, player, originTeam);
+    const isExternalLifetimeAnchor = !isOwnFormerFa && !isReleasedFreeAgent && lifetime.isLifetimeAnchor;
+
+    const baseFairTotal = listing?.fairTotalBillion ?? Math.max(8, effSkill * 0.45);
+    const fairYears = listing?.fairYears ?? (player.age >= 33 ? 2 : 4);
+    const maxRealisticYears = listing
+      ? getMaxRealisticFaYears(player.age, player.ability, {
+          isMegaFranchise: listing.isMegaFranchise,
+          franchiseScore: listing.franchiseScore,
+          potential: player.potential,
+          isReliever: player.role === '투수' && player.position !== 'SP' && player.pitchRole !== '선발',
+        })
+      : Math.max(2, fairYears);
+
+    const ownClubFairBase = lifetime.isLifetimeAnchor
+      ? Number((baseFairTotal * 0.88).toFixed(1))
+      : listing?.isMegaFranchise
+      ? Number((baseFairTotal * 0.96).toFixed(1))
+      : Number((baseFairTotal * 0.94).toFixed(1));
+    const externalFairBase = isExternalLifetimeAnchor
+      ? Number((baseFairTotal * 1.38).toFixed(1))
+      : baseFairTotal;
+    const rivalHighBid = (pendingNeg?.bids ?? [])
+      .filter((b) => b.teamId !== career.playerTeamId)
+      .reduce((mx, b) => Math.max(mx, b.totalBillion), 0);
+
+    const targetFairTotal = Number(
+      Math.max(isOwnFormerFa ? ownClubFairBase : externalFairBase, rivalHighBid > 0 ? rivalHighBid * 1.03 : 0).toFixed(1)
+    );
+    const estimatedMarketAavBillion = Number(Math.max(1.8, targetFairTotal / Math.max(1, fairYears)).toFixed(1));
+    const externalFaSignedCount = getTeamExternalFaSigningCount(career, career.playerTeamId);
+    const termPref = fairYears >= 4 ? '장기선호' : fairYears <= 2 ? '단기선호' : '균형';
+
+    return {
+      termPreference: termPref,
+      guaranteePreference: Math.max(68, Math.min(96, (player.ability >= 82 ? 86 : 76) + hashBias)),
+      preferredMinYears: Math.min(maxRealisticYears, Math.max(2, fairYears)),
+      preferredMaxYears: Math.max(2, maxRealisticYears),
+      estimatedMarketAavBillion,
+      yearsUntilFa: 0,
+      earlyExtensionEligible: false,
+      preferenceSummary: isOwnFormerFa
+        ? `원소속팀 FA (적정 기준 ${fairYears}년 약 ${targetFairTotal.toFixed(1)}억 · 보상 없음 · 외부 FA 한도 미차감)`
+        : isReleasedFreeAgent
+        ? `방출 자유계약 선수 (적정 기준 ${fairYears}년 약 ${targetFairTotal.toFixed(1)}억 · 보상 없음)`
+        : `외부 FA ${listing?.grade ?? 'B'}등급 (시장 기준 ${fairYears}년 약 ${targetFairTotal.toFixed(1)}억${isExternalLifetimeAnchor ? ' · 원소속 잔류 의사 매우 강함' : ''}${rivalHighBid > 0 ? ` · 타 구단 최고 입찰 ${rivalHighBid.toFixed(1)}억` : ''})`,
+      isMarketFa: true,
+      isOwnFormerFa,
+      isReleasedFreeAgent,
+      faGrade: listing?.grade ?? faQual.grade,
+      faCompensationRule: isOwnFormerFa
+        ? '원소속팀 FA 재계약 (보상선수·보상금 없음)'
+        : listing?.compensationRule ?? faQual.compensationRule,
+      faFairTotalBillion: targetFairTotal,
+      faFairYears: fairYears,
+      maxRealisticYears,
+      externalFaSignedCount,
+      externalFaLimit: MAX_EXTERNAL_FA_PER_CLUB,
+      competingHighestBidBillion: rivalHighBid > 0 ? rivalHighBid : undefined,
+    };
+  }
 
   // 유망주 조기 다년계약 자격: 국내 선수 · 만 26세 이하 · FA 미취득 · OVR 68+ 또는 POT 80+
   const earlyExtensionEligible =
@@ -215,7 +309,6 @@ export function computePlayerContractPreference(
   const estimatedMarketAavBillion = Number(Math.max(0.8, Math.min(34, baseAav)).toFixed(1));
 
   // 선수 유형별 선호도
-  const hashBias = (player.id.charCodeAt(player.id.length - 1) % 15) - 7; // -7..+7 개인차
   if (earlyExtensionEligible) {
     return {
       termPreference: '장기선호',
@@ -353,6 +446,83 @@ export function evaluateLongTermNegotiationStep(
   const baseSum = proposal.annualSalariesByYear.reduce((a, b) => a + b, 0);
   const buyout = proposal.optionType !== '없음' ? Math.max(0, proposal.optionBuyoutBillion) : 0;
   const guaranteed = baseSum + Math.max(0, proposal.signingBonusBillion) + buyout;
+  const totalOffer = Number((baseSum + Math.max(0, proposal.signingBonusBillion) + Math.max(0, proposal.incentiveTotalBillion)).toFixed(2));
+
+  // FA 시장 선수는 KBO 공식 FA 규정(외부 2명 제한 · 보호명단 제출 선행 · 실제 FA 시장가치 · 에이전트 수락 판정)을 엄격히 준수
+  if (pref.isMarketFa) {
+    const isExternalRegularFa = !pref.isOwnFormerFa && !pref.isReleasedFreeAgent;
+    const fairTotal = pref.faFairTotalBillion ?? Number((pref.estimatedMarketAavBillion * pref.preferredMinYears).toFixed(1));
+    const fairYears = pref.faFairYears ?? pref.preferredMinYears;
+    const maxYears = pref.maxRealisticYears ?? pref.preferredMaxYears;
+    const recommendedOptionType: ContractOptionType =
+      player.age >= 32 ? '선수옵션' : '상호옵션';
+
+    if (isExternalRegularFa && career.pendingFaProtection) {
+      return {
+        step,
+        accepted: false,
+        acceptanceScore: 0,
+        playerResponse: '먼저 진행 중인 FA 보상선수 보호명단 제출을 완료해야 다음 외부 FA 계약을 체결할 수 있습니다.',
+      };
+    }
+    if (isExternalRegularFa && (pref.externalFaSignedCount ?? 0) >= (pref.externalFaLimit ?? MAX_EXTERNAL_FA_PER_CLUB)) {
+      return {
+        step,
+        accepted: false,
+        acceptanceScore: 0,
+        playerResponse: `KBO 규정상 단일 시즌 외부 FA 영입은 최대 ${pref.externalFaLimit ?? MAX_EXTERNAL_FA_PER_CLUB}명까지 가능합니다. (현재 ${pref.externalFaSignedCount}/${pref.externalFaLimit}명 완료 · 원소속 FA 재계약은 제한 없음)`,
+      };
+    }
+    if (yrs > maxYears) {
+      return {
+        step,
+        accepted: false,
+        acceptanceScore: 20,
+        playerResponse: `만 ${player.age}세 ${player.name} 선수의 최대 현실적 FA 계약 기간은 ${maxYears}년입니다.`,
+        counterSuggestion: {
+          years: Math.min(maxYears, fairYears),
+          totalGuaranteedBillion: Number((fairTotal * 0.92).toFixed(1)),
+          recommendedOptionType,
+        },
+      };
+    }
+
+    const officialEval = evaluatePlayerContractAcceptance(
+      career,
+      player,
+      totalOffer,
+      yrs,
+      fairTotal,
+      fairYears
+    );
+    const rivalFloor = pref.competingHighestBidBillion ? pref.competingHighestBidBillion * 1.02 : 0;
+    const beatsRival = rivalFloor <= 0 || totalOffer >= rivalFloor;
+    const ratio = totalOffer / Math.max(1, fairTotal);
+    const accepted = officialEval.accepted && beatsRival;
+    const acceptanceScore = accepted
+      ? Math.max(76, Math.min(100, Math.round(ratio * 84)))
+      : Math.max(8, Math.min(70, Math.round(ratio * 68)));
+
+    const targetTotalNeeded = Number(Math.max(fairTotal, rivalFloor).toFixed(1));
+    return {
+      step,
+      accepted,
+      acceptanceScore,
+      playerResponse: !beatsRival
+        ? `타 구단 최고 입찰(${pref.competingHighestBidBillion!.toFixed(1)}억)을 상회하는 약 ${targetTotalNeeded.toFixed(1)}억 원 이상의 조건이 필요합니다.`
+        : accepted
+        ? `${player.name} 측이 FA 조건(총액 ${totalOffer.toFixed(1)}억 · 보장 ${guaranteed.toFixed(1)}억${proposal.optionType !== '없음' ? ` · ${proposal.optionType}` : ''})에 합의 의사를 밝혔습니다. 최종 승인 시 KBO FA 공식 규정(${pref.faCompensationRule})에 따라 체결됩니다.`
+        : officialEval.reason,
+      counterSuggestion: accepted
+        ? undefined
+        : {
+            years: Math.min(maxYears, fairYears),
+            totalGuaranteedBillion: targetTotalNeeded,
+            recommendedOptionType,
+          },
+    };
+  }
+
   const incentiveVal = Math.max(0, proposal.incentiveTotalBillion) * (1 - pref.guaranteePreference / 150);
 
   // 옵션 가치 가감 (선수옵션/상호옵션 + 바이아웃은 선수에게 매력적, 구단옵션은 바이아웃이 충분해야 긍정적)
@@ -443,6 +613,43 @@ export function signStructuredLongTermContract(
   const incentiveAnnual = Number((incentiveTotal / yrs).toFixed(2));
   const buyout = proposal.optionType !== '없음' ? Number(Math.max(0, proposal.optionBuyoutBillion).toFixed(2)) : 0;
   const optSalary = proposal.optionType !== '없음' ? Number(Math.max(0.5, proposal.optionYearSalaryBillion).toFixed(2)) : undefined;
+  const baseSum = Number(salaries.reduce((a, b) => a + b, 0).toFixed(2));
+  const totalValue = Number((baseSum + signingBonus + incentiveTotal).toFixed(2));
+  const condLabel = proposal.incentiveTarget || getIncentiveConditionLabel(proposal.incentiveConditionCode);
+
+  // FA 시장 선수는 반드시 공식 signExternalFaPlayer를 경유해
+  // 외부 FA 2명 한도 · A/B등급 보상선수 보호명단 · C등급 보상금 · 시장가치 검증 · FA 경쟁 입찰 정산을 100% 동일 적용
+  if (isMarketFa) {
+    const evalRes = evaluateLongTermNegotiationStep(
+      career,
+      curPlayer,
+      { ...proposal, years: yrs, annualSalariesByYear: salaries, signingBonusBillion: signingBonus },
+      3
+    );
+    if (!evalRes.accepted) {
+      throw new Error(`협상 미타결: ${evalRes.playerResponse}`);
+    }
+    const faRes = signExternalFaPlayer(career, playerId, yrs, totalValue, {
+      structuredTerms: {
+        annualSalariesByYear: salaries,
+        signingBonusBillion: signingBonus,
+        incentiveTotalBillion: incentiveTotal,
+        incentiveConditionCode: incentiveTotal > 0 ? proposal.incentiveConditionCode : undefined,
+        incentiveTarget: incentiveTotal > 0 ? condLabel : undefined,
+        optionType: proposal.optionType,
+        optionYearSalaryBillion: optSalary,
+        optionBuyoutBillion: buyout,
+      },
+    });
+    if (!faRes.accepted) {
+      throw new Error(`FA 협상 결렬: ${faRes.message}`);
+    }
+    return {
+      nextCareer: faRes.nextCareer,
+      backupSnapshot: faRes.backupSnapshot,
+      summary: faRes.message,
+    };
+  }
 
   const evalRes = evaluateLongTermNegotiationStep(career, curPlayer, { ...proposal, years: yrs, annualSalariesByYear: salaries, signingBonusBillion: signingBonus }, 3);
   if (!evalRes.accepted) {
@@ -468,15 +675,12 @@ export function signStructuredLongTermContract(
     p.contract.status === '확정' &&
     (p.contract.yearsRemaining ?? 0) >= 1;
 
-  const baseSum = Number(salaries.reduce((a, b) => a + b, 0).toFixed(2));
-  const totalValue = Number((baseSum + signingBonus + incentiveTotal).toFixed(2));
   const startSeason = hasCurrentSeasonContract
     ? Math.max(next.season + 1, (p.contract.endSeason ?? next.season) + 1)
     : next.phase === 'OFFSEASON' && !isRolledOverOffseason
     ? next.season + 1
     : next.season;
   const endSeason = startSeason + yrs - 1;
-  const condLabel = proposal.incentiveTarget || getIncentiveConditionLabel(proposal.incentiveConditionCode);
   const optNote =
     proposal.optionType !== '없음'
       ? ` · ${proposal.optionType} 1년 ${optSalary?.toFixed(1)}억(바이아웃 ${buyout.toFixed(1)}억)`

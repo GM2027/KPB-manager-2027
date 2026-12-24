@@ -5538,6 +5538,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           player={career.players[longTermTargetId]}
           onClose={() => setLongTermTargetId(null)}
           onSigned={(nextCareer, backupSnapshot, summary) => {
+            setProtectedSelection([]);
             onUpdateCareer(nextCareer, backupSnapshot);
             setNotice({ type: 'ok', text: summary });
             setLongTermTargetId(null);

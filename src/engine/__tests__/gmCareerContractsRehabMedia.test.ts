@@ -171,24 +171,27 @@ runTest('Long-Term Contracts: preferences, salary schedules, cap preview, mutual
   assert.ok(back[3] > back[0], 'Back-loaded ends higher');
 
   // Make starPlayer FA to test signing bonus + mutual option + buyout + cap preview + zero double spend
+  starPlayer.formerTeamId = 'LG';
   starPlayer.rosterTier = 'FA';
-  const salaries = buildYearlySalarySchedule(4, 32, '프론트로드');
+  starPlayer.serviceYears = 8;
+  starPlayer.registrationDays = 8 * 145;
+  const salaries = buildYearlySalarySchedule(4, 52, '프론트로드');
   const proposal = {
     years: 4,
-    signingBonusBillion: 12,
+    signingBonusBillion: 22,
     annualSalariesByYear: salaries,
     salaryStructure: '프론트로드' as const,
-    incentiveTotalBillion: 4,
+    incentiveTotalBillion: 6,
     incentiveConditionCode: starPlayer.role === '투수' ? ('IP_140' as const) : ('PA_450' as const),
     optionType: '상호옵션' as const,
-    optionYearSalaryBillion: 9,
+    optionYearSalaryBillion: 16,
     optionBuyoutBillion: 1.5,
   };
 
   const preview = previewLongTermContractCapImpact(career, 'LG', starPlayer, proposal);
   assert.equal(preview.yearlySchedule.length, 4);
-  assert.equal(preview.totalGuaranteedBillion, 45.5); // 32 base + 12 bonus + 1.5 buyout
-  assert.equal(preview.maxPotentialTotalBillion, 57); // 32 base + 12 bonus + 4 incentive + 9 option year
+  assert.equal(preview.totalGuaranteedBillion, 75.5); // 52 base + 22 bonus + 1.5 buyout
+  assert.equal(preview.maxPotentialTotalBillion, 96); // 52 base + 22 bonus + 6 incentive + 16 option year
 
   const evalStep = evaluateLongTermNegotiationStep(career, starPlayer, proposal, 1);
   assert.ok(typeof evalStep.accepted === 'boolean' && evalStep.acceptanceScore >= 0);
@@ -202,7 +205,7 @@ runTest('Long-Term Contracts: preferences, salary schedules, cap preview, mutual
   assert.equal(signedPlayer.contract.annualSalariesByYear?.length, 4);
   assert.equal(
     Number((cashBeforeSign - (signed.nextCareer.finances.cashBalanceBillion ?? 0)).toFixed(2)),
-    12,
+    22,
     'Signing bonus deducted exactly once (zero duplicate spend)'
   );
 

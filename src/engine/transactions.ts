@@ -1,5 +1,6 @@
 import { setPositionTrainingInPlace } from './playerDevelopmentEngine';
 import { applyPinnedOrder, getActiveLineupPins, syncLineupPinsToLineupInPlace } from './lineupPinEngine';
+import type { ContractIncentiveConditionCode } from '../types/kbo';
 import { runAiStructuredLongTermExtensionsInPlace } from './longTermContractEngine';
 import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { isPlayerBlockedFromFirstTeamByRehab } from './injuryRehabEngine';
@@ -10691,7 +10692,7 @@ export interface ExternalFaListing {
   breakdown: FaContractBreakdown;
 }
 
-function buildFaListing(career: CareerSave, p: Player): ExternalFaListing | null {
+export function buildFaListing(career: CareerSave, p: Player): ExternalFaListing | null {
   const q = computeFaQualification(career, p);
   const faCycleSeason = getFaMarketCycleSeason(career);
   const val = evaluateFaGradeAndComp(career, p);
@@ -11060,7 +11061,19 @@ export function signExternalFaPlayer(
   playerId: string,
   offerYears: number,
   offerTotalBillion: number,
-  options?: { fromPendingApproval?: boolean }
+  options?: {
+    fromPendingApproval?: boolean;
+    structuredTerms?: {
+      annualSalariesByYear: number[];
+      signingBonusBillion: number;
+      incentiveTotalBillion: number;
+      incentiveConditionCode?: ContractIncentiveConditionCode;
+      incentiveTarget?: string;
+      optionType: '없음' | '구단옵션' | '선수옵션' | '상호옵션';
+      optionYearSalaryBillion?: number;
+      optionBuyoutBillion?: number;
+    };
+  }
 ): {
   nextCareer: CareerSave;
   backupSnapshot: CareerSave;
@@ -11164,12 +11177,15 @@ export function signExternalFaPlayer(
       );
     }
 
+    const structured = options?.structuredTerms;
     const exactBreakdown = calculateExactFaContractBreakdown(offerTotalBillion, offerYears, {
       age: p.age,
       injuryHistoryCount: p.injuryHistoryCount,
       season: faCycleSeason,
     });
-    const signingBonus = exactBreakdown.signingBonusBillion;
+    const signingBonus = structured
+      ? Number(Math.max(0, structured.signingBonusBillion).toFixed(2))
+      : exactBreakdown.signingBonusBillion;
     const cComp = !isOwnFormerFa && !isReleasedFreeAgent && listing.grade === 'C' ? listing.cashCompBillion : 0;
     const upFrontCash = Number((signingBonus + cComp).toFixed(2));
     if (next.finances.cashBalanceBillion === null || next.finances.cashBalanceBillion >= 0) {
@@ -11318,40 +11334,71 @@ export function signExternalFaPlayer(
     }
     resetPlayerDissatisfactionOnTransferInPlace(next, p, '트레이드');
     p.morale = '만족';
-    const userFaOptionTotal = exactBreakdown.optionTotalBillion;
+    const effectiveYears = structured
+      ? Math.max(1, structured.annualSalariesByYear.length)
+      : exactBreakdown.years;
+    const userFaOptionTotal = structured
+      ? Number(Math.max(0, structured.incentiveTotalBillion).toFixed(2))
+      : exactBreakdown.optionTotalBillion;
     const userFaAnnualOption =
       userFaOptionTotal > 0
-        ? Number((userFaOptionTotal / Math.max(1, exactBreakdown.years)).toFixed(2))
+        ? Number((userFaOptionTotal / Math.max(1, effectiveYears)).toFixed(2))
         : undefined;
     const userFaOptionTarget =
       userFaOptionTotal > 0
-        ? p.role === '투수'
-          ? p.position === 'SP' || p.pitchRole === '선발'
-            ? '시즌 130이닝 이상 또는 10승 달성'
-            : '시즌 50경기 이상 또는 15홀드/세이브 달성'
-          : '시즌 400타석 이상 또는 OPS 0.800 달성'
+        ? structured?.incentiveTarget ??
+          (p.role === '투수'
+            ? p.position === 'SP' || p.pitchRole === '선발'
+              ? '시즌 130이닝 이상 또는 10승 달성'
+              : '시즌 50경기 이상 또는 15홀드/세이브 달성'
+            : '시즌 400타석 이상 또는 OPS 0.800 달성')
         : undefined;
+    const structuredFirstYearSalary =
+      structured && structured.annualSalariesByYear.length > 0
+        ? structured.annualSalariesByYear[0]
+        : exactBreakdown.annualSalaryBillion;
+    const structuredTotalBillion = structured
+      ? Number(
+          (
+            structured.annualSalariesByYear.reduce((a, b) => a + b, 0) +
+            signingBonus +
+            userFaOptionTotal
+          ).toFixed(2)
+        )
+      : exactBreakdown.totalBillion;
+    const structuredOptNote =
+      structured && structured.optionType !== '없음'
+        ? ` · ${structured.optionType} 1년 ${(structured.optionYearSalaryBillion ?? 0).toFixed(1)}억(바이아웃 ${(structured.optionBuyoutBillion ?? 0).toFixed(1)}억)`
+        : '';
     p.contract = {
       status: '확정',
       currency: 'KRW',
-      years: exactBreakdown.years,
-      yearsRemaining: exactBreakdown.years,
-      annualSalary: exactBreakdown.annualSalaryBillion,
-      signingBonus: exactBreakdown.signingBonusBillion,
-      totalValue: exactBreakdown.totalBillion,
+      years: effectiveYears,
+      yearsRemaining: effectiveYears,
+      annualSalary: structuredFirstYearSalary,
+      annualSalariesByYear: structured ? [...structured.annualSalariesByYear] : undefined,
+      signingBonus,
+      totalValue: structuredTotalBillion,
       startSeason: faCycleSeason,
-      endSeason: faCycleSeason + exactBreakdown.years - 1,
+      endSeason: faCycleSeason + effectiveYears - 1,
       isFAEligible: false,
       faGrade: listing.grade,
+      optionType: structured ? structured.optionType : '없음',
+      optionYearSalary:
+        structured && structured.optionType !== '없음' ? structured.optionYearSalaryBillion : undefined,
+      optionBuyoutBillion:
+        structured && structured.optionType !== '없음' ? structured.optionBuyoutBillion : undefined,
       incentiveTarget: userFaOptionTarget,
+      incentiveConditionCode:
+        userFaOptionTotal > 0 ? structured?.incentiveConditionCode : undefined,
       incentiveTotalBillion: userFaOptionTotal > 0 ? userFaOptionTotal : undefined,
       incentiveBonusBillion: userFaAnnualOption,
       incentivePaid: false,
       optionBonusPaidBillion: 0,
       pendingExtension: undefined,
       note: isOwnFormerFa
-        ? `${faCycleSeason} 원소속팀 FA 잔류 재계약 (${exactBreakdown.years}년 총액 ${exactBreakdown.totalBillion.toFixed(1)}억 · 계약금 ${exactBreakdown.signingBonusBillion.toFixed(2)}억/연봉 ${exactBreakdown.annualSalaryBillion.toFixed(2)}억/옵션 ${exactBreakdown.optionTotalBillion.toFixed(2)}억)`
-        : `${faCycleSeason} 외부 FA ${listing.grade}등급 영입 (${exactBreakdown.years}년 총액 ${exactBreakdown.totalBillion.toFixed(1)}억 · 계약금 ${exactBreakdown.signingBonusBillion.toFixed(2)}억/연봉 ${exactBreakdown.annualSalaryBillion.toFixed(2)}억/옵션 ${exactBreakdown.optionTotalBillion.toFixed(2)}억)`,
+        ? `${faCycleSeason} 원소속팀 FA 잔류 재계약 (${effectiveYears}년 총액 ${structuredTotalBillion.toFixed(1)}억 · 계약금 ${signingBonus.toFixed(2)}억/연봉 ${structuredFirstYearSalary.toFixed(2)}억/옵션 ${userFaOptionTotal.toFixed(2)}억${structuredOptNote})`
+        : `${faCycleSeason} 외부 FA ${listing.grade}등급 영입 (${effectiveYears}년 총액 ${structuredTotalBillion.toFixed(1)}억 · 계약금 ${signingBonus.toFixed(2)}억/연봉 ${structuredFirstYearSalary.toFixed(2)}억/옵션 ${userFaOptionTotal.toFixed(2)}억${structuredOptNote})`,
     };
     p.salaryNegotiationStatus = '협상완료';
     p.demandedSalaryBillion = undefined;
