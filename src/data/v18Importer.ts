@@ -4078,6 +4078,27 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     if (career.players['2027-KT-CHJ']?.permanentId === 'KPB-PL-2027-KT-CHJ') {
       career.players['2027-KT-CHJ'].permanentId = 'KBO-PL-2027-KT-CHJ';
     }
+    // 구버전 상세 장기계약(FA 장기계약)으로 이적 처리 누락된 외부 FA 선수의 근속·원클럽·프랜차이즈 상태 자동 복구
+    for (const pl of Object.values(career.players)) {
+      if (pl.category !== '국내' || !pl.contract?.note?.startsWith('FA 장기계약')) continue;
+      const hist = pl.careerTeamHistory ?? [];
+      const lastClub = [...hist].reverse().find((h) => h.league === 'KBO' && h.teamId)?.teamId;
+      if (lastClub && lastClub !== pl.teamId) {
+        pl.clubTenureSeasons = Math.max(1, (career.season ?? 2027) - (pl.acquiredSeason ?? career.season ?? 2027) + 1);
+        pl.isOneClubMan = false;
+        pl.franchiseLongTermSigned = false;
+        pl.careerTeamHistory = [
+          ...hist.map((h) => (h.teamId === lastClub && !h.toSeason ? { ...h, toSeason: Math.max(2026, (pl.acquiredSeason ?? career.season) - 1) } : { ...h })),
+          {
+            teamLabel: KBO_TEAMS[pl.teamId].name,
+            teamId: pl.teamId,
+            league: 'KBO',
+            fromSeason: pl.acquiredSeason ?? career.season,
+            note: `${pl.acquiredSeason ?? career.season} 외부 FA 이적`,
+          },
+        ];
+      }
+    }
     applyPendingRealFaSigningsInPlace(career);
     restoreSonAhSeopToNcInPlace(career);
     correctVerifiedPlayerBiosInPlace(

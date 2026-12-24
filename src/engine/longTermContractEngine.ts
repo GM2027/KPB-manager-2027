@@ -34,6 +34,8 @@ export interface PlayerContractPreferenceProfile {
   preferredMinYears: number;
   preferredMaxYears: number;
   estimatedMarketAavBillion: number;
+  /** 조기 다년계약 할인 전 전성기 FA 기준 연평균 (FA 연차 매입 구간 산정용) */
+  undiscountedMarketAavBillion?: number;
   yearsUntilFa: number;
   earlyExtensionEligible: boolean;
   preferenceSummary: string;
@@ -211,7 +213,7 @@ export function computePlayerContractPreference(
   const hashBias = (player.id.charCodeAt(player.id.length - 1) % 15) - 7; // -7..+7 개인차
 
   // FA 시장 선수는 실제 KBO FA 시장 적정가·원소속 잔류 프리미엄·경쟁 입찰가·외부 FA 2명 한도와 100% 연동
-  if (player.rosterTier === 'FA') {
+  if (player.rosterTier === 'FA' || player.contract?.status === 'FA') {
     const faCycleSeason = getFaMarketCycleSeason(career);
     const pendingNeg =
       career.faCompetition?.season === faCycleSeason
@@ -298,15 +300,29 @@ export function computePlayerContractPreference(
   else if (effSkill >= 70) baseAav = 2.8 + (effSkill - 70) * 0.6;
   else baseAav = 1.4 + Math.max(0, effSkill - 64) * 0.25;
 
+  const undiscountedBaseAav = baseAav;
   // 조기 다년계약은 FA 전 저연차 기간이 포함되므로 현실적 할인율 반영
   if (earlyExtensionEligible && yearsUntilFa >= 3) {
-    baseAav *= Math.max(0.48, 0.85 - yearsUntilFa * 0.065);
+    baseAav *= Math.max(0.55, 0.88 - yearsUntilFa * 0.055);
   }
   if (player.age >= 35) baseAav *= 0.72;
   else if (player.age >= 33) baseAav *= 0.84;
   if (injCount >= 3) baseAav *= 0.88;
 
-  const estimatedMarketAavBillion = Number(Math.max(0.8, Math.min(34, baseAav)).toFixed(1));
+  const estimatedMarketAavBillion = Number(Math.max(1.0, Math.min(34, baseAav)).toFixed(1));
+  const undiscountedMarketAavBillion = Number(
+    Math.max(estimatedMarketAavBillion, Math.min(36, undiscountedBaseAav * (injCount >= 3 ? 0.9 : 1))).toFixed(1)
+  );
+  const maxRealisticNonFaYears =
+    player.age >= 35
+      ? 3
+      : player.age >= 33
+      ? 4
+      : player.age >= 31
+      ? 5
+      : player.ability >= 80 || player.potential >= 84
+      ? 8
+      : 6;
 
   // 선수 유형별 선호도
   if (earlyExtensionEligible) {
@@ -316,9 +332,11 @@ export function computePlayerContractPreference(
       preferredMinYears: 4,
       preferredMaxYears: 6,
       estimatedMarketAavBillion,
+      undiscountedMarketAavBillion,
+      maxRealisticYears: maxRealisticNonFaYears,
       yearsUntilFa,
       earlyExtensionEligible: true,
-      preferenceSummary: `유망주 조기 다년계약 대상 (FA까지 ${yearsUntilFa}시즌) — 안정적인 장기 계약(4~6년)과 꾸준한 1군 기회를 선호합니다.`,
+      preferenceSummary: `유망주 조기 다년계약 대상 (FA까지 ${yearsUntilFa}시즌) — 안정적인 장기 계약(4~6년)과 꾸준한 1군 기회를 선호합니다. FA 연차까지 묶는 6~8년 초장기 계약은 FA 시장가 프리미엄이 반영됩니다.`,
       roleRequirement: '1군 주전 육성 보장',
     };
   }
@@ -330,6 +348,8 @@ export function computePlayerContractPreference(
       preferredMinYears: 2,
       preferredMaxYears: 3,
       estimatedMarketAavBillion,
+      undiscountedMarketAavBillion,
+      maxRealisticYears: maxRealisticNonFaYears,
       yearsUntilFa,
       earlyExtensionEligible: false,
       preferenceSummary: `베테랑 (만 ${player.age}세) — 무리한 단년보다 안정적 계약 기간(2~3년), 선수/상호 옵션, 1군 출전 기회 보장을 중시합니다.`,
@@ -345,10 +365,35 @@ export function computePlayerContractPreference(
     preferredMinYears: player.ability >= 80 ? 4 : 3,
     preferredMaxYears: player.ability >= 82 ? 6 : 5,
     estimatedMarketAavBillion,
+    undiscountedMarketAavBillion,
+    maxRealisticYears: maxRealisticNonFaYears,
     yearsUntilFa,
     earlyExtensionEligible: false,
     preferenceSummary: `전성기 주축 (만 ${player.age}세 · 최근 3년 지수 ${Math.round(recent3)}) — 높은 총 보장 금액과 ${termPref === '장기선호' ? '4~6년 장기 안정성' : '3~5년 균형 계약'}을 선호합니다.`,
   };
+}
+
+/**
+ * 비FA 다년계약 기간별 적정 보장 총액·AAV 산출
+ * - FA 전 저연차 구간과 FA 자격 이후(자유계약 매입) 구간을 분리 계산하여 6~8년 초장기 저가 묶기 어뷰징을 차단합니다.
+ */
+export function computeRequiredNonFaContractTargets(
+  pref: PlayerContractPreferenceProfile,
+  years: number
+): { targetBaseTotal: number; targetAav: number; minGuaranteedBaseTotal: number; minGuaranteedAav: number } {
+  const yrs = Math.max(2, Math.min(8, Math.round(years)));
+  const preFaYears = Math.min(yrs, Math.max(0, pref.yearsUntilFa));
+  const boughtOutFaYears = Math.max(0, yrs - preFaYears);
+  const fullFaAav = Math.max(pref.estimatedMarketAavBillion, pref.undiscountedMarketAavBillion ?? pref.estimatedMarketAavBillion);
+  // 6년 이상 초장기 구속 시 1년당 +4% 장기 구속 프리미엄 적용
+  const longLockupPremium = yrs >= 6 ? 1 + (yrs - 5) * 0.04 : 1;
+  const rawBaseTotal = (preFaYears * pref.estimatedMarketAavBillion + boughtOutFaYears * fullFaAav) * longLockupPremium;
+  const targetBaseTotal = Number(Math.max(yrs * 1.0, rawBaseTotal).toFixed(1));
+  const targetAav = Number((targetBaseTotal / yrs).toFixed(2));
+  const floorRatio = yrs >= 6 ? 0.86 : 0.82;
+  const minGuaranteedBaseTotal = Number((targetBaseTotal * floorRatio).toFixed(1));
+  const minGuaranteedAav = Number((targetAav * floorRatio).toFixed(2));
+  return { targetBaseTotal, targetAav, minGuaranteedBaseTotal, minGuaranteedAav };
 }
 
 /**
@@ -487,17 +532,40 @@ export function evaluateLongTermNegotiationStep(
       };
     }
 
+    const baseGuaranteed = Number((baseSum + Math.max(0, proposal.signingBonusBillion)).toFixed(2));
+    const incentiveAmt = Math.max(0, proposal.incentiveTotalBillion);
+    const guaranteedShare = baseGuaranteed / Math.max(0.1, totalOffer);
+    const minGuaranteedFloor = Number((fairTotal * 0.78).toFixed(1));
+    // 인센티브 과다 부풀리기(저가 보장 + 고액 미보장 옵션) 차단: 보장금 70% 이상 + 적정가 78% 이상 필수
+    if (guaranteedShare < 0.7 || baseGuaranteed < minGuaranteedFloor) {
+      return {
+        step,
+        accepted: false,
+        acceptanceScore: Math.max(10, Math.min(58, Math.round((baseGuaranteed / Math.max(1, fairTotal)) * 65))),
+        playerResponse: `FA 계약은 확정 보장 금액(연봉+계약금)이 최소 ${minGuaranteedFloor.toFixed(1)}억 원 이상(전체 제안의 70% 이상)이어야 합니다. 현재 확정 보장 ${baseGuaranteed.toFixed(1)}억 원은 기준에 크게 미달합니다.`,
+        counterSuggestion: {
+          years: Math.min(maxYears, fairYears),
+          totalGuaranteedBillion: Number(Math.max(fairTotal * 0.9, minGuaranteedFloor).toFixed(1)),
+          recommendedOptionType,
+        },
+      };
+    }
+
+    // 인센티브는 보장액의 최대 35%까지만 가중치(70%)로 반영하여 허수 총액 어뷰징 방지
+    const effectiveFaOffer = Number(
+      (baseGuaranteed + Math.min(incentiveAmt, baseGuaranteed * 0.35) * 0.7).toFixed(2)
+    );
     const officialEval = evaluatePlayerContractAcceptance(
       career,
       player,
-      totalOffer,
+      effectiveFaOffer,
       yrs,
       fairTotal,
       fairYears
     );
     const rivalFloor = pref.competingHighestBidBillion ? pref.competingHighestBidBillion * 1.02 : 0;
-    const beatsRival = rivalFloor <= 0 || totalOffer >= rivalFloor;
-    const ratio = totalOffer / Math.max(1, fairTotal);
+    const beatsRival = rivalFloor <= 0 || effectiveFaOffer >= rivalFloor;
+    const ratio = effectiveFaOffer / Math.max(1, fairTotal);
     const accepted = officialEval.accepted && beatsRival;
     const acceptanceScore = accepted
       ? Math.max(76, Math.min(100, Math.round(ratio * 84)))
@@ -509,9 +577,9 @@ export function evaluateLongTermNegotiationStep(
       accepted,
       acceptanceScore,
       playerResponse: !beatsRival
-        ? `타 구단 최고 입찰(${pref.competingHighestBidBillion!.toFixed(1)}억)을 상회하는 약 ${targetTotalNeeded.toFixed(1)}억 원 이상의 조건이 필요합니다.`
+        ? `타 구단 최고 입찰(${pref.competingHighestBidBillion!.toFixed(1)}억)을 상회하는 약 ${targetTotalNeeded.toFixed(1)}억 원 이상의 확정 보장 조건이 필요합니다.`
         : accepted
-        ? `${player.name} 측이 FA 조건(총액 ${totalOffer.toFixed(1)}억 · 보장 ${guaranteed.toFixed(1)}억${proposal.optionType !== '없음' ? ` · ${proposal.optionType}` : ''})에 합의 의사를 밝혔습니다. 최종 승인 시 KBO FA 공식 규정(${pref.faCompensationRule})에 따라 체결됩니다.`
+        ? `${player.name} 측이 FA 조건(총액 ${totalOffer.toFixed(1)}억 · 확정 보장 ${baseGuaranteed.toFixed(1)}억${proposal.optionType !== '없음' ? ` · ${proposal.optionType}` : ''})에 합의 의사를 밝혔습니다. 최종 승인 시 KBO FA 공식 규정(${pref.faCompensationRule})에 따라 체결됩니다.`
         : officialEval.reason,
       counterSuggestion: accepted
         ? undefined
@@ -523,50 +591,88 @@ export function evaluateLongTermNegotiationStep(
     };
   }
 
-  const incentiveVal = Math.max(0, proposal.incentiveTotalBillion) * (1 - pref.guaranteePreference / 150);
+  const maxAllowedNonFaYears = pref.maxRealisticYears ?? 6;
+  const recommendedOptionType: ContractOptionType =
+    player.age >= 32 ? '선수옵션' : pref.earlyExtensionEligible ? '구단옵션' : '상호옵션';
+  const reqTargets = computeRequiredNonFaContractTargets(pref, Math.min(yrs, maxAllowedNonFaYears));
 
-  // 옵션 가치 가감 (선수옵션/상호옵션 + 바이아웃은 선수에게 매력적, 구단옵션은 바이아웃이 충분해야 긍정적)
-  let optionValueBonus = 0;
-  if (proposal.optionType === '선수옵션') {
-    optionValueBonus = Math.max(0.5, proposal.optionYearSalaryBillion * 0.25);
-  } else if (proposal.optionType === '상호옵션') {
-    optionValueBonus = Math.max(0.3, proposal.optionYearSalaryBillion * 0.12 + buyout * 0.4);
-  } else if (proposal.optionType === '구단옵션') {
-    optionValueBonus = buyout >= proposal.optionYearSalaryBillion * 0.15 ? 0.1 : -proposal.optionYearSalaryBillion * 0.12;
+  if (yrs > maxAllowedNonFaYears) {
+    return {
+      step,
+      accepted: false,
+      acceptanceScore: 22,
+      playerResponse: `만 ${player.age}세 ${player.name} 선수의 현실적 최대 다년계약 기간은 ${maxAllowedNonFaYears}년입니다.`,
+      counterSuggestion: {
+        years: Math.min(maxAllowedNonFaYears, pref.preferredMinYears),
+        totalGuaranteedBillion: computeRequiredNonFaContractTargets(pref, Math.min(maxAllowedNonFaYears, pref.preferredMinYears)).targetBaseTotal,
+        recommendedOptionType,
+      },
+    };
   }
 
-  const effectiveAav = (guaranteed + incentiveVal + optionValueBonus) / yrs;
-  const marketRatio = effectiveAav / Math.max(0.5, pref.estimatedMarketAavBillion);
+  // 비FA 다년계약 절대 하한 검증: 바이아웃·옵션 연봉·인센티브로 저가 연봉(예: 8년 저연봉)을 덮는 어뷰징 원천 차단
+  const baseGuaranteed = Number((baseSum + Math.max(0, proposal.signingBonusBillion)).toFixed(2));
+  const baseAav = baseGuaranteed / yrs;
+  if (baseGuaranteed < reqTargets.minGuaranteedBaseTotal || baseAav < reqTargets.minGuaranteedAav) {
+    const floorRatioScore = Math.max(
+      5,
+      Math.min(58, Math.round((baseGuaranteed / Math.max(1, reqTargets.targetBaseTotal)) * 68))
+    );
+    return {
+      step,
+      accepted: false,
+      acceptanceScore: floorRatioScore,
+      playerResponse: `${player.name} 측은 ${yrs}년 장기 계약에 상응하는 확정 연봉 보장(최소 총 ${reqTargets.minGuaranteedBaseTotal.toFixed(1)}억 · 연평균 ${reqTargets.minGuaranteedAav.toFixed(1)}억 이상)을 요구했습니다. 옵션·인센티브만으로 낮은 연봉을 대체할 수 없습니다.`,
+      counterSuggestion: {
+        years: yrs,
+        totalGuaranteedBillion: reqTargets.targetBaseTotal,
+        recommendedOptionType,
+      },
+    };
+  }
+
+  // 인센티브와 옵션 가치는 확정 연봉의 소폭 보조로만 인정 (상한 엄격 제한)
+  const rawIncentiveVal = Math.max(0, proposal.incentiveTotalBillion) * (1 - pref.guaranteePreference / 160);
+  const creditedIncentiveVal = Math.min(rawIncentiveVal, baseGuaranteed * 0.18);
+
+  let rawOptionValueBonus = 0;
+  if (proposal.optionType === '선수옵션') {
+    rawOptionValueBonus = Math.min(reqTargets.targetAav * 0.35, Math.max(0.3, proposal.optionYearSalaryBillion * 0.15));
+  } else if (proposal.optionType === '상호옵션') {
+    rawOptionValueBonus = Math.min(reqTargets.targetAav * 0.25, Math.max(0.2, proposal.optionYearSalaryBillion * 0.08 + Math.min(buyout, reqTargets.targetAav * 0.3) * 0.25));
+  } else if (proposal.optionType === '구단옵션') {
+    rawOptionValueBonus = buyout >= proposal.optionYearSalaryBillion * 0.15 ? 0.1 : -Math.min(reqTargets.targetAav * 0.2, proposal.optionYearSalaryBillion * 0.1);
+  }
+  const creditedOptionBonus = Math.max(-reqTargets.targetAav * 0.25, Math.min(rawOptionValueBonus, reqTargets.targetBaseTotal * 0.06));
+
+  const effectiveAav = (baseGuaranteed + creditedIncentiveVal + creditedOptionBonus) / yrs;
+  const marketRatio = effectiveAav / Math.max(0.5, reqTargets.targetAav);
 
   let termScore = 0;
-  if (yrs >= pref.preferredMinYears && yrs <= pref.preferredMaxYears) termScore = 10;
+  if (yrs >= pref.preferredMinYears && yrs <= pref.preferredMaxYears) termScore = 6;
   else if (yrs < pref.preferredMinYears) termScore = -8 * (pref.preferredMinYears - yrs);
-  else termScore = 4;
+  else termScore = -2 * (yrs - pref.preferredMaxYears); // 선호 기간을 크게 초과하는 7~8년 장기 구속은 추가 보장이 필요
 
   // 보장금 선호도가 높은 선수는 인센티브 비중이 과도하면 감점
-  const incentiveRatio = proposal.incentiveTotalBillion / Math.max(1, guaranteed + proposal.incentiveTotalBillion);
+  const incentiveRatio = proposal.incentiveTotalBillion / Math.max(1, baseGuaranteed + proposal.incentiveTotalBillion);
   const guaranteePenalty =
     pref.guaranteePreference >= 75 && incentiveRatio > 0.25 ? Math.round((incentiveRatio - 0.25) * 40) : 0;
 
   // 협상 2~3단계에서 성의 있는 조율 보너스 소폭 반영
-  const stepBonus = step === 3 ? 4 : step === 2 ? 2 : 0;
+  const stepBonus = step === 3 ? 3 : step === 2 ? 1 : 0;
   const rawScore = Math.round(marketRatio * 74 + termScore - guaranteePenalty + stepBonus);
   const acceptanceScore = Math.max(5, Math.min(100, rawScore));
-  const accepted = acceptanceScore >= 72;
-
-  const recommendedTotal = Number((pref.estimatedMarketAavBillion * pref.preferredMinYears).toFixed(1));
-  const recommendedOptionType: ContractOptionType =
-    player.age >= 32 ? '선수옵션' : pref.earlyExtensionEligible ? '구단옵션' : '상호옵션';
+  const accepted = acceptanceScore >= 74;
 
   let playerResponse = '';
   if (accepted) {
-    playerResponse = `${player.name} 측이 제안 조건(총 보장 ${guaranteed.toFixed(1)}억${proposal.optionType !== '없음' ? ` · ${proposal.optionType} 포함` : ''})에 긍정적으로 합의 의사를 밝혔습니다. 최종 승인 시 계약이 확정됩니다.`;
+    playerResponse = `${player.name} 측이 제안 조건(${yrs}년 확정 보장 ${baseGuaranteed.toFixed(1)}억${proposal.optionType !== '없음' ? ` · ${proposal.optionType} 포함` : ''})에 긍정적으로 합의 의사를 밝혔습니다. 최종 승인 시 계약이 확정됩니다.`;
   } else if (guaranteePenalty >= 6) {
     playerResponse = `${player.name} 측은 인센티브 비중보다 확정 보장 금액 비중을 더 높여달라고 요청했습니다.`;
   } else if (yrs < pref.preferredMinYears) {
     playerResponse = `${player.name} 측은 최소 ${pref.preferredMinYears}년 이상의 계약 기간 안정성을 원하고 있습니다.`;
   } else {
-    playerResponse = `${player.name} 측이 시장가치 대비 보장 조건이 부족하다며 약 ${recommendedTotal.toFixed(1)}억 원(${pref.preferredMinYears}년) 수준으로 상향 조정을 요청했습니다.`;
+    playerResponse = `${player.name} 측이 ${yrs}년 장기 구속 가치 대비 보장 조건이 부족하다며 약 ${reqTargets.targetBaseTotal.toFixed(1)}억 원(연평균 ${reqTargets.targetAav.toFixed(1)}억) 수준으로 상향 조정을 요청했습니다.`;
   }
 
   return {
@@ -577,8 +683,8 @@ export function evaluateLongTermNegotiationStep(
     counterSuggestion: accepted
       ? undefined
       : {
-          years: pref.preferredMinYears,
-          totalGuaranteedBillion: recommendedTotal,
+          years: yrs,
+          totalGuaranteedBillion: reqTargets.targetBaseTotal,
           recommendedOptionType,
         },
   };
@@ -598,7 +704,7 @@ export function signStructuredLongTermContract(
   if (!curPlayer || curPlayer.category !== '국내') {
     throw new Error('구조화 장기계약 대상 국내 선수를 찾을 수 없습니다.');
   }
-  const isMarketFa = curPlayer.rosterTier === 'FA';
+  const isMarketFa = curPlayer.rosterTier === 'FA' || curPlayer.contract?.status === 'FA';
   if (!isMarketFa && curPlayer.teamId !== career.playerTeamId) {
     throw new Error('우리 구단 소속 선수 또는 FA 시장 선수만 장기계약을 체결할 수 있습니다.');
   }
@@ -721,12 +827,6 @@ export function signStructuredLongTermContract(
       note: `${tag} ${yrs}년 총 ${totalValue.toFixed(1)}억${optNote}`,
     };
   } else {
-    if (isMarketFa) {
-      p.teamId = next.playerTeamId;
-      p.rosterTier = '1군';
-      p.signedAsFaSeason = startSeason;
-      p.acquiredSeason = startSeason;
-    }
     p.contract = {
       ...p.contract,
       status: '확정',

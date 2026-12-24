@@ -11275,7 +11275,16 @@ export function signExternalFaPlayer(
     p.formerTeamId = undefined;
     if (!isOwnFormerFa) {
       p.clubTenureSeasons = 1;
+      p.isOneClubMan = false;
+      p.franchiseLongTermSigned = false;
       p.acquiredSeason = faCycleSeason;
+      p.acquisitionInfo = {
+        type: 'FA/트레이드',
+        draftYear: p.acquisitionInfo?.draftYear,
+        label: isReleasedFreeAgent
+          ? `${faCycleSeason} 자유계약 영입`
+          : `${faCycleSeason} 외부 FA 이적 (${KBO_TEAMS[fromTeam].shortName}→${KBO_TEAMS[next.playerTeamId].shortName})`,
+      };
       appendPlayerTeamHistoryInPlace(
         p,
         next.playerTeamId,

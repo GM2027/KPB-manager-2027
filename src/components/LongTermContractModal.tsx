@@ -26,9 +26,10 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
   onClose,
   onSigned,
 }) => {
-  const isFa = player.rosterTier === 'FA';
+  const isFa = player.rosterTier === 'FA' || player.contract?.status === 'FA';
   const pref = useMemo(() => computePlayerContractPreference(career, player), [career, player]);
-  const initialYears = isFa ? (pref.faFairYears ?? pref.preferredMinYears) : pref.preferredMinYears;
+  const maxAllowedYears = Math.max(2, Math.min(8, pref.maxRealisticYears ?? 8));
+  const initialYears = Math.min(maxAllowedYears, isFa ? (pref.faFairYears ?? pref.preferredMinYears) : pref.preferredMinYears);
   const initialTotalTarget = isFa
     ? (pref.faFairTotalBillion ?? pref.estimatedMarketAavBillion * initialYears)
     : pref.estimatedMarketAavBillion * initialYears;
@@ -131,7 +132,16 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
                 {player.name} ({player.position} · 만 {player.age}세 · OVR {player.ability}/{player.potential}) 장기계약 협상
               </div>
               <div className="text-[11px] text-slate-300">
-                {isFa ? 'FA 장기계약' : pref.earlyExtensionEligible ? '유망주 조기 다년계약' : '비FA 다년 연장계약'} · 3단계 협상 & 샐러리캡 시뮬레이션
+                {isFa
+                  ? pref.isOwnFormerFa
+                    ? '원소속 FA 재계약 (장기 협상)'
+                    : pref.isReleasedFreeAgent
+                    ? '방출 자유계약 이적 협상'
+                    : '외부 FA 이적 계약 (보상·외부 2명 한도 적용)'
+                  : pref.earlyExtensionEligible
+                  ? '유망주 조기 다년계약'
+                  : '비FA 다년 연장계약'}{' '}
+                · 3단계 협상 & 샐러리캡 시뮬레이션
               </div>
             </div>
           </div>
@@ -220,17 +230,19 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
           {step <= 2 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold mb-1">계약 기간 ({years}년)</label>
+                <label className="block font-bold mb-1">계약 기간 ({years}년 · 최대 {maxAllowedYears}년)</label>
                 <input
                   type="range"
                   min={2}
-                  max={8}
-                  value={years}
+                  max={maxAllowedYears}
+                  value={Math.min(years, maxAllowedYears)}
                   onChange={(e) => setYears(Number(e.target.value))}
                   className="w-full"
                 />
                 <div className="flex justify-between text-[10px] text-slate-400 font-mono-stats">
-                  <span>2년</span><span>4년</span><span>6년</span><span>8년</span>
+                  <span>2년</span>
+                  {maxAllowedYears >= 4 && <span>{Math.round((2 + maxAllowedYears) / 2)}년</span>}
+                  <span>최대 {maxAllowedYears}년</span>
                 </div>
               </div>
 

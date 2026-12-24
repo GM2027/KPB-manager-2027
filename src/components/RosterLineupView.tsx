@@ -2,6 +2,7 @@ import { cloneCareerState } from '../engine/cloneCareerState';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeftRight, ArrowUp, ExternalLink, GripVertical, Lock, MessageSquare, Plane, ShieldAlert, Sparkles, TrendingUp, Unlock, UserMinus, Users, X } from 'lucide-react';
 import { KBO_TEAMS } from '../data/kboTeams';
+import { getDraftCandidateDisplayRange } from '../data/draftPool';
 import { UniformNumberBoard } from './UniformNumberBoard';
 import { computeCareerBattingRates, getLiveCareerStats, getNationalityDisplay, getTwoWayLiveCareerStats } from '../data/playerMetadata';
 import {
@@ -1042,21 +1043,44 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                 🎓 {joinYr} 신인 드래프트 입단 예정 선수 ({myPendingRookies.length}명)
               </div>
               <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
-                {career.season}시즌 종료(오프시즌 진입) 후 2군 정식 합류
+                {career.season}시즌 종료(오프시즌 진입) 후 2군 정식 합류 · 정확한 능력치는 합류 후 확정 공개
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5 text-[11px]">
-              {myPendingRookies.map(({ player: rp }) => (
-                <span
-                  key={rp.id}
-                  className="px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/80 border border-indigo-200/80 dark:border-indigo-800/70 font-mono-stats text-slate-700 dark:text-slate-200"
-                >
-                  <strong className="text-indigo-700 dark:text-indigo-300">
-                    {rp.rookieInfo?.pickNotation ?? '신인'}
-                  </strong>{' '}
-                  <span className="font-sans font-bold">{rp.name}</span> ({rp.position} · {rp.ability}/{rp.potential})
-                </span>
-              ))}
+              {myPendingRookies.map(({ player: rp }) => {
+                const matchedCand = (career.draftState?.candidates ?? []).find(
+                  (c) =>
+                    (rp.rookieInfo?.draftId !== undefined && c.id === rp.rookieInfo.draftId) ||
+                    (c.name === rp.name && c.position === rp.position && c.draftedBy === career.playerTeamId)
+                );
+                const rangeDisp = getDraftCandidateDisplayRange(career.careerId, {
+                  id: matchedCand?.id ?? rp.rookieInfo?.draftId ?? ((rp.rookieInfo?.round ?? 5) * 10),
+                  ability: matchedCand?.ability ?? rp.ability,
+                  potential: matchedCand?.potential ?? rp.potential,
+                  scoutedAbility: matchedCand?.scoutedAbility ?? rp.ability,
+                  scoutedPotential: matchedCand?.scoutedPotential ?? rp.potential,
+                  scoutAccuracy: matchedCand?.scoutAccuracy,
+                });
+                const ratingLabel = career.editorRevealAllRatings
+                  ? `${rp.ability}/${rp.potential}`
+                  : `${rangeDisp.ovrText}/${rangeDisp.potText}`;
+                return (
+                  <span
+                    key={rp.id}
+                    title={
+                      career.editorRevealAllRatings
+                        ? '에디터 전체 공개 모드'
+                        : `드래프트 스카우트 추정 범위 (${rangeDisp.tierNote}) · 다음 시즌 정식 합류 후 확정 공개`
+                    }
+                    className="px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/80 border border-indigo-200/80 dark:border-indigo-800/70 font-mono-stats text-slate-700 dark:text-slate-200"
+                  >
+                    <strong className="text-indigo-700 dark:text-indigo-300">
+                      {rp.rookieInfo?.pickNotation ?? '신인'}
+                    </strong>{' '}
+                    <span className="font-sans font-bold">{rp.name}</span> ({rp.position} · {ratingLabel})
+                  </span>
+                );
+              })}
             </div>
           </div>
         );
@@ -1747,12 +1771,27 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         </button>
                         <div className="mt-1 flex flex-col gap-1 @min-[480px]:flex-row @min-[480px]:items-center @min-[480px]:justify-between">
                         <div
-                          className="min-w-0 truncate text-[10px] text-slate-500 dark:text-slate-400 font-mono-stats"
+                          className="min-w-0 flex items-center gap-x-2 text-[10px] text-slate-500 dark:text-slate-400 font-mono-stats overflow-hidden"
                           data-testid="lineup-season-stats"
                         >
-                          {(lineupStats.AB ?? 0) > 0
-                            ? `타율 ${formatRate3(calcAVG(lineupStats.H, lineupStats.AB))} · ${lineupStats.HR ?? 0}홈런 · ${lineupStats.RBI ?? 0}타점 · OPS ${formatRate3(calcOPS(lineupStats))}`
-                            : '시즌 기록 없음'}
+                          <span className="truncate">
+                            {(lineupStats.AB ?? 0) > 0
+                              ? `타율 ${formatRate3(calcAVG(lineupStats.H, lineupStats.AB))} · ${lineupStats.HR ?? 0}홈런 · ${lineupStats.RBI ?? 0}타점 · OPS ${formatRate3(calcOPS(lineupStats))}`
+                              : '시즌 기록 없음'}
+                          </span>
+                          <span
+                            data-testid="lineup-fatigue-badge"
+                            title={`누적 피로도 ${Math.round(p.fatigue)}% (높을수록 타격·수비 컨디션 저하 및 부상 위험 증가)`}
+                            className={`shrink-0 px-1.5 py-px rounded font-mono-stats text-[10px] font-semibold ${
+                              p.fatigue >= 65
+                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                                : p.fatigue >= 40
+                                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            피로 {Math.round(p.fatigue)}%
+                          </span>
                         </div>
 
                       <div className="flex flex-wrap items-center gap-0.5 min-w-0 @min-[480px]:shrink-0">
@@ -1839,7 +1878,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                               const fitMark = pos === 'DH' ? '' : prof >= 60 ? `·숙${prof}` : `·숙${prof}⚠`;
                               return (
                                 <option key={bh.id} value={bh.id}>
-                                  {bh.name}({getEffectiveHitterPrimaryPosition(bh)}{fitMark}·{bh.ability})
+                                  {bh.name}({getEffectiveHitterPrimaryPosition(bh)}{fitMark}·{bh.ability}·피로{Math.round(bh.fatigue)}%)
                                 </option>
                               );
                             })}
@@ -1968,11 +2007,19 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                                     {(bs.G ?? 0) > 0 ? `${bs.G}경기 출장` : '출전 대기'}
                                   </span>
                                 )}
-                                {bh.fatigue >= 45 && (
-                                  <span className="text-amber-600 dark:text-amber-400">
-                                    피로 {Math.round(bh.fatigue)}%
-                                  </span>
-                                )}
+                                <span
+                                  data-testid="bench-fatigue-badge"
+                                  title={`누적 피로도 ${Math.round(bh.fatigue)}%`}
+                                  className={`shrink-0 px-1.5 py-px rounded font-mono-stats text-[10px] font-semibold ${
+                                    bh.fatigue >= 65
+                                      ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                                      : bh.fatigue >= 40
+                                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                  }`}
+                                >
+                                  피로 {Math.round(bh.fatigue)}%
+                                </span>
                               </div>
                             </div>
                           </button>
@@ -2027,7 +2074,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                                   return (
                                     <option key={starter.id} value={sIdx}>
                                       {sIdx + 1}번 {starter.name}({slotPos}
-                                      {fitMark})
+                                      {fitMark}·피로{Math.round(starter.fatigue)}%)
                                     </option>
                                   );
                                 })}
@@ -2304,7 +2351,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                               <option value="">교체▾</option>
                               {bullpenPitchers.map((bp) => (
                                 <option key={bp.id} value={bp.id}>
-                                  {bp.name}({bp.ability}·{bp.form >= 0 ? `+${bp.form}` : bp.form})
+                                  {bp.name}({bp.ability}·{bp.form >= 0 ? `+${bp.form}` : bp.form}·피로{Math.round(bp.fatigue)}%)
                                 </option>
                               ))}
                             </select>

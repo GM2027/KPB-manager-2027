@@ -99,15 +99,19 @@ export function evaluateFranchiseStar(
   const careerPoints = computeCareerProductionPoints(player);
 
   // 구단 공헌도: 원클럽/장기 근속 + 현재/전성기 기량 + 구단 우승 이력 + 개인 수상 + 주장/장기계약
+  // ※ 타 구단 시절 수상·입단 전 구단 우승 이력은 신규 이적 구단의 프랜차이즈 점수에 합산하지 않음
   let awardBonus = 0;
   for (const aw of career.awardsHistory ?? []) {
-    if (aw.mvp?.playerId === player.id) awardBonus += 8;
-    if (aw.koreanSeriesMvp?.playerId === player.id) awardBonus += 7;
-    if (aw.choiDongWon?.playerId === player.id) awardBonus += 6;
-    if (aw.goldenGloves?.some((g) => g.playerId === player.id)) awardBonus += 4;
+    if (aw.mvp?.playerId === player.id && (!aw.mvp.teamId || aw.mvp.teamId === player.teamId)) awardBonus += 8;
+    if (aw.koreanSeriesMvp?.playerId === player.id && (!aw.koreanSeriesMvp.teamId || aw.koreanSeriesMvp.teamId === player.teamId)) awardBonus += 7;
+    if (aw.choiDongWon?.playerId === player.id && (!aw.choiDongWon.teamId || aw.choiDongWon.teamId === player.teamId)) awardBonus += 6;
+    if (aw.goldenGloves?.some((g) => g.playerId === player.id && (!g.teamId || g.teamId === player.teamId))) awardBonus += 4;
   }
   const teamChampCount = (career.championHistory ?? []).filter(
-    (c) => !c.isHistoricalBaseline && c.championTeamId === player.teamId
+    (c) =>
+      !c.isHistoricalBaseline &&
+      c.championTeamId === player.teamId &&
+      (!player.acquiredSeason || c.season >= player.acquiredSeason)
   ).length;
   const realProfile = findRealPlayerClubProfile(player.name, player.teamId, {
     id: player.id,
@@ -116,8 +120,14 @@ export function evaluateFranchiseStar(
     originType: player.originType,
     draftYear: player.acquisitionInfo?.draftYear,
   });
+  const recentlyTransferredIn =
+    Boolean(player.acquiredSeason && player.acquiredSeason >= 2027) &&
+    player.isOneClubMan === false &&
+    tenureSeasons <= 3;
   const effectiveTenure =
-    realProfile && (!realProfile.expectedTeamId || realProfile.expectedTeamId === player.teamId)
+    !recentlyTransferredIn &&
+    realProfile &&
+    (!realProfile.expectedTeamId || realProfile.expectedTeamId === player.teamId)
       ? Math.max(tenureSeasons, realProfile.clubTenure2026 + Math.max(0, career.season - 2026))
       : tenureSeasons;
 
@@ -177,16 +187,18 @@ export function evaluateFranchiseStar(
 
   let tier: FranchiseStarTier = '일반';
   if (player.category === '국내') {
-    // 진짜 구단 상징 스타만 지정되도록 최소 기량·재직·통산 공헌 기준 엄격화 (2군/저기량 장기근속 백업의 프랜차이즈 오지정 차단, 은퇴 레전드 지위는 통산 공헌으로 보존)
+    // 진짜 구단 상징 스타만 지정되도록 최소 기량·재직·통산 공헌 기준 엄격화
+    // (이적 직후 effectiveTenure < 5 선수는 타 구단 통산 누적 기록만으로 레전드/프랜차이즈가 되지 않도록 차단)
     const isRetiredPlayer = player.rosterTier === '은퇴';
+    const isMatchingProtectedIcon = Boolean(iconRule && iconRule.teamId === player.teamId);
     if (
-      score >= 95 ||
+      (score >= 95 && (effectiveTenure >= 5 || isMatchingProtectedIcon)) ||
       (score >= 82 && effectiveTenure >= 9 && (player.ability >= 74 || (isRetiredPlayer && careerPoints >= 20))) ||
       (score >= 88 && effectiveTenure >= 7 && isOneClub && (player.ability >= 78 || (isRetiredPlayer && careerPoints >= 20)))
     ) {
       tier = '레전드';
     } else if (
-      (iconRule && iconRule.teamId === player.teamId && score >= 90) ||
+      (isMatchingProtectedIcon && score >= 90) ||
       (score >= 68 && effectiveTenure >= 6 && (player.ability >= 76 || (isRetiredPlayer && careerPoints >= 18))) ||
       (score >= 74 && effectiveTenure >= 5 && (player.ability >= 79 || (isRetiredPlayer && careerPoints >= 18)))
     ) {

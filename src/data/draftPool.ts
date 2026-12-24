@@ -692,6 +692,63 @@ export function getDraftCandidateDisplayRange(
   };
 }
 
+/**
+ * 아마추어 유망주(고교·대학)용 드래프트 일관성 범위 표기 산출
+ * - 드래프트 후보 풀에 이미 등록된 선수면 getDraftCandidateDisplayRange 결과를 그대로 공유하여
+ *   드래프트 메뉴와 아마추어 메뉴 간 어빌/포텐 범위가 100% 일치하도록 유지합니다.
+ * - 아직 드래프트 풀에 합류하지 않은 유망주도 예상 순위 구간(#1~10 / #11~30 / #31+)에 따라
+ *   드래프트와 동일한 오차 폭(±4/±5 · ±7/±9 · ±9/±12)으로 변동 범위를 표기합니다.
+ */
+export function getAmateurProspectDisplayRange(
+  careerId: string,
+  prospect: {
+    permanentId: string;
+    projectedDraftRank?: number;
+    ability: number;
+    potential: number;
+  },
+  matchedDraftCandidate?: Pick<
+    DraftCandidate,
+    'id' | 'ability' | 'potential' | 'scoutedAbility' | 'scoutedPotential' | 'scoutAccuracy'
+  > | null
+): {
+  ovrMin: number;
+  ovrMax: number;
+  potMin: number;
+  potMax: number;
+  ovrText: string;
+  potText: string;
+  tierNote: string;
+} {
+  if (matchedDraftCandidate) {
+    return getDraftCandidateDisplayRange(careerId, matchedDraftCandidate);
+  }
+  const rank = prospect.projectedDraftRank ?? 50;
+  const isTop10 = rank <= 10;
+  const isMidTier = rank > 10 && rank <= 30;
+  const ovrHalfWidth = isTop10 ? 4 : isMidTier ? 7 : 9;
+  const potHalfWidth = isTop10 ? 5 : isMidTier ? 9 : 12;
+
+  const ovrShift = (hashDraftRangeJitter(`${careerId}:amovr:${prospect.permanentId}`) % 3) - 1;
+  const potShift = (hashDraftRangeJitter(`${careerId}:ampot:${prospect.permanentId}`) % 3) - 1;
+  const clampR = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+  const ovrMin = clampR(prospect.ability - ovrHalfWidth + ovrShift, 30, 88);
+  const ovrMax = clampR(prospect.ability + ovrHalfWidth + ovrShift, ovrMin + 2, 92);
+  const potMin = clampR(prospect.potential - potHalfWidth + potShift, Math.max(45, ovrMin + 4), 95);
+  const potMax = clampR(prospect.potential + potHalfWidth + potShift, potMin + 3, 99);
+  const tierNote = isTop10 ? '상위권 예상' : isMidTier ? '미확인(오차 넓음)' : '하위 로또 구간';
+
+  return {
+    ovrMin,
+    ovrMax,
+    potMin,
+    potMax,
+    ovrText: `${ovrMin}~${ovrMax}`,
+    potText: `${potMin}~${potMax}`,
+    tierNote,
+  };
+}
+
 export interface DraftRecommendationItem {
   candidate: DraftCandidate;
   score: number;
