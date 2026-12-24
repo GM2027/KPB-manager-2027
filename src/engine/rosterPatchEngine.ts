@@ -2499,6 +2499,7 @@ export function applyRosterPatchToCareerInPlace(
       clubLogoOverrides: patch.preGameEditorStore.clubLogoOverrides ?? {},
       clubNameOverrides: patch.preGameEditorStore.clubNameOverrides ?? {},
       coachPatches: patch.preGameEditorStore.coachPatches ?? {},
+      retiredNumberActions: patch.preGameEditorStore.retiredNumberActions ?? [],
       gmDismissalDisabled: patch.preGameEditorStore.gmDismissalDisabled,
       maxMlbPostingsPerSeason: patch.preGameEditorStore.maxMlbPostingsPerSeason,
       history: [],
@@ -2819,6 +2820,9 @@ export function applyRosterPatchToCareerInPlace(
 
     if (target) {
       const oldName = target.name;
+      if (!target.originalSeedName && oldName) {
+        target.originalSeedName = oldName;
+      }
       target.name = ce.name;
       if (ce.ability !== undefined) target.ability = clamp(Math.round(ce.ability), 50, 99);
       if (ce.tacticalStyle) target.tacticalStyle = ce.tacticalStyle;
@@ -2832,17 +2836,26 @@ export function applyRosterPatchToCareerInPlace(
     }
   }
 
-  // 감독·코치 이름이 바뀐 경우 같은 구단 스태프의 경력 메모(예: "이강찬 감독 보좌")도 함께 갱신
+  // 감독·코치 이름이 바뀐 경우 같은 구단 스태프의 경력 메모(예: "이강찬 감독 보좌")도 함께 갱신 + FA 중복 복제본 정리
   if (renamedCoaches.length > 0) {
+    const renamedActiveOldNames = new Set<string>();
     for (const { oldName, newName, teamId } of renamedCoaches) {
       recordHistoryNamePair(runtimeNameMap, oldName, newName);
       if (teamId && teamId !== 'FA') {
+        renamedActiveOldNames.add(oldName);
         for (const mate of career.coaches?.[teamId] ?? []) {
           if (mate.careerNote?.includes(oldName)) {
             mate.careerNote = mate.careerNote.split(oldName).join(newName);
           }
         }
       }
+    }
+    if (renamedActiveOldNames.size > 0 && Array.isArray(career.faCoaches)) {
+      career.faCoaches = career.faCoaches.filter(
+        (fc) =>
+          !renamedActiveOldNames.has(fc.name) &&
+          !(fc.originalSeedName && renamedActiveOldNames.has(fc.originalSeedName))
+      );
     }
   }
 

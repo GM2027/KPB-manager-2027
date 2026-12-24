@@ -1454,6 +1454,16 @@ const VERIFIED_2027_SERVICE_YEARS_BY_KEY: Record<string, number> = {
   '롯데::김영진': 2, // 1999년생, 주로 2군/군필
   '키움::장재용': 4, // 2021 입단, 부상/투타전향
   '키움::이주훈': 4, // 2020 입단, 군필 후 2023~2026 1군
+  // 2027~2030 조기 FA 방지 — 군복무·수술·부상·해외복귀·포지션전향 실존 등록일수 검증 보정
+  'LG::고우식': 4, // 2026 하반기 MLB/MiLB 복귀 — KBO 규정상 복귀 후 4정규시즌(2030 시즌 종료 후 FA)
+  '두산::곽범': 5, // 2018 부분·2019~2020 수술 결장 — 2027(6)·2028(7, 포스팅)·2029 시즌 종료 후 FA
+  '롯데::한동휘': 5, // 2018~2019 부분·2024~2025 상무 군복무 — 2029 시즌 종료 후 FA
+  'NC::김영균': 6, // 2026 부상·수술 등록일수 부족으로 1년 순연 — 2028 시즌 종료 후 FA
+  '롯데::나균완': 6, // 포수 시절 + 2020 투수전향·2024 공백 — 2028 시즌 종료 후 FA
+  '키움::안우준': 6, // 2024~2025 사회복무요원 — 2027(7, 포스팅)·2028 시즌 종료 후 FA
+  'KT::소형진': 5, // 2023~2024 토미존 수술 결장 — 2029 시즌 종료 후 FA
+  'KIA::김도용': 4, // 2022 입단·2025 부상 결장 — 2030 시즌 종료 후 FA
+  'LG::손주용': 3, // 2024~2026 풀타임 3시즌 — 2031 시즌 종료 후 FA
 };
 
 /**
@@ -1526,19 +1536,23 @@ export function computeRealisticServiceYears2027(
   let totalCredit = 0;
   for (const { g, pa, outs } of bySeason.values()) {
     if (role === '타자') {
-      if (g >= 55 || pa >= 150) totalCredit += 1.0;
-      else if (g >= 30 || pa >= 70) totalCredit += 0.75;
-      else if (g >= 12 || pa >= 25) totalCredit += 0.4;
-      else if (g >= 1) totalCredit += 0.15;
+      // KBO FA 1시즌 인정 기준(1군 등록 145일 ≈ 정규시즌 78%)에 맞춘 보정 환산
+      if (g >= 100 || pa >= 320) totalCredit += 1.0;
+      else if (g >= 70 || pa >= 200) totalCredit += 0.72;
+      else if (g >= 40 || pa >= 100) totalCredit += 0.42;
+      else if (g >= 15 || pa >= 35) totalCredit += 0.18;
+      else if (g >= 1) totalCredit += 0.07;
     } else {
-      if (g >= 24 || outs >= 165) totalCredit += 1.0;
-      else if (g >= 12 || outs >= 84) totalCredit += 0.75;
-      else if (g >= 5 || outs >= 30) totalCredit += 0.4;
-      else if (g >= 1) totalCredit += 0.15;
+      // 선발(100+이닝) 또는 풀타임 불펜(42+경기) 기준 1시즌 인정
+      if (g >= 42 || outs >= 300) totalCredit += 1.0;
+      else if (g >= 24 || outs >= 210) totalCredit += 0.7;
+      else if (g >= 14 || outs >= 105) totalCredit += 0.4;
+      else if (g >= 6 || outs >= 36) totalCredit += 0.16;
+      else if (g >= 1) totalCredit += 0.06;
     }
   }
 
-  let computed = bySeason.size > 0 ? Math.floor(totalCredit + 0.35) : 0;
+  let computed = bySeason.size > 0 ? Math.floor(totalCredit + 0.1) : 0;
 
   // 공식 FA 공시 인정 연차 / 2027 FA 승인 선수 하한 정합성 유지
   if (
@@ -1556,6 +1570,8 @@ export function computeRealisticServiceYears2027(
 
 function getDatabaseVersionRank(ver?: string): number {
   switch (ver) {
+    case 'v60_2027_accurate_fa_service_years':
+      return 60;
     case 'v59_2027_samsung_bryan_mata':
       return 59;
     case 'v58_two_way_rookie_pro_entry_ovr':
@@ -2091,7 +2107,8 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
           injury: null,
           morale: '만족',
           trainingFocus: null,
-          serviceYears: 8,
+          serviceYears: 4,
+          registrationDays: 4 * 145,
           clubTenureSeasons: goMerged.clubTenureSeasons,
           careerSeasons: 8,
           isOneClubMan: goMerged.isOneClubMan,
@@ -3635,6 +3652,71 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         reconcileAllTeamsLineupPositionsInPlace(career);
       }
       career.databaseVersion = 'v59_2027_samsung_bryan_mata';
+    }
+
+    // v60: 2027~2030 조기 FA 방지 — KBO 145일 등록일수 기준 serviceYears·registrationDays 1회 정밀 재보정
+    // (한동휘·곽범·나균완·김영균·고우식·안우준·소형진·김도용 등 과다 가산된 연차 정상화, 에디터 수정 선수 보존)
+    if (getDatabaseVersionRank(career.databaseVersion) < 60) {
+      const editorTouchedV60 = new Set(Object.keys(career.editorOriginals?.players ?? {}));
+      const seasonsElapsedV60 = Math.max(0, (career.season ?? 2027) - 2027);
+      const seasonCompletedV60 = Boolean(
+        career.gamesPlayed >= career.totalRegularGames ||
+          (career.phase === 'OFFSEASON' &&
+            (career.offseasonRolledOverSeason !== (career.season ?? 2027) ||
+              career.lastServiceCreditedSeason === (career.season ?? 2027)))
+      );
+      const completedOffsetV60 =
+        career.lastServiceCreditedSeason === (career.season ?? 2027) ? 1 : 0;
+
+      for (const p of Object.values(career.players)) {
+        if (p.category !== '국내' || editorTouchedV60.has(p.id)) continue;
+        if (p.rosterTier === '은퇴' || p.rosterTier === '해외이적' || p.rosterTier === 'FA') continue;
+        if (p.signedAsFaSeason && p.signedAsFaSeason >= 2027) continue;
+
+        let expectedBase2027: number | null = null;
+        if (p.id === '2026-LG-19' || (p.name === '고우식' && p.birthYear === 1998)) {
+          expectedBase2027 = 4;
+        } else {
+          const src = p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId) : undefined;
+          if (src) {
+            const origTeamId = V18_TEAM_MAP[src.team] ?? p.teamId;
+            const hist =
+              p.historicalSeasons && p.historicalSeasons.length > 0
+                ? p.historicalSeasons
+                : buildHistoricalSeasonsFromRaw(src);
+            expectedBase2027 = computeRealisticServiceYears2027(
+              src,
+              origTeamId,
+              p.role,
+              p.birthYear ?? 1998,
+              p.birthDate ?? null,
+              hist
+            );
+          }
+        }
+        if (expectedBase2027 === null) continue;
+        const targetSy = Math.max(0, expectedBase2027 + seasonsElapsedV60 + completedOffsetV60);
+        if ((p.serviceYears ?? 0) > targetSy) {
+          p.serviceYears = targetSy;
+          const bonusDaysV60 = Math.max(0, p.nationalTeamBonusDays ?? 0);
+          const inSeasonDaysV60 =
+            !seasonCompletedV60 && career.gamesPlayed > 0 && p.rosterTier === '1군'
+              ? Math.min(144, career.gamesPlayed)
+              : 0;
+          const exactDaysV60 = targetSy * 145 + bonusDaysV60 + inSeasonDaysV60;
+          if ((p.registrationDays ?? 0) > exactDaysV60) {
+            p.registrationDays = exactDaysV60;
+          }
+          if (p.contract && !p.faApproved2027Grade) {
+            const reqSeasons = p.rookieInfo?.originType === '대학' ? 7 : 8;
+            if (Math.floor((p.registrationDays ?? 0) / 145) < reqSeasons) {
+              p.contract.isFAEligible = false;
+              p.contract.faGrade = null;
+            }
+          }
+        }
+      }
+      career.databaseVersion = 'v60_2027_accurate_fa_service_years';
     }
 
     // 대졸 신인 즉시전력 보정 — 지명이 시작되지 않은 현재 드래프트 풀에만 1회 적용 (POT·지명 완료 선수 불변)

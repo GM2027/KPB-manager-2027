@@ -19,6 +19,7 @@ export function createEmptyPreGameEditorStore(): PreGameEditorStore {
     clubLogoOverrides: {},
     clubNameOverrides: {},
     coachPatches: {},
+    retiredNumberActions: [],
     history: [],
   };
 }
@@ -46,6 +47,7 @@ export function loadPreGameEditorStore(): PreGameEditorStore {
       clubLogoOverrides: parsed.clubLogoOverrides ?? {},
       clubNameOverrides: parsed.clubNameOverrides ?? {},
       coachPatches: parsed.coachPatches ?? {},
+      retiredNumberActions: Array.isArray(parsed.retiredNumberActions) ? parsed.retiredNumberActions : [],
       gmDismissalDisabled: Boolean(parsed.gmDismissalDisabled),
       maxMlbPostingsPerSeason: normalizeMlbPostingLimit(parsed.maxMlbPostingsPerSeason),
       editorNoInjuries: Boolean(parsed.editorNoInjuries),
@@ -98,6 +100,7 @@ export function countPreGameEditorChanges(store: PreGameEditorStore): number {
     Object.keys(store.clubLogoOverrides ?? {}).length +
     Object.keys(store.clubNameOverrides ?? {}).length +
     Object.keys(store.coachPatches ?? {}).length +
+    (store.retiredNumberActions?.length ?? 0) +
     (store.gmDismissalDisabled ? 1 : 0) +
     (normalizeMlbPostingLimit(store.maxMlbPostingsPerSeason) > 1 ? 1 : 0) +
     (store.editorNoInjuries ? 1 : 0) +

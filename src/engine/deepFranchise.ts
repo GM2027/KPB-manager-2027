@@ -985,7 +985,7 @@ export function ensureDeepFranchiseState(career: CareerSave): void {
       p.agent = buildPlayerAgent(p);
     }
     if (p.registrationDays === undefined) {
-      p.registrationDays = Math.max(0, p.serviceYears * 145 + (p.rosterTier === '1군' ? 20 : 0));
+      p.registrationDays = Math.max(0, p.serviceYears * 145);
     }
     if (p.clubTenureSeasons === undefined) {
       p.clubTenureSeasons = getPlayerClubTenureSeasons(p);

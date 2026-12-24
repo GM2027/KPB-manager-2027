@@ -44,15 +44,18 @@ import {
   applyOverseasEditToCareer,
   applyPlayerEditToCareer,
   applyPlayerSeasonStatsEditInCareer,
+  applyRetiredNumberEditorActionInCareer,
   applyTeamLogoEditToCareer,
   applyTeamNameEditToCareer,
   ClubFinancesEditorDraft,
   createNewPlayerInCareer,
   diffClubFinancesDraft,
+  mergePreGameRetiredNumberAction,
   NewPlayerEditorForm,
   OverseasEditorDraft,
   PlayerEditorDraft,
   playerToEditorDraft,
+  RetiredNumberEditorAction,
   restoreAllEditorOriginalsInCareer,
   restoreSinglePlayerOriginalInCareer,
   SeasonBatterStatsPatch,
@@ -743,6 +746,26 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       notify(err instanceof Error ? err.message : '코치 수정 오류', 'error');
     }
   };
+
+  // Pregame Retired Number Edit / Add / Remove
+  const handlePreGameRetiredAction = (action: RetiredNumberEditorAction) => {
+    try {
+      const { nextCareer, logEntry } = applyRetiredNumberEditorActionInCareer(activeCareer, action);
+      const nextStore: PreGameEditorStore = {
+        ...preGameStore,
+        updatedAt: new Date().toISOString(),
+        retiredNumberActions: mergePreGameRetiredNumberAction(
+          preGameStore.retiredNumberActions ?? [],
+          action
+        ),
+        history: [{ ...logEntry, mode: 'PREGAME' as const }, ...preGameStore.history].slice(0, 120),
+      };
+      persistPreGameUpdate(nextCareer, nextStore);
+      notify(`${logEntry.summary} (새 게임 시작 시 자동 반영)`, 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '영구결번 수정 오류', 'error');
+    }
+  };
   // Validate & open confirm modal for New Player creation
   const handleReviewNewPlayer = () => {
     const check = validateNewPlayerForm(activeCareer, newPlayerForm);
@@ -990,7 +1013,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           else delete nextStore.clubNameOverrides![tid];
         } else if (latest.targetType === 'COACH') {
           const hasEarlier = nextStore.history.some((h) => h.targetType === 'COACH' && h.targetId === latest.targetId);
-          const prevCoach = latest.prevSnapshot as (CoachEditorPatch & { teamId: TeamId }) | undefined;
+          const prevCoach = latest.prevSnapshot as CoachEditorPatch | undefined;
           if (hasEarlier && prevCoach) {
             nextStore.coachPatches![latest.targetId] = {
               teamId: prevCoach.teamId,
@@ -1003,6 +1026,9 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           } else {
             delete nextStore.coachPatches![latest.targetId];
           }
+        } else if (latest.targetType === 'RETIRED_NUMBER') {
+          const prevActions = nextStore.retiredNumberActions ?? [];
+          nextStore.retiredNumberActions = prevActions.slice(0, Math.max(0, prevActions.length - 1));
         }
         const rebuilt = createNewCareer({
           teamId: 'LG',
@@ -1323,6 +1349,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
         createdPlayers: Array.isArray(parsed.createdPlayers) ? parsed.createdPlayers : [],
         overseasPatches: parsed.overseasPatches ?? {},
         coachPatches: parsed.coachPatches ?? {},
+        retiredNumberActions: Array.isArray(parsed.retiredNumberActions) ? parsed.retiredNumberActions : [],
         clubCashOverrides: parsed.clubCashOverrides ?? {},
         clubBudgetCapOverrides: parsed.clubBudgetCapOverrides ?? {},
         clubFacilityOverrides: parsed.clubFacilityOverrides ?? {},
@@ -1463,11 +1490,15 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
             icon: ImageIcon,
           },
           { id: 'finances' as const, label: '구단 재정 · 예산', icon: Coins },
-          { id: 'coaches' as const, label: '코치 능력치', icon: Users },
+          { id: 'coaches' as const, label: '코치 · FA 코치', icon: Users },
+          {
+            id: 'leagueTools' as const,
+            label: mode === 'PREGAME' ? '영구결번' : '드래프트 · 영구결번',
+            icon: GraduationCap,
+          },
           ...(mode === 'INGAME'
             ? [
                 { id: 'clubTools' as const, label: '구단 일괄 · 구장', icon: Building2 },
-                { id: 'leagueTools' as const, label: '드래프트 · 영구결번', icon: GraduationCap },
                 { id: 'retired' as const, label: '은퇴 선수 진로', icon: History },
               ]
             : []),
@@ -4554,11 +4585,13 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
         />
       )}
 
-      {subTab === 'leagueTools' && mode === 'INGAME' && (
+      {subTab === 'leagueTools' && (
         <EditorLeagueToolsPanel
           career={activeCareer}
           teamIds={editorTeamIds}
+          mode={mode}
           onUpdateCareer={onUpdateCareer}
+          onPreGameRetiredAction={handlePreGameRetiredAction}
           notify={(msg, type) => notify(msg, type === 'err' ? 'error' : type === 'ok' ? 'success' : 'info')}
         />
       )}

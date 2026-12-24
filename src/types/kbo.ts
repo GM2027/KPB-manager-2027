@@ -4843,8 +4843,10 @@ export interface PreGameEditorStore {
   clubKrwUnpaidOverrides?: Partial<Record<TeamId, number>>;
   clubLogoOverrides?: Partial<Record<TeamId, string>>;
   clubNameOverrides?: Partial<Record<TeamId, { name: string; shortName: string; stadium?: string }>>;
-  /** 코치 이름·능력치 수정 (코치 ID 기준) */
+  /** 코치 이름·능력치 수정 (코치 ID 기준 · 소속 구단 및 FA 감독·코치 포함) */
   coachPatches?: Record<string, CoachEditorPatch>;
+  /** 프리게임 영구결번 수정·추가·해제 목록 */
+  retiredNumberActions?: PreGameRetiredNumberPatch[];
   /** 새 게임에 해고 금지 모드 적용 */
   gmDismissalDisabled?: boolean;
   /** 새 게임에 적용할 한 시즌 MLB 포스팅 최대 인원 (미설정 시 기본 1명) */
@@ -4858,15 +4860,39 @@ export interface PreGameEditorStore {
   history: EditorChangeLogEntry[];
 }
 
-/** 에디터 코치 수정 내용 */
+/** 에디터 코치 수정 내용 (구단 소속 및 FA 감독·코치 공통) */
 export interface CoachEditorPatch {
-  teamId: TeamId;
+  teamId: TeamId | 'FA';
   name: string;
   ability: number;
   tacticalRating?: number;
   developmentRating?: number;
   subRatings?: CoachSubRatings;
 }
+
+/** 프리게임 에디터 영구결번 수정·추가·해제 항목 */
+export type PreGameRetiredNumberPatch =
+  | {
+      kind: 'ADD';
+      teamId: TeamId;
+      number: number;
+      playerName: string;
+      position: Position;
+      retiredSeason: number;
+      careerSummary: string;
+    }
+  | {
+      kind: 'EDIT';
+      teamId: TeamId;
+      number: number;
+      playerName: string;
+      careerSummary: string;
+    }
+  | {
+      kind: 'REMOVE';
+      teamId: TeamId;
+      number: number;
+    };
 
 export interface LockedGameLineupSlot {
   playerId: string;

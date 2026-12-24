@@ -17,6 +17,7 @@ import {
   applyDraftRevealAllInCareer,
   applyRetiredNumberEditorActionInCareer,
   DraftCandidateEditorPatch,
+  RetiredNumberEditorAction,
 } from '../engine/editorEngine';
 import { ALL_HITTER_LINEUP_POSITIONS } from '../engine/positionEngine';
 import type { CareerSave, DraftCandidate, Position, TeamId } from '../types/kbo';
@@ -25,7 +26,9 @@ import { TeamLogo } from './TeamLogo';
 interface EditorLeagueToolsPanelProps {
   career: CareerSave;
   teamIds: TeamId[];
+  mode?: 'PREGAME' | 'INGAME';
   onUpdateCareer?: (next: CareerSave, backup?: CareerSave) => void;
+  onPreGameRetiredAction?: (action: RetiredNumberEditorAction) => void;
   notify: (msg: string, type?: 'ok' | 'err' | 'info') => void;
 }
 
@@ -34,7 +37,9 @@ const ALL_POSITIONS: Position[] = ['SP', 'RP', 'CL', 'C', '1B', '2B', '3B', 'SS'
 export const EditorLeagueToolsPanel: React.FC<EditorLeagueToolsPanelProps> = ({
   career,
   teamIds,
+  mode = 'INGAME',
   onUpdateCareer,
+  onPreGameRetiredAction,
   notify,
 }) => {
   // === 1. 신인 드래프트 풀 에디터 ===
@@ -125,17 +130,24 @@ export const EditorLeagueToolsPanel: React.FC<EditorLeagueToolsPanelProps> = ({
   );
 
   const handleAddRetired = () => {
+    const action: RetiredNumberEditorAction = {
+      kind: 'ADD',
+      teamId: retTeam,
+      number: newRetNum,
+      playerName: newRetName,
+      position: newRetPos,
+      retiredSeason: newRetSeason,
+      careerSummary: newRetSummary,
+    };
+    if (mode === 'PREGAME' && onPreGameRetiredAction) {
+      onPreGameRetiredAction(action);
+      setNewRetName('');
+      setNewRetSummary('');
+      return;
+    }
     if (!onUpdateCareer) return;
     try {
-      const { nextCareer, logEntry } = applyRetiredNumberEditorActionInCareer(career, {
-        kind: 'ADD',
-        teamId: retTeam,
-        number: newRetNum,
-        playerName: newRetName,
-        position: newRetPos,
-        retiredSeason: newRetSeason,
-        careerSummary: newRetSummary,
-      });
+      const { nextCareer, logEntry } = applyRetiredNumberEditorActionInCareer(career, action);
       onUpdateCareer(nextCareer, career);
       setNewRetName('');
       setNewRetSummary('');
@@ -146,15 +158,21 @@ export const EditorLeagueToolsPanel: React.FC<EditorLeagueToolsPanelProps> = ({
   };
 
   const handleSaveEditRetired = (teamId: TeamId, number: number) => {
+    const action: RetiredNumberEditorAction = {
+      kind: 'EDIT',
+      teamId,
+      number,
+      playerName: editRetName,
+      careerSummary: editRetSummary,
+    };
+    if (mode === 'PREGAME' && onPreGameRetiredAction) {
+      onPreGameRetiredAction(action);
+      setEditingRetKey(null);
+      return;
+    }
     if (!onUpdateCareer) return;
     try {
-      const { nextCareer, logEntry } = applyRetiredNumberEditorActionInCareer(career, {
-        kind: 'EDIT',
-        teamId,
-        number,
-        playerName: editRetName,
-        careerSummary: editRetSummary,
-      });
+      const { nextCareer, logEntry } = applyRetiredNumberEditorActionInCareer(career, action);
       onUpdateCareer(nextCareer, career);
       setEditingRetKey(null);
       notify(`${logEntry.summary} 완료`, 'ok');
@@ -164,13 +182,18 @@ export const EditorLeagueToolsPanel: React.FC<EditorLeagueToolsPanelProps> = ({
   };
 
   const handleRemoveRetired = (teamId: TeamId, number: number) => {
+    const action: RetiredNumberEditorAction = {
+      kind: 'REMOVE',
+      teamId,
+      number,
+    };
+    if (mode === 'PREGAME' && onPreGameRetiredAction) {
+      onPreGameRetiredAction(action);
+      return;
+    }
     if (!onUpdateCareer) return;
     try {
-      const { nextCareer, logEntry } = applyRetiredNumberEditorActionInCareer(career, {
-        kind: 'REMOVE',
-        teamId,
-        number,
-      });
+      const { nextCareer, logEntry } = applyRetiredNumberEditorActionInCareer(career, action);
       onUpdateCareer(nextCareer, career);
       notify(`${logEntry.summary} 완료`, 'info');
     } catch (err) {
@@ -180,7 +203,8 @@ export const EditorLeagueToolsPanel: React.FC<EditorLeagueToolsPanelProps> = ({
 
   return (
     <div className="space-y-4 text-xs">
-      {/* 1) 신인 드래프트 풀 & 픽 오더 에디터 */}
+      {/* 1) 신인 드래프트 풀 & 픽 오더 에디터 (인게임 전용) */}
+      {mode === 'INGAME' && (
       <div className="gm-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div>
@@ -411,6 +435,7 @@ export const EditorLeagueToolsPanel: React.FC<EditorLeagueToolsPanelProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* 2) 구단 영구결번 에디터 */}
       <div className="gm-card p-5 space-y-4">
@@ -421,7 +446,9 @@ export const EditorLeagueToolsPanel: React.FC<EditorLeagueToolsPanelProps> = ({
               <span>구단 영구결번 에디터</span>
             </h3>
             <p className="text-[11px] text-slate-500">
-              각 구단의 영구결번 레전드 이름·업적을 수정하거나 신규 영구결번 등록 및 해제를 자유롭게 처리합니다.
+              {mode === 'PREGAME'
+                ? '새 게임 시작 시 반영될 각 구단의 영구결번 레전드 이름·업적을 수정하거나 신규 등록·해제합니다.'
+                : '각 구단의 영구결번 레전드 이름·업적을 수정하거나 신규 영구결번 등록 및 해제를 자유롭게 처리합니다.'}
             </p>
           </div>
           <select

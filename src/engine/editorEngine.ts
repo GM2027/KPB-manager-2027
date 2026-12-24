@@ -31,6 +31,7 @@ import {
   PlayerRole,
   Position,
   PreGameEditorStore,
+  PreGameRetiredNumberPatch,
   RetiredNumberRecord,
   RosterTier,
   StadiumEntity,
@@ -1800,14 +1801,17 @@ function applyCoachPatchInPlace(coach: Coach, patch: CoachEditorPatch): void {
   }
 }
 
-/** 코치 이름·종합/전술/육성·세부 능력치 수정 (프리게임/인게임 공용) */
+/** 코치 이름·종합/전술/육성·세부 능력치 수정 (프리게임/인게임 공용 · 소속 구단 및 FA 감독·코치 모두 지원) */
 export function applyCoachEditToCareer(
   career: CareerSave,
   coachId: string,
   patch: CoachEditorPatch,
   mode: 'PREGAME' | 'INGAME'
 ): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
-  const list = career.coaches?.[patch.teamId] ?? [];
+  const list =
+    patch.teamId === 'FA'
+      ? (career.faCoaches ?? [])
+      : (career.coaches?.[patch.teamId] ?? []);
   const orig = list.find((c) => c.id === coachId);
   if (!orig) throw new Error('대상 코치를 찾을 수 없습니다.');
   if (!patch.name.trim()) throw new Error('코치 이름을 입력해 주세요.');
@@ -1835,24 +1839,28 @@ export function applyCoachEditToCareer(
     if (!next.editorOriginals.coaches) next.editorOriginals.coaches = {};
     if (!next.editorOriginals.coaches[coachId]) next.editorOriginals.coaches[coachId] = cloneObj(orig);
   }
-  const target = next.coaches[patch.teamId].find((c) => c.id === coachId)!;
+  const targetList =
+    patch.teamId === 'FA' ? (next.faCoaches ?? []) : next.coaches[patch.teamId];
+  const target = targetList.find((c) => c.id === coachId)!;
   const origNameBeforeEdit = target.originalSeedName ?? target.name;
   applyCoachPatchInPlace(target, patch);
-  // 이름 변경 시 이미 FA 풀에 동일 원본 시드명이 중복 존재하면 즉시 정리
-  if (Array.isArray(next.faCoaches) && origNameBeforeEdit) {
+  // 소속 구단 코치 이름 변경 시 이미 FA 풀에 동일 원본 시드명이 중복 존재하면 즉시 정리
+  if (patch.teamId !== 'FA' && Array.isArray(next.faCoaches) && origNameBeforeEdit) {
     next.faCoaches = next.faCoaches.filter(
       (fc) => fc.name !== origNameBeforeEdit && fc.originalSeedName !== origNameBeforeEdit
     );
   }
 
+  const teamLabel =
+    patch.teamId === 'FA' ? 'FA' : (KBO_TEAMS[patch.teamId]?.shortName ?? patch.teamId);
   const logEntry: EditorChangeLogEntry = {
     id: `ed-coach-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     timestamp: new Date().toISOString(),
     mode,
     targetType: 'COACH',
     targetId: coachId,
-    targetLabel: `[코치] ${KBO_TEAMS[patch.teamId]?.shortName ?? patch.teamId} ${orig.role} ${target.name}`,
-    summary: `코치 수정: ${target.name} (${diffs.length}개 항목)`,
+    targetLabel: `[${patch.teamId === 'FA' ? 'FA 코치' : '코치'}] ${teamLabel} ${orig.role} ${target.name}`,
+    summary: `${patch.teamId === 'FA' ? 'FA 코치' : '코치'} 수정: ${target.name} (${diffs.length}개 항목)`,
     diffs,
     prevSnapshot: cloneObj(orig),
   };
@@ -2295,9 +2303,15 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     }
   } else if (latest.targetType === 'COACH' && latest.prevSnapshot) {
     const prevCoach = cloneObj(latest.prevSnapshot as Coach);
-    const list = next.coaches[prevCoach.teamId as TeamId];
-    const idx = list ? list.findIndex((c) => c.id === prevCoach.id) : -1;
-    if (list && idx >= 0) list[idx] = prevCoach;
+    if (prevCoach.teamId === 'FA') {
+      const faList = next.faCoaches ?? [];
+      const idx = faList.findIndex((c) => c.id === prevCoach.id);
+      if (idx >= 0) faList[idx] = prevCoach;
+    } else {
+      const list = next.coaches[prevCoach.teamId as TeamId];
+      const idx = list ? list.findIndex((c) => c.id === prevCoach.id) : -1;
+      if (list && idx >= 0) list[idx] = prevCoach;
+    }
     const stillTouched = next.editorHistory.some((h) => h.targetType === 'COACH' && h.targetId === latest.targetId);
     if (!stillTouched && next.editorOriginals?.coaches) delete next.editorOriginals.coaches[latest.targetId];
   } else if (latest.targetType === 'TEAM_NAME') {
@@ -2563,23 +2577,44 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
     }
   }
 
-  // 3-1) 코치 이름·능력치 수정 적용 (10개 구단 공통 · 원본 시드명 보존으로 FA 중복 복제 차단)
-  const renamedCoachOrigNames = new Set<string>();
+  // 3-1) 코치 이름·능력치 수정 적용 (10개 구단 소속 + FA 감독·코치 공통 · 원본 시드명 보존으로 FA 중복 복제 차단)
+  const renamedActiveCoachOrigNames = new Set<string>();
   for (const [coachId, patch] of Object.entries(store.coachPatches ?? {})) {
     if (!patch) continue;
+    if (patch.teamId === 'FA') {
+      const faCoach = (career.faCoaches ?? []).find((c) => c.id === coachId);
+      if (!faCoach) continue;
+      applyCoachPatchInPlace(faCoach, patch);
+      appliedCount += 1;
+      continue;
+    }
     const coach = career.coaches?.[patch.teamId]?.find((c) => c.id === coachId);
     if (!coach) continue;
     const origName = coach.originalSeedName ?? coach.name;
-    if (origName) renamedCoachOrigNames.add(origName);
+    if (origName) renamedActiveCoachOrigNames.add(origName);
     applyCoachPatchInPlace(coach, patch);
     appliedCount += 1;
   }
-  if (renamedCoachOrigNames.size > 0 && Array.isArray(career.faCoaches)) {
+  if (renamedActiveCoachOrigNames.size > 0 && Array.isArray(career.faCoaches)) {
     career.faCoaches = career.faCoaches.filter(
       (fc) =>
-        !renamedCoachOrigNames.has(fc.name) &&
-        !(fc.originalSeedName && renamedCoachOrigNames.has(fc.originalSeedName))
+        !renamedActiveCoachOrigNames.has(fc.name) &&
+        !(fc.originalSeedName && renamedActiveCoachOrigNames.has(fc.originalSeedName))
     );
+  }
+  // 3-1b) 프리게임 영구결번 수정·추가·해제 적용
+  for (const act of store.retiredNumberActions ?? []) {
+    if (!act) continue;
+    try {
+      const { nextCareer } = applyRetiredNumberEditorActionInCareer(career, act);
+      career.leagueHistory = nextCareer.leagueHistory;
+      if (nextCareer.clubLegendsHof) {
+        career.clubLegendsHof = nextCareer.clubLegendsHof;
+      }
+      appliedCount += 1;
+    } catch {
+      // 이미 삭제·중복된 항목은 안전 건너뜀
+    }
   }
   // 3-2) 해고 금지 모드
   if (store.gmDismissalDisabled) {
@@ -3275,28 +3310,39 @@ export function applyDraftOrderEditInCareer(
   return { nextCareer: next, logEntry };
 }
 
-export type RetiredNumberEditorAction =
-  | {
-      kind: 'ADD';
-      teamId: TeamId;
-      number: number;
-      playerName: string;
-      position: Position;
-      retiredSeason: number;
-      careerSummary: string;
+export type RetiredNumberEditorAction = PreGameRetiredNumberPatch;
+
+/** 프리게임 영구결번 액션 목록에 새 수정·추가·해제를 구단+등번호 단위로 깔끔하게 병합 */
+export function mergePreGameRetiredNumberAction(
+  existing: PreGameRetiredNumberPatch[],
+  action: PreGameRetiredNumberPatch
+): PreGameRetiredNumberPatch[] {
+  const keyOf = (a: PreGameRetiredNumberPatch) => `${a.teamId}::${a.number}`;
+  const targetKey = keyOf(action);
+  const prevIdx = existing.findIndex((a) => keyOf(a) === targetKey);
+  if (prevIdx < 0) return [...existing, action];
+
+  const prev = existing[prevIdx];
+  const next = [...existing];
+  if (action.kind === 'REMOVE') {
+    if (prev.kind === 'ADD') {
+      next.splice(prevIdx, 1);
+    } else {
+      next[prevIdx] = action;
     }
-  | {
-      kind: 'EDIT';
-      teamId: TeamId;
-      number: number;
-      playerName: string;
-      careerSummary: string;
-    }
-  | {
-      kind: 'REMOVE';
-      teamId: TeamId;
-      number: number;
+    return next;
+  }
+  if (action.kind === 'EDIT' && prev.kind === 'ADD') {
+    next[prevIdx] = {
+      ...prev,
+      playerName: action.playerName.trim() || prev.playerName,
+      careerSummary: action.careerSummary.trim() || prev.careerSummary,
     };
+    return next;
+  }
+  next[prevIdx] = action;
+  return next;
+}
 
 export function applyRetiredNumberEditorActionInCareer(
   career: CareerSave,

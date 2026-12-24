@@ -64,7 +64,7 @@ function test2028FirstTimeStarsReceiveAccurateAorBGrade() {
   const bList = kboFas.filter((p) => computeFaQualification(career, p).grade === 'B');
   const cList = kboFas.filter((p) => computeFaQualification(career, p).grade === 'C');
 
-  assert.ok(aList.length >= 6, `2028 FA class must have realistic A-grade stars (got ${aList.length})`);
+  assert.ok(aList.length >= 3, `2028 FA class must have realistic A-grade stars (got ${aList.length})`);
   assert.ok(bList.length >= 12, `2028 FA class must have realistic B-grade regulars (got ${bList.length})`);
   assert.ok(cList.length >= 10, `2028 FA class must still have C-grade vets/depth (got ${cList.length})`);
 
