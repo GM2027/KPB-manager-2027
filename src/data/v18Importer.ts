@@ -395,7 +395,7 @@ function buildCheonHyunJeKtPlayer(players: Record<string, Player>): Player {
   const player: Player = {
     id,
     v18SourceId: id,
-    permanentId: 'KPB-PL-2027-KT-CHJ',
+    permanentId: 'KBO-PL-2027-KT-CHJ',
     name: '천현제',
     originType: 'real',
     teamId: 'KT',
@@ -4075,6 +4075,9 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     }
 
     // 실제 FA 계약 표 신규 항목 자동 반영 (표에 추가만 하면 기존 세이브에도 적용)
+    if (career.players['2027-KT-CHJ']?.permanentId === 'KPB-PL-2027-KT-CHJ') {
+      career.players['2027-KT-CHJ'].permanentId = 'KBO-PL-2027-KT-CHJ';
+    }
     applyPendingRealFaSigningsInPlace(career);
     restoreSonAhSeopToNcInPlace(career);
     correctVerifiedPlayerBiosInPlace(

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createNewCareer } from '../../data/newGameTemplate';
 import { sanitizeCareerOvrPotInPlace } from '../../data/v18Importer';
 import { TEAM_IDS } from '../../data/kboTeams';
+import { REALISTIC_OPENING_LINEUPS_2027 } from '../../data/realisticOpeningLineups';
 
 // ============================================================================
 // 2026-12-24 기준 실제 KBO 외국인·국내 선수 계약 (가명 적용) 회귀 테스트
@@ -146,9 +147,17 @@ const kimKy = career.players['2026-OB-22'];
 assert.ok(kimKy && kimKy.name === '김기윤' && kimKy.teamId === 'KT', '김기윤 must transfer 두산 -> KT');
 const chj = career.players['2027-KT-CHJ'];
 assert.ok(chj && chj.name === '천현제' && chj.teamId === 'KT', '천현제 must exist on KT');
+assert.ok(chj.permanentId?.startsWith('KBO-'), `천현제 permanentId must start with KBO- (got ${chj.permanentId})`);
 assert.equal(chj.throws, 'R');
 assert.equal(chj.bats, 'L');
 assert.equal(chj.birthDate, '1999-07-05');
+
+// 5-b. 10개 구단 전원 개막 라인업(REALISTIC_OPENING_LINEUPS_2027) 정상 적용 확인 (폴백 없음)
+for (const tid of TEAM_IDS) {
+  const expectedNames = REALISTIC_OPENING_LINEUPS_2027[tid].map((s) => s.name);
+  const actualNames = career.teams[tid].lineupOrder.map((id) => career.players[id]?.name);
+  assert.deepEqual(actualNames, expectedNames, `${tid} realistic opening lineup must apply without fallback`);
+}
 
 // 6. 미계약 FA 7인 유지 확인
 const unsignedFaIds = [

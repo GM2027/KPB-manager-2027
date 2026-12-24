@@ -8968,11 +8968,11 @@ function runAllTests() {
     const choiJ = Object.values(lg97.players).find((p) => p.name === '최진' && p.teamId === 'SSG')!;
     assert.equal(getPlayerFaCountdownInfo(lg97, kimJs)?.label, '올 시즌 후 FA');
     assert.equal(getPlayerFaCountdownInfo(lg97, limCg)?.label, '올 시즌 후 FA');
-    assert.equal(getPlayerFaCountdownInfo(lg97, shinMj)?.label, '올 시즌 후 FA');
+    assert.equal(getPlayerFaCountdownInfo(lg97, shinMj)?.label, 'FA까지 3년');
     assert.equal(getPlayerFaCountdownInfo(lg97, choiJ)?.seasonsUntilFa, 2);
-    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.seasonsUntilFa, 2);
+    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.seasonsUntilFa, 3);
     assert.equal(getPlayerFaCountdownInfo(lg97, choiJ)?.label, 'FA까지 2년 (~2028)');
-    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.label, 'FA까지 2년');
+    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.label, 'FA까지 3년');
   }
 
   // =========================================================================
@@ -9789,7 +9789,7 @@ function runAllTests() {
     relFa106.offseasonRolledOverSeason = relFa106.season;
     relFa106.finances.cashBalanceBillion = 200;
     const relTarget = Object.values(relFa106.players).find(
-      (p) => p.teamId === '두산' && p.category === '국내' && p.rosterTier === '1군' && p.ability <= 75 && p.age <= 32
+      (p) => p.teamId === '두산' && p.category === '국내' && p.rosterTier === '1군' && p.ability <= 75 && p.age <= 32 && !p.signedAsFaSeason
     )!;
     relTarget.formerTeamId = '두산';
     relTarget.rosterTier = 'FA';
@@ -10406,7 +10406,7 @@ function runAllTests() {
     const relFaCareer = structuredClone(c109);
     relFaCareer.finances.cashBalanceBillion = 100;
     const relFaPlayer = Object.values(relFaCareer.players).find(
-      (p) => p.teamId === '키움' && p.category === '국내' && p.rosterTier === '1군'
+      (p) => p.teamId === '키움' && p.category === '국내' && p.rosterTier === '1군' && !p.signedAsFaSeason
     )!;
     relFaPlayer.rosterTier = 'FA';
     relFaPlayer.formerTeamId = '키움';
@@ -12592,7 +12592,7 @@ function runThirteenthPassAuditFixTests() {
   faC.phase = 'OFFSEASON';
   faC.finances.cashBalanceBillion = 500;
   const rivalFa = Object.values(faC.players).find(
-    (p) => p.teamId !== 'LG' && p.category === '국내' && p.rosterTier === '1군' && p.ability >= 78 && p.age <= 30
+    (p) => p.teamId !== 'LG' && p.category === '국내' && p.rosterTier === '1군' && p.ability >= 78 && p.age <= 30 && !p.signedAsFaSeason
   )!;
   rivalFa.formerTeamId = rivalFa.teamId;
   rivalFa.rosterTier = 'FA';
@@ -14270,7 +14270,7 @@ function runNohSihwanNonFaMultiYearContractTests() {
   // (1) 신규 2027 커리어(한화·타 구단 모두)에서 노시훈의 11년 307억 비FA 다년계약 정확 반영 확인
   for (const teamId of ['한화', 'LG'] as const) {
     const c = createNewCareer({ teamId, gmName: '조유민검증', seed: 130001 });
-    assert.equal(c.databaseVersion, 'v59_2027_samsung_bryan_mata');
+    assert.equal(c.databaseVersion, 'v61_2027_dec24_real_contracts');
     const noh = Object.values(c.players).find((p) => p.name === '노시훈' && p.teamId === '한화');
     assert.ok(noh, `노시훈 must exist on Hanwha in new 2027 career (${teamId})`);
     assert.equal(noh!.contract.status, '확정');
@@ -14323,7 +14323,7 @@ function runNohSihwanNonFaMultiYearContractTests() {
     note: '2027 보류선수 (v18 재보정 DB)',
   };
   sanitizeCareerOvrPotInPlace(legacy2027);
-  assert.equal(legacy2027.databaseVersion, 'v59_2027_samsung_bryan_mata');
+  assert.equal(legacy2027.databaseVersion, 'v61_2027_dec24_real_contracts');
   assert.equal(legacyNoh.contract.years, 11);
   assert.equal(legacyNoh.contract.yearsRemaining, 11);
   assert.equal(legacyNoh.contract.totalValue, 307);
@@ -14543,7 +14543,7 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
   oldYsb.ootpRatings = undefined;
   oldYsb.pitchRepertoire = undefined;
   sanitizeCareerOvrPotInPlace(legacyYsbSave);
-  assert.equal(legacyYsbSave.databaseVersion, 'v59_2027_samsung_bryan_mata');
+  assert.equal(legacyYsbSave.databaseVersion, 'v61_2027_dec24_real_contracts');
   const migratedYsb = legacyYsbSave.players[ysb!.id];
   assert.equal(migratedYsb.ability, 63);
   assert.equal(migratedYsb.potential, 79);

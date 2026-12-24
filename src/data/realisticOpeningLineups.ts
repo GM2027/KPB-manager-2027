@@ -25,7 +25,7 @@ export const REALISTIC_OPENING_LINEUPS_2027: Record<TeamId, OpeningLineupSpecSlo
     { name: '박해문', assignedPos: 'CF' },
   ],
   한화: [
-    { name: '정은완', assignedPos: '2B' },
+    { name: '황영준', assignedPos: '2B' },
     { name: '스튜어트 페어차일', assignedPos: 'CF' },
     { name: '문현범', assignedPos: 'RF' },
     { name: '노시훈', assignedPos: '3B' },
