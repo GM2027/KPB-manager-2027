@@ -5536,6 +5536,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         <LongTermContractModal
           career={career}
           player={career.players[longTermTargetId]}
+          fogOfWarScouting={fogOfWarScouting}
           onClose={() => setLongTermTargetId(null)}
           onSigned={(nextCareer, backupSnapshot, summary) => {
             setProtectedSelection([]);

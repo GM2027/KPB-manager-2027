@@ -4,6 +4,7 @@ import { CareerSave, ContractIncentiveConditionCode, Player } from '../types/kbo
 import {
   buildYearlySalarySchedule,
   computePlayerContractPreference,
+  computeRequiredNonFaContractTargets,
   ContractOptionType,
   ContractSalaryStructure,
   evaluateLongTermNegotiationStep,
@@ -12,10 +13,12 @@ import {
   signStructuredLongTermContract,
   StructuredLongTermProposal,
 } from '../engine/longTermContractEngine';
+import { getScoutedRatingDisplay } from '../engine/scoutingFogEngine';
 
 interface LongTermContractModalProps {
   career: CareerSave;
   player: Player;
+  fogOfWarScouting?: boolean;
   onClose: () => void;
   onSigned: (nextCareer: CareerSave, backupSnapshot: CareerSave, summary: string) => void;
 }
@@ -23,10 +26,15 @@ interface LongTermContractModalProps {
 export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
   career,
   player,
+  fogOfWarScouting = false,
   onClose,
   onSigned,
 }) => {
   const isFa = player.rosterTier === 'FA' || player.contract?.status === 'FA';
+  const scoutView = useMemo(
+    () => getScoutedRatingDisplay(career, player, fogOfWarScouting),
+    [career, player, fogOfWarScouting]
+  );
   const pref = useMemo(() => computePlayerContractPreference(career, player), [career, player]);
   const maxAllowedYears = Math.max(2, Math.min(8, pref.maxRealisticYears ?? 8));
   const initialYears = Math.min(maxAllowedYears, isFa ? (pref.faFairYears ?? pref.preferredMinYears) : pref.preferredMinYears);
@@ -97,18 +105,32 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
     [player.role]
   );
 
+  const nonFaTargetForYears = useMemo(
+    () => (isFa ? null : computeRequiredNonFaContractTargets(pref, years)),
+    [isFa, pref, years]
+  );
+
   const handleApplyCounter = () => {
     if (!feedback.counterSuggestion) return;
     const c = feedback.counterSuggestion;
-    setYears(c.years);
+    const nextYears = Math.max(2, Math.min(maxAllowedYears, c.years));
+    setYears(nextYears);
     if (isFa) {
       setSigningBonus(Number((c.totalGuaranteedBillion * 0.28).toFixed(1)));
       setTotalBaseSalary(Number((c.totalGuaranteedBillion * 0.72).toFixed(1)));
     } else {
       setSigningBonus(0);
-      setTotalBaseSalary(c.totalGuaranteedBillion);
+      setTotalBaseSalary(Number(c.totalGuaranteedBillion.toFixed(1)));
     }
+    // 기존에 높게 입력했던 인센티브·옵션 때문에 선수 제안 반영 직후 다시 거절되는 현상 방지
+    const safeIncentiveCap = Number(Math.max(0.5, c.totalGuaranteedBillion * 0.12).toFixed(1));
+    setIncentiveTotal((prev) => Number(Math.min(prev, safeIncentiveCap).toFixed(1)));
     setOptionType(c.recommendedOptionType);
+    if (c.recommendedOptionType !== '없음') {
+      const counterAav = c.totalGuaranteedBillion / Math.max(1, nextYears);
+      setOptionSalary(Number(Math.max(1.0, counterAav * 1.05).toFixed(1)));
+      setOptionBuyout(Number(Math.max(0.5, counterAav * 0.2).toFixed(1)));
+    }
     setErrMsg(null);
   };
 
@@ -129,7 +151,7 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
             <FileSignature className="w-4 h-4 text-amber-400 shrink-0" />
             <div className="min-w-0">
               <div className="text-sm font-black truncate">
-                {player.name} ({player.position} · 만 {player.age}세 · OVR {player.ability}/{player.potential}) 장기계약 협상
+                {player.name} ({player.position} · 만 {player.age}세 · OVR {scoutView.ovrText}/{scoutView.potText}) 장기계약 협상
               </div>
               <div className="text-[11px] text-slate-300">
                 {isFa
@@ -187,6 +209,8 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
               <span className="font-mono-stats text-[11px]">
                 {isFa && pref.faFairTotalBillion
                   ? `FA 적정 기준 ${pref.faFairYears}년 ${pref.faFairTotalBillion.toFixed(1)}억 (AAV ${pref.estimatedMarketAavBillion.toFixed(1)}억)`
+                  : nonFaTargetForYears
+                  ? `${years}년 기준 예상 보장 ${nonFaTargetForYears.targetBaseTotal.toFixed(1)}억 (최소 ${nonFaTargetForYears.minGuaranteedBaseTotal.toFixed(1)}억 · FA까지 ${pref.yearsUntilFa}시즌)`
                   : `시장 추정 AAV ${pref.estimatedMarketAavBillion.toFixed(1)}억 · FA까지 ${pref.yearsUntilFa}시즌`}
               </span>
             </div>
