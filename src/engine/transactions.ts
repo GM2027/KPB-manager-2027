@@ -33,6 +33,7 @@ import {
   buildCoachSubRatings,
   COACH_ROLE_METADATA,
   COACH_ROLES,
+  collectOccupiedRealCoachSeedNames,
   ensureBenchCoachesInPlace,
   EXTENDED_COACH_ROLES,
   isFieldPromotableCoachRole,
@@ -358,12 +359,7 @@ export function getAvailableFaCoaches(career: CareerSave): Coach[] {
   if (Array.isArray(career.faCoaches)) {
     return sortDesc([...career.faCoaches]);
   }
-  const activeNames = new Set<string>();
-  for (const tid of getActiveTeamIds(career)) {
-    for (const c of career.coaches[tid] ?? []) {
-      activeNames.add(c.name);
-    }
-  }
+  const activeNames = collectOccupiedRealCoachSeedNames(career, { includeFa: false });
   return sortDesc(
     REAL_FA_COACH_SEEDS.filter((s) => !activeNames.has(s.name)).map((s, idx) =>
       toCoach(s, 'FA', `fa-${s.role}-${idx}-${s.name}`, false, false)

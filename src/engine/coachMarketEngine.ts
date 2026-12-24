@@ -2,6 +2,7 @@ import {
   buildCoachSubRatings,
   COACH_ROLE_METADATA,
   COACH_ROLES,
+  collectOccupiedRealCoachSeedNames,
   isFieldPromotableCoachRole,
   scoutAdditionalRealCoaches,
 } from '../data/coachesData';
@@ -312,12 +313,11 @@ export function processCoachMarketOffseasonInPlace(
     career.coaches[tid] = keep;
   }
 
-  // 3) 새 후보 등록 (아직 리그에 없는 실존 지도자)
-  const names = new Set<string>([
-    ...career.faCoaches.map((c) => c.name),
-    ...leavers.map((l) => l.coach.name),
-    ...activeTeams.flatMap((tid) => (career.coaches[tid] ?? []).map((c) => c.name)),
-  ]);
+  // 3) 새 후보 등록 (아직 리그에 없는 실존 지도자 · 에디터 이름 변경 코치의 원본 시드명도 제외)
+  const names = collectOccupiedRealCoachSeedNames(career, {
+    includeFa: true,
+    extraCoaches: leavers.map((l) => l.coach),
+  });
   const fresh = scoutAdditionalRealCoaches(career.rngState + career.season * 31, new Set(names), 4);
   career.faCoaches.push(...fresh.filter((c) => !names.has(c.name)));
 

@@ -1827,6 +1827,7 @@ export function toCoach(
     teamId,
     role: seed.role,
     name: seed.name,
+    originalSeedName: seed.name,
     ability: seed.ability,
     contractYears: seed.contractYears,
     annualSalaryBillion: seed.annualSalaryBillion,
@@ -2026,6 +2027,150 @@ function applyFaRoleCorrectionsInPlace(career: CareerSave): void {
   });
 }
 
+let cachedSeedLookup: {
+  allKnownSeedNames: Set<string>;
+  uniqueNoteToSeedName: Map<string, string>;
+} | null = null;
+
+function getCoachSeedLookup() {
+  if (cachedSeedLookup) return cachedSeedLookup;
+  const allKnownSeedNames = new Set<string>();
+  const noteToNames = new Map<string, Set<string>>();
+
+  const register = (seed: CoachSeed) => {
+    allKnownSeedNames.add(seed.name);
+    const note = seed.careerNote?.trim();
+    if (note) {
+      let set = noteToNames.get(note);
+      if (!set) {
+        set = new Set<string>();
+        noteToNames.set(note, set);
+      }
+      set.add(seed.name);
+    }
+  };
+
+  for (const tid of TEAM_IDS) {
+    for (const s of REAL_2026_TEAM_COACHES[tid] ?? []) register(s);
+  }
+  for (const s of HANWHA_MASTER_COACHES) register(s);
+  for (const s of REAL_FA_COACH_SEEDS) register(s);
+  for (const s of EXTRA_REAL_SCOUT_COACH_SEEDS) register(s);
+
+  const uniqueNoteToSeedName = new Map<string, string>();
+  for (const [note, names] of noteToNames.entries()) {
+    if (names.size === 1) {
+      uniqueNoteToSeedName.set(note, [...names][0]);
+    }
+  }
+  cachedSeedLookup = { allKnownSeedNames, uniqueNoteToSeedName };
+  return cachedSeedLookup;
+}
+
+/**
+ * 코치의 원본 시드 지도자명을 역추적합니다.
+ * - 에디터(프리게임/인게임)나 로스터 패치로 이름이 변경된 코치가 FA 풀에 원본 이름으로 중복 복제되는 것을 차단합니다.
+ */
+export function resolveOriginalCoachSeedName(coach: Coach, career?: CareerSave): string | null {
+  if (coach.originalSeedName) return coach.originalSeedName;
+
+  const editorOrig = career?.editorOriginals?.coaches?.[coach.id];
+  if (editorOrig?.name) return editorOrig.name;
+
+  if (career?.editorHistory && career.editorHistory.length > 0) {
+    for (let i = career.editorHistory.length - 1; i >= 0; i -= 1) {
+      const entry = career.editorHistory[i];
+      if (entry.targetType === 'COACH' && entry.targetId === coach.id) {
+        const prev = entry.prevSnapshot as { name?: string } | undefined;
+        if (prev?.name) return prev.name;
+      }
+    }
+  }
+
+  // 1) 초기 구단 슬롯 ID: coach-{teamId}-{role}-{idx}
+  const slotMatch = /^coach-([^-]+)-([^-]+)-(\d+)$/.exec(coach.id);
+  if (slotMatch) {
+    const [, rawTid, rawRole, rawIdx] = slotMatch;
+    const idx = Number(rawIdx);
+    const tid = rawTid as TeamId;
+    const teamSeeds = REAL_2026_TEAM_COACHES[tid];
+    const seed = teamSeeds?.[idx];
+    if (seed && seed.role === rawRole) return seed.name;
+    if (tid === '한화') {
+      const masterSeed = HANWHA_MASTER_COACHES[idx];
+      if (masterSeed && masterSeed.role === rawRole) return masterSeed.name;
+    }
+  }
+
+  // 2) 마이그레이션 슬롯 ID: coach-{teamId}-{role}-migrated
+  const migMatch = /^coach-([^-]+)-([^-]+)-migrated$/.exec(coach.id);
+  if (migMatch) {
+    const [, rawTid, rawRole] = migMatch;
+    const seed = REAL_2026_TEAM_COACHES[rawTid as TeamId]?.find((s) => s.role === rawRole);
+    if (seed) return seed.name;
+  }
+
+  const { allKnownSeedNames, uniqueNoteToSeedName } = getCoachSeedLookup();
+
+  // 3) FA/스카우트/마이그레이션 ID 끝자리 -{seed.name}
+  const lastDash = coach.id.lastIndexOf('-');
+  if (lastDash >= 0 && lastDash < coach.id.length - 1) {
+    const tail = coach.id.slice(lastDash + 1);
+    if (allKnownSeedNames.has(tail)) return tail;
+  }
+
+  // 4) 고유 이력(careerNote) 지문 일치 (프리게임 에디터 수정 후 타 구단 이적 등에도 추적)
+  const note = coach.careerNote?.trim();
+  if (note) {
+    const byNote = uniqueNoteToSeedName.get(note);
+    if (byNote) return byNote;
+  }
+
+  return allKnownSeedNames.has(coach.name) ? coach.name : null;
+}
+
+/**
+ * 현재 리그(구단 소속 및 선택적으로 FA 시장)에 이미 등록된 모든 코치의
+ * 현재 이름과 원본 시드 이름을 모두 수집합니다.
+ */
+export function collectOccupiedRealCoachSeedNames(
+  career: CareerSave,
+  options?: { includeFa?: boolean; extraCoaches?: Coach[] }
+): Set<string> {
+  const includeFa = options?.includeFa ?? true;
+  const occupied = new Set<string>();
+  const activeTeams = getActiveTeamIds(career);
+  const presentIds = new Set<string>();
+
+  const registerCoach = (c: Coach) => {
+    presentIds.add(c.id);
+    if (c.name) occupied.add(c.name);
+    const orig = resolveOriginalCoachSeedName(c, career);
+    if (orig) occupied.add(orig);
+  };
+
+  for (const tid of activeTeams) {
+    for (const c of career.coaches?.[tid] ?? []) {
+      if (!isPurgedCoach(c)) registerCoach(c);
+    }
+  }
+  if (includeFa) {
+    for (const c of career.faCoaches ?? []) {
+      if (!isPurgedCoach(c)) registerCoach(c);
+    }
+  }
+  for (const c of options?.extraCoaches ?? []) {
+    if (!isPurgedCoach(c)) registerCoach(c);
+  }
+  for (const [cid, orig] of Object.entries(career.editorOriginals?.coaches ?? {})) {
+    if (orig?.name && presentIds.has(cid)) {
+      occupied.add(orig.name);
+    }
+  }
+
+  return occupied;
+}
+
 export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): void {
   if (!career.coaches) return;
   if (!Array.isArray(career.faCoaches)) {
@@ -2041,18 +2186,52 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
 
   const activeTeams = getActiveTeamIds(career);
 
-  // 2. 현역 구단(10구단 + 11구단 창단 시 신생 포함)에 남아 있는 레거시 가상 감독/코치도 동일 보직 실존 FA 지도자로 자동 교체
-  const activeRealNames = new Set<string>();
+  // 1-1. 기존 세이브의 모든 코치에 원본 시드명(originalSeedName) 영구 보존
   for (const tid of activeTeams) {
     for (const c of career.coaches[tid] ?? []) {
-      if (!isPurgedCoach(c)) {
-        activeRealNames.add(c.name);
+      if (!c.originalSeedName) {
+        const resolved = resolveOriginalCoachSeedName(c, career);
+        if (resolved) c.originalSeedName = resolved;
       }
     }
   }
+  for (const c of career.faCoaches) {
+    if (!c.originalSeedName) {
+      const resolved = resolveOriginalCoachSeedName(c, career);
+      if (resolved) c.originalSeedName = resolved;
+    }
+  }
 
-  // 기존 세이브에 11구단('신생') 코치 등이 FA 풀에 중복 복제되어 남아 있던 경우 자동 정리
-  career.faCoaches = career.faCoaches.filter((c) => !activeRealNames.has(c.name));
+  // 2. 현역 구단(10구단 + 11구단 창단 시 신생 포함)에 남아 있는 레거시 가상 감독/코치도 동일 보직 실존 FA 지도자로 자동 교체
+  const activeRealNames = collectOccupiedRealCoachSeedNames(career, { includeFa: false });
+
+  // 소속 코치(에디터로 이름이 변경된 코치 포함)와 동일 인물(원본 시드명 일치)이 FA 풀에 중복 복제되어 있는 경우 즉시 정리
+  career.faCoaches = career.faCoaches.filter((c) => {
+    if (activeRealNames.has(c.name)) return false;
+    const seedName = resolveOriginalCoachSeedName(c, career);
+    if (seedName && activeRealNames.has(seedName)) return false;
+    return true;
+  });
+
+  // FA 풀 내부에서도 동일 원본 시드 인물 중복 제거 (사용자 수정본 우선 유지, 자동 보충 복제본 제거)
+  const seenFaSeedKeys = new Map<string, number>();
+  const dedupedFa: Coach[] = [];
+  for (const c of career.faCoaches) {
+    const key = resolveOriginalCoachSeedName(c, career) ?? c.name;
+    const prevIdx = seenFaSeedKeys.get(key);
+    if (prevIdx === undefined) {
+      seenFaSeedKeys.set(key, dedupedFa.length);
+      dedupedFa.push(c);
+    } else {
+      const prev = dedupedFa[prevIdx];
+      const prevIsBackfill = prev.id.startsWith('coach-fa-real-');
+      const curIsBackfill = c.id.startsWith('coach-fa-real-');
+      if (prevIsBackfill && !curIsBackfill) {
+        dedupedFa[prevIdx] = c;
+      }
+    }
+  }
+  career.faCoaches = dedupedFa;
 
   const allRealPool: CoachSeed[] = [...REAL_FA_COACH_SEEDS, ...EXTRA_REAL_SCOUT_COACH_SEEDS];
 
@@ -2063,7 +2242,12 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
       if (!isPurgedCoach(c)) continue;
 
       const faCandidate: Coach | undefined = career.faCoaches
-        .filter((fc) => fc.role === c.role && !activeRealNames.has(fc.name))
+        .filter((fc) => {
+          if (fc.role !== c.role) return false;
+          if (activeRealNames.has(fc.name)) return false;
+          const seedName = resolveOriginalCoachSeedName(fc, career);
+          return !seedName || !activeRealNames.has(seedName);
+        })
         .sort((a, b) => b.ability - a.ability)[0];
 
       if (faCandidate) {
@@ -2076,6 +2260,8 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
           isVirtual: false,
         };
         activeRealNames.add(faCandidate.name);
+        const orig = resolveOriginalCoachSeedName(faCandidate, career);
+        if (orig) activeRealNames.add(orig);
       } else {
         const seedCandidate = allRealPool
           .filter((s) => s.role === c.role && !activeRealNames.has(s.name))
@@ -2089,12 +2275,12 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
   }
 
   // 3. 미등록 실존 FA 지도자 시드 보충 후 능력치 내림차순 정렬
-  // (로스터 패치·에디터로 이름이 변경된 기존 FA 지도자가 ID 기준으로 이미 존재하면 원본 시드를 중복 재주입하지 않음)
-  const existingFaNames = new Set(career.faCoaches.map((c) => c.name));
+  // (로스터 패치·프리게임/인게임 에디터로 이름이 변경된 기존 코치가 소속 또는 FA에 이미 존재하면 원본 시드를 중복 재주입하지 않음)
+  const occupiedAllNames = collectOccupiedRealCoachSeedNames(career, { includeFa: true });
   const existingFaIds = career.faCoaches.map((c) => c.id);
   const activeCoachIds = activeTeams.flatMap((tid) => (career.coaches[tid] ?? []).map((c) => c.id));
   for (const seed of REAL_FA_COACH_SEEDS) {
-    if (activeRealNames.has(seed.name) || existingFaNames.has(seed.name)) continue;
+    if (occupiedAllNames.has(seed.name)) continue;
     const suffix = `-${seed.name}`;
     if (
       existingFaIds.some((id) => id.endsWith(suffix)) ||
@@ -2103,7 +2289,7 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
       continue;
     }
     career.faCoaches.push(toCoach(seed, 'FA', `fa-real-${seed.role}-${seed.name}`, false, false));
-    existingFaNames.add(seed.name);
+    occupiedAllNames.add(seed.name);
   }
 
   career.faCoaches.sort((a, b) => b.ability - a.ability || a.name.localeCompare(b.name, 'ko'));
@@ -2134,9 +2320,7 @@ export function ensureExtendedCoachRolesInPlace(career: CareerSave): void {
   // 실제 보직 변경(NC 김경탁 등)을 먼저 반영해야 같은 인물이 새 보직으로 올 수 있음
   applyRealStaffRoleUpdatesInPlace(career);
 
-  const activeNames = new Set<string>(
-    activeTeams.flatMap((tid) => (career.coaches[tid] ?? []).map((c) => c.name))
-  );
+  const activeNames = collectOccupiedRealCoachSeedNames(career, { includeFa: false });
   let fa: Coach[] = Array.isArray(career.faCoaches) ? career.faCoaches : [];
 
   // 예전에는 수비코치 등으로 묶여 있던 FA 주루·작전·QC 지도자를 실제 보직으로 정리
@@ -2209,9 +2393,7 @@ export function ensureExtendedCoachRolesInPlace(career: CareerSave): void {
 export function ensureBenchCoachesInPlace(career: CareerSave): void {
   if (!career.coaches) return;
   const activeTeams = getActiveTeamIds(career);
-  const activeNames = new Set<string>(
-    activeTeams.flatMap((tid) => (career.coaches[tid] ?? []).map((c) => c.name))
-  );
+  const activeNames = collectOccupiedRealCoachSeedNames(career, { includeFa: false });
   // 구 5보직 세이브(10구단 모두 수석코치 미보유) 마이그레이션에만 원본 시드 보충 —
   // 이미 수석코치 시스템이 활성화된 세이브에서 해임·교체로 비워진 슬롯에 시드를 강제 부활시키지 않음
   const isLegacyPreBenchSave = TEAM_IDS.every(

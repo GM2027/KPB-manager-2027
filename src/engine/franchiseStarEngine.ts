@@ -29,7 +29,7 @@ import {
   TradePlayerValuationBreakdown,
 } from '../types/kbo';
 import { findRealPlayerClubProfile } from '../data/realKboHistories';
-import { buildCoachSubRatings, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
+import { buildCoachSubRatings, collectOccupiedRealCoachSeedNames, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
 import { getKboMinSalaryBillion } from '../data/v18Importer';
 import { getAwardTradeValueMultiplier } from './leagueLifeEngine';
 import { getBreakoutPopularityBonus } from './unexpectedStarEngine';
@@ -1488,10 +1488,7 @@ export function signRetiredLegendAsStaff(
         if (Array.isArray(draft.faCoaches)) {
           nextFa = [...draft.faCoaches];
         } else {
-          const activeNames = new Set<string>();
-          for (const tid of getActiveTeamIds(career)) {
-            for (const c of draft.coaches[tid] ?? []) activeNames.add(c.name);
-          }
+          const activeNames = collectOccupiedRealCoachSeedNames(draft, { includeFa: false });
           nextFa = REAL_FA_COACH_SEEDS.filter((s) => !activeNames.has(s.name)).map((s, idx) =>
             toCoach(s, 'FA', `fa-${s.role}-${idx}-${s.name}`, false, false)
           );

@@ -2333,6 +2333,8 @@ export interface Coach {
   formerPlayerPermanentId?: string;
   /** 코치 연수 수료 출처 메모 */
   coachTrainingOrigin?: string;
+  /** 원본 시드 지도자명 (에디터·로스터 패치 이름 변경 시 FA 풀 중복 재생성 방지용) */
+  originalSeedName?: string;
 }
 
 export interface BoxscoreBatterLine {

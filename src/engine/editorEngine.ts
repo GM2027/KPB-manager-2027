@@ -1782,6 +1782,9 @@ export const COACH_ROLE_SUB_KEYS: Record<Coach['role'], (keyof CoachSubRatings)[
 };
 
 function applyCoachPatchInPlace(coach: Coach, patch: CoachEditorPatch): void {
+  if (!coach.originalSeedName && coach.name) {
+    coach.originalSeedName = coach.name;
+  }
   coach.name = patch.name.trim() || coach.name;
   coach.ability = clamp(Math.round(patch.ability), 30, 99);
   if (typeof patch.tacticalRating === 'number') coach.tacticalRating = clamp(Math.round(patch.tacticalRating), 30, 99);
@@ -1833,7 +1836,14 @@ export function applyCoachEditToCareer(
     if (!next.editorOriginals.coaches[coachId]) next.editorOriginals.coaches[coachId] = cloneObj(orig);
   }
   const target = next.coaches[patch.teamId].find((c) => c.id === coachId)!;
+  const origNameBeforeEdit = target.originalSeedName ?? target.name;
   applyCoachPatchInPlace(target, patch);
+  // 이름 변경 시 이미 FA 풀에 동일 원본 시드명이 중복 존재하면 즉시 정리
+  if (Array.isArray(next.faCoaches) && origNameBeforeEdit) {
+    next.faCoaches = next.faCoaches.filter(
+      (fc) => fc.name !== origNameBeforeEdit && fc.originalSeedName !== origNameBeforeEdit
+    );
+  }
 
   const logEntry: EditorChangeLogEntry = {
     id: `ed-coach-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2553,13 +2563,23 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
     }
   }
 
-  // 3-1) 코치 이름·능력치 수정 적용 (10개 구단 공통)
+  // 3-1) 코치 이름·능력치 수정 적용 (10개 구단 공통 · 원본 시드명 보존으로 FA 중복 복제 차단)
+  const renamedCoachOrigNames = new Set<string>();
   for (const [coachId, patch] of Object.entries(store.coachPatches ?? {})) {
     if (!patch) continue;
     const coach = career.coaches?.[patch.teamId]?.find((c) => c.id === coachId);
     if (!coach) continue;
+    const origName = coach.originalSeedName ?? coach.name;
+    if (origName) renamedCoachOrigNames.add(origName);
     applyCoachPatchInPlace(coach, patch);
     appliedCount += 1;
+  }
+  if (renamedCoachOrigNames.size > 0 && Array.isArray(career.faCoaches)) {
+    career.faCoaches = career.faCoaches.filter(
+      (fc) =>
+        !renamedCoachOrigNames.has(fc.name) &&
+        !(fc.originalSeedName && renamedCoachOrigNames.has(fc.originalSeedName))
+    );
   }
   // 3-2) 해고 금지 모드
   if (store.gmDismissalDisabled) {

@@ -15,7 +15,7 @@ import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { adjustAiClubFinancesInPlace, transferPlayerClubFinancesInPlace } from './clubFinancesEngine';
 import { reconcileSecondaryDraftOnTeamChangeInPlace } from './secondaryDraftEngine';
-import { buildCoachSubRatings, COACH_ROLES, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
+import { buildCoachSubRatings, COACH_ROLES, collectOccupiedRealCoachSeedNames, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   lookupRealKboPitcherProfile,
@@ -5131,9 +5131,7 @@ export function resolveDeepClubEvent(
     if (choiceId === 'fire_manager') {
       // FA 코치 풀이 아직 초기화되지 않았으면 실제 FA 시드로 안전 보충
       if (!next.faCoaches || next.faCoaches.length === 0) {
-        const hiredNames = new Set(
-          getActiveTeamIds(next).flatMap((tid) => (next.coaches[tid] ?? []).map((c) => c.name))
-        );
+        const hiredNames = collectOccupiedRealCoachSeedNames(next, { includeFa: false });
         next.faCoaches = REAL_FA_COACH_SEEDS.filter((s) => !hiredNames.has(s.name)).map((s, idx) =>
           toCoach(s, 'FA', `ev-fa-${idx}`, false, false)
         );

@@ -38,6 +38,7 @@ import {
   buildCoachSubRatings,
   COACH_ROLE_METADATA,
   COACH_ROLES,
+  collectOccupiedRealCoachSeedNames,
   EXTENDED_COACH_ROLES,
   purgeVirtualCoachesAndBackfillRealInPlace,
   REAL_2026_TEAM_COACHES,
@@ -7230,12 +7231,13 @@ export function fireAndReplaceClubManager(
   const oldMgr = staff[mgrIdx];
 
   if (!Array.isArray(next.faCoaches)) {
-    const activeNames = new Set(getActiveTeamIds(next).flatMap((tid) => (next.coaches[tid] ?? []).map((c) => c.name)));
+    const activeNames = collectOccupiedRealCoachSeedNames(next, { includeFa: false });
     next.faCoaches = REAL_FA_COACH_SEEDS.filter((s) => !activeNames.has(s.name)).map((s, idx) => ({
       id: `coach-fa-${s.role}-${idx}-${s.name}`,
       teamId: 'FA',
       role: s.role,
       name: s.name,
+      originalSeedName: s.name,
       ability: s.ability,
       contractYears: s.contractYears,
       annualSalaryBillion: s.annualSalaryBillion,
@@ -7916,10 +7918,7 @@ export function scoutRealCoaches(
   const next = cloneCareer(career);
   ensureFranchiseState(next);
 
-  const existingNames = new Set<string>([
-    ...getActiveTeamIds(next).flatMap((tid) => (next.coaches[tid] ?? []).map((c) => c.name)),
-    ...(next.faCoaches ?? []).map((c) => c.name),
-  ]);
+  const existingNames = collectOccupiedRealCoachSeedNames(next, { includeFa: true });
   const added = scoutAdditionalRealCoaches(
     next.rngState + (next.faCoaches?.length ?? 0) * 31,
     existingNames,
