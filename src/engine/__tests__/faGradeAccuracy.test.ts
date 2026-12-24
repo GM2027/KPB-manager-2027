@@ -30,7 +30,7 @@ function test2027OfficialFaGradesPreservedAndConsistent() {
   // 2027 전체 KBO 공식 FA 시장에서 A/B/C 등급이 computeFaQualification / evaluateFaGradeAndComp / listing 모두 100% 일치
   const listings = getExternalFaMarket(career);
   const officialListings = listings.filter((l) => !l.player.releasedAfter2026 && l.player.faApproved2027Grade);
-  assert.ok(officialListings.length >= 8, 'Must have official 2027 FA listings');
+  assert.ok(officialListings.length >= 7, 'Must have official 2027 FA listings');
   for (const l of officialListings) {
     assert.equal(
       l.grade,

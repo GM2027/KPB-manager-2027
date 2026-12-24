@@ -50,6 +50,7 @@ import { buildInitialCoachesForMode } from './coachesData';
 import {
   applyReal2027ForeignRostersToRawPlayersInPlace,
   applyAnnounced2027ForeignRenewalsInPlace,
+  migrateDec242027ForeignUpdatesInPlace,
   migrateFillVacant2027ForeignSlotsInPlace,
   migratePreSeason2027RealForeignRostersInPlace,
   migrateSamsungBryanMata2027InPlace,
@@ -106,8 +107,9 @@ export interface Real2027NonFaMultiYearContract {
 }
 
 /**
- * 2027시즌 개막 기준 공식 확정된 KBO 실존 비FA 다년계약 테이블
- * - 노시훈(한화 이글스): 2026-02-23 공식 발표 · 2027~2037 11년 총액 307억 원(옵션 포함 · KBO 역대 최장·최대)
+ * 2027시즌 개막 기준 공식 확정된 KBO 실존 비FA 다년계약 테이블 (v46 마이그레이션 기준)
+ * - 노시훈(한화 이글스): 2026-02-23 공식 발표 · 2027~2037 11년 총액 307억 원(옵션 포함)
+ * - 이후 추가된 비FA 다년계약(전상훈·하영문·서건찬·김주완 등)은 REAL_2027_CONFIRMED_NON_FA_EXTENSIONS에서 통합 관리
  */
 export const REAL_2027_NON_FA_MULTIYEAR_CONTRACTS: readonly Real2027NonFaMultiYearContract[] = [
   {
@@ -121,7 +123,7 @@ export const REAL_2027_NON_FA_MULTIYEAR_CONTRACTS: readonly Real2027NonFaMultiYe
     annualSalary: 27.91,
     signingBonus: 0,
     totalValue: 307,
-    note: '2027~2037 11년 총액 307억 원 비FA 다년계약 (옵션 포함 · KBO 역대 최장·최대)',
+    note: '2027~2037 11년 총액 307억 원 비FA 다년계약 (옵션 포함 · KBO 역대 최장)',
   },
 ];
 
@@ -259,7 +261,285 @@ export const REAL_2027_CONFIRMED_FA_SIGNINGS: readonly Real2027FaSignedContract[
     signedDate: '2026-12-11',
     note: '2027 FA 한화 잔류 확정 (2+2년 최대 27억 · 계약금 4억 / 연봉 총 13억 / 옵션 10억)',
   },
+  {
+    v18SourceId: '2026-OB-31',
+    name: '정수범',
+    fromTeamId: '두산',
+    toTeamId: '두산',
+    years: 4,
+    startSeason: 2027,
+    endSeason: 2030,
+    annualSalary: 3,
+    signingBonus: 20,
+    incentiveTotalBillion: 12,
+    totalValue: 44,
+    preferredUniformNumber: 31,
+    signedDate: '2026-12-16',
+    note: '2027 FA 두산 잔류 확정 (4년 최대 44억 · 계약금 20억 / 연봉 총 12억 / 인센티브 12억)',
+  },
+  {
+    v18SourceId: '2026-KT-7',
+    name: '김상서',
+    fromTeamId: 'KT',
+    toTeamId: 'KT',
+    years: 3,
+    startSeason: 2027,
+    endSeason: 2029,
+    annualSalary: 3,
+    signingBonus: 4,
+    incentiveTotalBillion: 5,
+    totalValue: 18,
+    preferredUniformNumber: 7,
+    signedDate: '2026-12-16',
+    note: '2027 FA KT 잔류 확정 (2+1년 최대 18억 · 기본 2년 13억 + 1년 옵션 5억)',
+  },
+  {
+    v18SourceId: '2026-HT-27',
+    name: '김호훈',
+    fromTeamId: 'KIA',
+    toTeamId: '키움',
+    years: 4,
+    startSeason: 2027,
+    endSeason: 2030,
+    annualSalary: 5,
+    signingBonus: 15,
+    incentiveTotalBillion: 20,
+    totalValue: 55,
+    preferredUniformNumber: 27,
+    signedDate: '2026-12-20',
+    note: '2027 FA 키움 이적 확정 (4년 총액 55억 · 계약금 15억 / 연봉 총 20억 / 옵션 20억)',
+  },
+  {
+    v18SourceId: '2026-LG-27',
+    name: '박동완',
+    fromTeamId: 'LG',
+    toTeamId: '두산',
+    years: 4,
+    startSeason: 2027,
+    endSeason: 2030,
+    annualSalary: 3,
+    signingBonus: 26,
+    incentiveTotalBillion: 12,
+    totalValue: 50,
+    preferredUniformNumber: 27,
+    signedDate: '2026-12-21',
+    note: '2027 FA 두산 이적 확정 (4년 최대 50억 · 계약금 26억 / 연봉 총 12억 / 인센티브 12억)',
+  },
+  {
+    v18SourceId: '2026-KT-27',
+    name: '배정도',
+    fromTeamId: 'KT',
+    toTeamId: '두산',
+    years: 3,
+    startSeason: 2027,
+    endSeason: 2029,
+    annualSalary: 2,
+    signingBonus: 3,
+    incentiveTotalBillion: 5,
+    totalValue: 14,
+    preferredUniformNumber: 37,
+    signedDate: '2026-12-21',
+    note: '2027 FA 사인 앤드 트레이드 두산 이적 확정 (3년 최대 14억 · 계약금 3억 / 연봉 총 6억 / 옵션 5억 · ↔ 두산 김기윤·천현제 KT 이적)',
+  },
 ];
+
+/**
+ * 2026-12-24 기준 확정된 국내 FA 보상선수 및 사인 앤드 트레이드 이적 명단
+ * - 박문(2026-HT-2): KIA → LG (홍창규 FA 보상선수 지명)
+ * - 김기윤(2026-OB-22): 두산 → KT (배정도 사인 앤드 트레이드 맞교환)
+ * - 천현제(2027-KT-CHJ): 두산 → KT (배정도 사인 앤드 트레이드 맞교환 · 2022 두산 육성 입단 외야수)
+ */
+const REAL_2027_DEC24_DOMESTIC_TRANSFERS: readonly {
+  v18SourceId: string;
+  name: string;
+  fromTeamId: TeamId;
+  toTeamId: TeamId;
+  note: string;
+}[] = [
+  {
+    v18SourceId: '2026-HT-2',
+    name: '박문',
+    fromTeamId: 'KIA',
+    toTeamId: 'LG',
+    note: '홍창규 FA 보상선수 지명 (2026-12-18 LG 발표)',
+  },
+  {
+    v18SourceId: '2026-OB-22',
+    name: '김기윤',
+    fromTeamId: '두산',
+    toTeamId: 'KT',
+    note: '배정도 2대1 사인 앤드 트레이드 이적 (2026-12-21 두산→KT)',
+  },
+];
+
+function buildCheonHyunJeKtPlayer(players: Record<string, Player>): Player {
+  const id = '2027-KT-CHJ';
+  const officialCount = Object.values(players).filter(
+    (x) => x.teamId === 'KT' && (x.rosterTier === '1군' || x.rosterTier === '2군') && !isMilitaryServing(x.militaryStatus)
+  ).length;
+  const tier: Player['rosterTier'] = officialCount >= 68 ? '육성' : '2군';
+  const uniformNumber =
+    tier === '육성'
+      ? (() => {
+          const used = new Set(
+            Object.values(players)
+              .filter((x) => x.teamId === 'KT' && typeof x.uniformNumber === 'number')
+              .map((x) => x.uniformNumber!)
+          );
+          let n = 105;
+          while (used.has(n) && n < 139) n++;
+          return n;
+        })()
+      : allocateFreeTeamJersey(players, 'KT', id);
+
+  const player: Player = {
+    id,
+    v18SourceId: id,
+    permanentId: 'KPB-PL-2027-KT-CHJ',
+    name: '천현제',
+    originType: 'real',
+    teamId: 'KT',
+    category: '국내',
+    role: '타자',
+    position: 'LF',
+    secondaryPositions: ['RF', 'CF'],
+    rosterTier: tier,
+    gameDayActive: false,
+    age: calculateKoreanFullAge('1999-07-05', '2027-01-01') ?? 27,
+    birthYear: 1999,
+    birthDate: '1999-07-05',
+    heightCm: 183,
+    weightKg: 90,
+    throws: 'R',
+    bats: 'L',
+    nationality: '대한민국',
+    uniformNumber,
+    ability: 59,
+    potential: 69,
+    abilityStatus: '확정',
+    form: 0,
+    morale: '보통',
+    fatigue: 0,
+    lastPitchedRound: -10,
+    consecutiveAppearances: 0,
+    trainingFocus: '타격',
+    injury: null,
+    militaryStatus: '군필',
+    serviceYears: 1,
+    registrationDays: 20,
+    clubTenureSeasons: 1,
+    isOneClubMan: false,
+    salaryNegotiationStatus: '협상완료',
+    contract: {
+      status: '확정',
+      currency: 'KRW',
+      years: 1,
+      yearsRemaining: 1,
+      annualSalary: KBO_2027_MIN_SALARY_BILLION,
+      signingBonus: 0,
+      totalValue: KBO_2027_MIN_SALARY_BILLION,
+      startSeason: 2027,
+      endSeason: 2027,
+      isFAEligible: false,
+      faGrade: null,
+      note: '배정도 2대1 사인 앤드 트레이드 이적 (2026-12-21 두산→KT · 최저연봉 기준)',
+    },
+    careerTeamHistory: [
+      {
+        teamLabel: KBO_TEAMS['두산'].name,
+        teamId: '두산',
+        league: 'KBO',
+        fromSeason: 2022,
+        toSeason: 2026,
+        note: '2022 육성 입단 · 퓨처스 외야수',
+      },
+      {
+        teamLabel: KBO_TEAMS['KT'].name,
+        teamId: 'KT',
+        league: 'KBO',
+        fromSeason: 2027,
+        note: '배정도 2대1 사인 앤드 트레이드 이적 (2026-12-21 두산→KT)',
+      },
+    ],
+    acquisitionInfo: {
+      type: 'FA/트레이드',
+      draftYear: 2022,
+      label: '2022 육성 입단 · 2026-12 트레이드 KT 이적',
+    },
+    recent3YrScore: 59,
+    seasonRatingDelta: 0,
+    lastEvaluatedAtTeamGames: 0,
+    stats: emptyBatterStats(false),
+    postseasonStats: emptyBatterStats(false),
+    v18Ratings: {
+      overall: 59,
+      potential: 69,
+      batting: {
+        contact: 62,
+        power: 54,
+        discipline: 60,
+        avoid_k: 62,
+        steal_production: 68,
+        availability: 76,
+        fielding: 63,
+        arm: 64,
+        speed: 72,
+        injury_resistance: 78,
+        overall_offense: 59,
+      },
+      pitching: null,
+    },
+    growthCurveProfile: '표준',
+  };
+  ensurePlayerPositionProficiencyInPlace(player);
+  ensurePlayerOotpRatingsInPlace(player);
+  return player;
+}
+
+function applyReal2027Dec24DomesticTransfersToPlayersInPlace(
+  players: Record<string, Player>,
+  editorTouchedIds: ReadonlySet<string> = new Set()
+): { playerId: string; fromTeamId: TeamId; toTeamId: TeamId }[] {
+  const moved: { playerId: string; fromTeamId: TeamId; toTeamId: TeamId }[] = [];
+  for (const spec of REAL_2027_DEC24_DOMESTIC_TRANSFERS) {
+    const p =
+      players[spec.v18SourceId] ??
+      Object.values(players).find((x) => x.v18SourceId === spec.v18SourceId && x.category === '국내');
+    if (!p || editorTouchedIds.has(p.id)) continue;
+    if (p.teamId !== spec.fromTeamId) continue;
+    if (p.rosterTier === '은퇴' || p.rosterTier === '해외이적' || p.rosterTier === '제외후보') continue;
+
+    p.teamId = spec.toTeamId;
+    p.isOneClubMan = false;
+    p.clubTenureSeasons = 1;
+    p.uniformNumber = allocateFreeTeamJersey(players, spec.toTeamId, p.id);
+    p.careerTeamHistory = [
+      ...(p.careerTeamHistory ?? [])
+        .filter((h) => (h.fromSeason ?? 0) < 2027)
+        .map((h) => (!h.toSeason ? { ...h, toSeason: 2026 } : { ...h })),
+      {
+        teamLabel: KBO_TEAMS[spec.toTeamId].name,
+        teamId: spec.toTeamId,
+        league: 'KBO',
+        fromSeason: 2027,
+        note: spec.note,
+      },
+    ];
+    moved.push({ playerId: p.id, fromTeamId: spec.fromTeamId, toTeamId: spec.toTeamId });
+  }
+
+  // 두산→KT 사인 앤드 트레이드 포함 외야수 천현제 등록 (중복 방지)
+  if (
+    !players['2027-KT-CHJ'] &&
+    !Object.values(players).some((x) => x.name === '천현제' && x.birthDate === '1999-07-05')
+  ) {
+    const chj = buildCheonHyunJeKtPlayer(players);
+    players[chj.id] = chj;
+    moved.push({ playerId: chj.id, fromTeamId: '두산', toTeamId: 'KT' });
+  }
+
+  return moved;
+}
 
 /**
  * KBO 2027 보류선수 명단 제외 선수 중 DB에 아직 소속으로 남아 있던 국내 선수 (2026-11-30 KBO 공시 · 이투데이 보도 기준)
@@ -653,6 +933,19 @@ const REAL_2027_CONFIRMED_NON_FA_EXTENSIONS: readonly {
     totalValue: 6,
     signedDate: '2026-05-20',
     note: '키움 다년계약 (2027~2028 2년 최대 6억 · 연봉 총 5억 / 옵션 1억)',
+  },
+  {
+    v18SourceId: '2026-NC-7',
+    name: '김주완',
+    teamId: 'NC',
+    years: 10,
+    startSeason: 2027,
+    endSeason: 2036,
+    annualSalary: 25.2,
+    incentiveTotalBillion: 58,
+    totalValue: 310,
+    signedDate: '2026-12-23',
+    note: 'NC 비FA 다년계약 (2027~2036 10년 총액 310억 · 연봉 총 252억 / 옵션 58억 · 2027·2028 종료 후 APB 포스팅 도전 조항 포함)',
   },
 ];
 
@@ -1570,6 +1863,8 @@ export function computeRealisticServiceYears2027(
 
 function getDatabaseVersionRank(ver?: string): number {
   switch (ver) {
+    case 'v61_2027_dec24_real_contracts':
+      return 61;
     case 'v60_2027_accurate_fa_service_years':
       return 60;
     case 'v59_2027_samsung_bryan_mata':
@@ -3719,6 +4014,41 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       career.databaseVersion = 'v60_2027_accurate_fa_service_years';
     }
 
+    // v61: 2026-12-24 기준 실제 외국인 계약(KT 마이클 로렌즌·한화 스튜어트 페어차일/페라저 결별·NC 제이슨 알렉산도·에드워드 줄리안·삼성 재계약)
+    //      및 국내 FA·비FA 다년계약(NC 김주완 10년 310억·두산 박동완/정수범/배정도·키움 김호훈·KT 김상서)·보상/트레이드(박문·김기윤·천현제) 1회 안전 마이그레이션
+    if (getDatabaseVersionRank(career.databaseVersion) < 61) {
+      if (career.season === 2027 && career.gamesPlayed === 0) {
+        const editorTouchedV61 = new Set(Object.keys(career.editorOriginals?.players ?? {}));
+        const foreignTouched = migrateDec242027ForeignUpdatesInPlace(career);
+        const domesticMoved = applyReal2027Dec24DomesticTransfersToPlayersInPlace(career.players, editorTouchedV61);
+        const touchedSet = new Set<TeamId>(foreignTouched);
+        for (const m of domesticMoved) {
+          touchedSet.add(m.fromTeamId);
+          touchedSet.add(m.toTeamId);
+          const fromTs = career.teams[m.fromTeamId];
+          if (fromTs) {
+            fromTs.lineupOrder = fromTs.lineupOrder.filter((id) => id !== m.playerId);
+            fromTs.benchOrder = fromTs.benchOrder.filter((id) => id !== m.playerId);
+            fromTs.rotationOrder = fromTs.rotationOrder.filter((id) => id !== m.playerId);
+            fromTs.bullpenOrder = fromTs.bullpenOrder.filter((id) => id !== m.playerId);
+            delete fromTs.lineupPositions[m.playerId];
+          }
+        }
+        const faAppliedV61 = applyPendingRealFaSigningsInPlace(career);
+        if (faAppliedV61.length > 0) {
+          for (const tid of ['두산', '키움', 'KT', 'LG', 'KIA'] as const) touchedSet.add(tid);
+        }
+        applyReal2027NonFaExtensionsToPlayersInPlace(career.players, editorTouchedV61);
+        const touchedTeamsV61 = Array.from(touchedSet);
+        if (touchedTeamsV61.length > 0) {
+          applyRealisticOpeningLineupsInPlace(career, touchedTeamsV61);
+          rebalancePreSeason2027ClubRosterInPlace(career, touchedTeamsV61);
+          reconcileAllTeamsLineupPositionsInPlace(career);
+        }
+      }
+      career.databaseVersion = 'v61_2027_dec24_real_contracts';
+    }
+
     // 대졸 신인 즉시전력 보정 — 지명이 시작되지 않은 현재 드래프트 풀에만 1회 적용 (POT·지명 완료 선수 불변)
     const collegeDs = career.draftState;
     if (
@@ -4570,10 +4900,11 @@ export function buildAll10TeamsFromV18Dataset(): {
     players[pid] = player;
   }
 
-  // 2026-12-09 기준 2027시즌 10개 구단 실제 현실 외국인·아시아쿼터 로스터 및 공식 확정 대형 FA 반영
+  // 2026-12-24 기준 2027시즌 10개 구단 실제 현실 외국인·아시아쿼터 로스터 및 공식 확정 FA·비FA·보상·트레이드 반영
   applyReal2027ForeignRostersToRawPlayersInPlace(players);
   applyReal2027ConfirmedFaSigningsToPlayersInPlace(players);
   applyReal2027NonFaExtensionsToPlayersInPlace(players);
+  applyReal2027Dec24DomesticTransfersToPlayersInPlace(players);
   applyReal2027ReserveExclusionsToPlayersInPlace(players);
   applyReal2027UlsanJoinersInPlace(players);
   applyRealPlayerRatingAdjustmentsInPlace(players);

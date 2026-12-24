@@ -9038,10 +9038,10 @@ function runAllTests() {
       `Kiwoom must have 0 departed FA players (got: ${kwDeparted.map((x) => x.player.name).join(', ')})`
     );
 
-    // (b) LG 2027 career: departed FA list must only contain true FA-qualified players (박동완, 홍창규), excluding released non-FA players
-    const lg99 = createNewCareer({ teamId: 'LG', gmName: 'LG검증', seed: 99002 });
+    // (b) KT 2027 career: departed FA list must only contain true FA-qualified unsigned players (김민민·한승현·김민현·오윤식), excluding released non-FA players
+    const lg99 = createNewCareer({ teamId: 'KT', gmName: 'KT검증', seed: 99002 });
     const lgDeparted = getMyDepartedFaPlayers(lg99);
-    assert.ok(lgDeparted.length >= 1, 'LG must still show genuine departed FA players');
+    assert.ok(lgDeparted.length >= 1, 'KT must still show genuine unsigned FA players');
     for (const item of lgDeparted) {
       assert.equal(item.player.category, '국내', `Departed FA ${item.player.name} must be domestic`);
       assert.ok(!item.player.releasedAfter2026, `Released player ${item.player.name} must not appear in departed FA list`);
@@ -9050,7 +9050,7 @@ function runAllTests() {
 
     // (c) Developmental player release must NEVER enter getMyDepartedFaPlayers
     const devTarget99 = Object.values(lg99.players).find(
-      (p) => p.teamId === 'LG' && p.category === '국내' && p.rosterTier === '육성'
+      (p) => p.teamId === 'KT' && p.category === '국내' && p.rosterTier === '육성'
     )!;
     const afterDevRel99 = releaseDevelopmentalPlayer(lg99, devTarget99.id).nextCareer;
     assert.ok(
@@ -10089,9 +10089,9 @@ function runAllTests() {
     const c108 = createNewCareer({ teamId: 'LG', gmName: '5차감사검증', seed: 108001 });
 
     // (a) 2027 DB integrity preserved (no legacy 2026 applyRealPlayerMetadataAndNumbers corruption)
-    const parkDw = Object.values(c108.players).find((p) => p.name === '박동완');
-    assert.ok(parkDw, '박동완 must exist in 2027 DB');
-    assert.equal(parkDw!.contract.status, 'FA', '박동완 must keep 2027 FA contract status');
+    const parkDw = Object.values(c108.players).find((p) => p.name === '최재현');
+    assert.ok(parkDw, '최재현 must exist in 2027 DB');
+    assert.equal(parkDw!.contract.status, 'FA', '최재현 must keep 2027 unsigned FA contract status');
 
     const moonSw = Object.values(c108.players).find((p) => p.name === '문승완');
     assert.ok(moonSw, '문승완 must exist in 2027 DB');

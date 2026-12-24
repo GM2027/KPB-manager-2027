@@ -81,7 +81,10 @@ runTest('v60 migration fixes inflated serviceYears in legacy v59 saves while pre
 
   sanitizeCareerOvrPotInPlace(legacy);
 
-  assert.equal(legacy.databaseVersion, 'v60_2027_accurate_fa_service_years');
+  assert.ok(
+    legacy.databaseVersion === 'v60_2027_accurate_fa_service_years' ||
+      legacy.databaseVersion === 'v61_2027_dec24_real_contracts'
+  );
   assert.equal(go.serviceYears, 4, 'v60 fixes 고우식 8 -> 4');
   assert.equal(kwak.serviceYears, 5, 'v60 fixes 곽범 7 -> 5');
   assert.equal(han.serviceYears, 7, 'v60 preserves editor-modified player serviceYears');

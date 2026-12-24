@@ -128,6 +128,14 @@ export const REAL_2027_FOREIGN_DEPARTURES: readonly Real2027ForeignDepartureSpec
     releaseDate: '2026-11-30',
     releaseNote: '2026시즌 종료 후 보류 제외 · 한화 2027 외국인 투수 제신 숄튼즈 영입',
   },
+  {
+    v18SourceId: '2026-HH-30',
+    teamId: '한화',
+    name: '페라저',
+    targetTier: '제외후보',
+    releaseDate: '2026-12-23',
+    releaseNote: '2026시즌 종료 후 결별 · 한화 2027 외국인 타자 스튜어트 페어차일 영입',
+  },
   // SSG
   {
     v18SourceId: 'v15-0157',
@@ -340,16 +348,6 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
   },
   // 한화
   {
-    v18SourceId: '2026-HH-30',
-    teamId: '한화',
-    name: '페라저',
-    annualSalaryUsd: 800_000,
-    signingBonusUsd: 200_000,
-    totalValueUsd: 1_000_000,
-    contractNote: '2027 한화 이글스 보류권 유지 (재계약 협상 대상 · 총액 100만 달러 기준)',
-    kboAdaptation: 86,
-  },
-  {
     v18SourceId: 'v15-0080',
     teamId: '한화',
     name: '왕옌창',
@@ -359,25 +357,27 @@ export const REAL_2027_FOREIGN_RETAIN_UPDATES: readonly Real2027ForeignRetainUpd
     contractNote: '2027 한화 이글스 아시아쿼터 재계약 확정 (총액 30만 달러)',
     kboAdaptation: 90,
   },
-  // 삼성
+  // 삼성 (2026-12-17 재계약 공식 발표 반영)
   {
     v18SourceId: '2026-SS-75',
     teamId: '삼성',
     name: '후라드',
-    annualSalaryUsd: 1_400_000,
+    annualSalaryUsd: 1_300_000,
     signingBonusUsd: 300_000,
     totalValueUsd: 1_700_000,
-    contractNote: '2027 삼성 라이온즈 보류권 유지 (통합우승 에이스 · 총액 170만 달러 기준)',
+    contractNote: '2027 삼성 라이온즈 재계약 확정 (최대 170만 달러 · 보장 160만 / 인센티브 10만)',
+    previousNote: '2027 삼성 라이온즈 보류권 유지 (통합우승 에이스 · 총액 170만 달러 기준)',
     kboAdaptation: 94,
   },
   {
     v18SourceId: '2026-SS-0',
     teamId: '삼성',
     name: '디아스',
-    annualSalaryUsd: 1_300_000,
-    signingBonusUsd: 300_000,
-    totalValueUsd: 1_600_000,
-    contractNote: '2027 삼성 라이온즈 보류권 유지 (통합우승 4번타자 · 총액 160만 달러 기준)',
+    annualSalaryUsd: 1_200_000,
+    signingBonusUsd: 200_000,
+    totalValueUsd: 1_400_000,
+    contractNote: '2027 삼성 라이온즈 재계약 확정 (총액 140만 달러 전액 보장)',
+    previousNote: '2027 삼성 라이온즈 보류권 유지 (통합우승 4번타자 · 총액 160만 달러 기준)',
     kboAdaptation: 94,
   },
   // NC
@@ -1323,57 +1323,218 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: '키움 히어로즈', teamId: '키움', fromSeason: 2027, toSeason: 2027, note: '2027 신규 아시아쿼터 베테랑 우완' },
     ],
   },
-];
-
-/**
- * 2027시즌 개막 시점 미영입 공석 구단(KT 1 · 두산 2 · NC 3)을 KBO 3+1 정원에 맞춰 자동 충원하는 가상 외국인 6인
- * - 삼성은 2026-12-18 브라이언 마타 영입 확정으로 실존 3+1 완비 (가상 외국인 제거)
- * - KBO 신규 외국인 상한($1,000,000) 및 동일 보직 최대 2명 규정 준수
- * - originType: 'virtual'로 등록되어 국가별 비중복 가상 프로필 이미지 자동 배정
- */
-export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdditionSpec[] = [
-  // KT (투수 1자리 충원 → 데이비즈 대니알·미갤 산타너·힐리어도 + 루이즈 소푸)
+  // 18. 한화 스튜어트 페어차일 (2026-12-23 영입 공식 발표 · 총액 80만 달러)
   {
-    id: 'vfor-2027-KT-SP1',
+    id: '2027-HH-FAIRCHILD',
+    teamId: '한화',
+    name: '스튜어트 페어차일',
+    category: '외국인',
+    role: '타자',
+    position: 'CF',
+    secondaryPositions: ['LF', 'RF', 'DH'],
+    birthDate: '1996-03-17',
+    heightCm: 183,
+    weightKg: 93,
+    throws: 'R',
+    bats: 'R',
+    nationality: '미국',
+    previousLeagueClub: 'APB 신시내티 리버맨 · APB 애틀랜타 피닉스 산하 AAA',
+    ability: 80,
+    potential: 82,
+    years: 1,
+    annualSalaryUsd: 400_000,
+    signingBonusUsd: 100_000,
+    totalValueUsd: 800_000,
+    contractNote: '2027 한화 이글스 신규 영입 확정 (총액 80만 달러 · 계약금 10만/연봉 40만/옵션 30만 · 공수겸장 중견수)',
+    kboAdaptation: 74,
+    foreignAdaptationProfile: '빠른적응',
+    preferredUniformNumber: 30,
+    battingRatings: {
+      contact: 77,
+      power: 79,
+      discipline: 78,
+      avoid_k: 72,
+      steal_production: 82,
+      availability: 81,
+      fielding: 85,
+      arm: 80,
+      speed: 82,
+      injury_resistance: 79,
+      overall_offense: 79,
+    },
+    careerTeamHistory: [
+      { teamLabel: 'Arizona Canyons (APB)', fromSeason: 2021, toSeason: 2021, league: 'MLB', mlbTeamName: 'Arizona Canyons' },
+      { teamLabel: 'Cincinnati Rivermen (APB)', fromSeason: 2022, toSeason: 2024, league: 'MLB', mlbTeamName: 'Cincinnati Rivermen' },
+      { teamLabel: 'Atlanta Phoenixes (APB)', fromSeason: 2025, toSeason: 2025, league: 'MLB', mlbTeamName: 'Atlanta Phoenixes' },
+      { teamLabel: '한화 이글스', teamId: '한화', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 외야수 (2026-12-23 영입 확정)' },
+    ],
+  },
+  // 19. KT 마이클 로렌즌 (2026-12-22 영입 공식 발표 · 총액 100만 달러)
+  {
+    id: '2027-KT-LORENZEN',
     teamId: 'KT',
-    name: '미갤 산타너',
-    isVirtual: true,
+    name: '마이클 로렌즌',
     category: '외국인',
     role: '투수',
     position: 'SP',
     pitchRole: '선발',
-    birthDate: '1997-08-22',
-    heightCm: 188,
-    weightKg: 92,
+    birthDate: '1992-01-04',
+    heightCm: 191,
+    weightKg: 95,
     throws: 'R',
     bats: 'R',
-    nationality: '도미니카공화국',
-    previousLeagueClub: 'AAA 잭슨빌 점보슈림프 (마이애미 산하)',
-    ability: 79,
-    potential: 82,
+    nationality: '미국',
+    previousLeagueClub: 'APB 캔자스시티 크라운스 · APB 텍사스 론스타즈',
+    ability: 84,
+    potential: 84,
     years: 1,
-    annualSalaryUsd: 700_000,
+    annualSalaryUsd: 800_000,
     signingBonusUsd: 200_000,
-    totalValueUsd: 900_000,
-    contractNote: '2027 KT 위즈 신규 가상 외국인 영입 (총액 90만 달러 · 싱커볼러 선발)',
-    kboAdaptation: 71,
-    foreignAdaptationProfile: '표준',
-    preferredUniformNumber: 49,
+    totalValueUsd: 1_000_000,
+    contractNote: '2027 KT 위즈 신규 영입 확정 (총액 100만 달러 · 계약금 20만/연봉 80만 · APB 통산 57승 올스타 우완 · 시즌 중 이적료 옵트아웃 조항 포함)',
+    kboAdaptation: 76,
+    foreignAdaptationProfile: '빠른적응',
+    preferredUniformNumber: 21,
     pitchingRatings: {
-      stuff: 82,
-      control: 76,
-      hr_prevention: 80,
-      stamina_proxy: 79,
-      run_prevention: 79,
-      traffic_control: 78,
-      clutch: 78,
-      injury_resistance: 80,
-      overall_pitching: 79,
+      stuff: 85,
+      control: 81,
+      hr_prevention: 83,
+      stamina_proxy: 84,
+      run_prevention: 84,
+      traffic_control: 82,
+      clutch: 84,
+      injury_resistance: 82,
+      overall_pitching: 84,
+    },
+    verifiedPitchProfile: {
+      avgVelocityKmh: 150.5,
+      maxVelocityKmh: 156,
+      pitches: [
+        { name: '포심', cur: 84, pot: 84, usagePct: 33 },
+        { name: '싱커', cur: 83, pot: 83, usagePct: 22 },
+        { name: '체인지업', cur: 84, pot: 84, usagePct: 20 },
+        { name: '슬라이더', cur: 82, pot: 82, usagePct: 15 },
+        { name: '커터', cur: 79, pot: 79, usagePct: 10 },
+      ],
     },
     careerTeamHistory: [
-      { teamLabel: 'KT 위즈', teamId: 'KT', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 투수 영입' },
+      { teamLabel: 'Cincinnati Rivermen (APB)', fromSeason: 2015, toSeason: 2021, league: 'MLB', mlbTeamName: 'Cincinnati Rivermen' },
+      { teamLabel: 'Anaheim Halos (APB)', fromSeason: 2022, toSeason: 2022, league: 'MLB', mlbTeamName: 'Anaheim Halos' },
+      { teamLabel: 'Detroit Motorcars (APB)', fromSeason: 2023, toSeason: 2023, league: 'MLB', mlbTeamName: 'Detroit Motorcars' },
+      { teamLabel: 'Philadelphia Libertys (APB)', fromSeason: 2023, toSeason: 2023, league: 'MLB', mlbTeamName: 'Philadelphia Libertys' },
+      { teamLabel: 'Texas Lonestars (APB)', fromSeason: 2024, toSeason: 2024, league: 'MLB', mlbTeamName: 'Texas Lonestars' },
+      { teamLabel: 'Kansas City Crowns (APB)', fromSeason: 2024, toSeason: 2026, league: 'MLB', mlbTeamName: 'Kansas City Crowns' },
+      { teamLabel: 'KT 위즈', teamId: 'KT', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 선발 (2026-12-22 영입 확정)' },
     ],
   },
+  // 20. NC 제이슨 알렉산도 (2026-12-18 영입 공식 발표 · 총액 90만 달러)
+  {
+    id: '2027-NC-ALEXANDER',
+    teamId: 'NC',
+    name: '제이슨 알렉산도',
+    category: '외국인',
+    role: '투수',
+    position: 'SP',
+    pitchRole: '선발',
+    birthDate: '1993-03-01',
+    heightCm: 188,
+    weightKg: 102,
+    throws: 'R',
+    bats: 'R',
+    nationality: '미국',
+    previousLeagueClub: 'APB 휴스턴 오비터스 · APB 밀워키 파운더스',
+    ability: 80,
+    potential: 82,
+    years: 1,
+    annualSalaryUsd: 560_000,
+    signingBonusUsd: 140_000,
+    totalValueUsd: 900_000,
+    contractNote: '2027 NC 다이노스 신규 영입 확정 (총액 90만 달러 · 계약금 14만/연봉 56만/옵션 20만 · 제구·땅볼 유도형 우완)',
+    kboAdaptation: 74,
+    foreignAdaptationProfile: '빠른적응',
+    preferredUniformNumber: 44,
+    pitchingRatings: {
+      stuff: 79,
+      control: 83,
+      hr_prevention: 82,
+      stamina_proxy: 80,
+      run_prevention: 80,
+      traffic_control: 82,
+      clutch: 79,
+      injury_resistance: 80,
+      overall_pitching: 80,
+    },
+    verifiedPitchProfile: {
+      avgVelocityKmh: 147.0,
+      maxVelocityKmh: 152,
+      pitches: [
+        { name: '투심', cur: 83, pot: 85, usagePct: 35 },
+        { name: '커터', cur: 80, pot: 82, usagePct: 22 },
+        { name: '스위퍼', cur: 81, pot: 83, usagePct: 18 },
+        { name: '체인지업', cur: 80, pot: 82, usagePct: 15 },
+        { name: '포심', cur: 77, pot: 79, usagePct: 10 },
+      ],
+    },
+    careerTeamHistory: [
+      { teamLabel: 'Milwaukee Founders (APB)', fromSeason: 2022, toSeason: 2022, league: 'MLB', mlbTeamName: 'Milwaukee Founders' },
+      { teamLabel: 'Houston Orbiters (APB)', fromSeason: 2025, toSeason: 2026, league: 'MLB', mlbTeamName: 'Houston Orbiters' },
+      { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 투수 (2026-12-18 영입 확정)' },
+    ],
+  },
+  // 21. NC 에드워드 줄리안 (2026-12-18 영입 공식 발표 · 총액 100만 달러)
+  {
+    id: '2027-NC-JULIEN',
+    teamId: 'NC',
+    name: '에드워드 줄리안',
+    category: '외국인',
+    role: '타자',
+    position: '1B',
+    secondaryPositions: ['2B', 'DH'],
+    birthDate: '1999-04-30',
+    heightCm: 185,
+    weightKg: 88,
+    throws: 'R',
+    bats: 'L',
+    nationality: '캐나다',
+    previousLeagueClub: 'APB 미네소타 프로스트 · APB 콜로라도 서밋츠',
+    ability: 82,
+    potential: 85,
+    years: 1,
+    annualSalaryUsd: 800_000,
+    signingBonusUsd: 200_000,
+    totalValueUsd: 1_000_000,
+    contractNote: '2027 NC 다이노스 신규 영입 확정 (총액 100만 달러 · 계약금 20만/연봉 80만 · 선구안·장타 겸비 좌타 거포)',
+    kboAdaptation: 74,
+    foreignAdaptationProfile: '빠른적응',
+    preferredUniformNumber: 34,
+    battingRatings: {
+      contact: 79,
+      power: 84,
+      discipline: 88,
+      avoid_k: 68,
+      steal_production: 64,
+      availability: 81,
+      fielding: 74,
+      arm: 74,
+      speed: 68,
+      injury_resistance: 81,
+      overall_offense: 83,
+    },
+    careerTeamHistory: [
+      { teamLabel: 'Minnesota Frosts (APB)', fromSeason: 2023, toSeason: 2025, league: 'MLB', mlbTeamName: 'Minnesota Frosts' },
+      { teamLabel: 'Colorado Summits (APB)', fromSeason: 2026, toSeason: 2026, league: 'MLB', mlbTeamName: 'Colorado Summits' },
+      { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 타자 (2026-12-18 영입 확정)' },
+    ],
+  },
+];
+
+/**
+ * 2027시즌 개막 시점(2026-12-24 기준) 미영입 공석 구단(두산 2 · NC 1)을 KBO 3+1 정원에 맞춰 자동 충원하는 가상 외국인 3인
+ * - 삼성(브라이언 마타), KT(마이클 로렌즌), 한화(스튜어트 페어차일), NC 2자리(제이슨 알렉산도·에드워드 줄리안) 영입 확정 반영
+ * - KBO 신규 외국인 상한($1,000,000) 및 동일 보직 최대 2명 규정 준수
+ * - originType: 'virtual'로 등록되어 국가별 비중복 가상 프로필 이미지 자동 배정
+ */
+export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdditionSpec[] = [
   // 두산 (투수 1 + 타자 1 충원 → 호소 수아레스·타일렌 해밀틴·라파알 크루스 + 타카도 타쿠트)
   {
     id: 'vfor-2027-OB-SP1',
@@ -1459,7 +1620,7 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
       { teamLabel: '두산 베어스', teamId: '두산', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 타자 영입' },
     ],
   },
-  // NC (투수 2 + 타자 1 충원 → 코딘 베냇·디에구 몬테라·요언 솔레라 + 토도)
+  // NC (잔여 투수 1자리 충원 → 제이슨 알렉산도·코딘 베냇·에드워드 줄리안 + 토도)
   {
     id: 'vfor-2027-NC-SP1',
     teamId: 'NC',
@@ -1499,90 +1660,6 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
     },
     careerTeamHistory: [
       { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 투수 영입' },
-    ],
-  },
-  {
-    id: 'vfor-2027-NC-SP2',
-    teamId: 'NC',
-    name: '디에구 몬테라',
-    isVirtual: true,
-    category: '외국인',
-    role: '투수',
-    position: 'SP',
-    pitchRole: '선발',
-    birthDate: '1998-07-14',
-    heightCm: 187,
-    weightKg: 90,
-    throws: 'R',
-    bats: 'R',
-    nationality: '베네수엘라',
-    previousLeagueClub: 'AAA 타코마 레이니어스 (시애틀 산하)',
-    ability: 78,
-    potential: 82,
-    years: 1,
-    annualSalaryUsd: 650_000,
-    signingBonusUsd: 200_000,
-    totalValueUsd: 850_000,
-    contractNote: '2027 NC 다이노스 신규 가상 외국인 영입 (총액 85만 달러 · 우완 선발)',
-    kboAdaptation: 70,
-    foreignAdaptationProfile: '표준',
-    preferredUniformNumber: 44,
-    pitchingRatings: {
-      stuff: 81,
-      control: 76,
-      hr_prevention: 77,
-      stamina_proxy: 79,
-      run_prevention: 78,
-      traffic_control: 77,
-      clutch: 77,
-      injury_resistance: 79,
-      overall_pitching: 78,
-    },
-    careerTeamHistory: [
-      { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 투수 영입' },
-    ],
-  },
-  {
-    id: 'vfor-2027-NC-1B1',
-    teamId: 'NC',
-    name: '요언 솔레라',
-    isVirtual: true,
-    category: '외국인',
-    role: '타자',
-    position: '1B',
-    secondaryPositions: ['RF', 'LF', 'DH'],
-    birthDate: '1996-09-27',
-    heightCm: 191,
-    weightKg: 100,
-    throws: 'R',
-    bats: 'R',
-    nationality: '쿠바',
-    previousLeagueClub: 'LMB 디아블로스 로호스 델 멕시코 (멕시코리그)',
-    ability: 81,
-    potential: 83,
-    years: 1,
-    annualSalaryUsd: 700_000,
-    signingBonusUsd: 250_000,
-    totalValueUsd: 950_000,
-    contractNote: '2027 NC 다이노스 신규 가상 외국인 영입 (총액 95만 달러 · 1루 거포)',
-    kboAdaptation: 72,
-    foreignAdaptationProfile: '표준',
-    preferredUniformNumber: 34,
-    battingRatings: {
-      contact: 77,
-      power: 87,
-      discipline: 77,
-      avoid_k: 69,
-      steal_production: 58,
-      availability: 81,
-      fielding: 74,
-      arm: 76,
-      speed: 63,
-      injury_resistance: 80,
-      overall_offense: 82,
-    },
-    careerTeamHistory: [
-      { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 타자 영입' },
     ],
   },
 ];
@@ -2170,6 +2247,142 @@ export function migrateSamsungBryanMata2027InPlace(career: CareerSave): boolean 
     rebalancePreSeason2027ClubRosterInPlace(career, ['삼성']);
   }
   return changed;
+}
+
+/**
+ * 개막 전(gamesPlayed === 0 && season === 2027) 기존 세이브에
+ * 2026-12-24 기준 신규 외국인 계약(KT 마이클 로렌즌 · 한화 스튜어트 페어차일/페라저 결별 ·
+ * NC 제이슨 알렉산도·에드워드 줄리안 · 삼성 후라드/디아스 재계약 확정)을 안전 반영합니다.
+ */
+export function migrateDec242027ForeignUpdatesInPlace(career: CareerSave): TeamId[] {
+  if (career.season !== 2027 || career.gamesPlayed > 0) return [];
+  const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
+  const touchedTeams = new Set<TeamId>();
+
+  const hasUserSignedForTeam = (tid: TeamId) =>
+    (career.transactionLogs ?? []).some(
+      (log) =>
+        log.teamId === tid &&
+        (log.summary.includes('외국인 영입') || log.summary.includes('아시아쿼터 영입'))
+    );
+
+  const removeFromTeamOrders = (tid: TeamId, pid: string) => {
+    const ts = career.teams[tid];
+    if (!ts) return;
+    ts.rotationOrder = (ts.rotationOrder ?? []).filter((id) => id !== pid);
+    ts.bullpenOrder = (ts.bullpenOrder ?? []).filter((id) => id !== pid);
+    ts.lineupOrder = (ts.lineupOrder ?? []).filter((id) => id !== pid);
+    ts.benchOrder = (ts.benchOrder ?? []).filter((id) => id !== pid);
+    if (ts.lineupPositions) delete ts.lineupPositions[pid];
+  };
+
+  const countActiveRegularForeigns = (tid: TeamId) =>
+    Object.values(career.players).filter(
+      (p) =>
+        p.teamId === tid &&
+        p.category === '외국인' &&
+        p.rosterTier !== '은퇴' &&
+        p.rosterTier !== '해외이적' &&
+        p.rosterTier !== '제외후보' &&
+        p.rosterTier !== 'FA'
+    ).length;
+
+  const ensureAdded = (specId: string) => {
+    const spec = REAL_2027_FOREIGN_ADDITIONS.find((s) => s.id === specId);
+    if (!spec) return;
+    if (career.players[spec.id]) return;
+    const alreadySameName = Object.values(career.players).some(
+      (p) =>
+        p.teamId === spec.teamId &&
+        p.name === spec.name &&
+        p.rosterTier !== '은퇴' &&
+        p.rosterTier !== '해외이적' &&
+        p.rosterTier !== '제외후보'
+    );
+    if (alreadySameName) return;
+    if (countActiveRegularForeigns(spec.teamId) >= 3) return;
+    const created = buildReal2027ForeignPlayer(spec, career.players);
+    career.players[created.id] = created;
+    const ts = career.teams[spec.teamId];
+    if (ts) {
+      if (created.role === '투수') {
+        if (!ts.rotationOrder.includes(created.id)) ts.rotationOrder.unshift(created.id);
+      } else if (!ts.lineupOrder.includes(created.id) && !ts.benchOrder.includes(created.id)) {
+        ts.benchOrder.unshift(created.id);
+      }
+    }
+    touchedTeams.add(spec.teamId);
+  };
+
+  // 1) KT: 가상 투수 vfor-2027-KT-SP1 제거 -> 마이클 로렌즌(2027-KT-LORENZEN)
+  if (!hasUserSignedForTeam('KT')) {
+    const vKt = career.players['vfor-2027-KT-SP1'];
+    if (vKt && !editorTouchedIds.has(vKt.id)) {
+      delete career.players[vKt.id];
+      removeFromTeamOrders('KT', vKt.id);
+      touchedTeams.add('KT');
+    }
+    ensureAdded('2027-KT-LORENZEN');
+  }
+
+  // 2) 한화: 페라저(2026-HH-30) 결별 처리 -> 스튜어트 페어차일(2027-HH-FAIRCHILD)
+  if (!hasUserSignedForTeam('한화')) {
+    const peraza =
+      career.players['2026-HH-30'] ??
+      Object.values(career.players).find(
+        (x) => x.teamId === '한화' && x.name === '페라저' && x.category === '외국인'
+      );
+    const depSpec = REAL_2027_FOREIGN_DEPARTURES.find((d) => d.v18SourceId === '2026-HH-30');
+    if (
+      peraza &&
+      depSpec &&
+      !editorTouchedIds.has(peraza.id) &&
+      peraza.rosterTier !== '제외후보' &&
+      peraza.rosterTier !== '해외이적' &&
+      peraza.rosterTier !== '은퇴'
+    ) {
+      peraza.formerTeamId = '한화';
+      peraza.rosterTier = depSpec.targetTier;
+      peraza.gameDayActive = false;
+      peraza.uniformNumber = undefined;
+      peraza.releasedAfter2026 = true;
+      peraza.releaseDate = depSpec.releaseDate;
+      peraza.releaseNote = depSpec.releaseNote;
+      peraza.contract = {
+        ...peraza.contract,
+        status: '만료',
+        yearsRemaining: 0,
+        isFAEligible: false,
+        note: depSpec.releaseNote,
+      };
+      removeFromTeamOrders('한화', peraza.id);
+      touchedTeams.add('한화');
+    }
+    ensureAdded('2027-HH-FAIRCHILD');
+  }
+
+  // 3) NC: 가상 투수 vfor-2027-NC-SP2 & 가상 타자 vfor-2027-NC-1B1 제거 -> 제이슨 알렉산도 & 에드워드 줄리안
+  if (!hasUserSignedForTeam('NC')) {
+    for (const vid of ['vfor-2027-NC-SP2', 'vfor-2027-NC-1B1']) {
+      const vp = career.players[vid];
+      if (vp && !editorTouchedIds.has(vp.id)) {
+        delete career.players[vid];
+        removeFromTeamOrders('NC', vid);
+        touchedTeams.add('NC');
+      }
+    }
+    ensureAdded('2027-NC-ALEXANDER');
+    ensureAdded('2027-NC-JULIEN');
+  }
+
+  // 4) 삼성 후라드·디아스 재계약 확정 갱신
+  applyAnnounced2027ForeignRenewalsInPlace(career);
+
+  const touchedList = Array.from(touchedTeams);
+  if (touchedList.length > 0) {
+    rebalancePreSeason2027ClubRosterInPlace(career, touchedList);
+  }
+  return touchedList;
 }
 
 /**
