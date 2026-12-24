@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { extractPatchTeamNameMap } from '../engine/rosterPatchEngine';
+import { getActiveRosterPatch } from '../storage/rosterPatchStorage';
+import { getDefaultTeamName } from '../utils/customTeamNameRegistry';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
@@ -80,6 +83,21 @@ function formatPhaseLabel(phase: GamePhase): string {
     case 'OFFSEASON':
       return '오프시즌 스토브리그';
   }
+}
+
+/** 세이브에 저장된 구단명 (프리게임 에디터로 바꾼 이름은 새 게임용이므로 기존 세이브에 표시하지 않음) */
+function slotClubName(slot: CareerSummaryItem): string {
+  return (
+    slot.customClubName ||
+    extractPatchTeamNameMap(getActiveRosterPatch())[slot.playerTeamId]?.name ||
+    getDefaultTeamName(slot.playerTeamId)?.name ||
+    slot.playerTeamId
+  );
+}
+
+/** 세이브 이름이 그 세이브의 구단명을 이미 담고 있으면 화면 글자 치환에서 제외 */
+function slotLabelProps(slot: CareerSummaryItem): { 'data-brand-raw'?: 'true' } {
+  return slot.label.includes(slotClubName(slot)) ? { 'data-brand-raw': 'true' } : {};
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -472,7 +490,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                               {lastPlayedCareer.season} · {formatPhaseLabel(lastPlayedCareer.phase)}
                             </span>
                           </div>
-                          <div className="text-[15px] font-black text-slate-950 dark:text-white truncate mt-0.5">
+                          <div className="text-[15px] font-black text-slate-950 dark:text-white truncate mt-0.5" {...slotLabelProps(lastPlayedCareer)}>
                             {lastPlayedCareer.label}
                           </div>
                           <div className="text-[11px] font-mono-stats text-slate-500 dark:text-slate-400 truncate mt-0.5">
@@ -880,7 +898,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                               >
                                 {slot.slotKind === 'manual' ? '수동' : '자동'}
                               </span>
-                              <span className="truncate">{slot.label}</span>
+                              <span className="truncate" {...slotLabelProps(slot)}>{slot.label}</span>
                               {typeof slot.compressedBytes === 'number' && slot.compressedBytes > 0 && (
                                 <span className="text-[10px] font-mono-stats text-slate-400 shrink-0">
                                   ({formatStorageBytes(slot.compressedBytes)})
@@ -889,7 +907,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             </div>
                           )}
                           <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 font-mono-stats">
-                            <span>{slot.customClubName || team?.name || slot.playerTeamId}</span>
+                            <span data-brand-raw="true">{slotClubName(slot)}</span>
                             <span>·</span>
                             <span>
                               {slot.season}시즌 {slot.gamesPlayed}G ({slot.wins}승 {slot.losses}패)
@@ -1137,7 +1155,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             >
                               {slot.slotKind === 'manual' ? '수동' : '자동'}
                             </span>
-                            <span className="truncate">{slot.label}</span>
+                            <span className="truncate" {...slotLabelProps(slot)}>{slot.label}</span>
                             {typeof slot.compressedBytes === 'number' && slot.compressedBytes > 0 && (
                               <span className="text-[10px] font-mono-stats text-slate-400 shrink-0">
                                 ({formatStorageBytes(slot.compressedBytes)})
@@ -1145,7 +1163,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             )}
                           </div>
                           <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 font-mono-stats">
-                            <span>{slot.customClubName || team?.name || slot.playerTeamId}</span>
+                            <span data-brand-raw="true">{slotClubName(slot)}</span>
                             <span>·</span>
                             <span>
                               {slot.season}시즌 {slot.gamesPlayed}G ({slot.wins}승 {slot.losses}패)

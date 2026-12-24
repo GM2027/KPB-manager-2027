@@ -5,6 +5,7 @@ import { TEAM_STADIUM_ASSET_CODE } from '../data/stadiumCatalog';
 import { TEAM_UI_THEMES } from '../data/realKboHistories';
 import type { TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { isTeamNameCustomized, isTeamStadiumCustomized } from '../utils/customTeamNameRegistry';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 
 /**
@@ -31,6 +32,8 @@ export function teamEnglishName(teamId: TeamId): string {
     const exp = getActiveExpansionProfile();
     if (exp?.englishName?.trim()) return exp.englishName.trim().toUpperCase();
   }
+  // 에디터·패치로 구단명을 바꾸면 기본 영문명이 맞지 않으므로 바꾼 이름을 그대로 사용
+  if (isTeamNameCustomized(teamId)) return KBO_TEAMS[teamId].name.toUpperCase();
   return TEAM_ENGLISH_NAMES[teamId];
 }
 
@@ -56,7 +59,8 @@ const STADIUM_ENGLISH: [RegExp, string][] = [
   [/가디언즈\s?돔|고척/, 'SEOUL GUARDIANS DOME'],
 ];
 
-export function stadiumEnglishName(stadiumName: string): string {
+export function stadiumEnglishName(stadiumName: string, teamId?: TeamId): string {
+  if (teamId && (isTeamNameCustomized(teamId) || isTeamStadiumCustomized(teamId))) return '';
   for (const [re, en] of STADIUM_ENGLISH) if (re.test(stadiumName)) return en;
   return '';
 }

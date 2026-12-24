@@ -1,6 +1,6 @@
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
-import { TeamId } from '../types/kbo';
-import { syncBrandingGuardWithActiveTeams } from './brandingTextGuard';
+import { CareerSave, TeamId } from '../types/kbo';
+import { ClubTextNames, setClubNameAliases, syncBrandingGuardWithActiveTeams } from './brandingTextGuard';
 
 export interface CustomTeamNameEntry {
   name: string;
@@ -35,6 +35,36 @@ export function getDefaultTeamName(teamId: TeamId): (CustomTeamNameEntry & { sta
     };
   }
   return null;
+}
+
+/** 현재 표시 중인 구단명이 앱 기본 이름과 다른지 (영문명·고정 이미지처럼 기본 이름에만 맞는 표시를 숨길 때 사용) */
+export function isTeamNameCustomized(teamId: TeamId): boolean {
+  const d = DEFAULT_TEAM_NAMES[teamId];
+  return Boolean(d && KBO_TEAMS[teamId].name !== d.name);
+}
+
+export function isTeamStadiumCustomized(teamId: TeamId): boolean {
+  const d = DEFAULT_TEAM_NAMES[teamId];
+  return Boolean(d && KBO_TEAMS[teamId].stadium !== d.stadium);
+}
+
+/** 이 커리어의 예전 구단명(에디터 수정 이력·로스터 패치)을 모아 저장된 글에도 현재 이름이 보이게 함 */
+export function syncTeamNameAliases(
+  career: Pick<CareerSave, 'editorHistory' | 'editorOriginals'> | null,
+  patchNames: CustomTeamNameMap
+): void {
+  const out: Partial<Record<TeamId, ClubTextNames[]>> = {};
+  const add = (tid: TeamId, entry: unknown) => {
+    const e = entry as CustomTeamNameEntry | null | undefined;
+    if (!DEFAULT_TEAM_NAMES[tid] || !e?.name || !e.shortName) return;
+    (out[tid] ??= []).push({ name: e.name, shortName: e.shortName, ...(e.stadium ? { stadium: e.stadium } : {}) });
+  };
+  for (const h of career?.editorHistory ?? []) {
+    if (h.targetType === 'TEAM_NAME') add(h.targetId as TeamId, h.prevSnapshot);
+  }
+  for (const [tid, e] of Object.entries(career?.editorOriginals?.teamNames ?? {})) add(tid as TeamId, e);
+  for (const [tid, e] of Object.entries(patchNames)) add(tid as TeamId, e);
+  setClubNameAliases(out);
 }
 
 type TeamNameListener = () => void;

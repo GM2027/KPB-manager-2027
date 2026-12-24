@@ -6,6 +6,7 @@ import { TEAM_UI_THEMES } from '../data/realKboHistories';
 import { TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { getCustomTeamLogo } from '../utils/customTeamLogoRegistry';
+import { isTeamNameCustomized } from '../utils/customTeamNameRegistry';
 import {
   buildDefaultExpansionLogoDataUrl,
   getActiveExpansionProfile,
@@ -140,7 +141,9 @@ export const ClubIntroAnimation: React.FC<ClubIntroAnimationProps> = ({
         accentGlow: expColorEffect.accentGlow,
         backdrop: expColorEffect.backdrop,
       }
-    : baseCfg;
+    : isTeamNameCustomized(teamId)
+      ? { ...baseCfg, tagline: `${info.city} · ${info.stadium}` }
+      : baseCfg;
   const [urlIndex, setUrlIndex] = useState(0);
 
   const onCompleteRef = useRef(onComplete);

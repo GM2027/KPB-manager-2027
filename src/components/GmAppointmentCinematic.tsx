@@ -211,7 +211,7 @@ export const GmAppointmentCinematic: React.FC<Props> = ({ career, onComplete }) 
     const st = id ? career.stadiumSystem?.stadiums?.[id] : undefined;
     return st?.name || exp?.stadiumName || info.stadium;
   }, [career, teamId, exp, info]);
-  const stadiumEn = stadiumEnglishName(stadiumName);
+  const stadiumEn = stadiumEnglishName(stadiumName, teamId);
   const ownStadiumImg = useMemo(() => {
     const id = career.stadiumSystem?.teamOps?.[teamId]?.currentStadiumId;
     const st = id ? career.stadiumSystem?.stadiums?.[id] : undefined;

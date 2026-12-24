@@ -61,7 +61,8 @@ import {
   MAX_EXTERNAL_FA_PER_CLUB,
   resolveRemainingAiFaCompetitionInPlace,
 } from './faCompetitionEngine';
-import { loadPreGameEditorStore } from '../storage/editorStorage';
+import { createEmptyPreGameEditorStore, loadPreGameEditorStore } from '../storage/editorStorage';
+import { applyPreGameEditorStoreToNewCareerInPlace } from './editorEngine';
 import { buildInitialOwnerEval, ensureFranchiseState, pushNews } from './franchiseSystems';
 import { appendPlayerTeamHistoryInPlace, ensureDraftPickProvenanceInPlace } from './leagueLifeEngine';
 import {
@@ -795,6 +796,12 @@ export function createExpansionCareer(
   if (preGameRules.editorRevealAllRatings) base.editorRevealAllRatings = true;
   const postingLimit = normalizeMlbPostingLimit(preGameRules.maxMlbPostingsPerSeason);
   if (postingLimit > 1) base.maxMlbPostingsPerSeason = postingLimit;
+  // 기존 10개 구단의 구단명·구장명·로고 수정은 창단 모드에도 반영
+  applyPreGameEditorStoreToNewCareerInPlace(base, {
+    ...createEmptyPreGameEditorStore(),
+    clubNameOverrides: preGameRules.clubNameOverrides,
+    clubLogoOverrides: preGameRules.clubLogoOverrides,
+  });
   base.playerTeamId = '신생';
   base.phase = 'EXPANSION_SETUP';
   base.season = 2027;

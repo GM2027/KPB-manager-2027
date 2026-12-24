@@ -61,6 +61,7 @@ import { setActiveCustomTeamLogos } from './utils/customTeamLogoRegistry';
 import {
   setActiveCustomTeamNames,
   subscribeCustomTeamNames,
+  syncTeamNameAliases,
 } from './utils/customTeamNameRegistry';
 import { syncExpansionClubIdentity } from './utils/expansionClubSync';
 import { useMobileUi } from './hooks/useMobileUi';
@@ -174,6 +175,7 @@ export default function App() {
     const isCareerActiveScreen =
       screen === 'CAREER' || screen === 'CLUB_INTRO' || screen === 'GM_INAUGURATION';
     const activePatch = getActiveRosterPatch();
+    syncTeamNameAliases(isCareerActiveScreen ? activeCareer : null, extractPatchTeamNameMap(activePatch));
     if (isCareerActiveScreen && activeCareer) {
       setActiveCustomTeamLogos({
         ...(activePatch?.clubLogos ?? {}),

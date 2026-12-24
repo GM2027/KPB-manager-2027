@@ -30,6 +30,28 @@ const LEGACY_CLUB_TEXT: Partial<Record<TeamId, { full: string[]; nick: string[];
   SSG: { full: ['SSG 랜더스', 'SSG랜더스'], nick: ['랜더스'], bare: ['SSG'], stadium: ['인천SSG랜더스필드', '인천 SSG 랜더스필드', '랜더스필드'] },
 };
 
+/** 앱을 켰을 때의 가상 구단 기본 이름 (저장된 뉴스·기록 글에 들어 있는 이름) */
+export interface ClubTextNames {
+  name: string;
+  shortName: string;
+  stadium?: string;
+}
+const CLUB_IDS = Object.keys(LEGACY_CLUB_TEXT) as TeamId[];
+const VIRTUAL_CLUB_TEXT = snapshotClubText();
+/** 이 커리어에서 예전에 쓰던 구단명 (에디터 수정 이력·로스터 패치) */
+let clubAliases: Partial<Record<TeamId, ClubTextNames[]>> = {};
+/** 로스터 패치가 직접 준 치환 규칙과 그 시점의 구단명 */
+let externalBase: Partial<Record<TeamId, ClubTextNames>> | null = null;
+
+function snapshotClubText(): Partial<Record<TeamId, ClubTextNames>> {
+  return Object.fromEntries(
+    CLUB_IDS.map((tid) => [
+      tid,
+      { name: KBO_TEAMS[tid].name, shortName: KBO_TEAMS[tid].shortName, stadium: KBO_TEAMS[tid].stadium },
+    ])
+  );
+}
+
 const LEAGUE_RULES: BrandingTextRule[] = [
   { from: 'KBO 리그', to: 'KPB 리그' },
   { from: 'KBO리그', to: 'KPB 리그' },
@@ -106,6 +128,89 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+interface RenamePass {
+  re: RegExp;
+  map: Map<string, string>;
+}
+let renamePass: RenamePass | null = null;
+/** 패치 규칙이 에디터로 고친 이름을 다시 덮지 않도록 보호하는 정규식 */
+let editedNameRe: RegExp | null = null;
+
+/**
+ * 에디터로 구단명을 바꾸기 전에 만들어진 글(뉴스·이적 기록·세이브 이름)의 예전 이름 → 현재 이름.
+ * 현재 쓰는 이름은 그대로 두는 항목으로 함께 넣어 긴 이름부터 한 번에 맞추므로,
+ * 구장명 '대전 호크스 파크' 안의 '호크스' 같은 부분은 바뀌지 않는다.
+ */
+function rebuildRenamePass(): void {
+  const map = new Map<string, string>();
+  const strict = new Set<string>();
+  const edited: string[] = [];
+  const cities = new Set(Object.values(KBO_TEAMS).map((t) => t?.city));
+  for (const tid of CLUB_IDS) {
+    const cur = KBO_TEAMS[tid];
+    const base = externalBase ? externalBase[tid] : VIRTUAL_CLUB_TEXT[tid];
+    const isEdited =
+      !base || base.name !== cur.name || base.shortName !== cur.shortName || base.stadium !== cur.stadium;
+    if (externalBase) {
+      if (!isEdited) continue;
+      edited.push(cur.name, cur.shortName, cur.stadium);
+    }
+    const add = (from: string | undefined, to: string, isAlias: boolean) => {
+      const f = from?.trim();
+      if (!f || f.length < 2 || f === to || cities.has(f) || map.has(f)) return;
+      map.set(f, to);
+      if (isAlias) strict.add(f);
+    };
+    const sources: [ClubTextNames | undefined, boolean][] = [
+      [VIRTUAL_CLUB_TEXT[tid], false],
+      [base, true],
+      ...(clubAliases[tid] ?? []).map((a): [ClubTextNames, boolean] => [a, true]),
+    ];
+    for (const [src, isAlias] of sources) {
+      add(src?.name, cur.name, isAlias);
+      add(src?.stadium, cur.stadium, isAlias);
+      add(src?.shortName, cur.shortName, isAlias);
+    }
+  }
+  const hasRename = map.size > 0;
+  for (const tid of CLUB_IDS) {
+    const cur = KBO_TEAMS[tid];
+    for (const s of [cur.name, cur.shortName, cur.stadium]) if (s) map.set(s, s);
+  }
+  const toPattern = (s: string) => {
+    const tail = /[A-Za-z0-9]$/.test(s)
+      ? '(?![A-Za-z0-9])'
+      : strict.has(s)
+        ? `(?![가-힣](?<![${KOREAN_PARTICLES}]))`
+        : '';
+    return `${escapeRe(s)}${tail}`;
+  };
+  renamePass = hasRename
+    ? {
+        re: new RegExp(
+          `(?<![가-힣A-Za-z0-9])(?:${[...map.keys()].sort((a, b) => b.length - a.length).map(toPattern).join('|')})`,
+          'g'
+        ),
+        map,
+      }
+    : null;
+  const editedTexts = [...new Set(edited.filter(Boolean))].sort((a, b) => b.length - a.length);
+  editedNameRe = editedTexts.length ? new RegExp(`(${editedTexts.map(escapeRe).join('|')})`) : null;
+}
+
+function applyRename(text: string): string {
+  const pass = renamePass;
+  if (!pass) return text;
+  return text.replace(pass.re, (hit) => pass.map.get(hit) ?? hit);
+}
+
+/** 이 커리어에서 예전에 쓰던 구단명 목록 갱신 (저장된 글을 현재 이름으로 보여주기 위함) */
+export function setClubNameAliases(aliases: Partial<Record<TeamId, ClubTextNames[]>>): void {
+  if (JSON.stringify(aliases) === JSON.stringify(clubAliases)) return;
+  clubAliases = aliases;
+  syncBrandingGuardWithActiveTeams();
+}
+
 export function setBrandingTextRules(rules: BrandingTextRule[]): void {
   compiled = rules
     .filter((r) => r.from && r.from !== r.to)
@@ -124,6 +229,17 @@ export function setBrandingTextRules(rules: BrandingTextRule[]): void {
 
 /** 문자열 하나에 브랜딩 규칙 적용 (캔버스 글자·알림 등 DOM 밖 표시에도 사용 가능) */
 export function applyBrandingText(text: string): string {
+  if (!text) return text;
+  if (externalBase) {
+    if (!renamePass) return applyRules(text);
+    const parts = editedNameRe ? text.split(editedNameRe) : [text];
+    // split 의 홀수 칸 = 에디터로 고친 현재 이름 → 패치 규칙을 적용하지 않음
+    return applyRename(parts.map((s, i) => (i % 2 ? s : applyRules(s))).join(''));
+  }
+  return applyRules(applyRename(text));
+}
+
+function applyRules(text: string): string {
   if (!quick || !text || !quick.test(text)) return text;
   let out = text;
   for (const { re, rule } of compiled) {
@@ -212,7 +328,9 @@ export function installBrandingTextGuard(root: HTMLElement = document.body): voi
 /** 커스텀 패치·에디터 구단명 적용·해제 후 규칙을 다시 만들고 화면 전체를 다시 검사 */
 export function refreshBrandingTextGuard(rules?: BrandingTextRule[]): void {
   usingCustomExternalRules = rules !== undefined;
+  externalBase = usingCustomExternalRules ? snapshotClubText() : null;
   setBrandingTextRules(rules ?? buildDefaultBrandingRules());
+  rebuildRenamePass();
   if (typeof document !== 'undefined' && document.body) {
     fixTree(document.body);
     document.title = applyBrandingText(document.title);
@@ -221,8 +339,8 @@ export function refreshBrandingTextGuard(rules?: BrandingTextRule[]): void {
 
 /** 에디터 구단명 변경 시 기본 브랜딩 가드 규칙을 최신 구단명에 맞춰 즉시 재동기화 */
 export function syncBrandingGuardWithActiveTeams(): void {
-  if (usingCustomExternalRules) return;
-  setBrandingTextRules(buildDefaultBrandingRules());
+  if (!usingCustomExternalRules) setBrandingTextRules(buildDefaultBrandingRules());
+  rebuildRenamePass();
   if (typeof document !== 'undefined' && document.body) {
     fixTree(document.body);
   }

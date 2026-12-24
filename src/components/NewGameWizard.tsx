@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { getCustomTeamLogosSnapshot, subscribeCustomTeamLogos } from '../utils/customTeamLogoRegistry';
+import { isTeamNameCustomized } from '../utils/customTeamNameRegistry';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lock, MapPin, Play, Shield, Sliders, Trophy, Unlock, Wallet, Home, Gauge, X } from 'lucide-react';
 import { TEAM_STARTING_CASH_BILLION } from '../data/financesData';
 import { FINAL_STANDINGS_2026_ORDER, HISTORICAL_BASELINE_CHAMPIONS, KBO_TEAMS } from '../data/kboTeams';
@@ -101,6 +103,13 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
   const defaultClubSelectBannerSrc = resolvePublicAssetUrl('/cinematics/gmflow/choose-your-club.webp');
   const clubSelectBannerSrc =
     customClubSelectImage && !customBannerFailed ? customClubSelectImage : defaultClubSelectBannerSrc;
+  const customLogos = useSyncExternalStore(
+    subscribeCustomTeamLogos,
+    getCustomTeamLogosSnapshot,
+    getCustomTeamLogosSnapshot
+  );
+  /** 기본 깃발 그림에는 기본 로고가 그려져 있으므로, 로고·구단명을 바꾼 구단은 깃발 위에 새 로고를 덧그림 */
+  const usesDefaultBanner = clubSelectBannerSrc === defaultClubSelectBannerSrc;
   const [selectedTeam, setSelectedTeam] = useState<TeamId>('삼성');
   const [gmName, setGmName] = useState('');
   const [difficulty, setDifficulty] = useState<GameDifficulty>('어려움');
@@ -237,7 +246,19 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
                     aria-label={`${KBO_TEAMS[tid].name} 선택`}
                     className="absolute top-[37%] h-[40%] w-[8.8%] -translate-x-1/2 rounded-sm cursor-pointer transition-all duration-200 hover:bg-white/10 hover:shadow-[0_0_26px_rgba(255,255,255,0.35)]"
                     style={{ left: `${x}%`, boxShadow: active ? `0 0 0 3px ${c.bright}, 0 0 30px 4px ${c.bright}aa` : undefined }}
-                  />
+                  >
+                    {usesDefaultBanner && (customLogos[tid] || isTeamNameCustomized(tid)) && (
+                      <span
+                        className="absolute inset-x-0 top-[7%] -bottom-[6%] flex flex-col items-center justify-center gap-[6%] pointer-events-none"
+                        style={{ background: `linear-gradient(100deg, ${c.secondary}, ${c.primary} 45%, ${c.secondary})` }}
+                      >
+                        <TeamLogo teamId={tid} size="xl" bare className="!w-[92%] !h-auto aspect-square" />
+                        <span className="px-1 text-center text-[clamp(10px,1.5vw,26px)] font-black leading-tight text-white drop-shadow">
+                          {KBO_TEAMS[tid].shortName}
+                        </span>
+                      </span>
+                    )}
+                  </button>
                 );
               })}
             </div>
@@ -390,7 +411,7 @@ export const NewGameWizard: React.FC<NewGameWizardProps> = ({
                     )}
                     <div className="animate-[ngFadeUp_480ms_ease-out_180ms_both]">
                       <div className="flex items-center gap-3 flex-wrap"><div className="text-[clamp(28px,3.4vw,42px)] font-black italic tracking-tight text-white leading-none drop-shadow">{teamInfo.name}</div><ChampionshipBadge tone="white" count={newGameTitleCount(selectedTeam)} textClassName="text-base" /></div>
-                      <div className="mt-2 text-sm sm:text-lg font-bold italic tracking-wide text-slate-400 uppercase">{teamEnglishName(selectedTeam)}</div>
+                      <div className="mt-2 text-sm sm:text-lg font-bold italic tracking-wide text-slate-400 uppercase">{teamEnglishName(selectedTeam) !== teamInfo.name.toUpperCase() ? teamEnglishName(selectedTeam) : teamInfo.shortName}</div>
                     </div>
                     <dl className="divide-y divide-white/10 text-[13px] sm:text-[15px] animate-[ngFadeUp_480ms_ease-out_260ms_both]">
                       {[

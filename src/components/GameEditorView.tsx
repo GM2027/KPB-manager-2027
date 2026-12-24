@@ -114,6 +114,7 @@ import {
   CustomTeamLogoMap,
   formatEditorImageSummary,
   isValidEditorImageUrl,
+  canLoadImageUrl,
   processUploadedImageFile,
   setActiveCustomTeamLogos,
 } from '../utils/customTeamLogoRegistry';
@@ -461,6 +462,10 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     setLocalNotice(null);
   };
 
+  /** 적용 중인 로스터 패치(ZIP)의 구단명·로고 = 에디터에서 고치지 않은 구단의 기본값 */
+  const activePatchNames = extractPatchTeamNameMap(getActiveRosterPatch());
+  const activePatchLogos: CustomTeamLogoMap = getActiveRosterPatch()?.clubLogos ?? {};
+
   const syncActiveTeamIdentityWithPatch = (
     logos?: CustomTeamLogoMap,
     names?: CustomTeamNameMap
@@ -480,8 +485,11 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     }
   };
 
+  /** 저장에 실패하면 화면만 바뀌고 새 게임에는 빠지는 일이 없도록 오류를 던진다 */
   const persistPreGameUpdate = (nextWorkspace: CareerSave, nextStore: PreGameEditorStore) => {
-    savePreGameEditorStore(nextStore);
+    if (!savePreGameEditorStore(nextStore)) {
+      throw new Error('브라우저 저장 공간이 부족해 저장하지 못했습니다. 더 작은 이미지를 쓰거나 기존 로고·사진을 줄인 뒤 다시 시도해 주세요.');
+    }
     setPreGameStore(nextStore);
     setPreGameWorkspace(nextWorkspace);
     syncActiveTeamIdentityWithPatch(
@@ -489,6 +497,16 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       nextStore.clubNameOverrides ?? {}
     );
     onPreGameStoreChanged?.(nextStore);
+  };
+
+  const tryPersistPreGameUpdate = (nextWorkspace: CareerSave, nextStore: PreGameEditorStore): boolean => {
+    try {
+      persistPreGameUpdate(nextWorkspace, nextStore);
+      return true;
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '프리게임 저장 오류', 'error');
+      return false;
+    }
   };
 
   // 선수 프로필 이미지 파일 업로드 (투명 PNG/WebP 지원 · 자동 리사이즈)
@@ -555,7 +573,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       notify(
         trimmed
           ? `${KBO_TEAMS[teamId].name} 구단 로고가 변경되었습니다.`
-          : `${KBO_TEAMS[teamId].name} 구단 로고가 기본 로고로 복원되었습니다.`,
+          : `${KBO_TEAMS[teamId].name} 구단 로고가 ${activePatchLogos[teamId] ? '로스터 패치 로고' : '기본 로고'}로 복원되었습니다.`,
         'success'
       );
     } catch (err) {
@@ -563,10 +581,33 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
     }
   };
 
+  /** 주소로 입력한 로고는 실제로 열리는 이미지인지 먼저 확인 */
+  const handleApplyTeamLogoUrl = async (teamId: TeamId, url: string) => {
+    const trimmed = url.trim();
+    if (isValidEditorImageUrl(trimmed) && !trimmed.startsWith('data:')) {
+      setUploadingMediaKey(`logo-${teamId}`);
+      const ok = await canLoadImageUrl(trimmed);
+      setUploadingMediaKey(null);
+      if (!ok) {
+        notify('이 주소에서 이미지를 불러오지 못했습니다. 이미지 파일을 직접 가리키는 주소인지 확인하거나 파일로 업로드해 주세요.', 'error');
+        return;
+      }
+    }
+    handleApplyTeamLogo(teamId, trimmed);
+  };
+
   // 구단명·약칭·홈구장명 저장 (INGAME: 현재 세이브 즉시 반영 / PREGAME: 프리게임 오버라이드 저장 · 빈칸이면 기본값 복원)
   const handleApplyTeamName = (teamId: TeamId, name: string, shortName: string, stadium?: string) => {
     try {
-      const { nextCareer, logEntry } = applyTeamNameEditToCareer(activeCareer, teamId, name, shortName, mode, stadium);
+      const { nextCareer, logEntry } = applyTeamNameEditToCareer(
+        activeCareer,
+        teamId,
+        name,
+        shortName,
+        mode,
+        stadium,
+        activePatchNames[teamId]
+      );
       const entry = nextCareer.customTeamNames?.[teamId] ?? null;
       if (mode === 'INGAME') {
         syncActiveTeamIdentityWithPatch(undefined, nextCareer.customTeamNames ?? {});
@@ -1141,10 +1182,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       gmDismissalDisabled: enabled,
       updatedAt: new Date().toISOString(),
     };
-    persistPreGameUpdate(
-      { ...activeCareer, gmDismissalDisabled: enabled || undefined },
-      nextStore
-    );
+    if (!tryPersistPreGameUpdate({ ...activeCareer, gmDismissalDisabled: enabled || undefined }, nextStore)) return;
     notify(
       enabled ? '새 게임에 해고 금지 모드를 적용합니다.' : '새 게임의 해고 금지 모드를 해제했습니다.',
       'success'
@@ -1165,10 +1203,11 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       notify(`한 시즌 APB 포스팅 한도를 ${limit}명으로 변경했습니다.`, 'success');
       return;
     }
-    persistPreGameUpdate(
+    const saved = tryPersistPreGameUpdate(
       { ...activeCareer, maxMlbPostingsPerSeason: limit },
       { ...preGameStore, maxMlbPostingsPerSeason: limit, updatedAt: new Date().toISOString() }
     );
+    if (!saved) return;
     notify(`새 게임의 한 시즌 APB 포스팅 한도를 ${limit}명으로 설정했습니다.`, 'success');
   };
 
@@ -1201,10 +1240,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
       [key]: enabled,
       updatedAt: new Date().toISOString(),
     };
-    persistPreGameUpdate(
-      { ...activeCareer, [key]: enabled || undefined },
-      nextStore
-    );
+    if (!tryPersistPreGameUpdate({ ...activeCareer, [key]: enabled || undefined }, nextStore)) return;
     notify(
       enabled ? `새 게임에 ${label}을(를) 적용합니다.` : `새 게임의 ${label}을(를) 해제했습니다.`,
       'success'
@@ -4365,7 +4401,10 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                           clubLogoOverrides: {},
                           history: [...addedLogs, ...preGameStore.history].slice(0, 120),
                         };
-                        persistPreGameUpdate(workingCareer, nextStore);
+                        if (!tryPersistPreGameUpdate(workingCareer, nextStore)) {
+                          setPendingConfirm(null);
+                          return;
+                        }
                       }
                       setPendingConfirm(null);
                       notify(`${targets.length}개 구단 로고를 모두 기본 로고로 복원했습니다.`, 'success');
@@ -4401,7 +4440,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                       <TeamLogo
                         teamId={tid}
                         size="xl"
-                        overrideUrl={hasCustom ? customUrl : null}
+                        overrideUrl={hasCustom ? customUrl : activePatchLogos[tid] ?? null}
                       />
                       <span
                         className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
@@ -4410,7 +4449,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                             : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                         }`}
                       >
-                        {hasCustom ? '사용자 로고' : '기본 로고'}
+                        {hasCustom ? '사용자 로고' : activePatchLogos[tid] ? '패치 로고' : '기본 로고'}
                       </span>
                     </div>
 
@@ -4423,7 +4462,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                           <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                             {hasCustom
                               ? formatEditorImageSummary(customUrl)
-                              : `${team.shortName} · 기본 공식 엠블럼`}
+                              : `${team.shortName} · ${activePatchLogos[tid] ? '로스터 패치 로고' : '기본 공식 엠블럼'}`}
                           </div>
                         </div>
                         {hasCustom && (
@@ -4439,11 +4478,12 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                       </div>
 
                       {isTeamNameEditable(tid) && (() => {
-                        const defName = getDefaultTeamName(tid) ?? {
+                        const appDefName = getDefaultTeamName(tid) ?? {
                           name: team.name,
                           shortName: team.shortName,
                           stadium: team.stadium,
                         };
+                        const defName = { ...appDefName, ...(activePatchNames[tid] ?? {}) };
                         const customName = activeCustomTeamNamesMap[tid];
                         const currentDisplayName = customName?.name ?? team.name;
                         const currentDisplayShort = customName?.shortName ?? team.shortName;
@@ -4464,7 +4504,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                           }
                         };
                         return (
-                          <div className="space-y-1.5" data-testid={`team-name-editor-${tid}`}>
+                          <div className="space-y-1.5" data-brand-raw="true" data-testid={`team-name-editor-${tid}`}>
                             <div className="flex items-center gap-1.5">
                               <input
                                 type="text"
@@ -4555,8 +4595,8 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                         </div>
                         <button
                           type="button"
-                          disabled={!urlVal.trim()}
-                          onClick={() => handleApplyTeamLogo(tid, urlVal)}
+                          disabled={!urlVal.trim() || isUploading}
+                          onClick={() => void handleApplyTeamLogoUrl(tid, urlVal)}
                           className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 font-bold shrink-0 text-[11px]"
                         >
                           적용
@@ -4940,7 +4980,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           {historyList.length === 0 ? (
             <div className="py-10 text-center text-slate-500">아직 기록된 에디터 수정 내역이 없습니다.</div>
           ) : (
-            <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1" data-brand-raw="true">
               {historyList.map((entry, idx) => (
                 <div
                   key={entry.id}

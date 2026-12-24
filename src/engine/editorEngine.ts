@@ -2055,16 +2055,26 @@ export function syncTeamStadiumNameInCareerInPlace(
   }
 }
 
-/** 구단명·약칭·홈구장명 변경 또는 기본값 복원 (빈 문자열이면 해당 항목 기본값 복원) */
+/** 세이브 이름에 들어 있는 내 구단명을 새 이름으로 교체 (사용자가 직접 지은 이름은 그대로) */
+function renameClubInCareerLabelInPlace(career: CareerSave, teamId: TeamId, from: string, to: string): void {
+  if (teamId !== career.playerTeamId || !from || from === to) return;
+  if (career.label?.includes(from)) career.label = career.label.replace(from, to);
+}
+
+/**
+ * 구단명·약칭·홈구장명 변경 또는 기본값 복원 (빈 문자열이면 해당 항목 기본값 복원)
+ * @param patchBase 로스터 패치가 적용 중일 때 그 패치의 구단명 (이 값을 기본값으로 삼음)
+ */
 export function applyTeamNameEditToCareer(
   career: CareerSave,
   teamId: TeamId,
   name: string,
   shortName: string,
   mode: 'PREGAME' | 'INGAME',
-  stadium?: string
+  stadium?: string,
+  patchBase?: { name: string; shortName: string; stadium?: string } | null
 ): { nextCareer: CareerSave; logEntry: EditorChangeLogEntry } {
-  const def =
+  const appDef =
     teamId === '신생' && career.expansion?.profile
       ? {
           name: career.expansion.profile.name,
@@ -2072,7 +2082,15 @@ export function applyTeamNameEditToCareer(
           stadium: career.expansion.profile.stadiumName || KBO_TEAMS['신생']?.stadium || '신생 구장',
         }
       : getDefaultTeamName(teamId);
-  if (!def) throw new Error('해당 구단의 구단명·구장명을 변경할 수 없습니다.');
+  if (!appDef) throw new Error('해당 구단의 구단명·구장명을 변경할 수 없습니다.');
+  const def =
+    teamId !== '신생' && patchBase
+      ? {
+          name: patchBase.name || appDef.name,
+          shortName: patchBase.shortName || appDef.shortName,
+          stadium: patchBase.stadium || appDef.stadium,
+        }
+      : appDef;
   const trimmedName = name.trim();
   const trimmedShort = shortName.trim();
   const hasStadiumArg = stadium !== undefined;
@@ -2088,7 +2106,9 @@ export function applyTeamNameEditToCareer(
   }
   const prev = career.customTeamNames?.[teamId] ?? null;
   const curStadiumId = career.stadiumSystem?.teamOps?.[teamId]?.currentStadiumId;
-  const currentSystemStadium = curStadiumId ? career.stadiumSystem?.stadiums?.[curStadiumId]?.name : undefined;
+  const savedStadium = curStadiumId ? career.stadiumSystem?.stadiums?.[curStadiumId]?.name : undefined;
+  // 구장 데이터가 앱 기본 이름 그대로면 '따로 고친 구장명'이 아님 (패치 적용 중에는 패치 구장명이 현재 이름)
+  const currentSystemStadium = savedStadium === appDef.stadium ? undefined : savedStadium;
   const currentEffectiveName = prev?.name ?? def.name;
   const currentEffectiveShort = prev?.shortName ?? def.shortName;
   const currentEffectiveStadium = prev?.stadium ?? currentSystemStadium ?? def.stadium;
@@ -2109,7 +2129,9 @@ export function applyTeamNameEditToCareer(
     : {
         name: resolvedName,
         shortName: resolvedShort,
-        ...(resolvedStadium !== def.stadium || teamId === '신생' ? { stadium: resolvedStadium } : {}),
+        ...(resolvedStadium !== appDef.stadium || def.stadium !== appDef.stadium || teamId === '신생'
+          ? { stadium: resolvedStadium }
+          : {}),
       };
   if (
     resolvedName === currentEffectiveName &&
@@ -2147,6 +2169,7 @@ export function applyTeamNameEditToCareer(
     next.expansion.profile.shortName = resolvedShort;
   }
   syncTeamStadiumNameInCareerInPlace(next, teamId, resolvedStadium);
+  renameClubInCareerLabelInPlace(next, teamId, currentEffectiveName, resolvedName);
 
   const diffs: EditorChangeLogEntry['diffs'] = [];
   if (resolvedName !== currentEffectiveName || resolvedShort !== currentEffectiveShort) {
@@ -2319,16 +2342,15 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     const prevName = (latest.prevSnapshot as { name: string; shortName: string; stadium?: string } | null | undefined) ?? null;
     const def = getDefaultTeamName(tid);
     if (!next.customTeamNames) next.customTeamNames = {};
-    if (
-      prevName &&
-      !(tid !== '신생' && def && prevName.name === def.name && prevName.shortName === def.shortName && (!prevName.stadium || prevName.stadium === def.stadium))
-    ) {
+    const undoneName = next.customTeamNames[tid]?.name ?? KBO_TEAMS[tid].name;
+    if (prevName) {
       next.customTeamNames[tid] = { ...prevName };
     } else {
       delete next.customTeamNames[tid];
     }
     const restoredStadium = prevName?.stadium ?? def?.stadium;
     if (restoredStadium) syncTeamStadiumNameInCareerInPlace(next, tid, restoredStadium);
+    renameClubInCareerLabelInPlace(next, tid, undoneName, prevName?.name ?? def?.name ?? undoneName);
     if (tid === '신생' && next.expansion?.profile && prevName) {
       next.expansion.profile.name = prevName.name;
       next.expansion.profile.shortName = prevName.shortName;
@@ -2500,6 +2522,8 @@ export function restoreAllEditorOriginalsInCareer(career: CareerSave): CareerSav
     for (const [tidKey, origName] of Object.entries(origs.teamNames)) {
       const tid = tidKey as TeamId;
       const def = getDefaultTeamName(tid);
+      const editedName = next.customTeamNames[tid]?.name ?? KBO_TEAMS[tid].name;
+      renameClubInCareerLabelInPlace(next, tid, editedName, origName?.name ?? def?.name ?? editedName);
       if (origName) next.customTeamNames[tid] = { ...origName };
       else delete next.customTeamNames[tid];
       if (tid === '신생' && next.expansion?.profile && origName) {
@@ -2685,13 +2709,14 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
       const def = getDefaultTeamName(tidKey);
       if (entry && def && (entry.name?.trim() || entry.shortName?.trim() || entry.stadium?.trim())) {
         if (!career.customTeamNames) career.customTeamNames = {};
-        const resolvedStadium = entry.stadium?.trim() || def.stadium;
+        const patchedStadium = career.customTeamNames[tidKey]?.stadium;
+        const resolvedStadium = entry.stadium?.trim() || patchedStadium || def.stadium;
         career.customTeamNames[tidKey] = {
           name: entry.name?.trim() || def.name,
           shortName: entry.shortName?.trim() || def.shortName,
           ...(resolvedStadium !== def.stadium ? { stadium: resolvedStadium } : {}),
         };
-        if (resolvedStadium !== def.stadium) {
+        if (resolvedStadium !== def.stadium || patchedStadium) {
           syncTeamStadiumNameInCareerInPlace(career, tidKey, resolvedStadium);
         }
         appliedCount += 1;

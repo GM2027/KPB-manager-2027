@@ -1,4 +1,5 @@
 import { FuturesTeamId } from '../types/kbo';
+import { resolvePublicAssetUrl } from './assetUrl';
 
 export type CustomTeamLogoMap = Partial<Record<FuturesTeamId, string>>;
 
@@ -75,6 +76,32 @@ export function isValidEditorImageUrl(raw: string): boolean {
   return false;
 }
 
+/** 입력한 이미지 주소가 실제로 열리는지 확인 (웹페이지 주소·차단된 이미지를 로고로 저장하는 것 방지) */
+export function canLoadImageUrl(url: string, timeoutMs = 10_000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = window.setTimeout(() => resolve(false), timeoutMs);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(true);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(false);
+    };
+    img.src = resolvePublicAssetUrl(url.trim());
+  });
+}
+
+const IMAGE_TYPE_BY_EXT: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  svg: 'image/svg+xml',
+};
+
 /**
  * Diff/히스토리 표시용 짧은 이미지 라벨 생성 (긴 Base64 문자열 UI 노출 방지)
  */
@@ -103,9 +130,12 @@ export interface ProcessImageOptions {
  * - 프로필 사진(최대 320×400) / 구단 로고(최대 256×256) 모두 선명하게 유지하면서 저장 용량 최적화
  */
 export async function processUploadedImageFile(
-  file: File,
+  rawFile: File,
   options: ProcessImageOptions
 ): Promise<string> {
+  // PC 설정에 따라 파일 형식이 비어 오는 경우 확장자로 판별
+  const extType = IMAGE_TYPE_BY_EXT[rawFile.name.split('.').pop()?.toLowerCase() ?? ''];
+  const file = !rawFile.type && extType ? new File([rawFile], rawFile.name, { type: extType }) : rawFile;
   const maxRawBytes = options.maxRawFileBytes ?? 10 * 1024 * 1024;
   if (!file.type.startsWith('image/')) {
     throw new Error('이미지 파일(PNG, JPG, WebP, GIF, SVG)만 업로드할 수 있습니다.');
@@ -167,9 +197,9 @@ export async function processUploadedImageFile(
     return canvas.toDataURL('image/jpeg', 0.86);
   }
   const png = canvas.toDataURL('image/png');
-  // PNG가 지나치게 크면(예: 220KB 초과) 투명 지원 WebP로 한 번 더 경량화
-  if (png.length > 300_000) {
-    const webp = canvas.toDataURL('image/webp', 0.88);
+  // PNG가 크면 투명 지원 WebP로 경량화 (10개 구단 로고를 모두 바꿔도 브라우저 저장 한도를 넘지 않게)
+  if (png.length > 90_000) {
+    const webp = canvas.toDataURL('image/webp', 0.92);
     if (webp.startsWith('data:image/webp') && webp.length < png.length) {
       return webp;
     }

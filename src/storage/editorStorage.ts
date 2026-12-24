@@ -60,18 +60,34 @@ export function loadPreGameEditorStore(): PreGameEditorStore {
   }
 }
 
-export function savePreGameEditorStore(store: PreGameEditorStore): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    const payload: PreGameEditorStore = {
-      ...store,
-      version: 1,
-      updatedAt: new Date().toISOString(),
-    };
-    window.localStorage.setItem(PREGAME_EDITOR_STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore quota errors cleanly
+/**
+ * 프리게임 에디터 저장. 저장 공간이 모자라면 이력에 남은 이전 이미지 → 이력 전체 순으로 줄여 다시 시도한다.
+ * @returns 실제로 저장됐는지 (false = 새 게임에 반영되지 않으므로 사용자에게 알려야 함)
+ */
+export function savePreGameEditorStore(store: PreGameEditorStore): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return true;
+  const isImageHistory = (h: PreGameEditorStore['history'][number]) =>
+    typeof h.prevSnapshot === 'string' && h.prevSnapshot.startsWith('data:');
+  const attempts = [
+    () => store.history,
+    () => store.history.filter((h) => !isImageHistory(h)),
+    () => [],
+  ];
+  for (const historyOf of attempts) {
+    try {
+      const payload: PreGameEditorStore = {
+        ...store,
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        history: historyOf(),
+      };
+      window.localStorage.setItem(PREGAME_EDITOR_STORAGE_KEY, JSON.stringify(payload));
+      return true;
+    } catch {
+      // 저장 공간 부족: 이력을 줄여 다시 시도
+    }
   }
+  return false;
 }
 
 export function resetPreGameEditorStore(): PreGameEditorStore {

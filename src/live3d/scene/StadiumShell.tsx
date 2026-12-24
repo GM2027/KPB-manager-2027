@@ -8,6 +8,10 @@
  *  3) 모델 그라운드(담장 안)는 절차 그라운드 아래로 내려 숨긴다.
  * 관중 배치용 좌석 위치(윗면 삼각형)도 함께 계산한다.
  */
+import { KBO_TEAMS } from '../../data/kboTeams';
+import type { TeamId } from '../../types/kbo';
+import { getCustomTeamLogo } from '../../utils/customTeamLogoRegistry';
+import { isTeamNameCustomized } from '../../utils/customTeamNameRegistry';
 import { stadiumNameForShellMatch } from '../stadiumAlias';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
@@ -798,6 +802,8 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
                   sm.color.set(0xffffff);
                   sm.alphaTest = 0.5; // 로고 PNG 투명 부분만 잘라냄 (불투명 텍스처는 영향 없음)
                   sm.needsUpdate = true;
+                  const customLogo = customShellLogo(url);
+                  if (customLogo) applyCustomShellLogo(sm, customLogo);
                 }
               });
             }
@@ -807,7 +813,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
                 const cm = c as THREE.Mesh;
                 if (cm.isMesh && !Array.isArray(cm.material) && cm.material.name === o.ledMaterial) ledMesh = cm;
               });
-              if (ledMesh) model.add(buildScoreboardCrown(model, ledMesh, o.scoreboardCrown.text, base + 'titans_emblem.png'));
+              if (ledMesh) model.add(buildScoreboardCrown(model, ledMesh, shellClubText(o.scoreboardCrown.text), resolvePublicAssetUrl(getCustomTeamLogo('롯데') ?? '') || base + 'titans_emblem.png'));
             }
             if (o.retexture?.length) {
               const loader = new THREE.TextureLoader();
@@ -878,7 +884,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
                 const m = c as THREE.Mesh;
                 if (!m.isMesh || Array.isArray(m.material) || m.material.name !== db.material) return;
                 const sm = m.material as THREE.MeshPhongMaterial;
-                sm.map = dugoutBannerTexture(db.text);
+                sm.map = dugoutBannerTexture(shellClubText(db.text));
                 sm.color.set(0xffffff);
                 sm.needsUpdate = true;
               });
@@ -1526,12 +1532,63 @@ async function applyVirtualSkin(root: THREE.Object3D, key: string): Promise<void
   });
   await Promise.all(jobs);
 }
+/** 구장 모델에 붙는 구단 로고 파일 → 구단 */
+const LOGO_FILE_TEAM: Record<string, TeamId> = {
+  '/logos/hd/LG.png': 'LG',
+  '/logos/hd/OB.png': '두산',
+  '/logos/hd/SK.png': 'SSG',
+  '/logos/hd/WO.png': '키움',
+  '/logos/hd/HH.png': '한화',
+  '/logos/hd/NC.png': 'NC',
+  '/logos/hd/LT.png': '롯데',
+  '/logos/hd/HT.png': 'KIA',
+  '/logos/hd/KT.png': 'KT',
+  '/logos/hd/SS.png': '삼성',
+};
+
+/** 에디터·로스터 패치로 바꾼 구단 로고 (없으면 undefined) */
+function customShellLogo(url: string): string | undefined {
+  const tid = LOGO_FILE_TEAM[url];
+  return tid ? getCustomTeamLogo(tid) : undefined;
+}
+
+/** 바꾼 로고·구단명이 달라지면 구장 모델을 새로 만들도록 캐시 키에 붙임 */
+function shellIdentityKey(o: NonNullable<ShellConfig['originalObj']>): string {
+  const logos = Object.values(o.textureOverrides ?? {}).map((u) => customShellLogo(u) ?? '');
+  return [...logos, o.scoreboardCrown ? shellClubText(o.scoreboardCrown.text) : ''].join('|');
+}
+
+/** 전광판 간판·더그아웃 띠 글자: 롯데 구장만 구단명이 들어가며, 구단명을 바꾸면 바꾼 이름 사용 */
+function shellClubText(text: string): string {
+  return isTeamNameCustomized('롯데') ? KBO_TEAMS['롯데'].name : text;
+}
+
+/** 사용자 로고를 비율 유지한 정사각형으로 그려 재질에 입힘 (불러오지 못하면 기본 로고 유지) */
+function applyCustomShellLogo(mat: THREE.MeshPhongMaterial, url: string): void {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const w = img.naturalWidth || 512;
+    const h = img.naturalHeight || 512;
+    const k = Math.min(512 / w, 512 / h);
+    c.getContext('2d')!.drawImage(img, (512 - w * k) / 2, (512 - h * k) / 2, w * k, h * k);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    mat.map = tex;
+    mat.needsUpdate = true;
+  };
+  img.src = resolvePublicAssetUrl(url);
+}
+
 const VIRTUAL_SKIN_VERSION = 1;
 const cache = new Map<string, Promise<THREE.Group>>();
 function loadShell(key: string, lod = 0): Promise<THREE.Group> {
   const cfg = SHELLS[key];
   const file = cfg.native ? cfg.native.lodFiles[Math.max(0, Math.min(2, lod))] : cfg.file;
-  const ck = `${key}@${file}`;
+  const ck = `${key}@${file}${cfg.originalObj ? `@${shellIdentityKey(cfg.originalObj)}` : ''}`;
   const hit = cache.get(ck);
   if (hit) return hit;
   if (cfg.originalObj) {

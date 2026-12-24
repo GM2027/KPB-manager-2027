@@ -1,4 +1,5 @@
 import { KBO_TEAMS, normalizeChampionHistory } from '../data/kboTeams';
+import { isTeamNameCustomized } from '../utils/customTeamNameRegistry';
 import { CLUB_CHAMPIONSHIP_BASELINE_2025 } from '../data/realKboHistories';
 import { CareerSave, ChampionEventState, ChampionRecord, TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
@@ -488,7 +489,10 @@ export function buildChampionshipCinematicData(
   const runnerInfo = KBO_TEAMS[runnerUpTeamId];
   const championTeamName = expProfile?.name || champInfo.name;
   const championShortName = expProfile?.shortName || champInfo.shortName;
-  const championEnglishName = (expProfile?.englishName || TEAM_ENGLISH_NAMES[championTeamId]).toUpperCase();
+  const championEnglishName = (
+    expProfile?.englishName ||
+    (isTeamNameCustomized(championTeamId) ? champInfo.name : TEAM_ENGLISH_NAMES[championTeamId])
+  ).toUpperCase();
   const runnerUpTeamName = runnerUpExp?.name || runnerInfo.name;
   const runnerUpShortName = runnerUpExp?.shortName || runnerInfo.shortName;
 
