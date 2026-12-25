@@ -8957,8 +8957,8 @@ function runAllTests() {
     assert.equal(getPlayerFaCountdownInfo(hanwha97, choi)?.label, '올 시즌 후 FA', 'Final-year FA multi-year contract must show 올 시즌 후 FA');
     assert.equal(getPlayerFaCountdownInfo(hanwha97, roh)?.label, '올 시즌 후 FA', '7th-year new FA candidate finishing 8th season must unify to 올 시즌 후 FA');
 
-    // (b) New 2027 career: final-year FA multi-year (임찬균) & 7th-year new FA (신민제) both show '올 시즌 후 FA';
-    // 2-year remaining multi-year (최진, ~2028) & 6th-year new FA (구본현) both show 'FA까지 2년'
+    // (b) New 2027 career: final-year FA multi-year (임찬균) shows '올 시즌 후 FA';
+    // 2-year remaining multi-year (최진, ~2028) & 2-season-away new FA (신민제 6/8 · 대졸 구본현 5/7) show 'FA까지 2년'
     const lg97 = createNewCareer({ teamId: 'LG', gmName: 'FA표기검증', seed: 97001 });
     lg97.phase = 'REGULAR_SEASON';
     const kimJs = Object.values(lg97.players).find((p) => p.name === '김진승')!;
@@ -8968,11 +8968,11 @@ function runAllTests() {
     const choiJ = Object.values(lg97.players).find((p) => p.name === '최진' && p.teamId === 'SSG')!;
     assert.equal(getPlayerFaCountdownInfo(lg97, kimJs)?.label, '올 시즌 후 FA');
     assert.equal(getPlayerFaCountdownInfo(lg97, limCg)?.label, '올 시즌 후 FA');
-    assert.equal(getPlayerFaCountdownInfo(lg97, shinMj)?.label, 'FA까지 3년');
+    assert.equal(getPlayerFaCountdownInfo(lg97, shinMj)?.label, 'FA까지 2년');
     assert.equal(getPlayerFaCountdownInfo(lg97, choiJ)?.seasonsUntilFa, 2);
-    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.seasonsUntilFa, 3);
+    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.seasonsUntilFa, 2);
     assert.equal(getPlayerFaCountdownInfo(lg97, choiJ)?.label, 'FA까지 2년 (~2028)');
-    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.label, 'FA까지 3년');
+    assert.equal(getPlayerFaCountdownInfo(lg97, kooBh)?.label, 'FA까지 2년');
   }
 
   // =========================================================================
@@ -12406,14 +12406,14 @@ function runTwelfthPassAuditFixTests() {
   const kyg = Object.values(regFresh.players).find((p) => p.name === '김영균' && p.teamId === 'NC');
   if (kyg) {
     assert.ok(
-      (kyg.registrationDays ?? 0) <= kyg.serviceYears * 145 + (kyg.nationalTeamBonusDays ?? 0),
+      (kyg.registrationDays ?? 0) < (kyg.serviceYears + 1) * 145 + (kyg.nationalTeamBonusDays ?? 0),
       `Clamped player 김영균 must NOT have phantom +145 registrationDays on Day 1 (sy=${kyg.serviceYears}, reg=${kyg.registrationDays})`
     );
   }
   const cjy = Object.values(regFresh.players).find((p) => p.name === '최준영' && p.teamId === '롯데');
   if (cjy) {
     assert.ok(
-      (cjy.registrationDays ?? 0) <= cjy.serviceYears * 145 + (cjy.nationalTeamBonusDays ?? 0),
+      (cjy.registrationDays ?? 0) < (cjy.serviceYears + 1) * 145 + (cjy.nationalTeamBonusDays ?? 0),
       `Clamped player 최준영 must NOT have phantom +145 registrationDays on Day 1 (sy=${cjy.serviceYears}, reg=${cjy.registrationDays})`
     );
   }
@@ -14270,7 +14270,7 @@ function runNohSihwanNonFaMultiYearContractTests() {
   // (1) 신규 2027 커리어(한화·타 구단 모두)에서 노시훈의 11년 307억 비FA 다년계약 정확 반영 확인
   for (const teamId of ['한화', 'LG'] as const) {
     const c = createNewCareer({ teamId, gmName: '조유민검증', seed: 130001 });
-    assert.equal(c.databaseVersion, 'v61_2027_dec24_real_contracts');
+    assert.equal(c.databaseVersion, 'v62_2027_fa_service_time');
     const noh = Object.values(c.players).find((p) => p.name === '노시훈' && p.teamId === '한화');
     assert.ok(noh, `노시훈 must exist on Hanwha in new 2027 career (${teamId})`);
     assert.equal(noh!.contract.status, '확정');
@@ -14323,7 +14323,7 @@ function runNohSihwanNonFaMultiYearContractTests() {
     note: '2027 보류선수 (v18 재보정 DB)',
   };
   sanitizeCareerOvrPotInPlace(legacy2027);
-  assert.equal(legacy2027.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(legacy2027.databaseVersion, 'v62_2027_fa_service_time');
   assert.equal(legacyNoh.contract.years, 11);
   assert.equal(legacyNoh.contract.yearsRemaining, 11);
   assert.equal(legacyNoh.contract.totalValue, 307);
@@ -14543,7 +14543,7 @@ function runExpansionStadiumCompanyAndDraftFixesTests() {
   oldYsb.ootpRatings = undefined;
   oldYsb.pitchRepertoire = undefined;
   sanitizeCareerOvrPotInPlace(legacyYsbSave);
-  assert.equal(legacyYsbSave.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(legacyYsbSave.databaseVersion, 'v62_2027_fa_service_time');
   const migratedYsb = legacyYsbSave.players[ysb!.id];
   assert.equal(migratedYsb.ability, 63);
   assert.equal(migratedYsb.potential, 79);

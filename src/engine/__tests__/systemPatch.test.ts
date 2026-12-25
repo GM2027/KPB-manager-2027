@@ -1267,7 +1267,7 @@ function testAuditBugfixRegressions() {
     const loadedV50Raw = loadCareerById(legacyV49.careerId);
     assert.ok(loadedV50Raw, 'Migrated v49 save must load');
     const loadedV50: CareerSave = loadedV50Raw;
-    assert.equal(loadedV50.databaseVersion, 'v61_2027_dec24_real_contracts');
+    assert.equal(loadedV50.databaseVersion, 'v62_2027_fa_service_time');
     assert.equal(loadedV50.players['vfor-2027-SS-SP1'], undefined, 'Migrated save must not keep Samsung virtual foreigner');
     assert.equal(loadedV50.players['2027-SS-MATA']?.name, '브라이언 마타', 'Migrated save must include Bryan Mata on Samsung');
     for (const tid of ['삼성', 'KT', '두산', 'NC'] as const) {
@@ -1561,7 +1561,7 @@ function testReserveExclusionsAndLateFaSignings() {
     Object.values(c.teams).some((t) => [...t.lineupOrder, ...t.benchOrder, ...t.rotationOrder, ...t.bullpenOrder].includes(pid));
 
   const fresh = createNewCareer({ teamId: 'LG', gmName: 'v53검증', seed: 5301 });
-  assert.equal(fresh.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(fresh.databaseVersion, 'v62_2027_fa_service_time');
   for (const n of names) {
     const p = findDomestic(fresh, n);
     assert.ok(p, `${n} must exist`);
@@ -1632,7 +1632,7 @@ function testReserveExclusionsAndLateFaSignings() {
   old.teams.KIA.lineupOrder = old.teams.KIA.lineupOrder.filter((id) => id !== ktgOld.id);
   old.teams.KIA.benchOrder = old.teams.KIA.benchOrder.filter((id) => id !== ktgOld.id);
   sanitizeCareerOvrPotInPlace(old);
-  assert.equal(old.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(old.databaseVersion, 'v62_2027_fa_service_time');
   assert.equal(findDomestic(old, '손아석').teamId, 'NC');
   for (const n of ['백정훈']) {
     const p = findDomestic(old, n);
@@ -1737,7 +1737,7 @@ function testReserveExclusionsAndLateFaSignings() {
   v54Save.databaseVersion = 'v54_2027_kim_minsung_retired_coach';
   const beforeTiers = new Map(Object.values(v54Save.players).map((p) => [p.id, p.rosterTier]));
   sanitizeCareerOvrPotInPlace(v54Save);
-  assert.equal(v54Save.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(v54Save.databaseVersion, 'v62_2027_fa_service_time');
   assert.equal(Object.values(v54Save.players).filter((p) => p.id.startsWith('reserve2027-')).length, addedFresh.length);
   for (const [id, tier] of beforeTiers) {
     assert.equal(v54Save.players[id]?.rosterTier, tier, `existing player ${id} must keep its roster tier`);
@@ -1850,7 +1850,7 @@ function testUlsanWhales2027RealRoster() {
   legacy.ulsanWhales = legacyUw;
   legacy.databaseVersion = 'v55_2027_reserve_list_missing_players';
   sanitizeCareerOvrPotInPlace(legacy);
-  assert.equal(legacy.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(legacy.databaseVersion, 'v62_2027_fa_service_time');
   const lu = legacy.ulsanWhales!;
   assert.equal(lu.roster.some((p) => p.name === '고효진'), false);
   assert.ok(lu.roster.some((p) => p.name === '소남 유트'));
@@ -2190,7 +2190,7 @@ function testRookieDraftProEntryOvr() {
   twCand.ability = 60;
   twLegacy.databaseVersion = 'v57_rookie_draft_pro_entry_ovr';
   sanitizeCareerOvrPotInPlace(twLegacy);
-  assert.equal(twLegacy.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(twLegacy.databaseVersion, 'v62_2027_fa_service_time');
   assert.equal(twLegacy.draftState.candidates.find((x) => x.id === twCand.id)!.ability, 53);
   // 이미 환산된 풀은 v57 마이그레이션이 다시 낮추지 않음 (새 게임 생성 직후 이중 환산 방지)
   const fresh = structuredClone(c);
@@ -2209,7 +2209,7 @@ function testRookieDraftProEntryOvr() {
   legacy.databaseVersion = 'v56_2027_ulsan_whales_real_roster';
   sanitizeCareerOvrPotInPlace(legacy);
   const after = legacy.draftState.candidates.find((x) => x.id === sample.id)!;
-  assert.equal(legacy.databaseVersion, 'v61_2027_dec24_real_contracts');
+  assert.equal(legacy.databaseVersion, 'v62_2027_fa_service_time');
   assert.equal(after.ability, 51);
   assert.equal(after.scoutedAbility, 52);
   assert.equal(after.potential, potBefore);

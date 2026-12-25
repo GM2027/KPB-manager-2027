@@ -38,14 +38,14 @@ runTest('Accurate 2027~2030 FA serviceYears for 한동휘, 곽범, 나균완, �
   assert.equal(go.serviceYears, 4, `고우식 serviceYears expected 4, got ${go.serviceYears}`);
   assert.equal(computeFaQualification(career, go).isFaEligible, false, '고우식 must NOT be FA eligible in 2027');
 
-  // 곽빈(곽범): 2029 시즌 종료 후 FA → 2027 개막 시 serviceYears = 5
+  // 곽빈(곽범): 2028 시즌 종료 후 FA → 2027 개막 시 serviceYears = 6
   const kwak = findByName('곽범');
-  assert.equal(kwak.serviceYears, 5, `곽범 serviceYears expected 5, got ${kwak.serviceYears}`);
+  assert.equal(kwak.serviceYears, 6, `곽범 serviceYears expected 6, got ${kwak.serviceYears}`);
   assert.equal(computeFaQualification(career, kwak).isFaEligible, false, '곽범 must NOT be FA eligible in 2027');
 
-  // 한동희(한동휘): 2024~2025 상무 군복무 → 2029 시즌 종료 후 FA → 2027 개막 시 serviceYears = 5
+  // 한동희(한동휘): 2024~2025 상무 군복무 → 2028 시즌 종료 후 FA → 2027 개막 시 serviceYears = 6
   const han = findByName('한동휘');
-  assert.equal(han.serviceYears, 5, `한동휘 serviceYears expected 5, got ${han.serviceYears}`);
+  assert.equal(han.serviceYears, 6, `한동휘 serviceYears expected 6, got ${han.serviceYears}`);
   assert.equal(computeFaQualification(career, han).isFaEligible, false, '한동휘 must NOT be FA eligible in 2027');
 
   // 김영규(김영균): 2026 부상 → 2028 시즌 종료 후 FA → 2027 개막 시 serviceYears = 6
@@ -83,10 +83,10 @@ runTest('v60 migration fixes inflated serviceYears in legacy v59 saves while pre
 
   assert.ok(
     legacy.databaseVersion === 'v60_2027_accurate_fa_service_years' ||
-      legacy.databaseVersion === 'v61_2027_dec24_real_contracts'
+      legacy.databaseVersion === 'v62_2027_fa_service_time'
   );
   assert.equal(go.serviceYears, 4, 'v60 fixes 고우식 8 -> 4');
-  assert.equal(kwak.serviceYears, 5, 'v60 fixes 곽범 7 -> 5');
+  assert.equal(kwak.serviceYears, 6, 'v60·v62 fixes 곽범 7 -> 6');
   assert.equal(han.serviceYears, 7, 'v60 preserves editor-modified player serviceYears');
 });
 

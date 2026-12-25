@@ -40,7 +40,7 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
   const initialYears = Math.min(maxAllowedYears, isFa ? (pref.faFairYears ?? pref.preferredMinYears) : pref.preferredMinYears);
   const initialTotalTarget = isFa
     ? (pref.faFairTotalBillion ?? pref.estimatedMarketAavBillion * initialYears)
-    : pref.estimatedMarketAavBillion * initialYears;
+    : computeRequiredNonFaContractTargets(pref, initialYears).targetBaseTotal;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [years, setYears] = useState<number>(initialYears);

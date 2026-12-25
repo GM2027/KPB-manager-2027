@@ -577,7 +577,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                 )}
                 {player.releasedAfter2026 && player.rosterTier === 'FA' ? (
                   <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/40">
-                    방출 (자유계약)
+                    무소속 (방출)
                   </span>
                 ) : player.rosterTier === 'FA' ? (
                   <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40">

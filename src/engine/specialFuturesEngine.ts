@@ -21,6 +21,7 @@ import {
   TeamId,
   UlsanWhalesPlayer,
 } from '../types/kbo';
+import { estimateSangmuRegistrationDays, KBO_REGISTRATION_DAYS_PER_SEASON } from '../data/faServiceTime';
 import {
   buildBattingProfile,
   buildHiddenTrait,
@@ -107,6 +108,7 @@ function buildSangmuPlayerFromSeed(
   const computedAge =
     (verifiedBirthDate ? calculateKoreanFullAge(verifiedBirthDate, referenceIsoDate) : null) ??
     seed.age;
+  const sangmuRegistrationDays = estimateSangmuRegistrationDays(seed.ability, seed.enlistedSeason);
   const player: Player = {
     id,
     originType: 'real',
@@ -148,7 +150,7 @@ function buildSangmuPlayerFromSeed(
     injury: null,
     morale: '만족',
     trainingFocus: seed.role === '투수' ? '구위' : '타격',
-    serviceYears: Math.max(0, Math.min(4, seed.age - 20)),
+    serviceYears: Math.floor(sangmuRegistrationDays / KBO_REGISTRATION_DAYS_PER_SEASON),
     seasonRatingDelta: 0,
     lastEvaluatedAtTeamGames: 0,
     stats: seed.role === '투수' ? emptyPitcherStats() : emptyBatterStats(),
@@ -167,7 +169,7 @@ function buildSangmuPlayerFromSeed(
     },
     nationality: '한국',
     uniformNumber: seed.uniformNumber,
-    registrationDays: Math.max(0, (seed.age - 20) * 65),
+    registrationDays: sangmuRegistrationDays,
   };
   if (player.role === '투수') {
     player.pitchRepertoire = buildPitchRepertoire(player);

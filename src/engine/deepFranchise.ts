@@ -1,3 +1,4 @@
+import { getRequiredFaSeasons } from '../data/faServiceTime';
 import { advanceCampDevelopmentInPlace } from './playerDevelopmentEngine';
 import { legacyFnv } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
@@ -1879,8 +1880,7 @@ export function computeFaQualification(
   const creditedSeasons = Math.floor(regDays / 145);
   const baseSeasons = Math.floor(baseRegDays / 145);
   const shortenedSeasonsByNt = Math.max(0, creditedSeasons - baseSeasons);
-  const isCollege = p.rookieInfo?.originType === '대학';
-  const requiredSeasons = isCollege ? 7 : 8;
+  const requiredSeasons = getRequiredFaSeasons(p);
   const faCycleSeason =
     career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason !== career.season
       ? career.season + 1

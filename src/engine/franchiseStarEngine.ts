@@ -32,6 +32,7 @@ import { findRealPlayerClubProfile } from '../data/realKboHistories';
 import { buildCoachSubRatings, collectOccupiedRealCoachSeedNames, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
 import { getKboMinSalaryBillion } from '../data/v18Importer';
 import { getAwardTradeValueMultiplier } from './leagueLifeEngine';
+import { getCoreMinimumTotalBillion } from './contractMarketValue';
 import { getBreakoutPopularityBonus } from './unexpectedStarEngine';
 import { findRivalryBetween } from './rivalryEngine';
 import { SeededRng } from './rng';
@@ -567,6 +568,15 @@ export function quoteNonFaMultiYearContract(
     suggestedAnnualBillion = Number(
       Math.max(0.4, (minAcceptedTotalBillion - suggestedOptionBillion) / Math.max(1, years) + 0.1).toFixed(1)
     );
+  }
+
+  // 핵심 선수는 장기계약 협상(구조화 계약)과 동일한 시장가 하한을 적용
+  const coreMinTotal = getCoreMinimumTotalBillion(player, years);
+  if (coreMinTotal > minAcceptedTotalBillion) {
+    const scale = coreMinTotal / Math.max(0.1, minAcceptedTotalBillion);
+    minAcceptedTotalBillion = coreMinTotal;
+    suggestedAnnualBillion = Number((suggestedAnnualBillion * scale + 0.1).toFixed(1));
+    suggestedOptionBillion = Number((suggestedOptionBillion * scale).toFixed(1));
   }
 
   // 옵션 비중이 40%를 넘지 않도록 보장 연봉/옵션 균형 보정

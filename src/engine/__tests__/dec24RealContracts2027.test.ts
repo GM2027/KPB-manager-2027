@@ -207,7 +207,7 @@ legacyV60.editorOriginals = {
 
 sanitizeCareerOvrPotInPlace(legacyV60);
 
-assert.equal(legacyV60.databaseVersion, 'v61_2027_dec24_real_contracts');
+assert.equal(legacyV60.databaseVersion, 'v62_2027_fa_service_time');
 assert.equal(legacyV60.players['2027-KT-LORENZEN']?.name, '마이클 로렌즌');
 assert.equal(legacyV60.players['2027-HH-FAIRCHILD']?.name, '스튜어트 페어차일');
 assert.equal(legacyV60.players['2026-HH-30']?.rosterTier, '제외후보');

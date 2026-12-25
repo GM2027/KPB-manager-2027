@@ -658,7 +658,7 @@ export const AnalyticsCenterView: React.FC<AnalyticsCenterViewProps> = ({
                             </span>
                             <span className="text-slate-500 font-normal">
                               {item.player.rosterTier === 'FA'
-                                ? `FA (전 ${KBO_TEAMS[item.player.formerTeamId ?? item.player.teamId].shortName})`
+                                ? `${item.player.releasedAfter2026 ? '무소속' : 'FA'} (전 ${KBO_TEAMS[item.player.formerTeamId ?? item.player.teamId].shortName})`
                                 : `${KBO_TEAMS[item.player.teamId].shortName} · ${item.player.rosterTier}`}
                               {' · '}
                               {formatCompactPlayerPosition(item.player)}

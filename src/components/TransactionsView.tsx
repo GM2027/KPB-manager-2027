@@ -171,7 +171,7 @@ import {
 import { TeamLogo } from './TeamLogo';
 import { DraftPickHoldingsBoard } from './DraftPickHoldingsBoard';
 
-export type TransactionsSubTab = 'contracts' | 'fa' | 'foreign' | 'coaches' | 'trade' | 'waiver';
+export type TransactionsSubTab = 'contracts' | 'fa' | 'free' | 'foreign' | 'coaches' | 'trade' | 'waiver';
 
 interface TransactionsViewProps {
   career: CareerSave;
@@ -265,7 +265,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
       const upfrontComp =
         !p.releasedAfter2026 && item.grade === 'C' ? item.cashCompBillion : 0;
       return previewContractSalaryCapImpact(career, {
-        title: `${p.name} 외부 FA ${item.grade}등급 공식 제안 (${effectiveYears}년 총액 ${exactOffer.totalBillion.toFixed(1)}억 원)`,
+        title: `${p.name} ${p.releasedAfter2026 ? '무소속 자유계약' : `외부 FA ${item.grade}등급`} 공식 제안 (${effectiveYears}년 총액 ${exactOffer.totalBillion.toFixed(1)}억 원)`,
         beforeOverride: salaryCap,
         items: [
           {
@@ -316,7 +316,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
               showTeamBadge={false}
               showSourceTag={false}
             />
-            <TeamLogo teamId={logoTeamId} size="xs" />
+            {!p.releasedAfter2026 && <TeamLogo teamId={logoTeamId} size="xs" />}
             <button
               type="button"
               onClick={() => onSelectPlayer?.(p.id)}
@@ -341,7 +341,11 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
                 </span>
               );
             })()}
-            {item.isMegaFranchise ? (
+            {p.releasedAfter2026 ? (
+              <span className="px-1.5 py-0.5 rounded bg-slate-500/15 border border-slate-500/40 text-[10px] font-extrabold text-slate-700 dark:text-slate-200 shrink-0">
+                무소속 · 전 {KBO_TEAMS[p.formerTeamId ?? p.teamId]?.shortName ?? p.teamId}
+              </span>
+            ) : item.isMegaFranchise ? (
               <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/50 text-[10px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0">
                 {mode === 'own' ? `FA · ${item.tierLabel}` : `FA ${item.grade}등급 · ${item.tierLabel}`}
               </span>
@@ -445,7 +449,7 @@ const FaMarketOfferRow: React.FC<FaMarketOfferRowProps> = React.memo(
               </div>
             )}
           <div className="text-[11px] font-mono-stats text-slate-600 dark:text-slate-300">
-            {mode === 'own' ? '사전 샐러리캡 검사:' : 'FA 사전 샐러리캡 검사:'}{' '}
+            {mode === 'own' || p.releasedAfter2026 ? '사전 샐러리캡 검사:' : 'FA 사전 샐러리캡 검사:'}{' '}
             {livePreview.after.overCapBillion > 0 ? (
               <span className="text-rose-600 dark:text-rose-400 font-bold">
                 초과 예상 +{formatBillionExactKorean(livePreview.after.overCapBillion)} · 제재금{' '}
@@ -680,6 +684,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [franchiseSearch, setFranchiseSearch] = useState<string>('');
   const [domesticSearch, setDomesticSearch] = useState<string>('');
   const [faSearch, setFaSearch] = useState<string>('');
+  const [freeAgentSearch, setFreeAgentSearch] = useState<string>('');
   const [protectionSearch, setProtectionSearch] = useState<string>('');
   const [foreignSearch, setForeignSearch] = useState<string>('');
   const [tradeGiveSearch, setTradeGiveSearch] = useState<string>('');
@@ -769,6 +774,15 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     () => getExternalFaMarket(career, { fogOfWarScouting }),
     [career, fogOfWarScouting]
   );
+  // KBO 공식 FA(보상 규정 대상)와 구단에서 방출된 무소속 선수(보상 없음)는 별도 시장으로 구분
+  const officialExternalFa = useMemo(
+    () => externalFaMarket.filter((item) => !item.player.releasedAfter2026),
+    [externalFaMarket]
+  );
+  const releasedFreeAgents = useMemo(
+    () => externalFaMarket.filter((item) => item.player.releasedAfter2026),
+    [externalFaMarket]
+  );
   const faFranchiseStarIds = useMemo(() => {
     const ids = new Set<string>();
     for (const item of myDepartedFa) {
@@ -788,7 +802,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 
   // FA 탭 진입 시 미초기화·미동기화 FA가 있으면 전 구단 자동 입찰을 즉시 실행 (기존 세이브 호환)
   useEffect(() => {
-    if (subTab !== 'fa') return;
+    if (subTab !== 'fa' && subTab !== 'free') return;
     const allOpenFa = [...myDepartedFa, ...externalFaMarket];
     if (allOpenFa.length === 0) return;
     const faCycleSeason = getFaMarketCycleSeason(career);
@@ -1461,6 +1475,94 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     }
   };
 
+  const renderFaMarketPanel = (kind: 'official' | 'released') => {
+    const isReleased = kind === 'released';
+    const market = isReleased ? releasedFreeAgents : officialExternalFa;
+    const query = isReleased ? freeAgentSearch : faSearch;
+    const setQuery = isReleased ? setFreeAgentSearch : setFaSearch;
+    const filtered = market.filter((item) =>
+      matchesQuery(
+        query,
+        item.player.name,
+        item.player.position,
+        KBO_TEAMS[item.player.teamId]?.name,
+        KBO_TEAMS[item.player.teamId]?.shortName,
+        isReleased ? '무소속' : item.grade
+      )
+    );
+    const negotiations =
+      career.faCompetition?.season === getFaMarketCycleSeason(career)
+        ? career.faCompetition.negotiations
+        : undefined;
+    return (
+      <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md overflow-hidden text-xs">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-extrabold">
+                {isReleased
+                  ? '무소속 선수 시장 (방출 자유계약 · 보상 없음)'
+                  : '외부 FA 시장 (A·B·C등급 보상 규정 · 에이전트 경쟁 협상)'}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {isReleased
+                  ? '구단에서 방출되어 소속이 없는 선수입니다. FA 자격 선수가 아니므로 보상선수·보상금이 없고 외부 FA 영입 한도에도 포함되지 않습니다.'
+                  : '고액 연봉만으로 무조건 계약되지 않으며 에이전트 성향(우승권·대형시장·장기보장)과 타 구단 경쟁 입찰이 반영됩니다.'}
+              </p>
+            </div>
+            <span className="text-[11px] text-slate-600 dark:text-slate-300 font-mono-stats font-bold">
+              표시 {filtered.length}명 / {isReleased ? '무소속' : '등록'} {market.length}명
+            </span>
+          </div>
+          {market.length > 0 && (
+            <div className="relative max-w-xs">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  isReleased ? '선수명 · 전 소속팀 · 포지션 검색' : 'FA 선수명 · 원소속팀 · 포지션 · 등급 검색'
+                }
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+            </div>
+          )}
+        </div>
+
+        {market.length === 0 ? (
+          <p className="text-slate-500 py-6 text-center">
+            {isReleased ? '현재 무소속 선수가 없습니다.' : '현재 계약 가능한 외부 FA 대상 선수가 없습니다.'}
+          </p>
+        ) : filtered.length === 0 ? (
+          <p className="text-slate-500 py-6 text-center">
+            검색 조건에 해당하는 {isReleased ? '무소속' : '외부 FA'} 선수가 없습니다.
+          </p>
+        ) : (
+          <div className="max-h-[520px] overflow-y-auto overscroll-contain px-4 divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.map((item) => (
+              <FaMarketOfferRow
+                key={item.player.id}
+                mode="external"
+                career={career}
+                fogOfWarScouting={fogOfWarScouting}
+                salaryCap={salaryCap}
+                item={item}
+                neg={negotiations?.[item.player.id]}
+                isFranchiseStar={faFranchiseStarIds.has(item.player.id)}
+                onSelectPlayer={onSelectPlayer}
+                onUpdateCareer={onUpdateCareer}
+                onNotice={handleSetNotice}
+                onOpenPendingContract={handleOpenPendingContract}
+                onOpenLongTermNegotiation={handleOpenLongTermNegotiation}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
       <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1474,7 +1576,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         <div className="flex flex-wrap rounded border border-slate-200 dark:border-slate-700 overflow-hidden text-xs self-start">
           {[
             { id: 'contracts', label: `국내 계약 (${pendingDomestic.length})`, icon: FileSignature },
-            { id: 'fa', label: `FA · 해외복귀 (${myDepartedFa.length + externalFaMarket.length})`, icon: Sparkles },
+            { id: 'fa', label: `FA · 해외복귀 (${myDepartedFa.length + officialExternalFa.length})`, icon: Sparkles },
+            { id: 'free', label: `무소속 (${releasedFreeAgents.length})`, icon: UserCheck },
             { id: 'foreign', label: `외국인(${myForeignLimits.maxRegular}+${asiaQuotaLimit})`, icon: Globe2 },
             { id: 'coaches', label: '감독 · 코치 (FA)', icon: UserCheck },
             {
@@ -1514,7 +1617,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       </div>
 
       {/* Budget Cap & Salary Cap Status Strip */}
-      {(subTab === 'contracts' || subTab === 'fa' || subTab === 'foreign') && (
+      {(subTab === 'contracts' || subTab === 'fa' || subTab === 'free' || subTab === 'foreign') && (
         <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 font-bold">
             <Wallet className="w-4 h-4 text-emerald-600" />
@@ -1554,6 +1657,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       )}
 
       {/* TAB: FA Market (A/B/C Grades + Agent Negotiation + 20/25 Protection Roster) & Overseas Returnees */}
+      {subTab === 'free' && renderFaMarketPanel('released')}
+
       {subTab === 'fa' && (() => {
         const faCycleSeason = getFaMarketCycleSeason(career);
         const faComp = career.faCompetition?.season === faCycleSeason ? career.faCompetition : undefined;
@@ -1793,7 +1898,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                           {myBid.isOriginalClub
                             ? '원소속 재계약 · 보상 없음'
                             : career.players[neg.playerId]?.releasedAfter2026
-                            ? '방출 자유계약 · 보상 없음'
+                            ? '무소속 자유계약 · 보상 없음'
                             : `외부 FA ${neg.faGrade}등급`}
                           )
                         </span>
@@ -2312,73 +2417,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           )}
 
           {/* External FA Market (#6, #23, #25, #26, #33) */}
-          {(() => {
-            const filteredExternalFa = externalFaMarket.filter((item) =>
-              matchesQuery(
-                faSearch,
-                item.player.name,
-                item.player.position,
-                KBO_TEAMS[item.player.teamId]?.name,
-                KBO_TEAMS[item.player.teamId]?.shortName,
-                item.grade
-              )
-            );
-            return (
-          <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md overflow-hidden">
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-sm font-extrabold">외부 FA 시장 (A·B·C등급 보상 규정 · 에이전트 경쟁 협상)</div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    고액 연봉만으로 무조건 계약되지 않으며 에이전트 성향(우승권·대형시장·장기보장)과 타 구단 경쟁 입찰이 반영됩니다.
-                  </p>
-                </div>
-                <span className="text-[11px] text-slate-600 dark:text-slate-300 font-mono-stats font-bold">
-                  표시 {filteredExternalFa.length}명 / 등록 {externalFaMarket.length}명
-                </span>
-              </div>
-              {externalFaMarket.length > 0 && (
-                <div className="relative max-w-xs">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={faSearch}
-                    onChange={(e) => setFaSearch(e.target.value)}
-                    placeholder="FA 선수명 · 원소속팀 · 포지션 · 등급 검색"
-                    className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                  />
-                </div>
-              )}
-            </div>
-
-            {externalFaMarket.length === 0 ? (
-              <p className="text-slate-500 py-6 text-center">현재 계약 가능한 외부 FA 대상 선수가 없습니다.</p>
-            ) : filteredExternalFa.length === 0 ? (
-              <p className="text-slate-500 py-6 text-center">검색 조건에 해당하는 외부 FA 선수가 없습니다.</p>
-            ) : (
-              <div className="max-h-[520px] overflow-y-auto overscroll-contain px-4 divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredExternalFa.map((item) => (
-                  <FaMarketOfferRow
-                    key={item.player.id}
-                    mode="external"
-                    career={career}
-                    fogOfWarScouting={fogOfWarScouting}
-                    salaryCap={salaryCap}
-                    item={item}
-                    neg={faComp?.negotiations[item.player.id]}
-                    isFranchiseStar={faFranchiseStarIds.has(item.player.id)}
-                    onSelectPlayer={onSelectPlayer}
-                    onUpdateCareer={onUpdateCareer}
-                    onNotice={handleSetNotice}
-                    onOpenPendingContract={handleOpenPendingContract}
-                    onOpenLongTermNegotiation={handleOpenLongTermNegotiation}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-            );
-          })()}
+          {renderFaMarketPanel('official')}
 
           {/* Overseas Returnees (#10) */}
           <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3">

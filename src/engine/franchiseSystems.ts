@@ -1,3 +1,4 @@
+import { getRequiredFaSeasons } from '../data/faServiceTime';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import {
   computeAcquisitionAndTradeScore,
@@ -5489,7 +5490,7 @@ export function executeNationalTeamTournament(
     const nextReg = prevReg + compInfo.days;
     ref.registrationDays = nextReg;
     ref.nationalTeamBonusDays = (ref.nationalTeamBonusDays ?? 0) + compInfo.days;
-    const reqSeasons = ref.rookieInfo?.originType === '대학' ? 7 : 8;
+    const reqSeasons = getRequiredFaSeasons(ref);
     if (prevReg < reqSeasons * 145 && nextReg >= reqSeasons * 145 && !ref.contract.isFAEligible) {
       ref.contract.isFAEligible = true;
       earlyFaUnlockedNames.push(`${ref.name}(${KBO_TEAMS[ref.teamId]?.shortName ?? ref.teamId})`);
@@ -6762,7 +6763,7 @@ export function exercisePlayerOption(
       if (!hasFutureExt) {
         p.contract.status = '만료';
         p.contract.yearsRemaining = 0;
-        const reqSeasons = p.rookieInfo?.originType === '대학' ? 7 : 8;
+        const reqSeasons = getRequiredFaSeasons(p);
         const effRegDays = p.registrationDays ?? p.serviceYears * 145 + (p.nationalTeamBonusDays ?? 0);
         const isFa = p.category === '국내' && (p.serviceYears >= reqSeasons || effRegDays >= 145 * reqSeasons);
         if (isFa) {

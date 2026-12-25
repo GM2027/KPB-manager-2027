@@ -10,6 +10,13 @@ import {
 import { getCareerCurrentIsoDate } from './ageEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { adjustAiClubFinancesInPlace } from './clubFinancesEngine';
+import {
+  blendCoreAav,
+  evaluateCoreContractValue,
+  getLongLockupPremium,
+  getNonFaGuaranteeFloorRatio,
+} from './contractMarketValue';
+import { getFaRequalificationRemainingSeasons } from './faCompensationEngine';
 import { computeFaQualification, evaluatePlayerContractAcceptance } from './deepFranchise';
 import {
   getFaMarketCycleSeason,
@@ -206,7 +213,11 @@ export function computePlayerContractPreference(
   const faQual = computeFaQualification(career, player);
   const yearsUntilFa = faQual.isFaEligible
     ? 0
-    : Math.max(1, faQual.requiredSeasons - faQual.creditedSeasons);
+    : Math.max(
+        1,
+        faQual.requiredSeasons - faQual.creditedSeasons,
+        getFaRequalificationRemainingSeasons(player, getFaMarketCycleSeason(career))
+      );
   const injCount = player.injuryHistoryCount ?? 0;
   const recent3 = player.recent3YrScore ?? player.ability;
   const effSkill = player.ability * 0.65 + recent3 * 0.35;
@@ -309,9 +320,17 @@ export function computePlayerContractPreference(
   else if (player.age >= 33) baseAav *= 0.84;
   if (injCount >= 3) baseAav *= 0.88;
 
+  let fullFaAav = undiscountedBaseAav * (injCount >= 3 ? 0.9 : 1);
+  // 리그 대표 젊은 코어·전성기 주축은 FA 시장 시세와 성장 경로 기준으로 산정 (저연차 할인만으로 헐값 장기 구속 방지)
+  const coreValue = evaluateCoreContractValue(player, yearsUntilFa);
+  if (coreValue) {
+    baseAav = blendCoreAav(baseAav, coreValue.preFaAavBillion, coreValue.coreScore);
+    fullFaAav = blendCoreAav(fullFaAav, coreValue.faYearsAavBillion, coreValue.coreScore);
+  }
+
   const estimatedMarketAavBillion = Number(Math.max(1.0, Math.min(34, baseAav)).toFixed(1));
   const undiscountedMarketAavBillion = Number(
-    Math.max(estimatedMarketAavBillion, Math.min(36, undiscountedBaseAav * (injCount >= 3 ? 0.9 : 1))).toFixed(1)
+    Math.max(estimatedMarketAavBillion, Math.min(36, fullFaAav)).toFixed(1)
   );
   const maxRealisticNonFaYears =
     player.age >= 35
@@ -385,12 +404,10 @@ export function computeRequiredNonFaContractTargets(
   const preFaYears = Math.min(yrs, Math.max(0, pref.yearsUntilFa));
   const boughtOutFaYears = Math.max(0, yrs - preFaYears);
   const fullFaAav = Math.max(pref.estimatedMarketAavBillion, pref.undiscountedMarketAavBillion ?? pref.estimatedMarketAavBillion);
-  // 6년 이상 초장기 구속 시 1년당 +4% 장기 구속 프리미엄 적용
-  const longLockupPremium = yrs >= 6 ? 1 + (yrs - 5) * 0.04 : 1;
-  const rawBaseTotal = (preFaYears * pref.estimatedMarketAavBillion + boughtOutFaYears * fullFaAav) * longLockupPremium;
+  const rawBaseTotal = (preFaYears * pref.estimatedMarketAavBillion + boughtOutFaYears * fullFaAav) * getLongLockupPremium(yrs);
   const targetBaseTotal = Number(Math.max(yrs * 1.0, rawBaseTotal).toFixed(1));
   const targetAav = Number((targetBaseTotal / yrs).toFixed(2));
-  const floorRatio = yrs >= 6 ? 0.86 : 0.82;
+  const floorRatio = getNonFaGuaranteeFloorRatio(yrs);
   const minGuaranteedBaseTotal = Number((targetBaseTotal * floorRatio).toFixed(1));
   const minGuaranteedAav = Number((targetAav * floorRatio).toFixed(2));
   return { targetBaseTotal, targetAav, minGuaranteedBaseTotal, minGuaranteedAav };
@@ -610,6 +627,16 @@ export function evaluateLongTermNegotiationStep(
     };
   }
 
+  let termScore = 0;
+  if (yrs >= pref.preferredMinYears && yrs <= pref.preferredMaxYears) termScore = 6;
+  else if (yrs < pref.preferredMinYears) termScore = -8 * (pref.preferredMinYears - yrs);
+  else termScore = -2 * (yrs - pref.preferredMaxYears); // 선호 기간을 크게 초과하는 7~8년 장기 구속은 추가 보장이 필요
+
+  // 선수 측 역제안은 그대로 받아들였을 때 실제로 합의되는 금액이어야 함 (기간 감점분 포함)
+  const counterTotalBillion = Number(
+    (reqTargets.targetBaseTotal * Math.max(1, (75 - termScore) / 74)).toFixed(1)
+  );
+
   // 비FA 다년계약 절대 하한 검증: 바이아웃·옵션 연봉·인센티브로 저가 연봉(예: 8년 저연봉)을 덮는 어뷰징 원천 차단
   const baseGuaranteed = Number((baseSum + Math.max(0, proposal.signingBonusBillion)).toFixed(2));
   const baseAav = baseGuaranteed / yrs;
@@ -625,7 +652,7 @@ export function evaluateLongTermNegotiationStep(
       playerResponse: `${player.name} 측은 ${yrs}년 장기 계약에 상응하는 확정 연봉 보장(최소 총 ${reqTargets.minGuaranteedBaseTotal.toFixed(1)}억 · 연평균 ${reqTargets.minGuaranteedAav.toFixed(1)}억 이상)을 요구했습니다. 옵션·인센티브만으로 낮은 연봉을 대체할 수 없습니다.`,
       counterSuggestion: {
         years: yrs,
-        totalGuaranteedBillion: reqTargets.targetBaseTotal,
+        totalGuaranteedBillion: counterTotalBillion,
         recommendedOptionType,
       },
     };
@@ -648,11 +675,6 @@ export function evaluateLongTermNegotiationStep(
   const effectiveAav = (baseGuaranteed + creditedIncentiveVal + creditedOptionBonus) / yrs;
   const marketRatio = effectiveAav / Math.max(0.5, reqTargets.targetAav);
 
-  let termScore = 0;
-  if (yrs >= pref.preferredMinYears && yrs <= pref.preferredMaxYears) termScore = 6;
-  else if (yrs < pref.preferredMinYears) termScore = -8 * (pref.preferredMinYears - yrs);
-  else termScore = -2 * (yrs - pref.preferredMaxYears); // 선호 기간을 크게 초과하는 7~8년 장기 구속은 추가 보장이 필요
-
   // 보장금 선호도가 높은 선수는 인센티브 비중이 과도하면 감점
   const incentiveRatio = proposal.incentiveTotalBillion / Math.max(1, baseGuaranteed + proposal.incentiveTotalBillion);
   const guaranteePenalty =
@@ -672,7 +694,7 @@ export function evaluateLongTermNegotiationStep(
   } else if (yrs < pref.preferredMinYears) {
     playerResponse = `${player.name} 측은 최소 ${pref.preferredMinYears}년 이상의 계약 기간 안정성을 원하고 있습니다.`;
   } else {
-    playerResponse = `${player.name} 측이 ${yrs}년 장기 구속 가치 대비 보장 조건이 부족하다며 약 ${reqTargets.targetBaseTotal.toFixed(1)}억 원(연평균 ${reqTargets.targetAav.toFixed(1)}억) 수준으로 상향 조정을 요청했습니다.`;
+    playerResponse = `${player.name} 측이 ${yrs}년 장기 구속 가치 대비 보장 조건이 부족하다며 약 ${counterTotalBillion.toFixed(1)}억 원(연평균 ${(counterTotalBillion / yrs).toFixed(1)}억) 수준으로 상향 조정을 요청했습니다.`;
   }
 
   return {
@@ -684,7 +706,7 @@ export function evaluateLongTermNegotiationStep(
       ? undefined
       : {
           years: yrs,
-          totalGuaranteedBillion: reqTargets.targetBaseTotal,
+          totalGuaranteedBillion: counterTotalBillion,
           recommendedOptionType,
         },
   };

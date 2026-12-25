@@ -1,3 +1,5 @@
+import { getRequiredFaSeasons } from '../data/faServiceTime';
+import { getFaRequalificationRemainingSeasons } from '../engine/faCompensationEngine';
 import React from 'react';
 import { getNationalityDisplay } from '../data/playerMetadata';
 import { evaluateFranchiseStar } from '../engine/franchiseStarEngine';
@@ -79,6 +81,13 @@ export function getPrimaryPlayerStatusTag(
     player.rosterTier !== '은퇴' &&
     (player.rosterTier === 'FA' || player.contract.status === 'FA')
   ) {
+    if (player.releasedAfter2026) {
+      return {
+        label: '무소속',
+        tone: 'warn',
+        title: '구단에서 방출된 무소속 선수 (보상 없이 자유계약 가능)',
+      };
+    }
     return {
       label: 'FA',
       tone: 'warn',
@@ -258,10 +267,17 @@ export function getPlayerFaCountdownInfo(
     (player.serviceYears ?? 0) * 145 + bonusDays
   );
   const creditedSeasons = Math.floor(regDays / 145);
-  const requiredSeasons = player.rookieInfo?.originType === '대학' ? 7 : 8;
-  const qualSeasonsLeft = Math.max(0, requiredSeasons - creditedSeasons);
+  const requiredSeasons = getRequiredFaSeasons(player);
+  const requalSeasonsLeft = getFaRequalificationRemainingSeasons(
+    player,
+    career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason !== career.season
+      ? career.season + 1
+      : career.season
+  );
+  const qualSeasonsLeft = Math.max(0, requiredSeasons - creditedSeasons, requalSeasonsLeft);
 
   if (player.rosterTier === 'FA') {
+    if (player.releasedAfter2026) return null;
     return {
       seasonsUntilFa: 0,
       creditedSeasons,

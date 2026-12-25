@@ -1,3 +1,5 @@
+import { getRequiredFaSeasons } from '../data/faServiceTime';
+import { getFaRequalificationRemainingSeasons } from './faCompensationEngine';
 import { legacyCharCodeSum, legacyNameFirstCharCode } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { buildCoachSubRatings, isFieldPromotableCoachRole } from '../data/coachesData';
@@ -2949,7 +2951,7 @@ export function getPlayerContractExpiryAlert(
   const bonusDays = p.nationalTeamBonusDays ?? 0;
   const regDays = Math.max(p.registrationDays ?? 0, (p.serviceYears ?? 0) * 145 + bonusDays);
   const creditedSeasons = Math.floor(regDays / 145);
-  const requiredSeasons = p.rookieInfo?.originType === '대학' ? 7 : 8;
+  const requiredSeasons = getRequiredFaSeasons(p);
   const willQualifyAfterThisSeason =
     career.phase !== 'OFFSEASON' &&
     p.rosterTier === '1군' &&
@@ -3385,12 +3387,13 @@ export function processAiClubsOffseasonInPlace(
           (p.contract.endSeason ?? 0) < targetSeasonForAi))
     ) {
       // FA 자격을 충족한 선수는 FA 시장으로 진출해야 하므로 자동 연장 대상에서 제외
-      const reqFaSeasons = p.rookieInfo?.originType === '대학' ? 7 : 8;
+      const reqFaSeasons = getRequiredFaSeasons(p);
       const effRegDays = p.registrationDays ?? p.serviceYears * 145 + (p.nationalTeamBonusDays ?? 0);
       const isAlreadyFaEligible =
-        p.contract.isFAEligible ||
-        p.serviceYears >= reqFaSeasons ||
-        effRegDays >= 145 * reqFaSeasons;
+        getFaRequalificationRemainingSeasons(p, targetSeasonForAi) === 0 &&
+        (p.contract.isFAEligible ||
+          p.serviceYears >= reqFaSeasons ||
+          effRegDays >= 145 * reqFaSeasons);
       if (isAlreadyFaEligible) continue;
 
       if (p.ability >= 74 && p.age <= 36) {
