@@ -42,6 +42,7 @@ import { getPositionProficiency } from './positionEngine';
 import { getPlayerSeasonBatterStats } from './stats';
 import { FASTBALL_PITCHES, getDevelopmentPitchingEdge, PITCH_VELO_OFFSET } from './pitchDevelopmentEffects';
 import { SeededRng } from './rng';
+import { advanceOnForcedGroundOut, chooseForcedOutBase, type OutBase } from './groundballPlay';
 
 function num(v: unknown, fallback: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
@@ -104,6 +105,10 @@ export interface LiveBattedBall {
   launchDeg: number;
   fielderPos: string | null;
   outcome: 'out' | 'hit1' | 'hit2' | 'hit3' | 'hr' | 'error' | 'dp' | 'sf' | 'sac' | 'fc';
+  /** 야수선택(fc)에서 선행 주자를 잡은 베이스 (4 = 홈) */
+  outBase?: 2 | 3 | 4;
+  /** 번트 타구가 떠서 잡힌 경우 (kind 는 popup) */
+  isBunt?: boolean;
 }
 
 export type LiveLogTone =
@@ -1644,6 +1649,10 @@ export class LiveBaseballGame {
           return;
         }
       }
+      if (this.base1) {
+        this.applyForcedGroundOut(pa, prefix);
+        return;
+      }
       const bb = this.makeBattedBall(pa, 'out', 'ground');
       this.lastPlay!.battedBall = bb;
       this.addOut(pa);
@@ -1655,30 +1664,6 @@ export class LiveBaseballGame {
         this.toneForDefense()
       );
       if (this.outs < 3) {
-        if (pa.hitAndRunActive) {
-          if (this.base3) {
-            let pScore = clamp(0.34 + (this.base3.baserunning - 64) * 0.004 + this.battingCoach.situationalRunAdj, 0.22, 0.5);
-            if (pa.alignment === 'infield_in') pScore *= 0.3;
-            if (this.rng.next() < pScore) {
-              const r = this.earnedMask(this.base3);
-              this.base3 = null;
-              if (this.recordRunScored(batSide, defSide, r, batterLine, true)) {
-                this.concludeWalkOff();
-                return;
-              }
-            }
-          }
-          if (this.base2 && !this.base3) {
-            this.base3 = this.base2;
-            this.base2 = null;
-          }
-          if (this.base1 && !this.base2) {
-            this.base2 = this.base1;
-            this.base1 = null;
-            this.pushLog('히트 앤 런으로 스타트한 1루 주자는 2루 안착 — 병살 회피 성공', 'normal');
-          }
-          return;
-        }
         if (this.base3) {
           let pScore = clamp(0.34 + (this.base3.baserunning - 64) * 0.004 + this.battingCoach.situationalRunAdj, 0.22, 0.5);
           if (pa.alignment === 'infield_in') pScore *= 0.3;
@@ -1750,6 +1735,80 @@ export class LiveBaseballGame {
     }
   }
 
+  /** 1루 주자가 있는 땅볼 아웃 (병살 제외): 선행 주자 포스아웃 또는 1루 송구 + 주자 진루 */
+  private applyForcedGroundOut(pa: PaPlan, prefix: string): void {
+    const { def } = pa;
+    const r1 = this.base1!;
+    const bb = this.makeBattedBall(pa, 'out', 'ground');
+    this.lastPlay!.battedBall = bb;
+    const pos = bb.fielderPos ?? 'SS';
+    const outBase = chooseForcedOutBase(
+      {
+        hasRunner2: Boolean(this.base2),
+        hasRunner3: Boolean(this.base3),
+        outs: this.outs,
+        fielderPos: pos,
+        runner1Speed: r1.speed,
+        turnDP: def.turnDP,
+        alignment: pa.alignment,
+        runnerGoing: pa.hitAndRunActive,
+      },
+      this.rng.next()
+    );
+    const lead = outBase === 4 ? this.base3 : outBase === 3 ? this.base2 : r1;
+    const unassisted = outBase === 1 && pos === '1B';
+    this.addOut(pa);
+    const hit = `${prefix}${LIVE_POSITION_LABEL[pos] ?? '야수'} ${this.fielderName(pos)} ${bb.exitVeloKmh >= 150 ? '강습' : '정면'} 땅볼, `;
+    if (outBase === 1) {
+      const moved = this.outs < 3 ? ' — 1루 주자는 2루로 진루' : '';
+      this.pushLog(`${hit}${unassisted ? '직접 베이스 터치' : '1루 송구'} 아웃${moved} (${this.outs}아웃)`, this.toneForDefense());
+      if (this.outs < 3 && pa.hitAndRunActive) {
+        this.pushLog('히트 앤 런으로 스타트한 1루 주자는 2루 안착 — 병살 회피 성공', 'normal');
+      }
+    } else {
+      bb.outcome = 'fc';
+      bb.outBase = outBase;
+      const baseText = outBase === 4 ? '홈' : `${outBase}루`;
+      const safe = this.outs < 3 ? ` — ${josa(pa.batter.name, '은', '는')} 야수선택으로 1루` : '';
+      this.pushLog(
+        `${hit}${baseText} 송구! ${outBase - 1}루 주자 ${lead ? this.runnerName(lead) : ''} 포스아웃${safe} (${this.outs}아웃)`,
+        this.toneForDefense()
+      );
+    }
+    this.advanceForcedRunners(pa, outBase);
+  }
+
+  /** 1루 주자가 있는 땅볼·번트 아웃 뒤 주자 이동 (아웃카운트는 먼저 올려 둔 상태) */
+  private advanceForcedRunners(pa: PaPlan, outBase: OutBase): void {
+    if (this.outs >= 3 || !this.base1) return;
+    let r3Goes = false;
+    if (this.base3 && !this.base2) {
+      let pScore = clamp(0.34 + (this.base3.baserunning - 64) * 0.004 + this.battingCoach.situationalRunAdj, 0.22, 0.5);
+      if (pa.alignment === 'infield_in') pScore *= 0.3;
+      else if (pa.alignment === 'dp_depth') pScore = clamp(pScore + 0.12, 0.3, 0.7);
+      r3Goes = this.rng.next() < pScore;
+      if (!r3Goes && pa.alignment === 'infield_in') this.pushLog('전진 수비가 3루 주자를 묶어 둡니다', 'normal');
+    }
+    const moved = advanceOnForcedGroundOut(
+      { base1: this.base1, base2: this.base2, base3: this.base3 },
+      outBase,
+      (forced) => ({
+        ...this.batterRunner(pa, pa.runsAreEarnedNow && forced.isEarned),
+        // 야수선택으로 바뀐 주자의 실점 책임은 아웃된 주자를 내보낸 투수에게 남는다
+        responsiblePitcherId: forced.responsiblePitcherId,
+      }),
+      r3Goes
+    );
+    this.base1 = moved.base1;
+    this.base2 = moved.base2;
+    this.base3 = moved.base3;
+    if (moved.scored) {
+      const r = this.earnedMask(moved.scored);
+      this.pushLog(`3루 주자 ${this.runnerName(r)} 홈인 — 땅볼 타점`, 'normal');
+      if (this.recordRunScored(this.battingSide, this.fieldingSide, r, pa.batterLine, true)) this.concludeWalkOff();
+    }
+  }
+
   private applySacBunt(pa: PaPlan): void {
     const { batterLine, bSkill, batter } = pa;
     const sacSuccess = sacBuntSuccessRate(bSkill.sacBunt);
@@ -1771,13 +1830,30 @@ export class LiveBaseballGame {
     }
     batterLine.AB += 1;
     this.addOut(pa);
-    const failText = [
-      '번트 타구가 포수 앞에 떠서 잡힙니다',
-      '번트가 투수 정면으로',
-      '전진 수비하던 3루수에게 걸립니다',
-      '1루수가 재빨리 달려들어 처리',
-    ][(this.inning + this.outs + batter.name.length + (batterLine.AB ?? 0)) % 4];
-    this.pushLog(`${failText} — 희생번트 실패, ${batter.name} 아웃, 주자 진루 못 함 (${this.outs}아웃)`, this.toneForDefense());
+    if (!this.base1 || this.rng.next() < 0.4) {
+      // 뜬 번트: 잡히면 주자는 돌아가야 한다
+      bb.kind = 'popup';
+      bb.outcome = 'out';
+      bb.isBunt = true;
+      bb.launchDeg = 55;
+      bb.fielderPos = bb.fielderPos === 'P' ? 'P' : 'C';
+      bb.distanceM = 8;
+      this.pushLog(
+        `번트 타구가 떠서 ${LIVE_POSITION_LABEL[bb.fielderPos]}에게 잡힙니다 — 희생번트 실패, ${batter.name} 아웃, 주자 진루 못 함 (${this.outs}아웃)`,
+        this.toneForDefense()
+      );
+      return;
+    }
+    // 강한 번트: 선행 주자를 포스아웃으로 잡고 타자는 1루에 산다
+    const outBase = this.base2 ? 3 : 2;
+    const lead = this.base2 ?? this.base1;
+    bb.outcome = 'fc';
+    bb.outBase = outBase;
+    this.pushLog(
+      `번트가 ${LIVE_POSITION_LABEL[bb.fielderPos ?? 'P']} 정면으로! ${outBase}루 송구, ${outBase - 1}루 주자 ${this.runnerName(lead)} 포스아웃 — 희생번트 실패, ${josa(batter.name, '은', '는')} 1루 (${this.outs}아웃)`,
+      this.toneForDefense()
+    );
+    this.advanceForcedRunners(pa, outBase);
   }
 
   private applySqueeze(pa: PaPlan): void {
@@ -1807,6 +1883,8 @@ export class LiveBaseballGame {
     }
     batterLine.AB += 1;
     const r3 = this.base3;
+    bb.outcome = 'fc';
+    bb.outBase = 4;
     this.addOut(pa);
     this.lastPlay!.isOut = true;
     this.base3 = this.base2;
@@ -1836,14 +1914,23 @@ export class LiveBaseballGame {
       this.inningHits += 1;
       bb.outcome = 'hit1';
       this.lastPlay!.isHit = true;
-      if (this.base1) this.base2 = this.base1;
-      this.base1 = this.batterRunner(pa, pa.runsAreEarnedNow);
       this.pushLog(`기습번트! 3루 쪽으로 절묘하게 굴러갑니다 — ${batter.name} 빠른 발로 1루 세이프! 번트 안타`, 'good');
+      // 밀려 가는 주자는 한 베이스씩 진루 (만루면 3루 주자 득점)
+      const forcedHome = this.base1 && this.base2 ? this.base3 : null;
+      if (this.base1) {
+        if (this.base2) this.base3 = this.base2;
+        this.base2 = this.base1;
+      }
+      this.base1 = this.batterRunner(pa, pa.runsAreEarnedNow);
+      if (forcedHome && this.recordRunScored(this.battingSide, this.fieldingSide, this.earnedMask(forcedHome), batterLine, true)) {
+        this.concludeWalkOff();
+      }
       return;
     }
     this.addOut(pa);
     this.lastPlay!.isOut = true;
-    this.pushLog(`기습번트 시도… 투수가 빠르게 처리, 1루 송구 아웃 (${this.outs}아웃)`, this.toneForDefense());
+    this.pushLog(`기습번트 시도… ${josa(LIVE_POSITION_LABEL[bb.fielderPos ?? 'P'], '이', '가')} 빠르게 처리, 1루 송구 아웃 (${this.outs}아웃)`, this.toneForDefense());
+    this.advanceForcedRunners(pa, 1);
   }
 
   // ─────────────────────────────── Run bookkeeping ───────────────────────────────

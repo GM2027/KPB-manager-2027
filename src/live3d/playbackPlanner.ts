@@ -374,7 +374,7 @@ export function planIdle(s: Live3DSnapshot): PlaybackScript {
 
 type RunnerFate = { person: Live3DPerson; start: number; end: number | 'out' };
 
-function computeFates(ctx: Ctx, outcome: LiveBattedBall['outcome'] | 'walk' | 'so' | 'none', isOut: boolean): RunnerFate[] {
+function computeFates(ctx: Ctx, outcome: LiveBattedBall['outcome'] | 'walk' | 'so' | 'none', isOut: boolean, outBase = 2): RunnerFate[] {
   const { prev, next } = ctx;
   const scored = new Set(next.lastPlay?.scoredRunnerIds ?? []);
   const inningOver = next.phase === 'HALF_END' || next.isFinal;
@@ -409,7 +409,12 @@ function computeFates(ctx: Ctx, outcome: LiveBattedBall['outcome'] | 'walk' | 's
       continue;
     }
     if (!inningOver) {
-      fates.push({ ...r, end: 'out' });
+      // 출루 직후 대주자로 교체된 경우: 새 주자가 선 베이스까지는 원래 주자가 달린 것으로 그린다
+      const safe = r.start === 0 ? !isOut || outcome === 'fc' : next.outs === prev.outs;
+      const swapped = safe
+        ? next.bases.findIndex((b, i) => b && i + 1 >= Math.max(1, r.start) && !runners.some((x) => x.person.id === b.id))
+        : -1;
+      fates.push({ ...r, end: swapped >= 0 ? swapped + 1 : 'out' });
       continue;
     }
     // 이닝 종료
@@ -420,7 +425,7 @@ function computeFates(ctx: Ctx, outcome: LiveBattedBall['outcome'] | 'walk' | 's
       const out = r.start === 0 || (lf !== null && r.start === 1);
       fates.push({ ...r, end: out ? 'out' : r.start });
     } else if (outcome === 'fc') {
-      fates.push({ ...r, end: r.start === 1 ? 'out' : r.start === 0 ? 1 : r.start });
+      fates.push({ ...r, end: r.start === outBase - 1 ? 'out' : r.start === 0 ? 1 : r.start });
     } else if (isOut && r.start === 0) {
       fates.push({ ...r, end: 'out' });
     } else if (r.start === 0) {
@@ -489,6 +494,7 @@ function coverForBase(base: number, primary: string): string {
 }
 
 function airFlightTime(bb: LiveBattedBall, dist: number): number {
+  if (bb.isBunt) return 1.5; // 살짝 뜬 번트
   const v = Math.max(20, bb.exitVeloKmh / 3.6);
   const a = (clamp(bb.launchDeg, 5, 75) * Math.PI) / 180;
   if (bb.kind === 'line') return clamp(dist / (v * 0.78), 0.45, 2.6);
@@ -497,6 +503,7 @@ function airFlightTime(bb: LiveBattedBall, dist: number): number {
 }
 
 function airApex(bb: LiveBattedBall, dist: number, T: number): number {
+  if (bb.isBunt) return 3.2;
   if (bb.kind === 'line') return clamp(dist * Math.tan((clamp(bb.launchDeg, 4, 25) * Math.PI) / 180) * 0.35, 1.2, 9);
   // 체공 시간 T 의 포물선 최고점: g T^2 / 8 (공기저항 감안 보정)
   return clamp((G * T * T) / 8 * 0.92, 8, 48);
@@ -702,21 +709,22 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
 
   // ── 인플레이 ──
   const tC = tA;
+  const isBuntSwing = bb.kind === 'bunt' || Boolean(bb.isBunt);
   if (batterId) {
-    const swingClip: ClipName = bb.kind === 'bunt' ? 'bunt' : 'swing';
-    tl.key(batterId, { t: bb.kind === 'bunt' ? 0.4 : Math.max(0, tC - SWING_LEAD), clip: swingClip });
+    const swingClip: ClipName = isBuntSwing ? 'bunt' : 'swing';
+    tl.key(batterId, { t: isBuntSwing ? 0.4 : Math.max(0, tC - SWING_LEAD), clip: swingClip });
   }
-  tl.sound(tC, 'bat', bb.outcome === 'hr' ? 1.15 : bb.kind === 'bunt' ? 0.35 : 0.9);
+  tl.sound(tC, 'bat', bb.outcome === 'hr' ? 1.15 : isBuntSwing ? 0.35 : 0.9);
   // 타격 지점 = 투구가 도착한 지점 (공이 순간이동하지 않게 · 투구가 없는 플레이는 기본 지점)
   const plate = newPitch ? pitchPlateTarget(newPitch) : null;
   const contact: Vec3 = plate ? [plate[0], clamp(plate[1], 0.3, 1.5), plate[2]] : [batSide === 'R' ? -0.35 : 0.35, 0.85, -0.45];
   const result = planBattedBall(tl, ctx, bb, contact, tC, rand);
-  const fates = computeFates(ctx, bb.outcome, play.isOut);
+  const fates = computeFates(ctx, bb.outcome, play.isOut, bb.outBase);
 
   // 주자 이동
   const runStart = tC + (bb.kind === 'fly' || bb.kind === 'popup' ? 0.15 : 0.1);
   // 타자는 스윙 마무리 뒤 타석에서 출발 (번트는 바로)
-  const batterRunStart = tC + (bb.kind === 'bunt' ? 0.15 : 0.32);
+  const batterRunStart = tC + (isBuntSwing ? 0.15 : 0.32);
   const batterFrom = batterBoxPosition(batSide);
   let endT = result.settleT;
   // 결과 공개 시각: 홈런 = 담장을 넘는 순간, 뜬공 = 포구, 땅볼 = 송구 도착, 안타 = 타자 주자 도착 (득점이 있으면 홈인까지)
@@ -996,6 +1004,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
       // 선행 주자 포스아웃
       let leadBase = 2;
       if (ctx.prev.bases[0] && ctx.prev.bases[1]) leadBase = ctx.prev.bases[2] ? 4 : 3;
+      if (bb.outBase) leadBase = bb.outBase;
       if (bb.outcome === 'dp') leadBase = 2;
       const coverPos = coverForBase(leadBase, primary);
       const basePt = leadBase === 4 ? ([0, 0, 0.5] as Vec3) : basePosition(leadBase);

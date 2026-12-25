@@ -17,6 +17,7 @@ import {
 } from './positionEngine';
 import { getDevelopmentPitchingEdge } from './pitchDevelopmentEffects';
 import { SeededRng } from './rng';
+import { advanceOnForcedGroundOut, chooseForcedOutBase, type OutBase } from './groundballPlay';
 import { getPlayerSeasonPitcherStats } from './stats';
 
 function num(v: unknown, fallback: number): number {
@@ -1437,6 +1438,38 @@ export function simulateRealisticBaseballGame(
         if (base3) base3.isEarned = false;
       }
 
+      // 1루 주자가 있는 땅볼·번트 아웃 뒤 주자 이동 (아웃카운트는 먼저 올려 둔 상태)
+      const advanceForced = (outBase: OutBase): void => {
+        if (outs >= 3 || !base1) return;
+        const r3Goes =
+          Boolean(base3 && !base2) &&
+          rng.next() < clamp(0.34 + ((base3?.baserunning ?? 64) - 64) * 0.004 + situationalRunAdj, 0.22, 0.5);
+        const moved = advanceOnForcedGroundOut<RunnerOnBase>(
+          { base1, base2, base3 },
+          outBase,
+          (forced) => ({
+            batterId: batter.id,
+            // 야수선택으로 바뀐 주자의 실점 책임은 아웃된 주자를 내보낸 투수에게 남는다
+            responsiblePitcherId: forced.responsiblePitcherId,
+            isEarned: runsAreEarnedNow && forced.isEarned,
+            speed: bSkill.speed,
+            stealTendency: bSkill.stealTendency,
+            stealAbility: bSkill.stealAbility,
+            baserunning: bSkill.baserunning,
+          }),
+          r3Goes
+        );
+        base1 = moved.base1;
+        base2 = moved.base2;
+        base3 = moved.base3;
+        if (moved.scored) {
+          const runnerScore =
+            errorOccurredThisInning && virtualOutsWithoutError >= 3 ? { ...moved.scored, isEarned: false } : moved.scored;
+          recordRunScored(batSide, defSide, isHomeBatting, runnerScore, batterLine, true);
+          inningRuns += 1;
+        }
+      };
+
       // 0A) 접전 후반 무사 1루/1·2루 희생번트 작전 (OOTP 희생번트 능력치 반영)
       const scoreDiffBat = batScoreNow - defScoreNow;
       if (
@@ -1466,11 +1499,12 @@ export function simulateRealisticBaseballGame(
           }
           continue;
         }
-        // 실패 시 일반 인플레이 흐름으로 자연 진입하지 않고 포스아웃/실패 처리
+        // 실패: 뜬 번트로 타자 아웃(주자 귀루) 또는 선행 주자 포스아웃
         batterLine.AB += 1;
         outs += 1;
         virtualOutsWithoutError += 1;
         pitcherLine.outs += 1;
+        if (rng.next() >= 0.4) advanceForced(base2 ? 3 : 2);
         continue;
       }
 
@@ -1507,6 +1541,7 @@ export function simulateRealisticBaseballGame(
           outs += 1;
           virtualOutsWithoutError += 1;
           pitcherLine.outs += 1;
+          if (base1) advanceForced(1);
         }
         continue;
       }
@@ -1804,7 +1839,23 @@ export function simulateRealisticBaseballGame(
         outs += 1;
         virtualOutsWithoutError += 1;
         pitcherLine.outs += 1;
-        if (outs < 3) {
+        if (outs < 3 && base1) {
+          // 1루 주자는 포스 상태: 선행 주자 포스아웃 또는 1루 송구 + 주자 진루
+          advanceForced(
+            chooseForcedOutBase(
+              {
+                hasRunner2: Boolean(base2),
+                hasRunner3: Boolean(base3),
+                outs: outs - 1,
+                fielderPos: null,
+                runner1Speed: base1.speed,
+                turnDP: teamDefMetrics.turnDP,
+              },
+              rng.next()
+            )
+          );
+          if (checkWalkOff()) break;
+        } else if (outs < 3) {
           if (base3 && rng.next() < clamp(0.34 + (base3.baserunning - 64) * 0.004 + situationalRunAdj, 0.22, 0.5)) {
             const runnerScore =
               errorOccurredThisInning && virtualOutsWithoutError >= 3
