@@ -89,6 +89,18 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'afterimage', title: '잔상 (Afterimage)', file: '79_afterimage.mp3', mood: '감성 · 엔딩' },
   { id: 'aesthetics-of-curiosity', title: '호기심의 미학 (Aesthetics of Curiosity)', file: '80_aesthetics_of_curiosity.mp3', mood: '서머 · 경쾌' },
   { id: 'hojeop-pungun', title: '호접풍운 (Tiger Wind & Cloud Flight)', file: '81_hojeop_pungun.mp3', mood: '메인 테마' },
+  { id: 'new-phase', title: 'NEW PHASE', file: '82_new_phase.mp3', mood: '열정 · 스피드' },
+  { id: 'overclock', title: 'OVERCLOCK', file: '83_overclock.mp3', mood: '열정 · 스피드' },
+  { id: 'full-speed', title: '과속 (FULL SPEED)', file: '84_full_speed.mp3', mood: '열정 · 스피드' },
+  { id: 'my-own-way', title: '내 방식대로', file: '85_my_own_way.mp3', mood: '열정 · 스피드' },
+  { id: 'my-turn', title: '내 차례', file: '86_my_turn.mp3', mood: '열정 · 스피드' },
+  { id: 'one-more-step', title: '딱 한 칸 더', file: '87_one_more_step.mp3', mood: '열정 · 스피드' },
+  { id: 'zero-gravity', title: '무중력 (ZERO GRAVITY)', file: '88_zero_gravity.mp3', mood: '서머 · 경쾌' },
+  { id: 'line-above-line', title: '문장 위의 문장', file: '89_line_above_line.mp3', mood: '감성 · 엔딩' },
+  { id: 'time-out', title: '잠깐의 여유 (TIME OUT)', file: '90_time_out.mp3', mood: '서머 · 경쾌' },
+  { id: 'fold-and-unfold', title: '접었다 펴', file: '91_fold_and_unfold.mp3', mood: '감성 · 엔딩' },
+  { id: 'good-day', title: '좋은 날', file: '92_good_day.mp3', mood: '서머 · 경쾌' },
+  { id: 'rewrite-the-limit', title: '한계 재작성', file: '93_rewrite_the_limit.mp3', mood: '열정 · 스피드' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
