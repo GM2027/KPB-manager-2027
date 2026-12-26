@@ -8,6 +8,7 @@ import { isPlayerBlockedFromFirstTeamByRehab } from './injuryRehabEngine';
 import { isBattingFocus, isStuffFocus, recommendTrainingFocus } from './trainingFocus';
 import { syncCareerContractEndSeasonsInPlace } from './contractSeasonSync';
 import { computeStagnantSeasons, isRookieGrowthProtected, STAGNANT_SEASONS_FOR_POT_DECLINE } from './youngPlayerGrowth';
+import { collectUsedPlayerNames } from '../data/virtualForeignNames';
 import { closePostingAsFailedInPlace, processMlbPostingTimelineInPlace } from './postingEngine';
 import {
   getMlbPostingCycleSeason,
@@ -1475,7 +1476,7 @@ export function getForeignScoutMarket(career: CareerSave): VirtualForeignPoolIte
           );
           return { ...c, portraitUrl };
         })
-      : generateVirtualForeignMarket(career.season, career.seed, activeUsedPortraits);
+      : generateVirtualForeignMarket(career.season, career.seed, activeUsedPortraits, leagueActiveNames);
 
   const realList: VirtualForeignPoolItem[] = FOREIGN_SCOUT_POOL.map((f) => ({
     ...f,
@@ -1546,7 +1547,8 @@ export function refreshVirtualForeignMarket(
   next.virtualForeignMarket = generateVirtualForeignMarket(
     next.season,
     nextSeed,
-    collectUsedVirtualPortraitUrls(next.players)
+    collectUsedVirtualPortraitUrls(next.players),
+    collectUsedPlayerNames(Object.values(next.players))
   );
   next.foreignMarketRefreshesUsedBySeason = {
     ...(next.foreignMarketRefreshesUsedBySeason ?? {}),
@@ -8270,7 +8272,8 @@ export function advanceToNextSeason(
   next.virtualForeignMarket = generateVirtualForeignMarket(
     next.season,
     next.seed + next.season * 17,
-    collectUsedVirtualPortraitUrls(next.players)
+    collectUsedVirtualPortraitUrls(next.players),
+    collectUsedPlayerNames(Object.values(next.players))
   );
   if (!next.championHistory || next.championHistory.length === 0) {
     next.championHistory = HISTORICAL_BASELINE_CHAMPIONS.map((c) => ({ ...c }));

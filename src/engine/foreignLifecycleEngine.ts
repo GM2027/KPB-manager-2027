@@ -1,3 +1,4 @@
+import { collectUsedPlayerNames, pickVirtualForeignName } from '../data/virtualForeignNames';
 import { getActiveTeamIds, KBO_TEAMS, MLB_CLUBS, NPB_CLUBS, TEAM_IDS } from '../data/kboTeams';
 import { getKboFirstTeamLimits, getTeamForeignQuotaLimits } from './expansionRules';
 import {
@@ -667,33 +668,11 @@ function spawnAiReplacementForeignPlayerInPlace(
   const repCategory: '외국인' | '아시아쿼터' = isAsian ? '아시아쿼터' : '외국인';
   const repNat = pickNationalityWithAvailablePortrait(repCategory, usedPortraits, `${repId}::nat`);
 
-  const firstPoolByNat: Record<string, string[]> = {
-    일본: ['다카하시', '사토', '야마모토', '와타나베', '스즈키', '나카무라', '고바야시'],
-    대만: ['천', '린', '왕', '우', '장', '리', '황'],
-    호주: ['매튜', '리암', '잭', '올리버', '루크', '네이선', '샘'],
-    미국: ['에릭', '카일', '브랜든', '드류', '타일러', '로건', '제이크', '코디'],
-    도미니카: ['호세', '라울', '카를로스', '후안', '페드로', '미겔', '라파엘'],
-    베네수엘라: ['루이스', '디에고', '안드레스', '오스왈도', '에두아르도', '헤수스'],
-    쿠바: ['요안', '호르헤', '알렉시스', '아롤디스', '율리에스키', '기예르모'],
-  };
-  const lastPoolByNat: Record<string, string[]> = {
-    일본: ['유키', '렌', '다이키', '하루토', '신지', '켄토', '류세이'],
-    대만: ['즈웨이', '위하오', '전하오', '보성', '관위', '청안', '카이원'],
-    호주: ['콜린스', '터너', '워커', '미첼', '캠벨', '파커', '헌터'],
-    미국: ['페디', '켈리', '모건', '해밀턴', '밀러', '베넷', '스콧', '폰세'],
-    도미니카: ['산체스', '카스트라', '알칸타로', '발데스', '크루즈', '산타나', '메디나'],
-    베네수엘라: ['바르가스', '카브레라', '몬테로', '토레스', '페레스', '수아레스'],
-    쿠바: ['가르시아', '로페스', '디아스', '에르난데즈', '고메스', '솔레르'],
-  };
-  const firstPool = firstPoolByNat[repNat] ?? firstPoolByNat['미국'];
-  const lastPool = lastPoolByNat[repNat] ?? lastPoolByNat['미국'];
-
-  const existingNames = new Set(Object.values(career.players).map((pl) => pl.name));
-  const sep = repNat === '대만' ? '' : ' ';
-  let repName = `${rng.pick(firstPool)}${sep}${rng.pick(lastPool)}`;
-  for (let i = 0; i < 8 && existingNames.has(repName); i++) {
-    repName = `${rng.pick(firstPool)}${sep}${rng.pick(lastPool)}`;
-  }
+  const repName = pickVirtualForeignName(
+    repNat,
+    rng,
+    collectUsedPlayerNames(Object.values(career.players), career.virtualForeignMarket ?? [])
+  );
 
   const repAbil = isAsian ? rng.int(72, 78) : rng.int(75, 82);
   const totalUsd = isAsian ? 200_000 : 1_000_000;

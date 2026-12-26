@@ -1,5 +1,6 @@
 import { getRequiredFaSeasons } from '../data/faServiceTime';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
+import { collectUsedPlayerNames, pickVirtualForeignName } from '../data/virtualForeignNames';
 import {
   calculateMlbPostingFeeUsd,
   getPostingNegotiationDates,
@@ -5858,31 +5859,27 @@ export function claimWaiverPlayer(
  */
 const OVERSEAS_POOL_NAMES: Record<
   ScoutDispatchMission['region'],
-  { names: string[]; nat: string; category: '외국인' | '아시아쿼터'; cost: number; maxUsd: number }
+  { nat: string; category: '외국인' | '아시아쿼터'; cost: number; maxUsd: number }
 > = {
   '미국 AAA': {
-    names: ['트레버 캘러한', '브랜든 맥코이', '콜튼 해리스', '데릭 셸비', '카일 몬토야'],
     nat: '미국',
     category: '외국인',
     cost: 4.0,
     maxUsd: 950000,
   },
   '일본 NPB 2군': {
-    names: ['다카하시 렌', '야마모토 쇼타', '사토 유키', '이토 다이키', '와타나베 겐'],
     nat: '일본',
     category: '아시아쿼터',
     cost: 3.0,
     maxUsd: 190000,
   },
   '중남미 윈터리그': {
-    names: ['카를로스 알바라도', '라파엘 멘도사', '호세 델가도', '루이스 카스티요 Jr.', '미겔 바르가스'],
     nat: '도미니카',
     category: '외국인',
     cost: 3.5,
     maxUsd: 880000,
   },
   '대만 CPBL': {
-    names: ['린즈하오', '천관위', '왕보룽 Jr.', '황웨이청', '장위청'],
     nat: '대만',
     category: '아시아쿼터',
     cost: 2.5,
@@ -5935,7 +5932,11 @@ export function dispatchOverseasScout(
   const initialAdaptation = cfg.category === '아시아쿼터' ? rng.int(72, 86) : rng.int(58, 76);
 
   const scoutCandId = `scout-${region}-${Date.now()}`;
-  const scoutCandName = rng.pick(cfg.names);
+  const scoutCandName = pickVirtualForeignName(
+    cfg.nat,
+    rng,
+    collectUsedPlayerNames(Object.values(next.players), next.virtualForeignMarket ?? [])
+  );
   const scoutUsedUrls = collectUsedVirtualPortraitUrls(next.players, next.virtualForeignMarket);
   const scoutPortraitUrl = allocateUniqueVirtualForeignPortraitUrl(
     cfg.nat,
@@ -7508,7 +7509,8 @@ export function processLeagueManagerFiringsAndOtherClubGms(
           : generateVirtualForeignMarket(
               next.season,
               next.rngState + next.gamesPlayed * 13,
-              collectUsedVirtualPortraitUrls(next.players, next.virtualForeignMarket)
+              collectUsedVirtualPortraitUrls(next.players, next.virtualForeignMarket),
+              collectUsedPlayerNames(Object.values(next.players), next.virtualForeignMarket ?? [])
             );
         const replacement = pool.find((c) => c.category === badForeign.category && c.role === badForeign.role);
         if (replacement) {

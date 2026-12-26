@@ -2,6 +2,7 @@ import { SeededRng } from '../engine/rng';
 import { CareerSave, ChampionRecord, FuturesTeamId, TeamId, TeamInfo, VirtualForeignPoolItem } from '../types/kbo';
 import { resolveForeignCandidateHandedness } from '../utils/handedness';
 import { APB_CLUBS, JPB_CLUBS } from './overseasLeagueBranding';
+import { normalizeForeignName, pickVirtualForeignName } from './virtualForeignNames';
 import {
   allocateUniqueVirtualForeignPortraitUrl,
   pickNationalityWithAvailablePortrait,
@@ -525,27 +526,6 @@ export const FOREIGN_SCOUT_POOL: ForeignScoutCandidate[] = [
   },
 ];
 
-const VIRTUAL_FOREIGN_NAME_POOLS: Record<
-  '미국' | '도미니카' | '베네수엘라' | '쿠바',
-  { first: string[]; last: string[] }
-> = {
-  미국: {
-    first: ['헌터', '로건', '브랜든', '타일러', '에릭', '조던', '네이선', '제이크', '코디', '트레버', '카일', '조나'],
-    last: ['맥도널드', '레이놀즈', '켈리', '핸슨', '코빈', '프리먼', '해밀턴', '밀러', '베넷', '스콧', '모건', '터너'],
-  },
-  도미니카: {
-    first: ['카를로스', '라파엘', '미겔', '호세', '후안', '페드로', '라울', '헤수스', '프란시스코', '알베르토'],
-    last: ['발데스', '산타나', '크루즈', '메디나', '산체스', '세레소', '오반도', '라미레스', '페랄타', '로사리오'],
-  },
-  베네수엘라: {
-    first: ['디에고', '루이스', '안드레스', '오스왈도', '에두아르도', '세바스찬', '가브리엘', '호르헤', '엔리케'],
-    last: ['몬테로', '카브레라', '바르가스', '토레스', '수아레스', '페레스', '곤살레스', '살라사르', '피네다'],
-  },
-  쿠바: {
-    first: ['요안', '알렉시스', '아롤디스', '율리에스키', '기예르모', '라사로', '호세', '야스마니', '아돌리스'],
-    last: ['가르시아', '로페스', '디아스', '카사레스', '솔레르', '고메스', '아브레우', '마르티네스', '쿠에바스'],
-  },
-};
 const VIRTUAL_WESTERN_CLUBS = [
   'AAA 라스베이거스 에비에이터스 (새크라멘토 오크스 산하)',
   'AAA 새크라멘토 리버캣츠 (샌프란시스코 산하)',
@@ -560,15 +540,16 @@ const VIRTUAL_WESTERN_CLUBS = [
   'LMB 디아블로스 로호스 델 멕시코 (멕시코리그)',
   'AAA 그위넷 스트라이퍼스 (애틀랜타 산하)',
 ];
+/** 아시아쿼터 후보 유형. 이름은 국적에 맞춰 매번 새로 짓는다 */
 const VIRTUAL_ASIAN_PLAYERS = [
-  { name: '사토 류세이', nat: '일본', club: 'JPB 사이타마 킹스 (2군)', role: '투수' as const, pos: 'SP' as const, note: '일본 독립/JPB 2군 출신 제구형 우완 (가상)' },
-  { name: '다카하시 켄토', nat: '일본', club: 'JPB 요코하마 블루스타즈', role: '투수' as const, pos: 'RP' as const, note: '152km/h 스플리터 구사 필승조 우완 (가상)' },
-  { name: '린즈웨이', nat: '대만', club: 'CPBL 중신 브라더스', role: '투수' as const, pos: 'SP' as const, note: '대만 대표팀 경력 좌완 선발 유망주 (가상)' },
-  { name: '천위하오', nat: '대만', club: 'CPBL 웨이취안 나고야 와이번스', role: '타자' as const, pos: 'RF' as const, note: '컨택·주루 겸비 아시아쿼터 외야수 (가상)' },
-  { name: '매튜 콜린스', nat: '호주', club: 'ABL 멜버른 에이시스', role: '투수' as const, pos: 'SP' as const, note: 'ABL 다승왕 출신 이닝이터 우완 (가상)' },
-  { name: '리암 터너', nat: '호주', club: 'ABL 시드니 블루삭스', role: '타자' as const, pos: 'LF' as const, note: '장타력과 강한 송구를 갖춘 호주 대표팀 외야수 (가상)' },
-  { name: '나카무라 다이키', nat: '일본', club: 'JPB 간사이 바이슨스 간사이 바이슨스 (2군)', role: '타자' as const, pos: '3B' as const, note: '강한 어깨와 선구안 갖춘 코너 내야수 (가상)' },
-  { name: '우전하오', nat: '대만', club: 'CPBL 퉁이 라이온즈', role: '투수' as const, pos: 'RP' as const, note: '날카로운 슬라이더를 구사하는 대만 우완 불펜 (가상)' },
+  { nat: '일본', club: 'JPB 사이타마 킹스 (2군)', role: '투수' as const, pos: 'SP' as const, note: '일본 독립/JPB 2군 출신 제구형 우완 (가상)' },
+  { nat: '일본', club: 'JPB 요코하마 블루스타즈', role: '투수' as const, pos: 'RP' as const, note: '152km/h 스플리터 구사 필승조 우완 (가상)' },
+  { nat: '대만', club: 'CPBL 중신 브라더스', role: '투수' as const, pos: 'SP' as const, note: '대만 대표팀 경력 좌완 선발 유망주 (가상)' },
+  { nat: '대만', club: 'CPBL 웨이취안 나고야 와이번스', role: '타자' as const, pos: 'RF' as const, note: '컨택·주루 겸비 아시아쿼터 외야수 (가상)' },
+  { nat: '호주', club: 'ABL 멜버른 에이시스', role: '투수' as const, pos: 'SP' as const, note: 'ABL 다승왕 출신 이닝이터 우완 (가상)' },
+  { nat: '호주', club: 'ABL 시드니 블루삭스', role: '타자' as const, pos: 'LF' as const, note: '장타력과 강한 송구를 갖춘 호주 대표팀 외야수 (가상)' },
+  { nat: '일본', club: 'JPB 간사이 바이슨스 간사이 바이슨스 (2군)', role: '타자' as const, pos: '3B' as const, note: '강한 어깨와 선구안 갖춘 코너 내야수 (가상)' },
+  { nat: '대만', club: 'CPBL 퉁이 라이온즈', role: '투수' as const, pos: 'RP' as const, note: '날카로운 슬라이더를 구사하는 대만 우완 불펜 (가상)' },
 ];
 
 /**
@@ -578,11 +559,13 @@ const VIRTUAL_ASIAN_PLAYERS = [
 export function generateVirtualForeignMarket(
   season: number,
   seed: number,
-  usedPortraitUrls?: ReadonlySet<string>
+  usedPortraitUrls?: ReadonlySet<string>,
+  usedPlayerNames?: ReadonlySet<string>
 ): ForeignScoutCandidate[] {
   const rng = new SeededRng(seed + season * 97 + 313);
+  const asianNameRng = new SeededRng(seed * 31 + season * 1009 + 71);
   const results: ForeignScoutCandidate[] = [];
-  const used = new Set<string>();
+  const used = new Set<string>([...(usedPlayerNames ?? [])].map(normalizeForeignName));
   const usedPortraits = new Set<string>(usedPortraitUrls ?? []);
 
   // 7 regular foreign candidates (4 pitchers, 3 hitters) balanced across 미국·도미니카·베네수엘라·쿠바
@@ -605,19 +588,7 @@ export function generateVirtualForeignMarket(
       `${candId}::nat`,
       tpl.nat
     );
-    const namePool =
-      VIRTUAL_FOREIGN_NAME_POOLS[
-        resolvedNat as '미국' | '도미니카' | '베네수엘라' | '쿠바'
-      ] ?? VIRTUAL_FOREIGN_NAME_POOLS['미국'];
-    let fullName = '';
-    for (let a = 0; a < 24; a++) {
-      const n = `${namePool.first[rng.int(0, namePool.first.length - 1)]} ${namePool.last[rng.int(0, namePool.last.length - 1)]}`;
-      if (!used.has(n)) {
-        fullName = n;
-        used.add(n);
-        break;
-      }
-    }
+    const fullName = pickVirtualForeignName(resolvedNat, rng, used);
     const age = rng.int(25, 32);
     // 현실적 외국인 스카우트 능력치 분포: 85+ MVP급 대어는 초희소(~5%)로 제한하여 3명 올스타 외인 싹쓸이 방지
     const tierRoll = rng.next();
@@ -707,6 +678,7 @@ export function generateVirtualForeignMarket(
   }
   pickedAsian.forEach((ap, idx) => {
     const candId = `vasia-${season}-${seed % 1000}-${idx + 1}`;
+    const asianName = pickVirtualForeignName(ap.nat, asianNameRng, used);
     // 현실적 아시아쿼터($200k 상한) 능력치 분포: 67~77 (골든글러브급 80+ 미등장, 로테이션 후순위/필승조/준주전 중심)
     const asiaRoll = rng.next();
     const ability =
@@ -723,19 +695,19 @@ export function generateVirtualForeignMarket(
       ap.nat,
       '아시아쿼터',
       usedPortraits,
-      `${candId}::${ap.name}`
+      `${candId}::${asianName}`
     );
     const asiaNote = `[가상 아시아쿼터 · ${ap.nat}] ${ap.note}`;
     const asiaHand = resolveForeignCandidateHandedness({
       id: candId,
-      name: ap.name,
+      name: asianName,
       role: ap.role,
       position: ap.pos,
       scoutingNote: asiaNote,
     });
     results.push({
       id: candId,
-      name: ap.name,
+      name: asianName,
       nationality: ap.nat,
       previousLeagueClub: ap.club,
       overseasLeagueTier,
