@@ -3,7 +3,7 @@
  * 경기 엔진(LiveBaseballGame) 상태를 읽기 전용으로 복사한 스냅샷만 사용하며,
  * 3D 쪽에서는 경기 결과·기록·세이브를 절대 변경하지 않는다.
  */
-import type { LiveBanner, LiveBattedBall, LiveHalf, LivePhase, LivePitch, LivePlayFlash } from '../engine/liveGameEngine';
+import type { LiveBanner, LiveBattedBall, LiveHalf, LivePhase, LivePickoff, LivePitch, LivePlayFlash } from '../engine/liveGameEngine';
 import type { FieldDimensions, Vec3 } from './fieldGeometry';
 
 export type Hand = 'L' | 'R';
@@ -76,6 +76,8 @@ export interface Live3DSnapshot {
   };
   lastPitch: LivePitch | null;
   lastPlay: LivePlayFlash | null;
+  /** 마지막 견제구 */
+  lastPickoff?: LivePickoff | null;
   banner: LiveBanner | null;
   linescore: { away: (number | null)[]; home: (number | null)[] };
   stadium: {

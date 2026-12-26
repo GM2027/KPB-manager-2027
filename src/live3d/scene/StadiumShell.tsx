@@ -1335,16 +1335,21 @@ function seatGeometry(): THREE.BufferGeometry {
   if (seatGeo) return seatGeo;
   const pos: number[] = [];
   const nor: number[] = [];
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+  // faces = 보이는 면만 (순서: +x -x +y -y +z -z · 면마다 정점 6개) → 좌석당 36 → 18 삼각형
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, faces: number[]) => {
     const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
     g.translate(x, y, z);
-    pos.push(...(g.getAttribute('position').array as Float32Array));
-    nor.push(...(g.getAttribute('normal').array as Float32Array));
+    const P = g.getAttribute('position').array as Float32Array;
+    const N = g.getAttribute('normal').array as Float32Array;
+    for (const f of faces) {
+      pos.push(...P.slice(f * 18, f * 18 + 18));
+      nor.push(...N.slice(f * 18, f * 18 + 18));
+    }
     g.dispose();
   };
-  box(0.46, 0.06, 0.4, 0, 0, 0.02); // 앉는 면
-  box(0.46, 0.42, 0.06, 0, 0.2, -0.19); // 등받이
-  box(0.08, 0.42, 0.24, 0, -0.24, -0.04); // 받침대
+  box(0.46, 0.06, 0.4, 0, 0, 0.02, [2, 4]); // 앉는 면
+  box(0.46, 0.42, 0.06, 0, 0.2, -0.19, [0, 1, 2, 4, 5]); // 등받이
+  box(0.08, 0.42, 0.24, 0, -0.24, -0.04, [0, 1]); // 받침대
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
@@ -1993,9 +1998,51 @@ function isBlenderChair(g: THREE.BufferGeometry): boolean {
  * 실제 크기 모델: 그대로 배치. 모델의 그라운드(Field_*)는 게임 그라운드(같은 잔디·흙 사진)와 겹치므로 숨기고,
  * 관중 빌보드(Crowd_*)는 게임의 3D 관중 모델을 쓰므로 숨긴다. 관중 자리 = 좌석 인스턴스 위치.
  */
+/**
+ * 좌석 인스턴스를 방위(15도)·높이 구역으로 나눔 — 구역마다 화면 밖이면 그리지 않음 (좌석 3만여 개를 매 프레임 전부 그리지 않게).
+ * 위치·색·재질은 그대로. 모델은 캐시에서 재사용하므로 한 번만 나눈다.
+ */
+export function splitInstancedBySector(inst: THREE.InstancedMesh): THREE.InstancedMesh[] {
+  const m4 = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  const groups = new Map<string, number[]>();
+  for (let i = 0; i < inst.count; i++) {
+    inst.getMatrixAt(i, m4);
+    p.setFromMatrixPosition(m4).applyMatrix4(inst.matrixWorld);
+    const k = `${Math.floor(((Math.atan2(p.x, -p.z) * 180) / Math.PI + 180) / 15) % 24}:${p.y > 12 ? 1 : 0}`;
+    const g = groups.get(k);
+    if (g) g.push(i);
+    else groups.set(k, [i]);
+  }
+  const col = new THREE.Color();
+  return [...groups.values()].map((ids) => {
+    const part = new THREE.InstancedMesh(inst.geometry, inst.material, ids.length);
+    part.name = inst.name;
+    part.position.copy(inst.position);
+    part.quaternion.copy(inst.quaternion);
+    part.scale.copy(inst.scale);
+    part.castShadow = inst.castShadow;
+    part.receiveShadow = inst.receiveShadow;
+    part.userData = { ...inst.userData, sector: true };
+    ids.forEach((id, i) => {
+      inst.getMatrixAt(id, m4);
+      part.setMatrixAt(i, m4);
+      if (inst.instanceColor) {
+        inst.getColorAt(id, col);
+        part.setColorAt(i, col);
+      }
+    });
+    part.computeBoundingSphere();
+    return part;
+  });
+}
+
 function buildNativeShell(src: THREE.Group): ShellResult {
   src.updateMatrixWorld(true);
+  // 좌석 위치는 처음 한 번만 계산 (다시 열어도 같은 관중 배치)
+  const cachedSeats = src.userData.seatPositions as Float32Array | undefined;
   const seats: number[] = [];
+  const toSplit: THREE.InstancedMesh[] = [];
   let led: THREE.Mesh | null = null;
   const m4 = new THREE.Matrix4();
   const p = new THREE.Vector3();
@@ -2034,7 +2081,8 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     if (name.startsWith('Tier_')) treads.push(mesh);
     const inst = o as THREE.InstancedMesh;
     if (inst.isInstancedMesh && isBlenderChair(inst.geometry)) inst.geometry = liteChairGeometry(inst.geometry.boundingBox!.clone());
-    if (inst.isInstancedMesh) {
+    if (inst.isInstancedMesh && !cachedSeats) {
+      if (inst.count > 600) toSplit.push(inst);
       for (let i = 0; i < inst.count; i++) {
         inst.getMatrixAt(i, m4);
         p.setFromMatrixPosition(m4).applyMatrix4(inst.matrixWorld);
@@ -2043,8 +2091,19 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     }
   });
   // 좌석 인스턴스가 없는 LOD: 좌석 단 윗면에서 자리 추출
-  const fromChairs = seats.length > 0;
-  if (!seats.length) {
+  if (toSplit.length) {
+    src.userData.seatPositions = new Float32Array(seats);
+    for (const inst of toSplit) {
+      const parent = inst.parent;
+      if (!parent) continue;
+      parent.add(...splitInstancedBySector(inst));
+      parent.remove(inst);
+      inst.dispose();
+    }
+    src.updateMatrixWorld(true);
+  }
+  const fromChairs = Boolean(cachedSeats) || seats.length > 0;
+  if (!fromChairs) {
     const A = new THREE.Vector3();
     const B = new THREE.Vector3();
     const C = new THREE.Vector3();
@@ -2074,7 +2133,7 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     }
   }
   // 모델은 캐시에 남겨 재사용 (정리하지 않음)
-  return { object: src, seats: new Float32Array(seats), seatLift: fromChairs ? 0 : 0.42, dispose: () => {}, native: true, led, ledUvBottomUp: Boolean(src.userData.ledUvBottomUp), crowdSections, facadeLights: [...facadeLights] };
+  return { object: src, seats: cachedSeats ?? new Float32Array(seats), seatLift: fromChairs ? 0 : 0.42, dispose: () => {}, native: true, led, ledUvBottomUp: Boolean(src.userData.ledUvBottomUp), crowdSections, facadeLights: [...facadeLights] };
 }
 
 /** 외벽 조명 색: 홈팀 리드 = 파랑, 추격 = 빨강, 동점 = 흰빛 (Facade_Light 메시가 있는 구장만) */

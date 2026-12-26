@@ -21,7 +21,7 @@ import {
 } from '../engine/specialFuturesEngine';
 import { loadPreGameEditorStore } from '../storage/editorStorage';
 import { getActiveRosterPatch } from '../storage/rosterPatchStorage';
-import { CareerSave, GameDifficulty, PreGameEditorStore, TeamId } from '../types/kbo';
+import { CareerSave, GameDifficulty, Player, PreGameEditorStore, TeamId } from '../types/kbo';
 import { createFreshDraftState } from './draftPool';
 import { DEFAULT_INVESTMENTS, TEAM_STARTING_CASH_BILLION } from './financesData';
 import {
@@ -177,12 +177,23 @@ export function createNewCareer(params: {
 
   // ZIP 로스터 패치 및 프리게임 에디터 수정 사항은 새 게임 초기 데이터에만 적용 (기존 세이브 불변)
   const editorTouchedTeams = new Set<TeamId>();
+  let namesBeforePatch: Map<string, string> | undefined;
   if (!skipPreGameEditor) {
     const activeRosterPatch = getActiveRosterPatch();
     if (activeRosterPatch) {
-      const patchRes = applyRosterPatchToCareerInPlace(created, activeRosterPatch);
-      for (const tid of patchRes.touchedTeams) {
-        editorTouchedTeams.add(tid);
+      // 이름·사진만 바꾸는 패치는 전력 변화가 없으므로 현실 개막 라인업을 그대로 유지
+      const rosterKey = (p: Player) =>
+        [p.teamId, p.rosterTier, p.role, p.position, p.ability, p.militaryStatus].join('|');
+      const before = new Map(
+        Object.values(created.players).map((p) => [p.id, { name: p.name, teamId: p.teamId, key: rosterKey(p) }])
+      );
+      applyRosterPatchToCareerInPlace(created, activeRosterPatch);
+      namesBeforePatch = new Map([...before].map(([id, b]) => [id, b.name]));
+      for (const p of Object.values(created.players)) {
+        const b = before.get(p.id);
+        if (b?.key === rosterKey(p)) continue;
+        editorTouchedTeams.add(p.teamId);
+        if (b) editorTouchedTeams.add(b.teamId);
       }
     }
     const pgStore = preGameEditorStoreOverride ?? loadPreGameEditorStore();
@@ -227,7 +238,7 @@ export function createNewCareer(params: {
   }
   const untouchedTeams = TEAM_IDS.filter((tid) => !editorTouchedTeams.has(tid));
   if (untouchedTeams.length > 0) {
-    applyRealisticOpeningLineupsInPlace(created, untouchedTeams);
+    applyRealisticOpeningLineupsInPlace(created, untouchedTeams, namesBeforePatch);
   }
   reconcileAllTeamsLineupPositionsInPlace(created);
   return created;

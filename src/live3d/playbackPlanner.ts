@@ -584,6 +584,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   const basesChanged = prev.bases.some((b, i) => (b?.id ?? null) !== (next.bases[i]?.id ?? null));
   const sameHalf = prev.inning === next.inning && prev.half === next.half;
   if (!newPitch && !newPlay) {
+    if (next.lastPickoff && next.lastPickoff.seq !== prev.lastPickoff?.seq && sameHalf) return planPickoff(prev, next);
     if (basesChanged && sameHalf && next.phase !== 'HALF_END') return planBaseMove(prev, next);
     return null;
   }
@@ -1204,7 +1205,66 @@ function moveRunnersByDiff(tl: Timeline, prev: Live3DSnapshot, next: Live3DSnaps
   return endT;
 }
 
-/** 도루 · 견제 등 투구 없이 주자만 바뀐 경우 */
+/** 견제구: 투수가 1·2루로 송구, 주자는 리드에서 귀루 (견제사 · 악송구 진루 포함) */
+function planPickoff(prev: Live3DSnapshot, next: Live3DSnapshot): PlaybackScript {
+  const po = next.lastPickoff!;
+  const tl = new Timeline();
+  const throws: Hand = prev.fielders.P?.throws ?? 'R';
+  const batter = prev.batter;
+  const batSide = battingSide(batter, throws);
+  const { off, def } = offenseDefense(prev);
+  const dims = prev.stadium.dims;
+  placeIdle(tl, prev, batter, batSide, 0, 'pitch_set');
+  const cast = baseCast(prev, batter, prev.bases, batSide);
+  const bag = basePosition(po.base);
+  const nextBag = basePosition(po.base + 1);
+  const lead = lerp3(bag, nextBag, 0.12);
+  const mound = fielderHome('P', prev.alignment, dims);
+  const cover = po.base === 1 ? '1B' : 'SS';
+  const flight = throwFlightT(mound, bag, 32);
+  const covered = coverRun(tl, `F:${cover}`, fielderHome(cover, prev.alignment, dims), bag, 0.05, 0.9);
+  const tR = Math.max(0.75, covered - flight + 0.05);
+  tl.ballHold(withY(mound, 1.85), 0, tR);
+  tl.pitchHold = { actorId: 'F:P', t0: 0, tRelease: tR };
+  tl.key('F:P', { t: Math.max(0.1, tR - 0.4), look: bag });
+  const tA = throwBall(tl, 'F:P', mound, `F:${cover}`, bag, tR, 32);
+  tl.cam(0.25, 'infield');
+  const id = `O:${po.runnerId}`;
+  let endT = tA + 1.1;
+  let revealT = tA + 0.2;
+  if (po.result === 'error') {
+    // 악송구: 공이 뒤로 빠지고 주자는 다음 베이스로
+    const past = lerp3(mound, bag, 1.45);
+    tl.ballLine(withY(bag, 1.35), withY(past, 0.12), tA, tA + 0.8, 0.4);
+    tl.move(id, lead, bag, tR, tA, 'run', 'lead');
+    const arr = tA + 0.25 + dist2D(bag, nextBag) / RUN_SPEED;
+    tl.move(id, bag, nextBag, tA + 0.25, arr, 'run', 'idle');
+    tl.caption.push({ t: tA + 0.2, text: '견제 악송구', tone: 'normal' });
+    endT = arr + 0.4;
+    revealT = arr;
+  } else {
+    const back = po.result === 'out' ? tA + 0.2 : tA - 0.12;
+    tl.move(id, lead, bag, Math.max(0.1, back - 0.75), back, 'run', po.result === 'out' ? 'slide' : 'idle');
+    if (po.result === 'out') {
+      tl.key(id, { t: tA + 1.2, clip: 'walk' });
+      tl.key(id, { t: tA + 2, visible: false });
+      tl.caption.push({ t: tA + 0.25, text: '견제 아웃!', tone: 'big' });
+      tl.sound(tA + 0.3, 'umpire', 0.8);
+      endT = tA + 2;
+    } else {
+      tl.caption.push({ t: tR, text: `${po.base}루 견제`, tone: 'normal' });
+    }
+  }
+  return finalize(tl, `pickoff:${po.seq}:${next.version}`, cast, { offenseTeamId: off, defenseTeamId: def }, {
+    highlight: po.result !== 'safe',
+    summary: { outcome: `pickoff_${po.result}`, ballCaughtInAir: false, ballOverFence: false, batterEndBase: null },
+    battedBall: null,
+    pitch: null,
+    revealT,
+  }, endT);
+}
+
+/** 도루 등 투구 없이 주자만 바뀐 경우 */
 function planBaseMove(prev: Live3DSnapshot, next: Live3DSnapshot): PlaybackScript {
   const tl = new Timeline();
   const pitcher = prev.fielders.P;

@@ -64,12 +64,13 @@ export const Figure: React.FC<FigureProps> = ({ member, team, isHome, shadows })
     }
     return map;
   }, [mixer]);
-  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null }>({
+  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null; sceneAt: number }>({
     clip: null,
     since: 0,
     pos: null,
     yaw: 0,
     lastTarget: null,
+    sceneAt: 0,
   });
 
   // 좌투·좌타 = 좌우 반전 (등번호는 다시 반전해 정방향 유지)
@@ -138,7 +139,10 @@ export const Figure: React.FC<FigureProps> = ({ member, team, isHome, shadows })
     // 클립 전환 (crossFade)
     const c = sampleClip(track.keys, t);
     const s = state.current;
-    if (c && (c.clip !== s.clip || c.since !== s.since)) {
+    // 새 장면이 앞 장면과 같은 동작·같은 시작 시각이어도 한 번짜리 동작(투구 등)은 처음부터 다시
+    const newScene = s.sceneAt !== st.switchedAtMs;
+    s.sceneAt = st.switchedAtMs;
+    if (c && (c.clip !== s.clip || c.since !== s.since || (newScene && !isLoopingClip(c.clip)))) {
       const next = actions.get(c.clip);
       const prev = s.clip ? actions.get(s.clip) : null;
       if (next) {

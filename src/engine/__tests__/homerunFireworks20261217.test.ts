@@ -39,10 +39,10 @@ t('경기장 효과음: 파울 관중 "오~" · 홈런 축포음 · 득점 응�
   assert.ok(lv.includes('audioManager.startStadiumAmbience(') && lv.includes('return () => audioManager.stopStadiumAmbience();'));
 });
 
-t('관중: 팀 팬이 홈·원정 유니폼(흰 상의+구단 색 소매 / 구단 색 상의+흰 소매)을 섞어 입음', () => {
+t('관중: 팀 팬 대부분이 구단 색 상의 (흰 소매·포인트 소매·티셔츠) · 일부 흰 홈 유니폼', () => {
   const crowd = fs.readFileSync(path.join(ROOT, 'src/live3d/scene/Crowd.tsx'), 'utf8');
   assert.ok(crowd.includes('function fanKits(') && crowd.includes("g.setAttribute('aTrim'"));
-  assert.ok(crowd.includes('const kit = r2 < 0.5 ? k.home : r2 < 0.85 ? k.away : k.tee;'));
+  assert.ok(crowd.includes('const kit = r2 < 0.32 ? k.jersey : r2 < 0.57 ? k.accent : r2 < 0.92 ? k.tee : k.white;'));
   assert.ok(stage.includes('awayTeamId={snapshot.away.teamId}'));
 });
 

@@ -106,6 +106,24 @@ const _dir = new THREE.Vector3();
 const RUN_REF_SPEED = 6;
 const BOTTOM_GRIP_Y = -0.4; // 배트 고정 공간: 윗손 손바닥 -0.31, 아랫손 손바닥 -0.40 (m)
 
+/**
+ * 화면 밖 선수는 그리지 않음 (선수 1명 약 1만 삼각형).
+ * 몸 크기의 2배 여유 — 슬라이딩·점프·팔 뻗기에도 잘리지 않게. 같은 모델은 한 번만 계산.
+ */
+const bodySpheres = new WeakMap<THREE.BufferGeometry, THREE.Sphere>();
+function cullByBody(m: THREE.SkinnedMesh): void {
+  let sphere = bodySpheres.get(m.geometry);
+  if (!sphere) {
+    m.updateWorldMatrix(true, true);
+    m.computeBoundingSphere();
+    sphere = m.boundingSphere!.clone();
+    sphere.radius *= 2;
+    bodySpheres.set(m.geometry, sphere);
+  }
+  m.boundingSphere = sphere.clone();
+  m.frustumCulled = true;
+}
+
 export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, assets }) => {
   const pb = useContext(PlaybackContext);
 
@@ -254,7 +272,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       if (m.isSkinnedMesh) {
         m.material = mat;
         m.castShadow = shadows;
-        m.frustumCulled = false;
+        cullByBody(m);
       }
     });
     if (built.bat) built.bat.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
@@ -319,7 +337,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     return { action, offset: 0 };
   };
 
-  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null; action: THREE.AnimationAction | null; speed: number; grip: number; settled: boolean; wrist: number }>({
+  const state = useRef<{ clip: ClipName | null; since: number; pos: THREE.Vector3 | null; yaw: number; lastTarget: THREE.Vector3 | null; action: THREE.AnimationAction | null; speed: number; grip: number; settled: boolean; wrist: number; sceneAt: number }>({
     clip: null,
     since: 0,
     pos: null,
@@ -330,6 +348,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     grip: 0,
     settled: false,
     wrist: 0,
+    sceneAt: 0,
   });
 
   useEffect(() => {
@@ -372,7 +391,10 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       s.lastTarget = s.lastTarget ? s.lastTarget.copy(_target) : _target.clone();
     }
     const c = sampleClip(track.keys, t);
-    if (c && (c.clip !== s.clip || c.since !== s.since)) {
+    // 새 장면이 앞 장면과 같은 동작·같은 시작 시각이어도 (던지는 도중 다음 투구로 넘긴 경우) 한 번짜리 동작은 처음부터 다시
+    const newScene = s.sceneAt !== st.switchedAtMs;
+    s.sceneAt = st.switchedAtMs;
+    if (c && (c.clip !== s.clip || c.since !== s.since || (newScene && !isLoopingClip(c.clip)))) {
       const next = resolve(c.clip);
       const cont = CLIP_MOTION_MAP[c.clip]?.continueFrom;
       const keepPlaying = Boolean(next && s.action === next.action && s.clip && cont?.includes(s.clip));

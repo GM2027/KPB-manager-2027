@@ -46,6 +46,7 @@ import type { PreparedLiveUserGame } from '../engine/simulator';
 import { BatterStats, BoxscoreBatterLine, BoxscorePitcherLine, PitcherStats, Player, TeamId } from '../types/kbo';
 import { PlayerPortrait } from './PlayerPortrait';
 import { TeamLogo } from './TeamLogo';
+import { getNextHalf, INNING_CARD_ENTER_MS, INNING_CARD_HOLD_MS, INNING_STADIUM_IMAGE, InningTransition } from './InningTransition';
 import { resolvePlayerPortraitSync } from '../engine/playerPortraitEngine';
 import { buildLive3DSnapshot } from '../live3d/snapshot';
 import { isWebGLAvailable } from '../live3d/webgl';
@@ -883,7 +884,13 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       return;
     }
     const base = view3D ? 260 : SPEED_MS[speed];
-    const delay = g.phase === 'HALF_END' ? base * 1.8 : g.phase === 'PRE_PA' ? base * 0.9 : base;
+    // 공수 교대: 이닝 전환 화면이 뜨고 읽을 시간만큼 기다림
+    const delay =
+      g.phase === 'HALF_END'
+        ? INNING_CARD_HOLD_MS[speed] + INNING_CARD_ENTER_MS[view3D ? 'stage3d' : 'field2d']
+        : g.phase === 'PRE_PA'
+          ? base * 0.9
+          : base;
     const byPa = view3D && broadcastView !== 'pitch3d';
     const t = setTimeout(() => (byPa ? step(() => g.advanceToEndOfPa()) : doAdvance()), delay);
     return () => clearTimeout(t);
@@ -893,6 +900,22 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     if (g.isFinal) setAutoPlay(false);
   }, [tick, g]);
 
+  // 이닝 전환 화면 (표시 전용): 마지막 아웃 장면이 끝난 뒤 띄우고, 다음 이닝이 시작되면 사라짐
+  const halfEndReady = g.phase === 'HALF_END' && !(view3D && (stageBusy || resultHeld));
+  const [inningCardOn, setInningCardOn] = useState(false);
+  useEffect(() => {
+    if (!halfEndReady) {
+      setInningCardOn(false);
+      return;
+    }
+    const t = setTimeout(() => setInningCardOn(true), INNING_CARD_ENTER_MS[view3D ? 'stage3d' : 'field2d']);
+    return () => clearTimeout(t);
+  }, [halfEndReady, view3D, g.inning, g.half]);
+  useEffect(() => {
+    // 첫 공수 교대 때 배경이 늦게 뜨지 않도록 미리 받아 둠
+    new Image().src = INNING_STADIUM_IMAGE;
+  }, []);
+
   // 키보드 단축키 (Space: 다음 투구, A: 자동 진행)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -901,9 +924,11 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (e.code === 'Space') {
         e.preventDefault();
-        if (!g.isFinal) doAdvance();
-      } else if (e.key === 'a' || e.key === 'A') {
-        setAutoPlay((v) => !v);
+        // 길게 누르고 있을 때 투구가 연달아 넘어가지 않도록 첫 입력만 받음
+        if (!g.isFinal && !e.repeat) doAdvance();
+      } else if (e.code === 'KeyA' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // 한글 입력 상태에서도 동작하도록 글자가 아닌 키 위치로 판단
+        if (!g.isFinal) setAutoPlay((v) => !v);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -981,8 +1006,6 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     const bs = b ? batterSeason(b) : null;
     const bLine = b ? g.getBatterLine(batSide, b.id) : undefined;
     const lastLog = [...g.log].reverse().find((l) => l.tone !== 'inning')?.text;
-    const awaySp = g.lookupPlayer(prepared.ctx.awayStarterId)?.name;
-    const homeSp = g.lookupPlayer(prepared.ctx.homeStarterId)?.name;
     return {
       pitcherName: `${p.name}${typeof p.uniformNumber === 'number' ? ` #${p.uniformNumber}` : ''}`,
       pitcherSub: `${handLabel(p, true)} · ${pitcherToday(pitcherRt.line)}${ps ? ` · ERA ${ps.era}` : ''}`,
@@ -1040,7 +1063,6 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
           },
         };
       })(),
-      introSub: awaySp && homeSp ? `${teamShort(awayTeam)} ${awaySp} vs ${teamShort(homeTeam)} ${homeSp}` : undefined,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, view3D, g]);
@@ -1113,6 +1135,24 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     dismissedKmKey !== keyMoment!.key &&
     !(view3D && (stageBusy || resultHeld));
 
+  const inningTeam = (id: TeamId, runs: number) => ({ id, name: teamShort(id), color: teamColor(id), runs });
+  const inningTransition = (
+    <AnimatePresence>
+      {inningCardOn && g.phase === 'HALF_END' && (
+        <InningTransition
+          key={`${g.inning}-${g.half}`}
+          next={getNextHalf(g.inning, g.half)}
+          endedLabel={halfLabel}
+          away={inningTeam(awayTeam, g.awayRuns)}
+          home={inningTeam(homeTeam, g.homeRuns)}
+          stadiumName={prepared.ctx.stadiumName}
+          autoPlaying={autoPlay}
+          onContinue={doAdvance}
+        />
+      )}
+    </AnimatePresence>
+  );
+
   // ─────────────────────────── Render helpers ───────────────────────────
   function scoringTeamId(t: string): TeamId {
     return t as TeamId;
@@ -1177,7 +1217,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       type="button"
       disabled={!canAct || !userBat || !enabled}
       onClick={() => act(g.setOffenseTactic(t))}
-      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
+      className={`px-2.5 py-1.5 rounded-lg text-[13px] font-extrabold border transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
         g.offenseTactic === t && userBat
           ? 'bg-amber-400 text-slate-950 border-amber-300'
           : 'bg-white/5 text-slate-100 border-white/10 hover:bg-white/10'
@@ -1193,7 +1233,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       type="button"
       disabled={!canAct || userBat || !enabled}
       onClick={() => act(g.setDefenseAlignment(a))}
-      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
+      className={`px-2.5 py-1.5 rounded-lg text-[13px] font-extrabold border transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
         g.defenseAlignment === a && !userBat
           ? 'bg-sky-400 text-slate-950 border-sky-300'
           : 'bg-white/5 text-slate-100 border-white/10 hover:bg-white/10'
@@ -1950,15 +1990,18 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         {/* Scoreboard — 3D 중계 중에는 중계 화면 안 스코어와 겹치므로 접어 두고, 펼치면 이닝별 점수표만 */}
         <div className={`max-w-[1500px] mx-auto px-3 pb-2 ${view3D && !scorePanelOpen ? 'hidden' : ''}`}>
           <div className={`rounded-xl overflow-hidden border border-white/10 bg-gradient-to-r from-[#0d1830] via-[#0a1222] to-[#0d1830] flex items-stretch ${view3D ? 'hidden' : ''}`}>
-            <div className="flex items-center gap-2 px-3 py-2 flex-1 min-w-0" style={{ borderLeft: `5px solid ${teamColor(awayTeam)}` }}>
-              <TeamLogo teamId={awayTeam} size="sm" />
-              <span className="text-sm sm:text-base font-black truncate">{teamShort(awayTeam)}</span>
-              {g.half === 'top' && !g.isFinal && <span className="text-amber-300 text-[10px]">▶ 공격</span>}
+            <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 flex-1 min-w-0" style={{ borderLeft: `5px solid ${teamColor(awayTeam)}` }}>
+              {/* 모바일은 로고 아래에 이름 (구단명 잘림 방지) · 공격 중이면 이름을 노랗게 */}
+              <span className="min-w-0 flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2">
+                <TeamLogo teamId={awayTeam} size="sm" />
+                <span className={`max-w-full whitespace-nowrap sm:truncate text-[12px] sm:text-base font-black ${g.half === 'top' && !g.isFinal ? 'max-sm:text-amber-300' : ''}`}>{teamShort(awayTeam)}</span>
+              </span>
+              {g.half === 'top' && !g.isFinal && <span className="hidden sm:inline text-amber-300 text-[12px] whitespace-nowrap">▶ 공격</span>}
               <span className="ml-auto text-2xl sm:text-3xl font-black tabular-nums">{g.awayRuns}</span>
             </div>
-            <div className="flex items-center gap-3 px-3 sm:px-4 bg-black/30 border-x border-white/10">
+            <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-4 bg-black/30 border-x border-white/10">
               <div className="text-center">
-                <div className="text-[10px] text-slate-400 font-bold">{g.isFinal ? '경기 종료' : g.half === 'top' ? '▲' : '▼'}</div>
+                <div className="text-[10px] text-slate-400 font-bold">{g.isFinal ? '경기 종료' : g.half === 'top' ? '초' : '말'}</div>
                 <div className="text-sm font-black">{g.isFinal ? 'FINAL' : `${g.inning}회`}</div>
               </div>
               <div className="flex flex-col gap-0.5">
@@ -1968,10 +2011,13 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               </div>
               <MiniDiamond b1={Boolean(g.base1)} b2={Boolean(g.base2)} b3={Boolean(g.base3)} />
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 flex-1 min-w-0 flex-row-reverse" style={{ borderRight: `5px solid ${teamColor(homeTeam)}` }}>
-              <TeamLogo teamId={homeTeam} size="sm" />
-              <span className="text-sm sm:text-base font-black truncate">{teamShort(homeTeam)}</span>
-              {g.half === 'bottom' && !g.isFinal && <span className="text-amber-300 text-[10px]">공격 ◀</span>}
+            <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 flex-1 min-w-0 flex-row-reverse" style={{ borderRight: `5px solid ${teamColor(homeTeam)}` }}>
+              {/* 모바일은 로고 아래에 이름 (구단명 잘림 방지) · 공격 중이면 이름을 노랗게 */}
+              <span className="min-w-0 flex flex-col sm:flex-row-reverse items-center gap-0.5 sm:gap-2">
+                <TeamLogo teamId={homeTeam} size="sm" />
+                <span className={`max-w-full whitespace-nowrap sm:truncate text-[12px] sm:text-base font-black ${g.half === 'bottom' && !g.isFinal ? 'max-sm:text-amber-300' : ''}`}>{teamShort(homeTeam)}</span>
+              </span>
+              {g.half === 'bottom' && !g.isFinal && <span className="hidden sm:inline text-amber-300 text-[12px] whitespace-nowrap">공격 ◀</span>}
               <span className="mr-auto text-2xl sm:text-3xl font-black tabular-nums">{g.homeRuns}</span>
             </div>
           </div>
@@ -1987,7 +2033,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
         <div className="max-w-[1500px] mx-auto px-3 pt-3">
           <div
             ref={stageBoxRef}
-            className={`relative overflow-hidden bg-black ${isFullscreen ? 'w-screen h-screen' : 'rounded-xl border border-white/10 h-[min(70vh,760px)] min-h-[300px]'}`}
+            className={`relative isolate overflow-hidden bg-black ${isFullscreen ? 'w-screen h-screen' : 'rounded-xl border border-white/10 h-[calc(100dvh-236px)] sm:h-[min(74vh,820px)] min-h-[300px]'}`}
           >
             <Live3DErrorBoundary onError={on3DFatal}>
               <React.Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm text-slate-300">3D 경기장을 불러오는 중…</div>}>
@@ -1999,6 +2045,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   onReveal={releaseResult}
                   onSound={on3DSound}
                   onFatal={on3DFatal}
+                  autoPlaying={autoPlay}
                   sfxVolume={sfxVolume}
                   onSfxVolume={onSfxVolume}
                 />
@@ -2008,7 +2055,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               type="button"
               data-testid="live-fullscreen-btn"
               onClick={toggleFullscreen}
-              className="absolute right-2 bottom-[52px] z-40 p-1.5 rounded-md bg-black/55 hover:bg-black/75 border border-white/20 text-white cursor-pointer"
+              className="absolute right-2 bottom-[118px] sm:bottom-[62px] [@media(max-height:500px)]:bottom-[118px] z-40 p-2 rounded-md bg-black/55 hover:bg-black/75 border border-white/20 text-white cursor-pointer"
               title={isFullscreen ? '전체 화면 끝내기' : '전체 화면 (가로)'}
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -2021,7 +2068,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.35 }}
-                  className="absolute inset-x-0 bottom-[58px] z-30 flex justify-center pointer-events-none px-3"
+                  className="absolute inset-x-0 bottom-[118px] z-30 flex justify-center pointer-events-none px-3"
                   data-testid="live-score-alert"
                 >
                   <div className="max-w-[92%] flex items-stretch rounded-lg overflow-hidden shadow-2xl border border-white/20">
@@ -2039,8 +2086,9 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 </motion.div>
               )}
             </AnimatePresence>
+            {inningTransition}
             {isFullscreen && (
-              <div className="absolute left-2 bottom-[52px] z-40 flex items-center gap-1.5">
+              <div className="absolute left-2 bottom-[62px] z-40 flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={g.isFinal}
@@ -2065,7 +2113,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
           {recentLog.length > 0 && (
             <div className="mt-1.5 rounded-lg border border-white/10 bg-[#0a1424] px-2.5 py-1.5 space-y-0.5" data-testid="live-recent-log">
               {recentLog.map((l, i) => (
-                <div key={l.id} className={`text-[11.5px] leading-snug truncate ${LOG_TONE_CLASS[l.tone] ?? 'text-slate-200'} ${i === 0 ? 'font-bold' : 'opacity-70'}`}>
+                <div key={l.id} className={`text-[13px] leading-snug truncate ${LOG_TONE_CLASS[l.tone] ?? 'text-slate-200'} ${i === 0 ? 'font-bold' : 'opacity-70'}`}>
                   {l.text}
                 </div>
               ))}
@@ -2103,11 +2151,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               </motion.div>
             )}
           </AnimatePresence>
-          {g.phase === 'HALF_END' && !g.isFinal && (
-            <div className="absolute inset-x-0 top-14 flex justify-center pointer-events-none">
-              <div className="px-4 py-1.5 rounded-full bg-black/70 border border-white/15 text-xs font-black">공수 교대 — 다음 진행 시 {g.half === 'top' ? `${g.inning}회말` : `${g.inning + 1}회초`} 시작</div>
-            </div>
-          )}
+          {!view3D && inningTransition}
         </div>
 
         {/* Matchup + zone */}
@@ -2143,32 +2187,34 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
       {/* Control dock */}
       <div className="fixed bottom-0 inset-x-0 z-30 bg-[#050a14]/97 backdrop-blur border-t border-white/10">
-        <div className="max-w-[1500px] mx-auto px-3 py-2 space-y-2">
+        <div className="max-w-[1500px] mx-auto px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2">
           {keyMoment && !g.isFinal && !holding && (
-            <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-300">
+            <div className="flex items-center gap-1.5 text-[13px] font-black text-amber-300">
               <Zap className="w-3.5 h-3.5" /> 승부처: {keyMoment.reason}
             </div>
           )}
-          {/* tempo */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* 진행: 모바일은 같은 너비 네 칸 한 줄 */}
+          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 [&>button]:min-h-11 sm:[&>button]:min-h-10 [&>button]:justify-center [&>button]:whitespace-nowrap max-sm:[&>button]:px-1">
             <button
               type="button"
               data-testid="live-next-pitch-btn"
               disabled={g.isFinal}
               onClick={doAdvance}
-              className="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[13px] sm:text-[14px] font-black inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              {holding ? '다음 진행 (Space)' : g.phase === 'HALF_END' ? '다음 이닝' : g.phase === 'PRE_PA' ? '타석 시작 (Space)' : '다음 투구 (Space)'}
+              {holding ? '다음 진행' : g.phase === 'HALF_END' ? '다음 이닝' : g.phase === 'PRE_PA' ? '타석 시작' : '다음 투구'}
+              <span className="hidden sm:inline font-semibold opacity-70">Space</span>
             </button>
             <button
               type="button"
               disabled={g.isFinal}
               onClick={() => setAutoPlay((v) => !v)}
-              className={`px-3 py-2 rounded-lg text-[11px] font-black inline-flex items-center gap-1 border disabled:opacity-40 cursor-pointer ${autoPlay ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
+              className={`px-3 py-2 rounded-lg text-[13px] font-black inline-flex items-center gap-1 border disabled:opacity-40 cursor-pointer ${autoPlay ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
             >
               {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {autoPlay ? '일시정지 (A)' : '자동 중계 (A)'}
+              {autoPlay ? '일시정지' : '자동 중계'}
+              <span className="hidden sm:inline font-semibold opacity-70">A</span>
             </button>
             <button
               type="button"
@@ -2183,7 +2229,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 if (km) setAckKey(km.key);
                 showToast(reason ? `⚡ 승부처 — ${reason}` : '경기가 끝났습니다', 'info');
               }}
-              className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+              className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5" /> 승부처까지
             </button>
@@ -2200,35 +2246,35 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   return !v;
                 })
               }
-              className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${moreControls ? 'bg-white/15 border-white/25 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
+              className={`px-2.5 py-2 rounded-lg border text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer ${moreControls ? 'bg-white/15 border-white/25 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" /> 더보기 {moreControls ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </button>
           </div>
           {/* 더보기: 빠른 진행 · 속도 · 중계 설정 */}
           <div className={`flex flex-wrap items-center gap-1.5 ${moreControls ? '' : 'hidden'}`}>
-            <button type="button" disabled={g.isFinal} onClick={() => runBatch(() => g.advanceToEndOfPa(), '타석 종료까지 진행')} className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">
+            <button type="button" disabled={g.isFinal} onClick={() => runBatch(() => g.advanceToEndOfPa(), '타석 종료까지 진행')} className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">
               <SkipForward className="w-3.5 h-3.5" /> 타석 종료
             </button>
-            <button type="button" disabled={g.isFinal} onClick={() => runBatch(() => g.advanceToEndOfHalf(), '이닝 종료까지 진행')} className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">
+            <button type="button" disabled={g.isFinal} onClick={() => runBatch(() => g.advanceToEndOfHalf(), '이닝 종료까지 진행')} className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">
               <FastForward className="w-3.5 h-3.5" /> 이닝 종료
             </button>
-            <button type="button" disabled={g.isFinal} onClick={() => setConfirmExit(true)} className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">
+            <button type="button" disabled={g.isFinal} onClick={() => setConfirmExit(true)} className="px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer">
               <Flag className="w-3.5 h-3.5" /> 경기 끝까지
             </button>
             <div className="w-px h-6 bg-white/10 mx-1" />
             <div className="inline-flex rounded-lg border border-white/10 overflow-hidden">
               {(['slow', 'normal', 'fast'] as Speed[]).map((s) => (
-                <button key={s} type="button" onClick={() => setSpeed(s)} className={`px-2 py-2 text-[11px] font-bold cursor-pointer ${speed === s ? 'bg-white/15 text-white' : 'text-slate-400 hover:bg-white/5'}`}>
+                <button key={s} type="button" onClick={() => setSpeed(s)} className={`px-2 py-2 text-[13px] font-bold cursor-pointer ${speed === s ? 'bg-white/15 text-white' : 'text-slate-400 hover:bg-white/5'}`}>
                   {SPEED_LABEL[s]}
                 </button>
               ))}
             </div>
-            <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 font-semibold cursor-pointer">
+            <label className="inline-flex items-center gap-1 text-[13px] text-slate-300 font-semibold cursor-pointer">
               <input type="checkbox" checked={pauseOnKey} onChange={(e) => setPauseOnKey(e.target.checked)} className="accent-amber-400" />
               승부처 자동 정지
             </label>
-            <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 font-semibold">
+            <label className="inline-flex items-center gap-1 text-[13px] text-slate-300 font-semibold">
               중계 방식
               <select
                 data-testid="live-broadcast-view"
@@ -2237,7 +2283,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   setFatal3d(null);
                   setBroadcastView(e.target.value as BroadcastView);
                 }}
-                className="bg-slate-900 border border-white/15 rounded-md px-1.5 py-1 text-[11px] text-slate-100"
+                className="bg-slate-900 border border-white/15 rounded-md px-1.5 py-1 text-[13px] text-slate-100"
               >
                 {(Object.keys(BROADCAST_VIEW_LABEL) as BroadcastView[]).map((k) => (
                   <option key={k} value={k} disabled={k !== 'text2d' && !webglOk}>
@@ -2246,19 +2292,34 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 ))}
               </select>
             </label>
-            {!webglOk && <span className="text-[10px] text-amber-300 font-semibold">이 기기는 WebGL을 지원하지 않아 2D 문자 중계로 진행합니다</span>}
-            {fatal3d && <span className="text-[10px] text-amber-300 font-semibold">{fatal3d}</span>}
+            {!webglOk && <span className="text-[12px] text-amber-300 font-semibold">이 기기는 WebGL을 지원하지 않아 2D 문자 중계로 진행합니다</span>}
+            {fatal3d && <span className="text-[12px] text-amber-300 font-semibold">{fatal3d}</span>}
           </div>
 
-          {/* manager */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${userBat ? 'bg-amber-400/20 text-amber-300' : 'bg-sky-400/20 text-sky-300'}`}>
+          {/* 작전: 모바일은 옆으로 미는 한 줄 · 지금 쓸 수 없는 작전은 숨김 (PC 는 흐리게 표시) */}
+            {!holding && g.defenseChangeNotice && g.defenseChangeNotice.seq > dismissedDefNoticeSeq && (
+              <div className="w-full flex items-start gap-2 px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/40 text-[13px] text-sky-100">
+                <Shield className="w-3.5 h-3.5 mt-0.5 shrink-0 text-sky-300" />
+                <span className="flex-1"><b className="text-sky-300">수비 위치 자동 변경</b> · {g.defenseChangeNotice.text}</span>
+                <button type="button" onClick={() => setDismissedDefNoticeSeq(g.defenseChangeNotice!.seq)} className="px-1.5 rounded hover:bg-white/10 cursor-pointer">확인</button>
+              </div>
+            )}
+          <div className="flex items-start gap-1.5">
+          <div className="flex-1 min-w-0 flex sm:flex-wrap [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:overflow-x-auto [@media(max-height:500px)]:[scrollbar-width:none] [@media(max-height:500px)]:[&>*]:shrink-0 items-center gap-1.5 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>button]:min-h-10 max-sm:[&>button:disabled]:hidden">
+            <span className={`text-[12px] font-black px-1.5 py-0.5 rounded ${userBat ? 'bg-amber-400/20 text-amber-300' : 'bg-sky-400/20 text-sky-300'}`}>
               {userBat ? '공격 작전' : '수비 작전'}
             </span>
             {g.autoManageUser ? (
-              <span className="text-[11px] text-slate-400 font-semibold">감독이 작전과 교체를 지휘 중입니다</span>
+              <span className="text-[13px] text-slate-400 font-semibold">감독이 작전과 교체를 지휘 중입니다</span>
             ) : g.phase !== 'PRE_PA' ? (
-              <span className="text-[11px] text-slate-500 font-semibold">{g.phase === 'IN_PA' ? '투구 진행 중 — 타석 종료 후 작전 지시 가능' : g.isFinal ? '경기 종료' : '공수 교대 중'}</span>
+              <>
+                {!userBat && g.phase === 'IN_PA' && av.pickoff && (
+                  <button type="button" data-testid="live-pickoff" disabled={!av.pickoff} onClick={() => step(() => act(g.orderPickoff()))} title="주자를 묶어 도루를 어렵게 합니다 (타석당 3회)" className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
+                    <Footprints className="w-3.5 h-3.5" /> 견제{av.pickoff ? ` (${av.pickoff}루)` : ''}
+                  </button>
+                )}
+                <span className="text-[13px] text-slate-300 font-semibold">{g.phase === 'IN_PA' ? '타석이 끝나면 지시 가능' : g.isFinal ? '경기 종료' : '공수 교대 중'}</span>
+              </>
             ) : userBat ? (
               <>
                 {tacticBtn('normal', true)}
@@ -2269,22 +2330,22 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 {tacticBtn('squeeze', av.squeeze)}
                 {tacticBtn('bunt_hit', av.buntHit)}
                 <div className="w-px h-6 bg-white/10 mx-0.5" />
-                <button type="button" disabled={!av.steal2} onClick={() => step(() => act(g.orderSteal(2)))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
+                <button type="button" disabled={!av.steal2} onClick={() => step(() => act(g.orderSteal(2)))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
                   <Footprints className="w-3.5 h-3.5" /> 2루 도루
                 </button>
-                <button type="button" disabled={!av.steal3} onClick={() => step(() => act(g.orderSteal(3)))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
+                <button type="button" disabled={!av.steal3} onClick={() => step(() => act(g.orderSteal(3)))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
                   <Footprints className="w-3.5 h-3.5" /> 3루 도루
                 </button>
-                <button type="button" data-testid="live-double-steal" disabled={!av.doubleSteal} onClick={() => step(() => act(g.orderDoubleSteal()))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
+                <button type="button" data-testid="live-double-steal" disabled={!av.doubleSteal} onClick={() => step(() => act(g.orderDoubleSteal()))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
                   <Footprints className="w-3.5 h-3.5" /> 더블스틸
                 </button>
-                <button type="button" onClick={() => setModal({ type: 'pinch_hit' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                <button type="button" onClick={() => setModal({ type: 'pinch_hit' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer">
                   <UserPlus className="w-3.5 h-3.5" /> 대타
                 </button>
-                <button type="button" disabled={!(g.base1 || g.base2 || g.base3)} onClick={() => setModal({ type: 'pinch_run' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
+                <button type="button" disabled={!(g.base1 || g.base2 || g.base3)} onClick={() => setModal({ type: 'pinch_run' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
                   <Repeat2 className="w-3.5 h-3.5" /> 대주자
                 </button>
-                <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 font-semibold cursor-pointer ml-1">
+                <label className="inline-flex items-center gap-1 text-[13px] text-slate-300 font-semibold cursor-pointer ml-1">
                   <input
                     type="checkbox"
                     checked={g.greenLight}
@@ -2305,28 +2366,24 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 {alignBtn('infield_in', av.infieldIn)}
                 {alignBtn('dp_depth', av.dpDepth)}
                 <div className="w-px h-6 bg-white/10 mx-0.5" />
-                <button type="button" onClick={() => setModal({ type: 'pitcher' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                <button type="button" onClick={() => setModal({ type: 'pitcher' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer">
                   <Repeat2 className="w-3.5 h-3.5" /> 투수 교체
                 </button>
-                <button type="button" onClick={() => step(() => act(g.intentionalWalk()))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                <button type="button" onClick={() => step(() => act(g.intentionalWalk()))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer">
                   <ChevronRight className="w-3.5 h-3.5" /> 고의사구
                 </button>
-                <button type="button" onClick={() => setModal({ type: 'def_sub' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                <button type="button" data-testid="live-pickoff" disabled={!av.pickoff} onClick={() => step(() => act(g.orderPickoff()))} title="주자를 묶어 도루를 어렵게 합니다 (타석당 3회)" className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[13px] font-bold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer">
+                  <Footprints className="w-3.5 h-3.5" /> 견제{av.pickoff ? ` (${av.pickoff}루)` : ''}
+                </button>
+                <button type="button" onClick={() => setModal({ type: 'def_sub' })} className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer">
                   <Shield className="w-3.5 h-3.5" /> 대수비
                 </button>
-                <button type="button" onClick={() => setModal({ type: 'pos_swap' })} className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                <button type="button" onClick={() => setModal({ type: 'pos_swap' })} className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer">
                   <Repeat2 className="w-3.5 h-3.5" /> 수비 위치
                 </button>
               </>
             )}
-            {!holding && g.defenseChangeNotice && g.defenseChangeNotice.seq > dismissedDefNoticeSeq && (
-              <div className="w-full flex items-start gap-2 px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/40 text-[11px] text-sky-100">
-                <Shield className="w-3.5 h-3.5 mt-0.5 shrink-0 text-sky-300" />
-                <span className="flex-1"><b className="text-sky-300">수비 위치 자동 변경</b> · {g.defenseChangeNotice.text}</span>
-                <button type="button" onClick={() => setDismissedDefNoticeSeq(g.defenseChangeNotice!.seq)} className="px-1.5 rounded hover:bg-white/10 cursor-pointer">확인</button>
-              </div>
-            )}
-            <div className="ml-auto" />
+          </div>
             <button
               type="button"
               disabled={g.isFinal}
@@ -2336,7 +2393,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                 saveLiveSpectatorPrefs({ autoManageUser: next });
                 bump();
               }}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black inline-flex items-center gap-1 border disabled:opacity-40 cursor-pointer ${g.autoManageUser ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
+              className={`shrink-0 max-sm:min-h-10 px-2.5 py-1.5 rounded-lg text-[13px] font-black inline-flex items-center gap-1 border disabled:opacity-40 cursor-pointer ${g.autoManageUser ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-white/5 border-white/10 hover:bg-white/10'}`}
             >
               <Bot className="w-3.5 h-3.5" /> {g.autoManageUser ? '감독 위임 중' : '감독 위임'}
             </button>

@@ -160,6 +160,18 @@ export interface LivePlayFlash {
   isOut: boolean;
 }
 
+/** 견제구 (표시용 마지막 기록) */
+export interface LivePickoff {
+  seq: number;
+  /** 견제한 베이스 */
+  base: 1 | 2;
+  runnerId: string;
+  result: 'safe' | 'out' | 'error';
+}
+
+/** 타석당 견제 상한 */
+export const MAX_PICKOFFS_PER_PA = 3;
+
 export interface LiveTacticAvailability {
   hitAndRun: boolean;
   sacBunt: boolean;
@@ -172,6 +184,8 @@ export interface LiveTacticAvailability {
   infieldIn: boolean;
   dpDepth: boolean;
   intentionalWalk: boolean;
+  /** 견제할 베이스 (수비 중 · 타석당 3회까지 · 불가면 null) */
+  pickoff: 1 | 2 | null;
 }
 
 export interface LiveActionResult {
@@ -315,6 +329,9 @@ export class LiveBaseballGame {
   log: LiveLogEntry[] = [];
   banner: LiveBanner | null = null;
   lastPlay: LivePlayFlash | null = null;
+  lastPickoff: LivePickoff | null = null;
+  /** 이번 타석의 견제 횟수 (도루 시도·성공률을 조금 낮춤) */
+  pickoffsThisPa = 0;
   /** 사용자 구단 수비 위치 자동 정비 알림 (UI 요약 표시용) */
   defenseChangeNotice: { seq: number; text: string } | null = null;
   offenseTactic: LiveOffenseTactic = 'normal';
@@ -524,6 +541,10 @@ export class LiveBaseballGame {
       infieldIn: userDef && Boolean(this.base3) && this.outs < 2,
       dpDepth: userDef && Boolean(this.base1) && this.outs < 2,
       intentionalWalk: userDef,
+      pickoff:
+        !this.userIsBatting && (canAct || this.phase === 'IN_PA') && this.pickoffsThisPa < MAX_PICKOFFS_PER_PA
+          ? this.pickoffTarget()
+          : null,
     };
   }
 
@@ -578,10 +599,10 @@ export class LiveBaseballGame {
       this.beginNextHalf();
     } else if (this.phase === 'PRE_PA') {
       this.banner = null;
-      this.beginPlateAppearance();
+      if (!this.tryAutoPickoff()) this.beginPlateAppearance();
     } else if (this.phase === 'IN_PA') {
       this.banner = null;
-      this.revealNextPitch();
+      if (!this.tryAutoPickoff()) this.revealNextPitch();
     }
     this.version += 1;
   }
@@ -589,7 +610,14 @@ export class LiveBaseballGame {
   /** 현재 타석이 끝날 때까지 진행 */
   advanceToEndOfPa(): void {
     let guard = 0;
+    const fromPrePa = this.phase === 'PRE_PA';
+    let pickoffSeq = this.lastPickoff?.seq ?? 0;
     if (this.phase === 'PRE_PA' || this.phase === 'HALF_END') this.advance();
+    // 타석 전에 견제가 나온 경우에는 타석이 아직 시작되지 않았으므로 이어서 진행
+    while (fromPrePa && this.phase === 'PRE_PA' && (this.lastPickoff?.seq ?? 0) !== pickoffSeq) {
+      pickoffSeq = this.lastPickoff?.seq ?? 0;
+      this.advance();
+    }
     while (this.phase === 'IN_PA' && guard < 40) {
       this.advance();
       guard += 1;
@@ -723,6 +751,7 @@ export class LiveBaseballGame {
     if (this.phase === 'FINAL') return;
     this.phase = 'PRE_PA';
     this.pa = null;
+    this.pickoffsThisPa = 0;
     this.balls = 0;
     this.strikes = 0;
     if (this.currentPitches.length > 0) this.lastPaPitches = this.currentPitches;
@@ -1138,6 +1167,98 @@ export class LiveBaseballGame {
     };
   }
 
+  /** 견제 대상 베이스: 1루 주자(2루가 비었을 때) → 2루 주자(3루가 비었을 때) */
+  private pickoffTarget(): 1 | 2 | null {
+    if (this.base1 && !this.base2) return 1;
+    if (this.base2 && !this.base3) return 2;
+    return null;
+  }
+
+  /** AI 투수의 견제: 뛸 만한 1루 주자가 있을 때 가끔 (타석당 2회까지) */
+  private tryAutoPickoff(): boolean {
+    const defSide = this.fieldingSide;
+    if (defSide.teamId === this.userTeam && !this.autoManageUser) return false;
+    const r = this.base1;
+    if (!r || this.base2 || this.outs >= 3 || this.pickoffsThisPa >= 2 || this.isBuntOrRunPlan()) return false;
+    const drive = r.stealTendency * 0.44 + r.speed * 0.4 + r.stealAbility * 0.16;
+    if (this.rng.next() >= clamp((drive - 48) * 0.0022, 0, 0.07)) return false;
+    this.throwPickoff(1);
+    return true;
+  }
+
+  /** 번트·히트앤런이 예정된 타석 (주자가 사라지면 타석 결과를 적용할 수 없으므로 견제사를 내지 않음) */
+  private isBuntOrRunPlan(): boolean {
+    const pa = this.pa;
+    return Boolean(pa && (pa.cls === 'SAC_BUNT' || pa.cls === 'SQUEEZE' || pa.hitAndRunActive));
+  }
+
+  /**
+   * 견제구 1회: 대부분 세이프, 드물게 견제사(약 1~3%) 또는 악송구 진루(약 1%).
+   * 같은 타석에서 거듭할수록 주자가 리드를 줄여 잡기 어려워진다.
+   */
+  private throwPickoff(base: 1 | 2): LivePickoff['result'] {
+    const defSide = this.fieldingSide;
+    const pitcherRt = defSide.currentPitcher;
+    const pitcher = pitcherRt.player;
+    const runner = (base === 1 ? this.base1 : this.base2)!;
+    const hold = num(pitcher.ootpRatings?.pitching?.holdRunner, 60);
+    const repeat = Math.pow(0.4, this.pickoffsThisPa);
+    const pOut = this.isBuntOrRunPlan()
+      ? 0
+      : clamp(0.012 + (runner.stealTendency - 50) * 0.0004 + (hold - 60) * 0.0006, 0.004, 0.04) * repeat * (base === 2 ? 0.6 : 1);
+    const pError = this.isBuntOrRunPlan() ? 0 : clamp(0.012 - (hold - 60) * 0.0002, 0.006, 0.02);
+    const name = this.runnerName(runner);
+    const cover = LIVE_POSITION_LABEL[base === 1 ? '1B' : 'SS'];
+    this.pickoffsThisPa += 1;
+    const roll = this.rng.next();
+    let result: LivePickoff['result'] = 'safe';
+    if (roll < pOut) {
+      result = 'out';
+      this.outs += 1;
+      this.virtualOutsWithoutError += 1;
+      pitcherRt.line.outs += 1;
+      if (base === 1) this.base1 = null;
+      else this.base2 = null;
+      this.pushLog(`투수 ${pitcher.name} ${base}루 견제! ${cover} 태그 — 주자 ${name} 견제사 (${this.outs}아웃)`, this.toneForDefense());
+      this.setBanner('steal', '견제 아웃!', `${pitcher.name} · ${name}`, defSide.teamId);
+    } else if (roll < pOut + pError) {
+      result = 'error';
+      defSide.errors += 1;
+      this.errorOccurredThisInning = true;
+      if (base === 1) {
+        this.base2 = runner;
+        this.base1 = null;
+      } else {
+        this.base3 = runner;
+        this.base2 = null;
+      }
+      this.pushLog(`투수 ${pitcher.name} ${base}루 견제 악송구! 주자 ${name} ${base + 1}루까지 진루`, this.toneForOffense());
+    } else {
+      this.pushLog(`투수 ${pitcher.name} ${base}루 견제 — 주자 ${name} 귀루, 세이프`, 'normal');
+    }
+    this.lastPickoff = { seq: (this.lastPickoff?.seq ?? 0) + 1, base, runnerId: runner.batterId, result };
+    if (this.outs >= 3) {
+      // 타석 도중 이닝이 끝나면 그 타석은 없던 것으로 하고 같은 타자가 다음 이닝 선두 타자
+      if (this.pa) {
+        this.pa.batterLine.PA -= 1;
+        this.battingSide.nextSlotIdx = this.pa.slotIdx;
+        this.pendingPitches = [];
+      }
+      this.endHalf();
+    }
+    return result;
+  }
+
+  /** 감독 지시: 견제구 */
+  orderPickoff(): LiveActionResult {
+    const base = this.getTacticAvailability().pickoff;
+    if (!base) return { ok: false, message: '지금은 견제를 지시할 수 없습니다.' };
+    this.banner = null;
+    const result = this.throwPickoff(base);
+    this.version += 1;
+    return { ok: true, message: result === 'out' ? '견제사! 주자를 잡았습니다' : result === 'error' ? '견제 악송구 — 주자 진루' : `${base}루 견제 — 세이프` };
+  }
+
   private tryAutoSteal(def: TeamDefenseMetrics): void {
     const pitcher = this.fieldingSide.currentPitcher;
     const pitcherHold = num(pitcher.player.ootpRatings?.pitching?.holdRunner, 60);
@@ -1155,7 +1276,7 @@ export class LiveBaseballGame {
           0.015,
           0.225
         );
-        if (this.rng.next() < attemptProb) this.resolveSteal(2, def, 0);
+        if (this.rng.next() < attemptProb * (1 - 0.15 * this.pickoffsThisPa)) this.resolveSteal(2, def, 0);
       }
     } else if (this.base2 && !this.base3 && this.outs < 2 && runDiffAbs <= 4 && this.base2.speed >= 72 && this.base2.stealAbility >= 66) {
       const steal3Prob = clamp((this.base2.stealTendency - 56) * 0.0025, 0.012, 0.06);
@@ -1171,6 +1292,7 @@ export class LiveBaseballGame {
     if (!runner) return false;
     const runnerName = this.lookupPlayer(runner.batterId)?.name ?? '주자';
     const catcher = this.fieldingSide.activeLineup.find((s) => s.pos === 'C')?.player.name ?? '포수';
+    successAdj -= 0.015 * this.pickoffsThisPa; // 견제로 묶인 주자는 스타트가 늦음
     let success: number;
     if (target === 2) {
       const runnerStealSkill = runner.stealAbility * 0.68 + runner.speed * 0.32;
@@ -1317,6 +1439,7 @@ export class LiveBaseballGame {
     batterLine.AB += 1;
     batterLine.SO += 1;
     pitcherRt.line.SO += 1;
+    if (this.applyDroppedThirdStrike(pa)) return;
     this.addOut(pa);
     this.lastPlay!.isOut = true;
     const t = pa.terminalPitch;
@@ -1335,6 +1458,30 @@ export class LiveBaseballGame {
       const ok = this.resolveSteal(2, pa.def, -0.03);
       if (!ok) this.pushLog('삼진 후 주자까지 잡히며 순식간에 투아웃 처리', 'bad');
     }
+  }
+
+  /**
+   * 스트라이크 아웃 낫아웃: 헛스윙 삼진 때 포수가 공을 놓치고 1루가 비었거나 2아웃이면 타자가 1루로 뛴다.
+   * 대부분 포수 송구로 아웃(일반 삼진으로 처리), 드물게 세이프 — 세이프면 true (삼진 기록은 남고 아웃은 없음)
+   */
+  private applyDroppedThirdStrike(pa: PaPlan): boolean {
+    if (pa.terminalPitch?.result !== 'swinging_strike') return false;
+    if (this.base1 && this.outs < 2) return false;
+    if (this.rng.next() >= clamp(0.035 - (pa.def.catcherBlocking - 64) * 0.0006, 0.015, 0.07)) return false;
+    const catcher = this.fielderName('C');
+    const safe = this.rng.next() < clamp(0.12 + (pa.bSkill.speed - 60) * 0.003, 0.05, 0.25);
+    if (!safe) {
+      this.pushLog(`포수 ${catcher} 공을 놓칩니다 — 낫아웃! ${pa.batter.name} 1루로 뛰지만 포수 송구에 아웃`, 'normal');
+      return false;
+    }
+    const t = pa.terminalPitch;
+    this.pushLog(
+      `${ordinalPitch(t.paSeq)} ${t.velocityKmh}km ${t.pitchType}에 헛스윙 삼진, 그러나 공이 빠집니다 — 낫아웃 출루! ${pa.batter.name} 1루 세이프`,
+      this.toneForOffense()
+    );
+    this.setBanner('steal', '낫아웃 출루!', pa.batter.name, this.battingSide.teamId);
+    if (this.forceAdvanceWith(this.batterRunner(pa, pa.runsAreEarnedNow), pa.batterLine, false)) this.concludeWalkOff();
+    return true;
   }
 
   private applyWalk(pa: PaPlan, isHbp: boolean): void {
@@ -1713,10 +1860,14 @@ export class LiveBaseballGame {
     const kind: LiveBattedKind = airRoll < 0.18 ? 'popup' : airRoll < 0.4 ? 'line' : 'fly';
     const bb = this.makeBattedBall(pa, 'out', kind);
     this.lastPlay!.battedBall = bb;
+    // 인필드 플라이: 무사·1사에 1·2루(또는 만루), 내야수가 잡을 수 있는 뜬공
+    const infieldFly =
+      kind === 'popup' && this.outs < 2 && Boolean(this.base1 && this.base2) && ['P', 'C', '1B', '2B', '3B', 'SS'].includes(bb.fielderPos ?? '');
     this.addOut(pa);
     const posLabel = LIVE_POSITION_LABEL[bb.fielderPos ?? 'CF'] ?? '야수';
     const fielder = this.fielderName(bb.fielderPos);
     if (kind === 'popup') {
+      if (infieldFly) this.pushLog('심판 인필드 플라이 선언 — 타자는 바로 아웃, 주자는 그대로', 'normal');
       this.pushLog(`${prefix}높이 뜬 공, ${posLabel} ${josa(fielder, '이', '가')} 잡아냅니다 — 내야 플라이 (${this.outs}아웃)`, this.toneForDefense());
     } else if (kind === 'line') {
       this.pushLog(`${prefix}잘 맞은 직선타! 그러나 ${posLabel} ${fielder} 정면 — 라인드라이브 아웃 (${this.outs}아웃)`, this.toneForDefense());

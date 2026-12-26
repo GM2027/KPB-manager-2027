@@ -253,6 +253,7 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
     lastPlay: g.lastPlay
       ? { ...g.lastPlay, scoredRunnerIds: [...g.lastPlay.scoredRunnerIds], battedBall: g.lastPlay.battedBall ? { ...g.lastPlay.battedBall } : null }
       : null,
+    lastPickoff: g.lastPickoff ? { ...g.lastPickoff } : null,
     banner: g.banner ? { ...g.banner } : null,
     linescore: g.getLinescore(),
     stadium,

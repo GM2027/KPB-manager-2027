@@ -825,7 +825,7 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
   ...EXTENDED_FA_COACHES_20261213.map(([role, name, ability, careerNote, nationality]) =>
     toExtendedStaffSeed(role, name, ability, careerNote, nationality)
   ),
-  // ===================== FA 감독 (11명, 실존 인물 · 현장 활동 지도자만) =====================
+  // ===================== FA 감독 (10명, 실존 인물 · 현장 활동 지도자만) =====================
   {
     role: '감독',
     name: '김태현',
@@ -917,15 +917,6 @@ export const REAL_FA_COACH_SEEDS: CoachSeed[] = [
     signingBonusBillion: 0.8,
     nationality: '미국',
     careerNote: 'FA(미국) · 전 롯데 자이언츠 감독 · 전 현대 홈런왕 출신 육성형 감독',
-  },
-  {
-    role: '감독',
-    name: '김종군',
-    ability: 77,
-    contractYears: 2,
-    annualSalaryBillion: 2.5,
-    signingBonusBillion: 0.5,
-    careerNote: 'FA · 전 KIA 타이거즈 감독 · 국가대표 작전·주루코치 역임',
   },
 
   // ===================== FA 수석코치 (13명, 실존 인물) =====================
@@ -1958,11 +1949,17 @@ export const REMOVED_REAL_COACH_NAMES: ReadonlySet<string> = new Set<string>([
   '정근욱',
   '이택건',
   '정수건',
+  '김종군', // 2026-12-26 사용자 요청
 ]);
+
+/** 로스터 패치로 원래 이름이 되돌아온 세이브에서도 제외되도록 이름 해시로 비교 (패치 이름도 같은 값이 나옴) */
+const REMOVED_MANAGER_NAME_HASHES: ReadonlySet<number> = new Set([legacyFnv('감독-김종군')]);
 
 function isPurgedCoach(c: Coach): boolean {
   // 게임 내 은퇴 선수 출신 코치(동명이인)는 이름만으로 제거하지 않음
-  const nameRemoved = REMOVED_REAL_COACH_NAMES.has(c.name) && !c.formerPlayerPermanentId;
+  const nameRemoved =
+    (REMOVED_REAL_COACH_NAMES.has(c.name) || REMOVED_MANAGER_NAME_HASHES.has(legacyFnv(`감독-${c.name}`))) &&
+    !c.formerPlayerPermanentId;
   return Boolean(c.isVirtual) || (c.careerNote ?? '').startsWith('가상(') || nameRemoved;
 }
 

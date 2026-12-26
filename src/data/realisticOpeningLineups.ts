@@ -130,14 +130,15 @@ function findAvailableFirstTeamHitterByName(
   career: CareerSave,
   teamId: TeamId,
   name: string,
-  usedIds: Set<string>
+  usedIds: Set<string>,
+  baseNames?: ReadonlyMap<string, string>
 ): Player | undefined {
   const candidates = Object.values(career.players)
     .filter(
       (p) =>
         p.teamId === teamId &&
         p.role === '타자' &&
-        p.name === name &&
+        (baseNames?.get(p.id) ?? p.name) === name &&
         p.rosterTier === '1군' &&
         !p.injury &&
         !isMilitaryServing(p.militaryStatus) &&
@@ -149,11 +150,13 @@ function findAvailableFirstTeamHitterByName(
 
 /**
  * 10개 구단 개막 선발 라인업을 현실 KBO 타순·수비 포지션으로 적용합니다.
+ * - baseNames: 로스터 패치로 이름이 바뀐 경우 선수 ID별 패치 전 이름 (이름만 바뀐 선수도 그대로 찾기 위함)
  * - 해당 구단의 프리게임 에디터 수정 선수나 부상/이적 등으로 9명이 모두 1군에 있지 않으면 기존 최적 라인업을 보존합니다.
  */
 export function applyRealisticOpeningLineupsInPlace(
   career: CareerSave,
-  targetTeams: TeamId[] = TEAM_IDS
+  targetTeams: TeamId[] = TEAM_IDS,
+  baseNames?: ReadonlyMap<string, string>
 ): number {
   const editorTouchedIds = new Set(Object.keys(career.editorOriginals?.players ?? {}));
   let appliedTeams = 0;
@@ -173,7 +176,7 @@ export function applyRealisticOpeningLineupsInPlace(
         valid = false;
         break;
       }
-      const p = findAvailableFirstTeamHitterByName(career, tid, slot.name, usedIds);
+      const p = findAvailableFirstTeamHitterByName(career, tid, slot.name, usedIds, baseNames);
       if (!p || editorTouchedIds.has(p.id)) {
         valid = false;
         break;

@@ -4,10 +4,10 @@
  * 기존 관중(사용자 제공 4인 1조 모델 · 단순 인물 · 자체 제작 구장의 관중 그림판)을 모두 대신하는 단일 관중 시스템.
  * - 좌석 하나에 한 명씩 앉음: 구장 3D 모델의 좌석 위치(없으면 절차 관중석 격자)에서 관중석 점유율만큼 고름
  *   · 내야 · 아래쪽 줄이 먼저 차고 외야 · 위쪽 줄은 덜 참
- * - 2단계 상세도 (InstancedMesh 2개 = 드로우콜 2회)
+ * - 2단계 상세도 · 방위 구역별 InstancedMesh (화면 밖 구역은 그리지 않음)
  *   · 홈 뒤·내야 아래쪽(중계 화면에 크게 잡히는 자리) = 상세 인물 (바지·신발·소매·모자 챙·응원봉)
  *   · 나머지 = 경량 인물
- * - 응원석: 1루 쪽 = 홈 팬, 3루 쪽 = 원정 팬, 외야 = 섞임 — 유니폼(구단 색/흰색) · 모자 · 응원봉 색
+ * - 응원석: 1루 쪽 = 홈 팬, 3루 쪽 = 원정 팬, 외야 = 섞임 — 팬 대부분이 구단 색 상의 · 모자 · 응원봉
  * - 공격 팀 팬이 더 크게 반응: 함성 때 일어서서 팔을 들어 흔들고, 평소에는 일부가 박수 · 몸을 들썩임 (버텍스 셰이더)
  * 표시 전용 — 경기 결과와 무관.
  */
@@ -49,6 +49,12 @@ function tagged(g: THREE.BufferGeometry, part: number, arm = 0): THREE.BufferGeo
   ng.deleteAttribute('uv');
   return ng;
 }
+/** 상자에서 보이지 않는 면 빼기 (면 순서: +x -x +y -y +z -z · 면마다 인덱스 6개) */
+function withoutFaces(g: THREE.BufferGeometry, faces: number[]): THREE.BufferGeometry {
+  const idx = Array.from(g.index!.array);
+  g.setIndex(idx.filter((_, i) => !faces.includes(Math.floor(i / 6))));
+  return g;
+}
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
 /** 상세 인물 (앉은 자세, 엉덩이 = 좌석 면 y 0, 앞 = +Z) — 약 220 삼각형 */
@@ -80,14 +86,14 @@ function detailedPerson(): THREE.BufferGeometry {
   return merged;
 }
 
-/** 경량 인물 (멀리 있는 관중) — 72 삼각형 */
+/** 경량 인물 (멀리 있는 관중) — 52 삼각형 (바닥·가려진 면 제외) */
 function lightPerson(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  parts.push(tagged(box(0.32, 0.12, 0.36, 0, 0.06, 0.17), 4));
-  parts.push(tagged(box(0.3, 0.48, 0.21, 0, 0.32, 0), 0));
-  parts.push(tagged(box(0.18, 0.2, 0.18, 0, 0.67, 0.01), 1));
-  parts.push(tagged(box(0.19, 0.06, 0.19, 0, 0.79, 0.0), 2));
-  for (const sx of [-1, 1]) parts.push(tagged(box(0.085, 0.34, 0.085, sx * 0.205, 0.37, 0.04), 3, sx));
+  parts.push(tagged(withoutFaces(box(0.32, 0.12, 0.36, 0, 0.06, 0.17), [3, 5]), 4));
+  parts.push(tagged(withoutFaces(box(0.3, 0.48, 0.21, 0, 0.32, 0), [3]), 0));
+  parts.push(tagged(withoutFaces(box(0.18, 0.2, 0.18, 0, 0.67, 0.01), [2, 3]), 1));
+  parts.push(tagged(withoutFaces(box(0.19, 0.06, 0.19, 0, 0.79, 0.0), [3]), 2));
+  for (const sx of [-1, 1]) parts.push(tagged(withoutFaces(box(0.085, 0.34, 0.085, sx * 0.205, 0.37, 0.04), [sx > 0 ? 1 : 0, 2]), 3, sx));
   const merged = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
   merged.computeVertexNormals();
@@ -98,18 +104,18 @@ const VERT_HEAD = `#include <common>
 uniform float uTime;
 uniform float uExHome;
 uniform float uExAway;
-uniform float uSeed;
 uniform vec3 uHome;
 uniform vec3 uAway;
 attribute float aPart;
 attribute float aArm;
 attribute float aFan;
+attribute float aId;
 attribute vec3 aTrim;
 varying vec3 vCrowd;
 float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`;
 
 const VERT_BODY = `#include <begin_vertex>
-float id = float(gl_InstanceID) + uSeed;
+float id = aId;
 float h1 = hash1(id + 0.37);
 float h2 = hash1(id * 1.7 + 4.1);
 float h3 = hash1(id * 2.3 + 9.7);
@@ -170,16 +176,16 @@ vCrowd = aPart < 0.5 ? shirt
   : aPart < 6.5 ? capC * 0.9
   : pants * 0.75;`;
 
-function crowdMaterial(uniforms: Record<string, THREE.IUniform>, seed: number, key: string): THREE.MeshLambertMaterial {
+function crowdMaterial(uniforms: Record<string, THREE.IUniform>, key: string): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, { uSeed: { value: seed } });
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <begin_vertex>', VERT_BODY);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCrowd;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vCrowd;');
   };
-  m.customProgramCacheKey = () => 'kbo-crowd-v4-' + key;
+  m.customProgramCacheKey = () => 'kbo-crowd-v5-' + key;
   return m;
 }
 
@@ -209,28 +215,70 @@ function proceduralSeats(dims: FieldDimensions): Float32Array {
   return new Float32Array(out);
 }
 
+interface CrowdItem {
+  m: THREE.Matrix4;
+  c: THREE.Color;
+  trim: THREE.Color;
+  fan: number;
+  /** 사람마다 다른 동작·피부·모자를 정하는 번호 */
+  id: number;
+}
 interface Placement {
-  detail: { m: THREE.Matrix4; c: THREE.Color; trim: THREE.Color; fan: number }[];
-  light: { m: THREE.Matrix4; c: THREE.Color; trim: THREE.Color; fan: number }[];
+  detail: CrowdItem[];
+  light: CrowdItem[];
 }
 
-/** 좌석 고르기 · 응원 팀 · 옷 색 · 상세/경량 나누기 */
+/** 관중을 방위(15도)·높이 구역으로 나눔 — 구역마다 따로 그려 화면 밖 관중은 GPU 로 보내지 않음 */
+export function crowdSectors<T extends { m: THREE.Matrix4 }>(items: T[]): T[][] {
+  const map = new Map<string, T[]>();
+  for (const it of items) {
+    const e = it.m.elements;
+    const k = `${Math.floor(((Math.atan2(e[12], -e[14]) * 180) / Math.PI + 180) / 15) % 24}:${e[13] > 12 ? 1 : 0}`;
+    const list = map.get(k);
+    if (list) list.push(it);
+    else map.set(k, [it]);
+  }
+  return [...map.values()];
+}
+
+/** 관중 옷에 쓸 구단 색: 멀리서 검게 보이는 짙은 색(남색 등)은 같은 색조로 밝힘 (무채색 구단은 유지) */
+export function crowdTeamColor(primary: string): THREE.Color {
+  const hsl = { h: 0, s: 0, l: 0 };
+  const c = new THREE.Color(primary);
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  if (hsl.s < 0.12) return c;
+  return c.setHSL(hsl.h, Math.max(hsl.s, 0.6), Math.max(hsl.l, 0.32), THREE.SRGBColorSpace);
+}
+
+/** 원정 팬 색이 홈 팬 색과 거의 같으면 더 밝게 해서 응원석이 구분되게 함 */
+export function crowdTeamColors(homePrimary: string, awayPrimary: string): { home: THREE.Color; away: THREE.Color } {
+  const home = crowdTeamColor(homePrimary);
+  const away = crowdTeamColor(awayPrimary);
+  const a = home.getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+  const b = away.getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+  if (Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) < 0.16) {
+    const hsl = { h: 0, s: 0, l: 0 };
+    away.getHSL(hsl, THREE.SRGBColorSpace);
+    away.setHSL(hsl.h, hsl.s, Math.min(0.72, hsl.l + 0.2), THREE.SRGBColorSpace);
+  }
+  return { home, away };
+}
+
 /**
- * 관중 유니폼: 각 팀 팬이 홈 유니폼(흰 상의 + 구단 색 소매)과 원정 유니폼(구단 색 상의 + 흰 소매)을 섞어 입음
- * 소매 색 = 등번호 글자색(구단 유니폼 표 기준) · 일부는 구단 색 티셔츠
+ * 관중 옷: 팬 대부분이 구단 색 상의를 입음
+ * - jersey 구단 색 상의 + 흰 소매 · accent 구단 색 상의 + 포인트 색 소매 · tee 구단 색 티셔츠 · white 흰 홈 유니폼 + 구단 색 소매
  */
-function fanKits(teamId: string | undefined, primary: string) {
-  const team = new THREE.Color(primary);
-  const homeTrim = new THREE.Color(uniformLettering(teamId, true, primary).fill);
-  // 홈 유니폼 글자색이 흰색 계열이면 구단 색으로 (흰 바탕에 안 보이므로)
-  if (homeTrim.r + homeTrim.g + homeTrim.b > 2.4) homeTrim.copy(team);
+function fanKits(teamId: string | undefined, primary: string, team: THREE.Color) {
+  const accent = new THREE.Color(uniformLettering(teamId, true, primary).stroke);
   return {
-    home: { body: new THREE.Color('#f1f2f4'), trim: homeTrim },
-    away: { body: team.clone().multiplyScalar(0.92), trim: new THREE.Color('#eef0f2') },
-    tee: { body: team.clone(), trim: team.clone() },
+    jersey: { body: team, trim: new THREE.Color('#eef0f2') },
+    accent: { body: team, trim: accent },
+    tee: { body: team, trim: team },
+    white: { body: new THREE.Color('#f1f2f4'), trim: team },
   };
 }
 
+/** 좌석 고르기 · 응원 팀 · 옷 색 · 상세/경량 나누기 */
 function placeCrowd(seats: Float32Array, occupancy: number, maxCount: number, detailCount: number, homeColor: string, awayColor: string, homeTeamId?: string, awayTeamId?: string): Placement {
   const n = Math.floor(seats.length / 3);
   const rnd = makeRng(24680 + n);
@@ -264,7 +312,8 @@ function placeCrowd(seats: Float32Array, occupancy: number, maxCount: number, de
   const byScore = [...chosen].sort((a, b) => a.score - b.score);
   const detailSet = new Set(byScore.slice(0, Math.min(detailCount, chosen.length)).map((c) => c.i));
 
-  const kits = { home: fanKits(homeTeamId, homeColor), away: fanKits(awayTeamId, awayColor) };
+  const team = crowdTeamColors(homeColor, awayColor);
+  const kits = { home: fanKits(homeTeamId, homeColor, team.home), away: fanKits(awayTeamId, awayColor, team.away) };
   const neutral = ['#f3f4f6', '#1f2937', '#9ca3af', '#2563eb', '#111827', '#e5e7eb', '#7f1d1d', '#365314', '#fde68a', '#0f766e', '#a16207'].map((c) => new THREE.Color(c));
   const up = new THREE.Vector3(0, 1, 0);
   const q = new THREE.Quaternion();
@@ -279,16 +328,16 @@ function placeCrowd(seats: Float32Array, occupancy: number, maxCount: number, de
     // 응원석: 1루 쪽 홈 · 3루 쪽 원정 · 외야 섞임
     const r = rnd();
     let fan = 0;
-    if (Math.abs(phi) < 42) fan = r < 0.5 ? 1 : r < 0.75 ? -1 : 0;
-    else if (x >= 0) fan = r < 0.8 ? 1 : r < 0.87 ? -1 : 0;
-    else fan = r < 0.58 ? -1 : r < 0.82 ? 1 : 0;
+    if (Math.abs(phi) < 42) fan = r < 0.62 ? 1 : r < 0.95 ? -1 : 0;
+    else if (x >= 0) fan = r < 0.92 ? 1 : r < 0.96 ? -1 : 0;
+    else fan = r < 0.82 ? -1 : r < 0.96 ? 1 : 0;
     const col = new THREE.Color();
     const trim = new THREE.Color();
     const r2 = rnd();
     if (fan !== 0) {
-      // 팀 팬: 홈 유니폼 50% · 원정 유니폼 35% · 구단 색 티셔츠 15% (홈·원정 섞임)
+      // 팀 팬: 구단 색 상의 92% (흰 소매 32 · 포인트 소매 25 · 티셔츠 35) · 흰 홈 유니폼 8%
       const k = fan > 0 ? kits.home : kits.away;
-      const kit = r2 < 0.5 ? k.home : r2 < 0.85 ? k.away : k.tee;
+      const kit = r2 < 0.32 ? k.jersey : r2 < 0.57 ? k.accent : r2 < 0.92 ? k.tee : k.white;
       col.copy(kit.body).offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
       trim.copy(kit.trim);
     } else {
@@ -301,7 +350,7 @@ function placeCrowd(seats: Float32Array, occupancy: number, maxCount: number, de
     const s = 0.92 + rnd() * 0.14;
     sc.set(s, s, s);
     const m = new THREE.Matrix4().compose(pos, q, sc);
-    (detailSet.has(c.i) ? out.detail : out.light).push({ m, c: col, trim, fan });
+    (detailSet.has(c.i) ? out.detail : out.light).push({ m, c: col, trim, fan, id: detailSet.has(c.i) ? out.detail.length : 5000 + out.light.length });
   }
   return out;
 }
@@ -317,6 +366,7 @@ const CrowdLayer: React.FC<{
   const geo = useMemo(() => {
     const g = geometry.clone();
     g.setAttribute('aFan', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
+    g.setAttribute('aId', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
     g.setAttribute('aTrim', new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3));
     return g;
   }, [geometry, capacity]);
@@ -325,22 +375,26 @@ const CrowdLayer: React.FC<{
     const mesh = ref.current;
     if (!mesh) return;
     const fan = geo.getAttribute('aFan') as THREE.InstancedBufferAttribute;
+    const ids = geo.getAttribute('aId') as THREE.InstancedBufferAttribute;
     const trim = geo.getAttribute('aTrim') as THREE.InstancedBufferAttribute;
     items.forEach((it, i) => {
       mesh.setMatrixAt(i, it.m);
       mesh.setColorAt(i, it.c);
       fan.setX(i, it.fan);
+      ids.setX(i, it.id);
       trim.setXYZ(i, it.trim.r, it.trim.g, it.trim.b);
     });
     mesh.count = items.length;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     fan.needsUpdate = true;
+    ids.needsUpdate = true;
     trim.needsUpdate = true;
     mesh.computeBoundingSphere();
+    if (mesh.boundingSphere) mesh.boundingSphere.radius += 1.5; // 일어서서 팔을 든 높이까지
   }, [items, geo]);
   if (!items.length) return null;
-  return <instancedMesh ref={ref} args={[geo, material, capacity]} frustumCulled={false} />;
+  return <instancedMesh ref={ref} args={[geo, material, capacity]} />;
 };
 
 /** 관중 (상세 + 경량 2층) */
@@ -351,21 +405,22 @@ export const Crowd: React.FC<CrowdProps> = ({ dims, maxCount, detailCount, occup
       uTime: { value: 0 },
       uExHome: { value: 0 },
       uExAway: { value: 0 },
-      uHome: { value: new THREE.Color(homeColor) },
-      uAway: { value: new THREE.Color(awayColor) },
+      uHome: { value: crowdTeamColor(homeColor) },
+      uAway: { value: crowdTeamColor(awayColor) },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
   useEffect(() => {
-    uniforms.uHome.value.set(homeColor);
-    uniforms.uAway.value.set(awayColor);
+    const team = crowdTeamColors(homeColor, awayColor);
+    uniforms.uHome.value.copy(team.home);
+    uniforms.uAway.value.copy(team.away);
   }, [homeColor, awayColor, uniforms]);
 
   const detailGeo = useMemo(() => detailedPerson(), []);
   const lightGeo = useMemo(() => lightPerson(), []);
-  const detailMat = useMemo(() => crowdMaterial(uniforms, 0, 'detail'), [uniforms]);
-  const lightMat = useMemo(() => crowdMaterial(uniforms, 5000, 'light'), [uniforms]);
+  const detailMat = useMemo(() => crowdMaterial(uniforms, 'detail'), [uniforms]);
+  const lightMat = useMemo(() => crowdMaterial(uniforms, 'light'), [uniforms]);
   useEffect(
     () => () => {
       detailGeo.dispose();
@@ -388,6 +443,9 @@ export const Crowd: React.FC<CrowdProps> = ({ dims, maxCount, detailCount, occup
     [seatList, occupancy, maxCount, detailCount, homeColor, awayColor, homeTeamId, awayTeamId]
   );
 
+  const detailSectors = useMemo(() => crowdSectors(placement.detail), [placement]);
+  const lightSectors = useMemo(() => crowdSectors(placement.light), [placement]);
+
   useFrame((state) => {
     uniforms.uTime.value = state.clock.elapsedTime;
     const st = pb?.current;
@@ -400,8 +458,12 @@ export const Crowd: React.FC<CrowdProps> = ({ dims, maxCount, detailCount, occup
 
   return (
     <>
-      <CrowdLayer geometry={detailGeo} material={detailMat} items={placement.detail} />
-      <CrowdLayer geometry={lightGeo} material={lightMat} items={placement.light} />
+      {detailSectors.map((items, i) => (
+        <CrowdLayer key={`d${i}`} geometry={detailGeo} material={detailMat} items={items} />
+      ))}
+      {lightSectors.map((items, i) => (
+        <CrowdLayer key={`l${i}`} geometry={lightGeo} material={lightMat} items={items} />
+      ))}
     </>
   );
 };

@@ -74,7 +74,6 @@ export interface Live3DHud {
   batterSub: string;
   batterPhoto?: string;
   lastLog?: string;
-  introSub?: string;
   /** TV 중계 스타일 그래픽 데이터 (없으면 기존 간단 그래픽) */
   broadcast?: BroadcastData;
 }
@@ -88,6 +87,8 @@ export interface Live3DStageProps {
   onReveal?: () => void;
   onSound: (cue: SoundCue, volume?: number) => void;
   onFatal: (message: string) => void;
+  /** 자동 중계 켜짐 — 켜는 순간 장면 일시정지를 풂 */
+  autoPlaying?: boolean;
   sfxVolume: number;
   onSfxVolume: (v: number) => void;
 }
@@ -182,13 +183,24 @@ function withCaptions(script: PlaybackScript, extra: PlaybackScript['caption'], 
 interface DriverProps {
   onTick: (st: PlaybackState, dt: number) => void;
   onFps: (fps: number, calls: number, tris: number) => void;
+  /** 그림자를 두 프레임에 한 번만 다시 그림 (GPU 부담 감소) */
+  halfRateShadows: boolean;
 }
 
-const Driver: React.FC<DriverProps> = ({ onTick, onFps }) => {
+const Driver: React.FC<DriverProps> = ({ onTick, onFps, halfRateShadows }) => {
   const pb = useContext(PlaybackContext);
   const acc = useRef({ frames: 0, time: 0 });
   const { gl } = useThree();
+  const frameNo = useRef(0);
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = !halfRateShadows;
+    gl.shadowMap.needsUpdate = true;
+  }, [gl, halfRateShadows]);
   useFrame((_, dtRaw) => {
+    if (halfRateShadows) {
+      frameNo.current += 1;
+      if (frameNo.current % 2 === 0) gl.shadowMap.needsUpdate = true;
+    }
     if (!pb) return;
     const dt = Math.min(0.1, dtRaw);
     onTick(pb.current, dt);
@@ -286,8 +298,10 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
 
 // ─────────────────────────── Stage ───────────────────────────
 
-const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud, onPlaybackState, onReveal, onSound, onFatal, sfxVolume, onSfxVolume }) => {
+const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud, onPlaybackState, onReveal, onSound, onFatal, autoPlaying, sfxVolume, onSfxVolume }) => {
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const [dprScale, setDprScale] = useState(1);
   // 중계 화면(CSS) 크기 — 렌더 픽셀 수 상한 계산용
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -389,8 +403,24 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     if (busyRef.current === b) return;
     busyRef.current = b;
     setBusyState(b);
-    cbRef.current.onPlaybackState(b);
+    // 장면 일시정지(❚❚) 중에는 자동 중계가 다음 투구로 넘어가지 않도록 계속 '재생 중'으로 알림
+    cbRef.current.onPlaybackState(b || settingsRef.current.rate === 0);
   }, []);
+  const paused = settings.rate === 0;
+  useEffect(() => {
+    cbRef.current.onPlaybackState(busyRef.current || paused);
+  }, [paused]);
+  /** 일시정지를 풀고 직전 배속으로 (다음 투구·자동 중계를 누르면 투수가 바로 던지도록) */
+  const resumeScene = useCallback(() => {
+    const cur = settingsRef.current;
+    if (cur.rate !== 0) return;
+    settingsRef.current = { ...cur, rate: cur.lastRate };
+    pbRef.current.rate = cur.lastRate;
+    setSettings((s) => (s.rate === 0 ? { ...s, rate: s.lastRate } : s));
+  }, []);
+  useEffect(() => {
+    if (autoPlaying) resumeScene();
+  }, [autoPlaying, resumeScene]);
 
   const start = useCallback(
     (script: PlaybackScript, opts?: { idle?: boolean; replay?: boolean }) => {
@@ -428,10 +458,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     if (s.inning === 1 && s.half === 'top' && !s.lastPitch && !s.isFinal) {
       const intro = withCaptions(
         planIdle(s),
-        [
-          { t: 0.3, text: `${s.away.shortName} vs ${s.home.shortName}`, sub: s.stadium.name, tone: 'big' },
-          { t: 3.0, text: '오늘의 선발', sub: hud.introSub, tone: 'normal' },
-        ],
+        // 문구는 넣지 않음: 매치업·라인업·투수 카드(BroadcastGraphics)가 같은 정보를 보여 주므로 겹쳐 보임
+        [],
         [
           { t: 0, shot: 'aerial' },
           { t: 2.8, shot: 'pitcher' },
@@ -458,7 +486,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     const before = latestRef.current;
     setShown((cur) => (cur === before ? cur : before));
     latestRef.current = { snapshot, hud: liveHudRef.current };
-    if (prev.version !== snapshot.version) revealedRef.current = false;
+    if (prev.version !== snapshot.version) {
+      revealedRef.current = false;
+      resumeScene();
+    }
     if (prev.version === snapshot.version) {
       // 교체·수비 위치 변경 등 진행 없는 변화: 재생 중이 아니면 정지 장면 갱신
       if (!busyRef.current) start(planIdle(snapshot), { idle: true });
@@ -500,7 +531,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       return;
     }
     start(planIdle(snapshot), { idle: true });
-  }, [snapshot, start, finalScript]);
+  }, [snapshot, start, finalScript, resumeScene]);
 
   // 매 프레임: 재생 시각 진행 · 효과음 · 자막 · 종료 처리
   const onTick = useCallback(
@@ -550,8 +581,6 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     },
     [start, finalScript, revealBoard]
   );
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
 
   const onFps = useCallback((f: number, calls: number, tris: number) => {
     setFps(Math.round(f));
@@ -871,7 +900,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} />
             <CameraDirector enabled={settings.camera !== 'free'} />
             {settings.camera === 'free' && <OrbitControls makeDefault target={[0, 0, -25]} maxPolarAngle={Math.PI * 0.49} minDistance={5} maxDistance={260} />}
-            <Driver onTick={onTick} onFps={onFps} />
+            <Driver onTick={onTick} onFps={onFps} halfRateShadows={q.shadows && settings.quality !== 'ultra'} />
           </PlaybackContext.Provider>
         </Canvas>
       </PlaybackContext.Provider>
@@ -941,22 +970,22 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
                 key={r}
                 type="button"
                 onClick={() => set('rate', r)}
-                className={`px-1.5 py-1 text-[10px] font-black cursor-pointer ${settings.rate === r ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-white/10'}`}
+                className={`min-w-[32px] px-1.5 py-1.5 text-[12px] font-black cursor-pointer ${settings.rate === r ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-white/10'}`}
                 title={r === 0 ? '일시정지' : `${r}배속`}
               >
                 {r === 0 ? '❚❚' : `${r}x`}
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => setPanelOpen((v) => !v)} className="px-2 py-1 rounded-md text-[10px] font-black bg-black/60 border border-white/15 text-slate-100 hover:bg-white/10 cursor-pointer" data-testid="live3d-settings-toggle">
+          <button type="button" onClick={() => setPanelOpen((v) => !v)} className="px-2.5 py-1.5 rounded-md text-[12px] font-black bg-black/60 border border-white/15 text-slate-100 hover:bg-white/10 cursor-pointer" data-testid="live3d-settings-toggle">
             화면 설정
           </button>
         </div>
         {panelOpen && (
-          <div className="w-56 rounded-lg bg-black/80 border border-white/15 p-2 space-y-1.5 text-[11px] text-slate-100 backdrop-blur">
+          <div className="w-64 rounded-lg bg-[#0b1b36]/95 border border-white/15 p-3 space-y-2.5 text-[13px] text-slate-100 backdrop-blur">
             <label className="flex items-center justify-between gap-2">
               카메라
-              <select value={settings.camera} onChange={(e) => set('camera', e.target.value as Live3DCamera)} className="bg-slate-900 border border-white/15 rounded px-1 py-0.5 text-[11px]" data-testid="live3d-camera">
+              <select value={settings.camera} onChange={(e) => set('camera', e.target.value as Live3DCamera)} className="bg-slate-900 border border-white/15 rounded px-1.5 py-1 text-[13px]" data-testid="live3d-camera">
                 {(Object.keys(CAMERA_LABEL) as Live3DCamera[]).map((k) => (
                   <option key={k} value={k}>
                     {CAMERA_LABEL[k]}
@@ -966,7 +995,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             </label>
             <label className="flex items-center justify-between gap-2">
               그래픽
-              <select value={settings.quality} onChange={(e) => set('quality', e.target.value as Live3DQuality)} className="bg-slate-900 border border-white/15 rounded px-1 py-0.5 text-[11px]" data-testid="live3d-quality">
+              <select value={settings.quality} onChange={(e) => set('quality', e.target.value as Live3DQuality)} className="bg-slate-900 border border-white/15 rounded px-1.5 py-1 text-[13px]" data-testid="live3d-quality">
                 {(Object.keys(QUALITY) as Live3DQuality[]).map((k) => (
                   <option key={k} value={k}>
                     {QUALITY[k].label}
@@ -976,14 +1005,14 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             </label>
             <label className="flex items-center justify-between gap-2">
               선수 모델
-              <select value={settings.model} onChange={(e) => set('model', e.target.value as Settings['model'])} className="bg-slate-900 border border-white/15 rounded px-1 py-0.5 text-[11px]" data-testid="live3d-model">
+              <select value={settings.model} onChange={(e) => set('model', e.target.value as Settings['model'])} className="bg-slate-900 border border-white/15 rounded px-1.5 py-1 text-[13px]" data-testid="live3d-model">
                 <option value="glb">3D 모델</option>
                 <option value="simple">간이 모델 (가벼움)</option>
               </select>
             </label>
             <label className="flex items-center justify-between gap-2">
               조명
-              <select value={settings.lighting} onChange={(e) => set('lighting', e.target.value as Lighting)} className="bg-slate-900 border border-white/15 rounded px-1 py-0.5 text-[11px]">
+              <select value={settings.lighting} onChange={(e) => set('lighting', e.target.value as Lighting)} className="bg-slate-900 border border-white/15 rounded px-1.5 py-1 text-[13px]">
                 <option value="auto">경기 일정 기준</option>
                 <option value="day">주간 경기</option>
                 <option value="dusk">해 질 녘 (노을)</option>
@@ -1021,7 +1050,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             }`}
           >
             {/* 왼쪽 강조 띠 + 상단 광택 */}
-            <span className={`absolute left-0 inset-y-0 w-[6px] ${caption.tone === 'gold' ? 'bg-red-600' : 'bg-gradient-to-b from-[#f0378a] to-[#b30f55]'}`} />
+            <span className={`absolute left-0 inset-y-0 w-[6px] ${caption.tone === 'gold' ? 'bg-red-600' : 'bg-[#1d4ed8]'}`} />
             <span className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
             <div className={`relative ${caption.tone === 'normal' ? 'text-lg' : 'text-2xl sm:text-3xl'} font-black tracking-tight drop-shadow-[0_2px_0_rgba(0,0,0,.25)]`}>{caption.text}</div>
             {caption.sub && <div className="relative text-[12px] font-bold opacity-90 mt-0.5">{caption.sub}</div>}
