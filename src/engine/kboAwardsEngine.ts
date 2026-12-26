@@ -1,3 +1,4 @@
+import { syncAllAgesToDateInPlace } from './ageEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { ALL_TEAM_IDS, getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { recordExpansionMilestoneInPlace } from './expansionRules';
@@ -2264,6 +2265,12 @@ export function confirmAwardsCeremonyAndEnterOffseason(career: CareerSave): {
   next.pendingAwardsCeremonySeason = null;
   if (next.phase !== 'OFFSEASON') {
     next.phase = 'OFFSEASON';
+  }
+  // 포스트시즌은 10월 하순에 끝나므로, 시상식을 마치면 시상식 날짜(11/12)로 맞춰 해외 포스팅 신청 기간(11/1~12/5)이 열리게 한다
+  const ceremonyDate = `${next.season}-11-12`;
+  if (next.offseasonRolledOverSeason !== next.season && next.currentDate && next.currentDate < ceremonyDate) {
+    next.currentDate = ceremonyDate;
+    syncAllAgesToDateInPlace(next, ceremonyDate);
   }
   if (!next.offseasonStep8) {
     next.offseasonStep8 = 'SETTLEMENT';

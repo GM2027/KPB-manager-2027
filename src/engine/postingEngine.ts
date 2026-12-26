@@ -684,6 +684,9 @@ export function shouldStayForPostingWindow(career: CareerSave): boolean {
     if (p.teamId !== career.playerTeamId || p.category !== '국내') return false;
     if (p.rosterTier !== '1군' && p.rosterTier !== '2군') return false;
     const r = evaluateMlbPostingReadiness(p, career);
-    return r.eligible && (Boolean(p.postingRequested) || r.acceptanceChancePct > 0);
+    return (
+      r.eligible &&
+      (Boolean(p.postingRequested) || r.acceptanceChancePct > 0 || (r.minorLeagueChancePct ?? 0) > 0)
+    );
   });
 }

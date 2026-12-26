@@ -6,6 +6,7 @@ import { advanceCalendarToDate } from '../calendarAdvanceEngine';
 import { advanceGameDateByDays } from '../calendarEngine';
 import { processOffseasonOtherClubMlbPostings } from '../franchiseSystems';
 import { getPostingRolloverBlocker, getPostingWindow, hasPlayerAttemptedMlbPosting } from '../postingRules';
+import { confirmAwardsCeremonyAndEnterOffseason } from '../kboAwardsEngine';
 import { SeededRng } from '../rng';
 import {
   claimPostingFeeToCash,
@@ -178,6 +179,25 @@ const major = offered(90, '메이저계약');
   for (const id of [starA.id, starB.id]) Object.assign(none.players[id], { serviceYears: 3, registrationDays: 400 });
   assert.equal(shouldStayForPostingWindow(none), false, '대상이 없으면 종전처럼 바로 새해로');
   assert.equal(shouldStayForPostingWindow(at('2027-12-10')), false);
+}
+
+// 7-2. 실제 흐름: 한국시리즈가 10월에 끝나도 시상식을 마치면 신청 기간이 열려 바로 신청할 수 있음
+{
+  const oct = at('2027-10-22');
+  oct.pendingAwardsCeremonySeason = 2027;
+  const n = confirmAwardsCeremonyAndEnterOffseason(oct).nextCareer;
+  assert.equal(n.currentDate, '2027-11-12');
+  assert.equal(shouldStayForPostingWindow(n), true);
+  assert.equal(requestMlbPosting(n, starA.id).nextCareer.postingRecords[0].status, '심사중');
+  // 이미 11월 이후면 날짜를 되돌리지 않음
+  assert.equal(confirmAwardsCeremonyAndEnterOffseason(at('2027-11-20')).nextCareer.currentDate, '2027-11-20');
+  // 시상식을 이미 마치고 10월에 멈춰 있는 세이브도 11월 1일로 이동 가능
+  let stuck = at('2027-10-22');
+  for (let i = 0; i < 20 && stuck.currentDate! < '2027-11-01'; i++) {
+    stuck = advanceCalendarToDate(stuck, '2027-11-01').nextCareer;
+  }
+  assert.equal(stuck.currentDate, '2027-11-01');
+  assert.equal(getPostingWindow(stuck).isOpen, true);
 }
 
 // 8. AI 구단도 신청 기간에 공시하고 30일 안에 결과

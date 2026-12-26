@@ -3857,7 +3857,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 setPostingFocusNonce((n) => n + 1);
                 setActiveTab('draft');
                 handleNotify(
-                  '포스팅 신청 기간(11/1~12/5)입니다. 신청할 선수를 정한 뒤 [오프시즌 단장실]에서 새 시즌으로 넘어가세요.',
+                  '포스팅 신청 기간(11/1~12/5)입니다. 신청할 선수가 없으면 [오프시즌 단장실로 이동]을 누르세요.',
                   'info'
                 );
               }}
@@ -3980,6 +3980,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onSelectPlayer={setSelectedPlayerId}
               onOpenAwardsCeremony={() => setActiveTab('awards')}
               onOpenCalendar={() => setActiveTab('calendar')}
+              onEnterNextSeason={handleEnterNextSeasonOffseason}
               onOpenFaMarket={() => {
                 setContractsSubTab('fa');
                 setActiveTab('contracts');

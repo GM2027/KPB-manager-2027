@@ -15,6 +15,7 @@ import {
   requestMlbPosting,
   resolveMlbPosting,
 } from '../engine/transactions';
+import { advanceCalendarToDate } from '../engine/calendarAdvanceEngine';
 import { getPostingReapplyDate, getPostingWindow, isNewRulePosting } from '../engine/postingRules';
 import { CareerSave } from '../types/kbo';
 import { DraftBoardPanel } from './DraftBoardPanel';
@@ -28,6 +29,7 @@ interface DraftPostingAwardsViewProps {
   onOpenAwardsCeremony?: () => void;
   onOpenFaMarket?: () => void;
   onOpenCalendar?: () => void;
+  onEnterNextSeason?: () => void;
   focusDraftNonce?: number;
   focusPostingNonce?: number;
 }
@@ -40,6 +42,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
   onOpenAwardsCeremony,
   onOpenFaMarket,
   onOpenCalendar,
+  onEnterNextSeason,
   focusDraftNonce,
   focusPostingNonce,
 }) => {
@@ -130,6 +133,24 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
           !activePostingPlayerIds.has(p.id) &&
           !signedPostingPlayerIds.has(p.id)
       );
+
+  const isBeforeNextSeason =
+    career.phase === 'OFFSEASON' &&
+    career.offseasonRolledOverSeason !== career.season &&
+    career.pendingAwardsCeremonySeason !== career.season;
+  const canOpenWindow = isBeforeNextSeason && postingWindow.today < postingWindow.start;
+
+  /** 단장이 버튼을 눌렀을 때만 날짜를 진행한다. 중간에 확인할 일이 생기면 그 날짜에서 멈춘다 */
+  const handleAdvanceTo = (targetDate: string) => {
+    try {
+      const res = advanceCalendarToDate(career, targetDate);
+      onUpdateCareer(res.nextCareer, career);
+      const today = getPostingWindow(res.nextCareer).today;
+      setNotice(res.stopMessage ? `${today} · ${res.stopMessage}` : `${today}로 날짜를 진행했습니다.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '날짜 진행 오류');
+    }
+  };
 
   /** 신청만 접수한다. 승인 여부는 아래 '승인 대기' 목록에서 따로 결정한다 */
   const handleRequestPosting = (pid: string) => {
@@ -302,8 +323,17 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                 <p className="text-[11px] opacity-90">
                   {postingWindow.isOpen
                     ? `지금 신청할 수 있습니다. (오늘 ${postingWindow.today} · 마감 ${postingWindow.end})`
-                    : `지금은 신청 기간이 아닙니다. 다음 신청은 ${postingWindow.nextStart}부터입니다.`}
+                    : `지금은 신청 기간이 아닙니다. (오늘 ${postingWindow.today}) 다음 신청은 ${postingWindow.nextStart}부터입니다.`}
                 </p>
+                {canOpenWindow && (
+                  <button
+                    type="button"
+                    onClick={() => handleAdvanceTo(postingWindow.start)}
+                    className="mt-1.5 px-3 py-1.5 rounded team-accent-btn font-bold text-xs cursor-pointer"
+                  >
+                    11월 1일로 이동해 신청 시작
+                  </button>
+                )}
               </div>
               <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 space-y-0.5">
                 <div className="font-extrabold">협상 기간: 공시일부터 30일</div>
@@ -317,6 +347,21 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                 </p>
               </div>
             </div>
+
+            {isBeforeNextSeason && onEnterNextSeason && (
+              <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-600 dark:text-slate-300">
+                  포스팅할 선수가 없거나 모두 끝났다면 오프시즌으로 넘어가세요.
+                </span>
+                <button
+                  type="button"
+                  onClick={onEnterNextSeason}
+                  className="px-3.5 py-2 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold whitespace-nowrap cursor-pointer"
+                >
+                  {career.season + 1} 오프시즌 단장실로 이동
+                </button>
+              </div>
+            )}
 
             {pendingApprovals.length > 0 && (
               <div className="p-3.5 rounded border border-indigo-500/50 bg-indigo-500/10 space-y-2.5 text-xs">
@@ -658,7 +703,16 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                         <div className="p-2 rounded bg-sky-500/10 text-sky-800 dark:text-sky-300 text-[11px]">
                           {rec.offersChecked
                             ? '아직 정식 제안을 한 해외 구단이 없습니다. 마감일까지 제안이 없으면 우리 구단에 남습니다.'
-                            : `해외 구단의 제안을 기다리고 있습니다. ${rec.offersExpectedDate}쯤 결과가 나옵니다. 캘린더에서 날짜를 진행해 주세요.`}
+                            : `해외 구단의 제안을 기다리고 있습니다. ${rec.offersExpectedDate}쯤 결과가 나옵니다.`}
+                          {!rec.offersChecked && rec.offersExpectedDate && isBeforeNextSeason && (
+                            <button
+                              type="button"
+                              onClick={() => handleAdvanceTo(rec.offersExpectedDate!)}
+                              className="mt-1.5 block px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs cursor-pointer"
+                            >
+                              제안 결과가 나오는 날까지 진행
+                            </button>
+                          )}
                         </div>
                       )}
                       {rec.status === '협상중' && (
