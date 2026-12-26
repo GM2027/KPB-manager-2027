@@ -1070,7 +1070,7 @@ export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
   ctx.font = 'bold 22px sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'left';
-  ctx.fillText('INCHEON SSG LANDERS FIELD', 18, 25);
+  ctx.fillText('INCHEON EXPLORERS FIELD', 18, 25);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffd34d';
   ctx.fillText(d.isFinal ? 'FINAL' : `${d.inning}회${d.half === 'top' ? '초' : '말'}`, W - 18, 25);
@@ -1187,10 +1187,10 @@ export function drawBigboard(canvas: HTMLCanvasElement, d: BigboardData): void {
   card(R, 44, 'BATTER  타자', '#38bdf8', d.batter);
   card(R, 196, 'PITCHER  투수', '#f87171', d.pitcher, d.pitcher ? `투구 수 ${d.pitcher.pitchCount}` : undefined);
 
-  // ── 연출: 홈런·득점·선수 교체·경기 종료 (SSG 홈 승리 = SSG LANDERS WIN) ──
+  // ── 연출: 홈런·득점·선수 교체·경기 종료 (인천 홈 승리 = EXPLORERS WIN) ──
   const b = d.banner;
   let big: { text: string; sub?: string; color: string } | null = null;
-  if (d.isFinal && d.homeTeamId === 'SSG' && d.homeRuns > d.awayRuns) big = { text: 'SSG LANDERS WIN', sub: `${d.awayName} ${d.awayRuns} : ${d.homeRuns} ${d.homeName}`, color: '#ffd34d' };
+  if (d.isFinal && d.homeTeamId === 'SSG' && d.homeRuns > d.awayRuns) big = { text: 'EXPLORERS WIN', sub: `${d.awayName} ${d.awayRuns} : ${d.homeRuns} ${d.homeName}`, color: '#ffd34d' };
   else if (b?.kind === 'homerun') big = { text: 'HOME RUN!', sub: b.subtitle ?? b.title, color: '#ffd34d' };
   else if (b?.kind === 'walkoff') big = { text: 'WALK-OFF!', sub: b.subtitle ?? b.title, color: '#ffd34d' };
   else if (b?.kind === 'score' || b?.kind === 'big_hit') big = { text: '득점!', sub: b.subtitle ?? b.title, color: '#ffffff' };

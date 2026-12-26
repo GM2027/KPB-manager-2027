@@ -63,6 +63,21 @@ const LEAGUE_RULES: BrandingTextRule[] = [
   { from: 'KOREAN SERIES', to: 'CHAMPIONSHIP SERIES', boundary: 'word' },
   // 실존 인물 이름의 상: 저장값 '최동원상'은 그대로 두고 화면 표시만 바꿈
   { from: '최동원상', to: '최우수 선발투수상' },
+  // 실제 용품사 이름 (기존 세이브의 유니폼 공개 뉴스에 저장된 문구)
+  { from: 'PRO-SPECS', to: 'HANBEATO', boundary: 'word' },
+  { from: 'SPYDER', to: 'ARCORIX', boundary: 'word' },
+  { from: 'DYNAFIT', to: 'VOLTAVO', boundary: 'word' },
+  { from: 'UNDER ARMOUR', to: 'BLUFORGA', boundary: 'word' },
+  { from: 'DESCENTE', to: 'MARIVON', boundary: 'word' },
+  { from: 'NEW BALANCE', to: 'NUVOSTA', boundary: 'word' },
+  { from: 'WILLBEPLAY', to: 'PLAYWAVO', boundary: 'word' },
+  { from: 'IAB STUDIO', to: 'BEXON', boundary: 'word' },
+  { from: 'adidas', to: 'TRIVANDO', boundary: 'word' },
+  { from: 'NIKE', to: 'AEROVIK', boundary: 'word' },
+  { from: '언더아머', to: '블루포르가' },
+  { from: '뉴발란스', to: '누보스타' },
+  { from: '아디다스', to: '트리반도' },
+  { from: '나이키', to: '에어로비크' },
   { from: 'KBO', to: 'KPB', boundary: 'word' },
   { from: 'KBL', to: 'KPB', boundary: 'word' },
 ];

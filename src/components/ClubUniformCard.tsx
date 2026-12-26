@@ -52,7 +52,7 @@ export const KboRealisticJerseySvg: React.FC<{
   const placketLineColor = lightBody ? '#CBD5E1' : 'rgba(255,255,255,0.22)';
   const buttonFill = lightBody ? '#E2E8F0' : 'rgba(255,255,255,0.5)';
   const wordmarkFontSize =
-    wordmark.length >= 7 ? 10.5 : wordmark.length >= 5 ? 12.5 : 15;
+    wordmark.length >= 9 ? 8.4 : wordmark.length >= 7 ? 10 : wordmark.length >= 5 ? 12.5 : 15;
   const isScript = wordmark === 'Giants' || wordmark === 'Hanwha' || wordmark === 'kt wiz';
 
   return (
@@ -302,7 +302,9 @@ export const ClubUniformCard: React.FC<ClubUniformCardProps> = ({ edition, compa
   const team = KBO_TEAMS[edition.teamId];
   const fallbackSpec = REAL_KBO_UNIFORM_SPECS[edition.teamId];
 
-  const kitSupplier = edition.kitSupplier ?? fallbackSpec.kitSupplier;
+  // 기존 세이브에는 예전 가슴 글자·용품사가 저장되어 있으므로 기존 10개 구단은 항상 현재 사양의 가상 명칭을 쓴다 (신생 구단만 저장값)
+  const saved = edition.teamId === '신생' ? edition : undefined;
+  const kitSupplier = saved?.kitSupplier ?? fallbackSpec.kitSupplier;
   const homeBody = edition.homeBodyHex ?? fallbackSpec.homeBodyHex;
   const awayBody = edition.awayBodyHex ?? fallbackSpec.awayBodyHex;
   const altBody = edition.altBodyHex ?? fallbackSpec.altBodyHex;
@@ -313,9 +315,9 @@ export const ClubUniformCard: React.FC<ClubUniformCardProps> = ({ edition, compa
   const homePattern = edition.homePattern ?? fallbackSpec.homePattern;
   const awayPattern = edition.awayPattern ?? fallbackSpec.awayPattern;
   const altPattern = edition.altPattern ?? fallbackSpec.altPattern;
-  const homeWordmark = edition.homeWordmark ?? fallbackSpec.homeWordmark;
-  const awayWordmark = edition.awayWordmark ?? fallbackSpec.awayWordmark;
-  const altWordmark = edition.altWordmark ?? fallbackSpec.altWordmark;
+  const homeWordmark = saved?.homeWordmark ?? fallbackSpec.homeWordmark;
+  const awayWordmark = saved?.awayWordmark ?? fallbackSpec.awayWordmark;
+  const altWordmark = saved?.altWordmark ?? fallbackSpec.altWordmark;
   const iconicNumber = edition.iconicNumber ?? fallbackSpec.iconicNumber;
 
   const baseUid = `${edition.teamId}-${edition.season}`;
