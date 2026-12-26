@@ -467,7 +467,7 @@ export const CalendarHubView: React.FC<CalendarHubViewProps> = ({ career, onUpda
 
       {run &&
         createPortal(
-          <div className="fixed inset-0 z-[80] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="ui-popup fixed inset-0 z-[80] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div className="w-full sm:max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl p-4 space-y-3 mobile-safe-bottom">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold flex items-center gap-1.5">

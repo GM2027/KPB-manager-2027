@@ -99,6 +99,8 @@ import {
 import { PlayerCategoryTag } from './PlayerCategoryTag';
 import { PlayerDevelopmentPanel } from './PlayerDevelopmentPanel';
 import { PlayerPortrait } from './PlayerPortrait';
+import { PlayerStatHighlights } from './PlayerStatHighlights';
+import { AnimatedNumber } from './AnimatedNumber';
 import { PlayerHandednessBadge } from './PlayerStatusCompact';
 import { FuturesTeamLogo, TeamLogo } from './TeamLogo';
 
@@ -250,7 +252,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4"
+      className="ui-popup fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -259,7 +261,12 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
       >
         {/* Header */}
         {/* 모바일: 버튼 줄을 맨 위로 분리해 프로필이 전체 폭을 쓰고, 헤더 높이를 제한해 아래 능력치·성적이 바로 보이게 함 */}
-        <div className="px-3 py-3 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 sm:gap-3 max-h-[42vh] overflow-y-auto sm:max-h-none sm:overflow-visible shrink-0">
+        <div className="px-3 py-3 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 sm:gap-3 max-h-[42vh] overflow-y-auto sm:max-h-none sm:overflow-visible shrink-0"
+          style={{
+            borderTop: `4px solid ${teamInfo?.primaryColor ?? '#475569'}`,
+            backgroundImage: `linear-gradient(100deg, color-mix(in srgb, ${teamInfo?.primaryColor ?? '#475569'} 22%, transparent), transparent 62%)`,
+          }}
+        >
           <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 w-full sm:w-auto order-2 sm:order-none">
             <PlayerPortrait player={player} season={career.season} size="md" />
             <div className="min-w-0">
@@ -282,7 +289,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                     {editingNumber ? '취소' : '등번호 변경'}
                   </button>
                 )}
-                <h2 className="text-lg font-extrabold text-slate-900 dark:text-white truncate">
+                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white truncate">
                   {player.name}
                 </h2>
                 <PlayerCategoryTag category={player.category} />
@@ -788,6 +795,9 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
             </div>
           )}
 
+          {/* 시즌 성적 · 통산 기록 요약 */}
+          <PlayerStatHighlights key={`stat-${player.id}`} player={player} season={career.season} />
+
           {/* Top KPI Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
@@ -800,15 +810,21 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                 )}
               </div>
               <div
-                className={`text-base font-extrabold font-mono-stats mt-0.5 ${
+                className={`font-black font-mono-stats mt-0.5 leading-none ${
                   scoutView.isFogged
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-orange-600 dark:text-orange-400'
+                    ? 'text-base text-amber-600 dark:text-amber-400'
+                    : 'text-3xl text-slate-900 dark:text-white'
                 }`}
               >
-                {scoutView.ovrText}{' '}
-                <span className="text-xs font-semibold text-slate-500">/ {scoutView.potText}</span>
+                {scoutView.isFogged ? scoutView.ovrText : <AnimatedNumber value={player.ability} durationMs={600} countOnMount />}{' '}
+                <span className="text-sm font-bold text-slate-500 dark:text-slate-400">/ {scoutView.potText}</span>
               </div>
+              {!scoutView.isFogged && (
+                <div className="relative mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800" aria-hidden="true">
+                  <div className="ui-bar-grow absolute inset-y-0 left-0 rounded-full bg-[color:var(--team-primary)]" style={{ width: `${Math.min(100, player.ability)}%` }} />
+                  <span className="absolute -inset-y-0.5 w-0.5 bg-slate-500 dark:bg-slate-300" style={{ left: `${Math.min(99, player.potential)}%` }} />
+                </div>
+              )}
               {scoutView.isFogged ? (
                 <div className="mt-1 flex items-center justify-between gap-1">
                   <span className="text-[10px] text-amber-700 dark:text-amber-300 truncate">

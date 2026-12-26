@@ -24,11 +24,11 @@ const LEGACY_CLUB_TEXT: Partial<Record<TeamId, { full: string[]; nick: string[];
   두산: { full: ['두산 베어스', '두산베어스'], nick: ['베어스'], bare: ['두산'], stadium: [] },
   키움: { full: ['키움 히어로즈', '키움히어로즈'], nick: ['히어로즈'], bare: ['키움'], stadium: ['고척스카이돔', '고척 스카이돔'] },
   KIA: { full: ['KIA 타이거즈', 'KIA타이거즈', '기아 타이거즈'], nick: ['타이거즈'], bare: ['KIA', '기아'], stadium: ['광주-기아 챔피언스 필드', '광주기아챔피언스필드', '챔피언스 필드', '챔피언스필드'] },
-  삼성: { full: ['삼성 라이온즈', '삼성라이온즈'], nick: ['라이온즈'], bare: ['삼성'], stadium: ['대구 삼성 라이온즈 파크', '삼성 라이온즈 파크', '라이온즈 파크', '라이온즈파크'] },
+  삼성: { full: ['삼성 라이온즈', '삼성라이온즈'], nick: ['라이온즈'], bare: ['삼성'], stadium: ['대구 삼성 라이온즈 파크', '삼성 라이온즈 파크', '삼성라이온즈파크', '라이온즈 파크', '라이온즈파크'] },
   롯데: { full: ['롯데 자이언츠', '롯데자이언츠'], nick: ['자이언츠'], bare: ['롯데'], stadium: ['사직야구장', '사직 야구장'] },
   NC: { full: ['NC 다이노스', 'NC다이노스'], nick: ['다이노스'], bare: ['NC'], stadium: ['창원NC파크', '창원 NC 파크', 'NC파크'] },
   KT: { full: ['KT 위즈', 'kt wiz', 'KT wiz', 'kt 위즈', 'KT위즈'], nick: [], bare: ['KT', 'kt'], stadium: ['수원 케이티 위즈 파크', '수원KT위즈파크', 'KT위즈파크', '위즈파크'] },
-  SSG: { full: ['SSG 랜더스', 'SSG랜더스'], nick: ['랜더스'], bare: ['SSG'], stadium: ['인천SSG랜더스필드', '인천 SSG 랜더스필드', '랜더스필드'] },
+  SSG: { full: ['SSG 랜더스', 'SSG랜더스'], nick: ['랜더스'], bare: ['SSG'], stadium: ['인천SSG랜더스필드', '인천 SSG 랜더스필드', 'SSG 랜더스필드', 'SSG랜더스필드', '랜더스필드'] },
 };
 
 /** 앱을 켰을 때의 가상 구단 기본 이름 (저장된 뉴스·기록 글에 들어 있는 이름) */
@@ -129,7 +129,8 @@ export function buildDefaultBrandingRules(): BrandingTextRule[] {
     }
   }
   // 긴 표기부터 (부분 일치로 인한 이중 치환 방지)
-  for (const st of stage) rules.push(...st.sort((a, b) => b.from.length - a.from.length));
+  // 구장명에는 구단명이 들어 있으므로 구장명을 먼저 바꾼다 ('인천 인천 …'처럼 지역명이 겹치는 것 방지)
+  for (const st of [stage[1], stage[0], stage[2], stage[3]]) rules.push(...st.sort((a, b) => b.from.length - a.from.length));
   for (const lr of LEAGUE_RULES) {
     if (!isProtectedByActiveTeam(lr.from)) rules.push(lr);
   }

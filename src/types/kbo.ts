@@ -1917,6 +1917,86 @@ export interface GmCareerStintRecord {
   finalStatus: '재임중' | '계약만료' | '이직' | '경질';
 }
 
+/** 시즌 결산 보고서: 선수 한 명의 요약 (시즌 종료 시점 기록 보존) */
+export interface SeasonReportPlayer {
+  playerId: string;
+  name: string;
+  position: string;
+  age: number;
+  uniformNumber?: number;
+  war: number;
+  /** [이름, 값] 형태의 시즌 기록 */
+  stats: [string, string][];
+}
+
+export interface SeasonReportAcquisition {
+  category: LeagueAcquisitionCategory;
+  playerId?: string;
+  playerName: string;
+  fromLabel: string;
+  contractLabel: string;
+  statLine: string;
+  war: number | null;
+  grade: 'S' | 'A' | 'B' | 'C' | 'D' | '보류';
+  comment: string;
+}
+
+/**
+ * 시즌 결산 보고서 (연간 매거진 · 표시 전용 보존 기록)
+ * 시즌이 넘어가면 경기 기록이 정리되므로, 넘어가기 직전의 실제 결과를 요약해 남깁니다.
+ */
+export interface SeasonReportArchive {
+  version: 1;
+  season: number;
+  teamId: TeamId;
+  result: 'CHAMPION' | 'RUNNER_UP' | 'POSTSEASON' | 'MIDDLE' | 'LOWER';
+  teamCount: number;
+  regular: ArchivedTeamSeasonRow;
+  /** 전년도 성적 (기록이 없으면 null) */
+  previous: ArchivedTeamSeasonRow | null;
+  home: { wins: number; losses: number; draws: number };
+  away: { wins: number; losses: number; draws: number };
+  longestWinStreak: number;
+  longestLoseStreak: number;
+  months: { month: number; wins: number; losses: number; draws: number; runsScored: number; runsAllowed: number }[];
+  /** 순위 변화: 우리 구단 경기 수 기준 */
+  rankTrend: { games: number; date: string; rank: number; margin: number }[];
+  postseason: {
+    championTeamId: TeamId | null;
+    ksMvpName: string | null;
+    series: { round: PostseasonRound; opponent: TeamId; wins: number; losses: number; won: boolean }[];
+  };
+  strength: { starter: number; bullpen: number; lineup: number; bench: number };
+  previousStrength: { starter: number; bullpen: number; lineup: number; bench: number } | null;
+  mvp: SeasonReportPlayer | null;
+  bestPitcher: SeasonReportPlayer | null;
+  bestBatter: SeasonReportPlayer | null;
+  bestRookie: SeasonReportPlayer | null;
+  acquisitions: SeasonReportAcquisition[];
+  finance: {
+    revenue: number;
+    expense: number;
+    ticket: number;
+    income: [string, number][];
+    spending: [string, number][];
+    attendance: number;
+    homeGames: number;
+    sellouts: number;
+    previousRevenue: number | null;
+    previousExpense: number | null;
+  };
+  records: { title: string; detail: string }[];
+  highlights: { date: string; title: string; detail: string }[];
+  manager: { name: string; score: number; grade: 'S' | 'A' | 'B' | 'C' | 'D'; points: string[] };
+  gm: {
+    score: number;
+    grade: 'S' | 'A' | 'B' | 'C' | 'F';
+    axes: [string, number, number][];
+    highlights: string[];
+    concerns: string[];
+  };
+}
+
 export interface GmSeasonArchiveEntry {
   season: number;
   teamId: TeamId;
@@ -4122,6 +4202,8 @@ export interface CareerSave {
   clubFinances?: Partial<Record<TeamId, ClubFinancialSnapshot>>;
   firedManagerTeamsThisSeason?: TeamId[];
   seasonHistory?: SeasonHistorySummary[];
+  /** 시즌 결산 보고서 보존본 (2026-12-26 패치 이후 끝난 시즌부터 · 최근 30시즌) */
+  seasonReports?: SeasonReportArchive[];
   newsAttendanceBoostPct?: number;
   /** 단장 취임식 인터랙티브 시네마틱에서 고른 선택 (단장 커리어 프로필 · 1회 반영) */
   gmInauguration?: GmInaugurationRecord;
@@ -4928,6 +5010,8 @@ export interface AppSettings {
   editorDefaultEnabled?: boolean;
   /** 하드코어 단장용 리얼 스카우팅(안개) 모드: 타 구단·FA 선수 능력치를 추정 범위로 표시 */
   fogOfWarScouting?: boolean;
+  /** 화면 효과(애니메이션) 사용 여부 (미설정 = 켜짐) */
+  uiAnimations?: boolean;
   /** 화면 UI 모드: auto(화면 크기 자동 감지 · PC는 기존 UI 그대로), mobile(모바일 전용 UI), desktop(PC UI 강제) */
   uiMode?: UiLayoutMode;
 }

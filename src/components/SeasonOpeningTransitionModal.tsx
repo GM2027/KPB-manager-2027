@@ -47,7 +47,7 @@ export const SeasonOpeningTransitionModal: React.FC<SeasonOpeningTransitionModal
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/92 backdrop-blur-md select-none px-4"
+      className="ui-popup fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/92 backdrop-blur-md select-none px-4"
       role="dialog"
       aria-modal="true"
       aria-label={`${toSeason} KBO 새 시즌 전환`}

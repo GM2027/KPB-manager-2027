@@ -1102,7 +1102,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
 
       {/* Replace Role Candidate Picker Modal (Strictly Sorted by Ability Descending) */}
       {replacingRole && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div className="ui-popup fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="w-full max-w-2xl max-h-[85vh] bg-white dark:bg-slate-900 border team-accent-border rounded-md overflow-hidden flex flex-col">
             <div className="team-banner-grad px-5 py-3.5 flex items-center justify-between shrink-0">
               <div>
@@ -1204,7 +1204,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
 
       {/* Hire FA Coach Contract Modal */}
       {hiringTarget && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div className="ui-popup fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 border team-accent-border rounded-md overflow-hidden">
             <div className="team-banner-grad px-5 py-3.5 flex items-center justify-between">
               <div>
@@ -1337,7 +1337,7 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
 
       {/* Recruit Other Club Coach Modal (Offseason Only) */}
       {recruitingRival && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div className="ui-popup fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 border team-accent-border rounded-md overflow-hidden">
             <div className="team-banner-grad px-5 py-3.5 flex items-center justify-between">
               <div>

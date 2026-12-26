@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isUiMotionReduced } from '../utils/uiMotion';
 
 interface AnimatedNumberProps {
   value: number;
@@ -9,13 +10,16 @@ interface AnimatedNumberProps {
   useLocale?: boolean;
   /** Render leading zero or omit for batting avg / win pct like .583 */
   omitLeadingZero?: boolean;
+  /** 처음 나타날 때 0부터 세어 올리기 */
+  countOnMount?: boolean;
   className?: string;
 }
 
 /**
  * 전광판 스타일 숫자 카운트업(롤링) 컴포넌트
  * - 값이 바뀔 때 이전 값에서 새 값으로 부드럽게 보간
- * - prefers-reduced-motion 환경에서는 즉시 표시
+ * - countOnMount 이면 처음 나타날 때도 0부터 세어 올림
+ * - 화면 효과 끄기·기기 '동작 줄이기'에서는 즉시 표시
  */
 export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   value,
@@ -25,11 +29,13 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   suffix = '',
   useLocale = false,
   omitLeadingZero = false,
+  countOnMount = false,
   className,
 }) => {
   const safeTarget = Number.isFinite(value) ? value : 0;
-  const [display, setDisplay] = useState<number>(safeTarget);
-  const prevRef = useRef<number>(safeTarget);
+  const [initial] = useState<number>(() => (countOnMount && !isUiMotionReduced() ? 0 : safeTarget));
+  const [display, setDisplay] = useState<number>(initial);
+  const prevRef = useRef<number>(initial);
 
   useEffect(() => {
     const startVal = prevRef.current;
@@ -40,16 +46,14 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
       return;
     }
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || durationMs <= 0) {
+    if (isUiMotionReduced() || durationMs <= 0) {
       setDisplay(endVal);
       prevRef.current = endVal;
       return;
     }
 
     let rafId = 0;
+    let shown = startVal;
     const startTime = performance.now();
 
     const step = (now: number) => {
@@ -57,6 +61,7 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
       // easeOutCubic
       const eased = 1 - Math.pow(1 - t, 3);
       const current = startVal + (endVal - startVal) * eased;
+      shown = current;
       setDisplay(current);
       if (t < 1) {
         rafId = requestAnimationFrame(step);
@@ -69,7 +74,8 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     rafId = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(rafId);
-      prevRef.current = endVal;
+      // 도중에 값이 바뀌면 화면에 보이던 숫자에서 이어서 센다
+      prevRef.current = shown;
     };
   }, [safeTarget, durationMs]);
 

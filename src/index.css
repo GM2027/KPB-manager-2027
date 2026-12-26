@@ -2285,3 +2285,138 @@ html[data-mobile-frame="true"] .kbo-mobile-frame-viewport [class*="md:col-span-"
 
 
 
+
+/* ==========================================================================
+   전체 화면 효과 (2026-12-26) — 짧고 가볍게, 설정에서 끌 수 있음
+   ========================================================================== */
+@keyframes uiFadeIn {
+  from { opacity: 0; }
+}
+
+@keyframes uiPopIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+
+@keyframes uiRiseIn {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes uiSkeleton {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+@keyframes uiBarGrow {
+  from { transform: scaleX(0); }
+}
+
+@keyframes uiValuePop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+/* 팝업: 배경은 서서히, 창은 살짝 떠오르며 등장 (모든 팝업 공통) */
+.ui-popup {
+  animation: uiFadeIn 160ms ease-out backwards;
+}
+
+.ui-popup > :first-child {
+  animation: uiPopIn 200ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+/* 닫힐 때: 화면에서 사라지기 직전 복제본에 적용 (usePopupExit) */
+.ui-popup-leaving {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease-in;
+}
+
+.ui-popup-leaving > :first-child {
+  animation: none;
+  transform: translateY(6px) scale(0.985);
+  transition: transform 140ms ease-in;
+}
+
+.ui-rise {
+  animation: uiRiseIn 280ms ease-out backwards;
+}
+
+.ui-bar-grow {
+  transform-origin: left center;
+  animation: uiBarGrow 620ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.ui-value-pop {
+  display: inline-block;
+  animation: uiValuePop 420ms ease-out;
+}
+
+/* 불러오는 동안 보이는 뼈대 화면 */
+.ui-skeleton {
+  border-radius: 0.5rem;
+  background-color: rgba(148, 163, 184, 0.2);
+  background-image: linear-gradient(100deg, transparent 30%, rgba(148, 163, 184, 0.26) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: uiSkeleton 1.4s linear infinite;
+}
+
+/* 버튼: 누르면 살짝 눌리는 느낌. 이미 자체 전환을 가진 버튼의 색 전환은 그대로 둔다 */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 160ms ease,
+      filter 140ms ease, opacity 140ms ease, scale 110ms ease;
+  }
+
+  button:not(:disabled):active,
+  [role='button']:not([aria-disabled='true']):active {
+    scale: 0.975;
+  }
+
+  button:focus-visible,
+  [role='button']:focus-visible {
+    outline: 2px solid rgba(var(--team-primary-rgb), 0.85);
+    outline-offset: 2px;
+  }
+}
+
+/* 선택된 선수 카드·행 강조 (구단 색) */
+.ui-selected {
+  position: relative;
+  background-color: rgba(var(--team-primary-rgb), 0.12) !important;
+  box-shadow: inset 3px 0 0 var(--team-primary), 0 0 0 1px rgba(var(--team-primary-rgb), 0.5);
+  transition: box-shadow 160ms ease, background-color 160ms ease;
+}
+
+tr.ui-selected {
+  box-shadow: inset 3px 0 0 var(--team-primary);
+}
+
+/* 설정에서 화면 효과를 껐을 때: 모든 전환·반복 효과를 즉시 끝난 상태로 */
+:root[data-ui-motion='off'] *,
+:root[data-ui-motion='off'] *::before,
+:root[data-ui-motion='off'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-popup,
+  .ui-popup > :first-child,
+  .ui-rise,
+  .ui-bar-grow,
+  .ui-value-pop,
+  .ui-skeleton {
+    animation: none;
+  }
+
+  button:not(:disabled):active {
+    scale: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { PageSkeleton } from './components/PageSkeleton';
 import { audioManager } from './audio/audioManager';
 import { bgmManager } from './audio/bgmManager';
 import { TitleScreen } from './components/TitleScreen';
@@ -65,6 +66,8 @@ import {
 } from './utils/customTeamNameRegistry';
 import { syncExpansionClubIdentity } from './utils/expansionClubSync';
 import { useMobileUi } from './hooks/useMobileUi';
+import { installPopupExitEffect } from './utils/popupExitEffect';
+import { setUiAnimationsEnabled } from './utils/uiMotion';
 import { Monitor, Smartphone } from 'lucide-react';
 
 type ScreenState =
@@ -79,7 +82,12 @@ type ScreenState =
 export default function App() {
   const [screen, setScreen] = useState<ScreenState>('TITLE');
   const [preGameEditorReturnTo, setPreGameEditorReturnTo] = useState<'TITLE' | 'NEW_GAME'>('TITLE');
-  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    const loaded = loadSettings();
+    setUiAnimationsEnabled(loaded.uiAnimations !== false);
+    installPopupExitEffect();
+    return loaded;
+  });
   const [activeCareer, setActiveCareer] = useState<CareerSave | null>(null);
   const [careerSessionKey, setCareerSessionKey] = useState(0);
   const [previewTeamId, setPreviewTeamId] = useState<TeamId>('LG');
@@ -204,6 +212,7 @@ export default function App() {
   }, [refreshTick]);
 
   const handleUpdateSettings = (next: AppSettings) => {
+    setUiAnimationsEnabled(next.uiAnimations !== false);
     setSettings(next);
     saveSettings(next);
   };
@@ -397,7 +406,7 @@ export default function App() {
   }, []);
 
   const appContent = (
-    <>
+    <MotionConfig reducedMotion={settings.uiAnimations === false ? 'always' : 'user'}>
       {globalError && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm p-3 rounded border border-red-500 bg-white dark:bg-slate-900 text-xs text-red-600 dark:text-red-400 shadow-lg flex items-start justify-between gap-2">
           <span className="leading-snug">{globalError}</span>
@@ -447,9 +456,7 @@ export default function App() {
           >
             <Suspense
               fallback={
-                <div className="min-h-screen flex items-center justify-center text-xs font-semibold text-slate-500">
-                  새 커리어 준비 중...
-                </div>
+                <PageSkeleton label="새 커리어 준비 중" full />
               }
             >
               <NewGameWizard
@@ -474,9 +481,7 @@ export default function App() {
           >
             <Suspense
               fallback={
-                <div className="min-h-screen flex items-center justify-center text-xs font-semibold text-slate-500">
-                  제11구단 창단 마법사 불러오는 중...
-                </div>
+                <PageSkeleton label="창단 화면 불러오는 중" full />
               }
             >
               <ExpansionCreationWizard
@@ -501,9 +506,7 @@ export default function App() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
               <Suspense
                 fallback={
-                  <div className="gm-card p-8 text-center text-xs font-semibold text-slate-500">
-                    에디터 불러오는 중...
-                  </div>
+                  <PageSkeleton label="에디터 불러오는 중" />
                 }
               >
                 <GameEditorView
@@ -553,9 +556,7 @@ export default function App() {
           >
             <Suspense
               fallback={
-                <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  단장실 대시보드 불러오는 중...
-                </div>
+                <PageSkeleton label="단장실 불러오는 중" full />
               }
             >
               <Dashboard
@@ -579,7 +580,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </MotionConfig>
   );
 
   if (isSimulatedMobileFrame) {

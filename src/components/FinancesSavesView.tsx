@@ -435,6 +435,8 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
                   <AnimatedNumber
                     value={career.finances.cashBalanceBillion}
                     decimals={2}
+                    durationMs={650}
+                    countOnMount
                     suffix="억 원"
                   />
                 )}
@@ -515,7 +517,7 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
           <div className="p-3.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
             <div className="text-slate-500">시즌 매출 · 구단 운영비</div>
             <div className="text-xl font-extrabold font-mono-stats mt-1">
-              {career.finances.seasonRevenueBillion.toFixed(2)}억 원
+              <AnimatedNumber value={career.finances.seasonRevenueBillion} decimals={2} durationMs={650} countOnMount suffix="억 원" />
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-stats mt-1 space-y-0.5">
               <div className="flex justify-between">
@@ -588,7 +590,8 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
           <div className="p-3.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
             <div className="text-slate-500">계약 의무 자동 정산 잔액 (원화 / 달러)</div>
             <div className="text-lg font-extrabold font-mono-stats mt-1">
-              {career.finances.krwUnpaidBillion.toFixed(2)}억 + ${career.finances.usdUnpaid.toLocaleString()}
+              <AnimatedNumber value={career.finances.krwUnpaidBillion} decimals={2} durationMs={650} countOnMount suffix="억" /> +{' '}
+              <AnimatedNumber value={career.finances.usdUnpaid} useLocale durationMs={650} countOnMount prefix="$" />
             </div>
             <div className="text-[11px] text-slate-400 font-mono-stats mt-0.5">
               지급 누적: {career.finances.krwCashPaidBillion.toFixed(2)}억 / $
@@ -2006,7 +2009,7 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-lg font-extrabold font-mono-stats">{budget.toFixed(1)}억</div>
+                <div className="text-lg font-extrabold font-mono-stats"><AnimatedNumber value={budget} decimals={1} durationMs={650} countOnMount suffix="억" /></div>
                 {rec && (
                   <div
                     className={`text-[11px] font-bold ${

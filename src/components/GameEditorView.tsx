@@ -5019,7 +5019,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
 
       {/* ================= CONFIRMATION MODAL: 변경 전후 비교 ================= */}
       {pendingConfirm && (
-        <div className="fixed inset-0 z-[90] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="ui-popup fixed inset-0 z-[90] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2 font-black text-sm">

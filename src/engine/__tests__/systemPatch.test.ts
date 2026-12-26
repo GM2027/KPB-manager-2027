@@ -1554,7 +1554,6 @@ function testGmInaugurationChoices() {
 }
 
 function testReserveExclusionsAndLateFaSignings() {
-  const names = ['백정훈', '함덕준'];
   const findDomestic = (c: CareerSave, n: string) =>
     Object.values(c.players).find((p) => p.name === n && p.category === '국내')!;
   const inAnyOrder = (c: CareerSave, pid: string) =>
@@ -1562,12 +1561,13 @@ function testReserveExclusionsAndLateFaSignings() {
 
   const fresh = createNewCareer({ teamId: 'LG', gmName: 'v53검증', seed: 5301 });
   assert.equal(fresh.databaseVersion, 'v62_2027_fa_service_time');
-  for (const n of names) {
-    const p = findDomestic(fresh, n);
-    assert.ok(p, `${n} must exist`);
-    assert.equal(p.rosterTier, 'FA', `${n} must be a free agent after 2027 reserve-list exclusion`);
-    assert.equal(inAnyOrder(fresh, p.id), false, `${n} must not remain in any lineup/rotation/bullpen`);
-  }
+  // 백정훈: 보류 제외 뒤 2026-12-18 현역 은퇴 발표 / 함덕준: 보류 제외 뒤 2026-12-14 키움 입단 발표
+  const bjhFresh = findDomestic(fresh, '백정훈');
+  assert.equal(bjhFresh.rosterTier, '은퇴');
+  assert.equal(inAnyOrder(fresh, bjhFresh.id), false);
+  const hdjFresh = findDomestic(fresh, '함덕준');
+  assert.equal(hdjFresh.teamId, '키움');
+  assert.ok(['1군', '2군'].includes(hdjFresh.rosterTier), hdjFresh.rosterTier);
   // 손아석: 두산 방출 뒤 NC와 1년 5,000만 원 계약 (2026-10-28 발표)
   const sasFresh = findDomestic(fresh, '손아석');
   assert.equal(sasFresh.teamId, 'NC');
@@ -1636,7 +1636,7 @@ function testReserveExclusionsAndLateFaSignings() {
   assert.equal(findDomestic(old, '손아석').teamId, 'NC');
   for (const n of ['백정훈']) {
     const p = findDomestic(old, n);
-    assert.equal(p.rosterTier, 'FA', `${n} must be released when an old pre-season save loads`);
+    assert.equal(p.rosterTier, '은퇴', `${n} must be released and retired when an old pre-season save loads`);
     assert.equal(inAnyOrder(old, p.id), false, `${n} must be removed from the old club's orders`);
   }
   assert.equal(findDomestic(old, '김태국').rosterTier, '1군', '김태국 must be re-signed by KIA in an old pre-season save');
@@ -2815,7 +2815,7 @@ function testUlsanRealRatingsAndAiForeignSigning() {
   }
   const foreignMoves = uw.transferHistory.filter((h) => h.isForeign);
   assert.ok(foreignMoves.length >= 1, 'AI 구단이 울산 외국인을 영입해야 함');
-  assert.ok(uw.transferHistory.length <= 3, '사용자 몫 이적 한도 2명은 남겨야 함');
+  assert.ok(uw.transferHistory.filter((h) => !h.id.startsWith('uw-tx-real-')).length <= 3, '사용자 몫 이적 한도 2명은 남겨야 함');
   for (const h of foreignMoves) {
     assert.notEqual(h.toTeamId, 'LG');
     assert.ok(h.transferFeeBillion <= 1.35 + 0.001);

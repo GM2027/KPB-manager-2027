@@ -1,3 +1,4 @@
+import { isUiMotionReduced } from '../utils/uiMotion';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 
 /**
@@ -123,7 +124,7 @@ export function markDepartureCinematicPlayed(key: string): void {
 }
 
 export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  return isUiMotionReduced();
 }
 
 // ---------------------------------------------------------------------------

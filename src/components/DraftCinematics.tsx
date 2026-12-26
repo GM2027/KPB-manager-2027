@@ -1,3 +1,4 @@
+import { useUiMotionReduced } from '../utils/uiMotion';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FastForward, PowerOff, SkipForward } from 'lucide-react';
 import {
@@ -21,21 +22,7 @@ import { TeamLogo } from './TeamLogo';
 const GOLD = '#D4AF37';
 const GOLD_RGB = '212, 175, 55';
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener?.('change', on);
-    return () => mq.removeEventListener?.('change', on);
-  }, []);
-  return reduced;
-}
+const usePrefersReducedMotion = useUiMotionReduced;
 
 function useIsCompactScreen(): boolean {
   const [compact, setCompact] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false));

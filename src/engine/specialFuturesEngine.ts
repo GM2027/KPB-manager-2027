@@ -844,6 +844,69 @@ function buildKboPlayerFromUlsan(
   return player;
 }
 
+/** 2026-27 오프시즌에 실제로 발표된 울산 웨일즈 → KBO 구단 이적 (이적료 비공개) */
+const REAL_2027_ULSAN_KBO_TRANSFERS: readonly {
+  ulsanId: string;
+  toTeamId: TeamId;
+  annualSalary: number;
+  /** 1군 등록 이력 추정 (연차·등록일수) */
+  serviceYears: number;
+  registrationDays: number;
+  date: string;
+}[] = [
+  {
+    ulsanId: 'ulsan-park-sungwoong',
+    toTeamId: 'KT',
+    annualSalary: 0.4,
+    serviceYears: 1,
+    registrationDays: 200,
+    date: '2026-12-21',
+  },
+];
+
+/** 실제 발표된 울산 → KBO 이적을 새 게임과 개막 전 세이브에 1회 반영 (이미 이적한 선수는 유지) */
+export function applyReal2027UlsanKboTransfersInPlace(career: CareerSave): void {
+  const uw = career.ulsanWhales;
+  if (!uw || career.season !== 2027 || career.gamesPlayed > 0) return;
+  for (const spec of REAL_2027_ULSAN_KBO_TRANSFERS) {
+    const up = uw.roster.find((p) => p.id === spec.ulsanId);
+    if (!up || up.transferredToTeamId) continue;
+    const player = buildKboPlayerFromUlsan(career, up, spec.toTeamId, 0, '시즌이적');
+    if (career.players[player.id]) continue;
+    const note = `울산 웨일즈에서 ${KBO_TEAMS[spec.toTeamId].shortName} 이적 (${spec.date} 발표 · 연봉 4,000만 원 · 이적료 비공개)`;
+    player.contract = { ...player.contract, annualSalary: spec.annualSalary, totalValue: spec.annualSalary, note };
+    const officialCount = Object.values(career.players).filter(
+      (p) =>
+        p.teamId === spec.toTeamId &&
+        (p.rosterTier === '1군' || p.rosterTier === '2군') &&
+        !isMilitaryServing(p.militaryStatus)
+    ).length;
+    if (officialCount >= 68) player.rosterTier = '육성';
+    player.serviceYears = spec.serviceYears;
+    player.registrationDays = spec.registrationDays;
+    career.players[player.id] = player;
+    reassignNonConflictingUniformNumber(career, player, spec.toTeamId);
+    up.transferredToTeamId = spec.toTeamId;
+    up.transferredSeason = 2027;
+    up.transferredDate = spec.date;
+    uw.transferHistory = [
+      {
+        id: `uw-tx-real-${up.id}`,
+        season: 2026, // 게임 시작 전 이적이라 2027 시즌 이적 한도(5명)에서 빼지 않음
+        date: spec.date,
+        playerId: up.id,
+        playerName: up.name,
+        position: up.position,
+        isForeign: up.isForeign,
+        toTeamId: spec.toTeamId,
+        transferFeeBillion: 0,
+        method: '시즌이적',
+      },
+      ...(uw.transferHistory ?? []),
+    ];
+  }
+}
+
 /**
  * 울산 웨일즈 선수를 KBO 회원 구단(사용자 구단)으로 이적(양도) 영입합니다.
  * - 이적료는 해당 선수의 연봉을 초과할 수 없음 (초과 시 자동 검증 차단)

@@ -1,3 +1,4 @@
+import { SeasonMagazineButton } from './SeasonMagazine';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   getCustomHistoryNamesVersion,
@@ -2342,6 +2343,8 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                 </div>
               ))}
             </div>
+
+            <SeasonMagazineButton career={career} onSelectPlayer={onSelectPlayer} label="역대 시즌 결산 매거진" />
 
             {(career.seasonHistory ?? []).length > 0 && (
               <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded">

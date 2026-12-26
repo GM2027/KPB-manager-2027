@@ -1,3 +1,4 @@
+import { SeasonMagazineButton } from './SeasonMagazine';
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
@@ -852,6 +853,7 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
         {/* 1. 시즌 결산 */}
         {currentStep === 'SETTLEMENT' && (
           <div className="space-y-4 text-xs">
+            <SeasonMagazineButton career={career} onSelectPlayer={onSelectPlayer} label={`${settledSeasonNum} 시즌 결산 매거진 보기`} />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
                 <div className="text-slate-500">{settledSeasonNum} 정규시즌 최종 순위</div>

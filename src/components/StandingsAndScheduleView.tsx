@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { Award, Calendar, Crown, Flame, Play, Trophy } from 'lucide-react';
 import { getActiveTeamIds, KBO_TEAMS, normalizeChampionHistory } from '../data/kboTeams';
 import {
@@ -483,27 +484,32 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
                 const rankDelta =
                   typeof prevRank === 'number' && r.games > 0 ? prevRank - r.rank : 0;
                 return (
-                  <tr
+                  <motion.tr
                     key={r.teamId}
+                    // 직전 순위 자리에서 현재 자리로 이동
+                    initial={rankDelta !== 0 ? { y: rankDelta * 40, opacity: 0.4 } : false}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.55, delay: 0.15, ease: [0.2, 0.7, 0.2, 1] }}
                     className={`${
                       isMine
                         ? 'team-accent-row font-bold'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                     } ${isPsCutoff ? 'border-b-2 border-b-emerald-500/50' : ''}`}
                   >
-                    <td className="py-2 px-2 whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <span>{r.isTied ? `공동 ${r.rank}` : r.rank}</span>
+                    <td className="py-2 px-2 whitespace-nowrap" style={{ boxShadow: `inset 4px 0 0 ${KBO_TEAMS[r.teamId].primaryColor}` }}>
+                      <div className="inline-flex items-center gap-2 pl-1.5">
+                        <span className={r.isTied ? 'text-sm font-black' : 'text-lg font-black leading-none'}>{r.isTied ? `공동 ${r.rank}` : r.rank}</span>
                         {typeof prevRank === 'number' && r.games > 0 && (
                           <span
-                            className={`text-[10px] font-bold ${
+                            className={`inline-flex items-center rounded px-1 h-5 text-[12px] font-extrabold ${
                               rankDelta > 0
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                 : rankDelta < 0
-                                ? 'text-rose-600 dark:text-rose-400'
+                                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                                 : 'text-slate-400'
                             }`}
                             title={`직전 순위 ${prevRank}위 → 현재 ${r.rank}위`}
+                            aria-label={rankDelta > 0 ? `${rankDelta}계단 상승` : rankDelta < 0 ? `${Math.abs(rankDelta)}계단 하락` : '순위 변동 없음'}
                           >
                             {rankDelta > 0 ? `▲${rankDelta}` : rankDelta < 0 ? `▼${Math.abs(rankDelta)}` : '—'}
                           </span>
@@ -513,7 +519,7 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
                     <td className="py-2 px-2 font-sans">
                       <div className="flex items-center gap-2">
                         <TeamLogo teamId={r.teamId} size="xs" />
-                        <span>{KBO_TEAMS[r.teamId].name}</span>
+                        <span className="whitespace-nowrap">{KBO_TEAMS[r.teamId].name}</span>
                         {r.rank <= 5 && r.games > 0 && (
                           <span className="px-1 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">
                             PS권
@@ -525,15 +531,24 @@ export const StandingsAndScheduleView: React.FC<StandingsAndScheduleViewProps> =
                     <td className="py-2 px-2 text-right">{r.wins}</td>
                     <td className="py-2 px-2 text-right">{r.losses}</td>
                     <td className="py-2 px-2 text-right">{r.draws}</td>
-                    <td className="py-2 px-2 text-right">{r.pct.toFixed(3)}</td>
+                    <td className="py-2 px-2 text-right">
+                      <span className="inline-flex items-center justify-end gap-2">
+                        <span className="hidden md:block w-16 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden" aria-hidden="true">
+                          <span className="ui-bar-grow block h-full rounded-full" style={{ width: `${Math.round(r.pct * 100)}%`, background: isMine ? 'var(--team-primary)' : '#64748b' }} />
+                        </span>
+                        {r.pct.toFixed(3)}
+                      </span>
+                    </td>
                     <td className="py-2 px-2 text-right">{r.gb === 0 ? '—' : r.gb.toFixed(1)}</td>
                     <td className="py-2 px-2 text-right">{r.runsScored}</td>
                     <td className="py-2 px-2 text-right">{r.runsAllowed}</td>
                     <td className="py-2 px-2 text-right">
                       {r.runDiff > 0 ? `+${r.runDiff}` : r.runDiff}
                     </td>
-                    <td className="py-2 px-2 text-right font-sans">{r.streak}</td>
-                  </tr>
+                    <td className="py-2 px-2 text-right font-sans whitespace-nowrap">
+                      <span className={r.streak.includes('승') ? 'text-emerald-700 dark:text-emerald-400 font-bold' : r.streak.includes('패') ? 'text-rose-700 dark:text-rose-400 font-bold' : ''}>{r.streak}</span>
+                    </td>
+                  </motion.tr>
                 );
               })}
             </tbody>

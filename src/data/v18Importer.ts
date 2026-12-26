@@ -39,7 +39,11 @@ import {
 import { reconcileAllTeamsLineupPositionsInPlace } from '../engine/lineupValidationEngine';
 import { applyYoungPitcherRolesInPlace } from '../engine/youngPitcherRoles';
 import { syncSeasonRookieEligibilityInPlace } from '../engine/kboAwardsEngine';
-import { applyUlsanRatingRevisionInPlace, applyUlsanRealRosterRevisionInPlace } from '../engine/specialFuturesEngine';
+import {
+  applyReal2027UlsanKboTransfersInPlace,
+  applyUlsanRatingRevisionInPlace,
+  applyUlsanRealRosterRevisionInPlace,
+} from '../engine/specialFuturesEngine';
 import {
   ensureCareerOotpRatingsInPlace,
   ensurePlayerOotpRatingsInPlace,
@@ -572,7 +576,7 @@ export const REAL_2027_RESERVE_EXCLUSIONS: readonly {
   },
 ];
 
-/** 보류 제외 선수를 자유계약(FA) 신분으로 전환. 바뀐 선수 id 목록을 돌려줌 (이미 FA·은퇴·에디터 수정 선수는 제외) */
+/** 보류 제외 선수를 자유계약(FA) 신분으로 전환. 바뀐 선수 id 목록을 돌려줌 (이미 FA·은퇴·타 구단 계약·에디터 수정 선수는 제외) */
 export function applyReal2027ReserveExclusionsToPlayersInPlace(
   players: Record<string, Player>,
   editorTouchedIds: ReadonlySet<string> = new Set(),
@@ -584,7 +588,7 @@ export function applyReal2027ReserveExclusionsToPlayersInPlace(
     const p =
       players[spec.v18SourceId] ??
       Object.values(players).find((x) => x.v18SourceId === spec.v18SourceId && x.category === '국내');
-    if (!p || editorTouchedIds.has(p.id)) continue;
+    if (!p || editorTouchedIds.has(p.id) || p.teamId !== spec.fromTeamId) continue;
     // v53에서 자유계약으로 잘못 풀린 은퇴 선수(아직 아무 구단과도 계약 전)는 은퇴로 정정
     const wronglyFreed = Boolean(spec.retiredNote) && p.rosterTier === 'FA' && p.releaseDate === '2026-11-30';
     if (onlyRetiredFix && !wronglyFreed) continue;
@@ -612,6 +616,232 @@ export function applyReal2027ReserveExclusionsToPlayersInPlace(
     changed.push(p.id);
   }
   return changed;
+}
+
+/**
+ * 2026 시즌 후 방출·보류 제외됐다가 다른 구단과 계약한 국내 선수 (2026-12-26 확인)
+ * - FA 권리 행사가 아니므로 보상·FA 재자격 계산에는 포함하지 않음
+ * - 연봉이 공개되지 않은 계약은 추정값을 쓰고 note에 표시
+ */
+const REAL_2027_RELEASED_SIGNINGS: readonly {
+  v18SourceId: string;
+  fromTeamId: TeamId;
+  toTeamId: TeamId;
+  tier: '1군' | '2군';
+  years: number;
+  annualSalary: number;
+  note: string;
+}[] = [
+  {
+    v18SourceId: '2026-LG-11',
+    fromTeamId: 'LG',
+    toTeamId: '키움',
+    tier: '1군',
+    years: 2,
+    annualSalary: 6,
+    note: '키움 입단 (2027~2028 2년 총액 12억 · 옵션 포함 · 세부 구분 미발표라 연 6억 균등 적용 · 2026-12-14 발표)',
+  },
+  {
+    v18SourceId: 'v15-0159',
+    fromTeamId: 'SSG',
+    toTeamId: 'LG',
+    tier: '1군',
+    years: 1,
+    annualSalary: 0.6,
+    note: 'LG 입단 (2026-11-26 발표 · 연봉 미공개라 추정)',
+  },
+  {
+    v18SourceId: 'v15-0503',
+    fromTeamId: '두산',
+    toTeamId: 'SSG',
+    tier: '2군',
+    years: 1,
+    annualSalary: 0.6,
+    note: 'SSG 입단 (2026-12-01 발표 · 연봉 미공개라 추정)',
+  },
+];
+
+/** 방출 뒤 현역 은퇴를 발표한 국내 선수 (2026-12-26 확인) */
+const REAL_2027_RELEASED_RETIREMENTS: readonly { v18SourceId: string; fromTeamId: TeamId; note: string }[] = [
+  { v18SourceId: '2026-SS-29', fromTeamId: '삼성', note: '2026-12-18 현역 은퇴 발표 · 삼성 코치 선임' },
+  { v18SourceId: 'v15-0404', fromTeamId: '롯데', note: '2026-12-19 현역 은퇴 발표 · 야구 아카데미 투수코치' },
+];
+
+/** 방출 상태 그대로인(게임 안에서 아무 구단과도 계약하지 않은) 선수만 찾음 */
+function findUntouchedReleasedPlayer(
+  players: Record<string, Player>,
+  sourceId: string,
+  fromTeamId: TeamId,
+  editorTouchedIds: ReadonlySet<string>
+): Player | undefined {
+  const p = players[sourceId] ?? Object.values(players).find((x) => x.v18SourceId === sourceId && x.category === '국내');
+  if (!p || p.rosterTier !== 'FA' || p.teamId !== fromTeamId || editorTouchedIds.has(p.id)) return undefined;
+  if ((p.careerTeamHistory ?? []).some((h) => (h.fromSeason ?? 0) >= 2027)) return undefined;
+  return p;
+}
+
+/** 방출 선수의 새 구단 입단·은퇴 반영 (멱등). 바뀐 선수의 id와 새 소속(은퇴면 null)을 돌려줌 */
+function applyReal2027ReleasedMovesToPlayersInPlace(
+  players: Record<string, Player>,
+  editorTouchedIds: ReadonlySet<string> = new Set()
+): { playerId: string; toTeamId: TeamId | null }[] {
+  const moved: { playerId: string; toTeamId: TeamId | null }[] = [];
+  const closeHistory = (p: Player) =>
+    (p.careerTeamHistory ?? []).map((h) => (!h.toSeason ? { ...h, toSeason: 2026 } : { ...h }));
+
+  for (const spec of REAL_2027_RELEASED_RETIREMENTS) {
+    const p = findUntouchedReleasedPlayer(players, spec.v18SourceId, spec.fromTeamId, editorTouchedIds);
+    if (!p) continue;
+    p.rosterTier = '은퇴';
+    p.gameDayActive = false;
+    p.uniformNumber = undefined;
+    p.releaseNote = spec.note;
+    p.contract = { ...p.contract, status: '만료', yearsRemaining: 0, isFAEligible: false, note: spec.note };
+    p.careerTeamHistory = closeHistory(p);
+    moved.push({ playerId: p.id, toTeamId: null });
+  }
+
+  for (const spec of REAL_2027_RELEASED_SIGNINGS) {
+    const p = findUntouchedReleasedPlayer(players, spec.v18SourceId, spec.fromTeamId, editorTouchedIds);
+    if (!p) continue;
+    const officialCount = Object.values(players).filter(
+      (x) =>
+        x.teamId === spec.toTeamId &&
+        (x.rosterTier === '1군' || x.rosterTier === '2군') &&
+        !isMilitaryServing(x.militaryStatus)
+    ).length;
+    p.teamId = spec.toTeamId;
+    p.formerTeamId = undefined;
+    p.rosterTier = officialCount >= 68 ? '육성' : spec.tier;
+    p.gameDayActive = p.rosterTier === '1군';
+    p.releasedAfter2026 = undefined;
+    p.releaseDate = undefined;
+    p.releaseNote = undefined;
+    p.uniformNumber = allocateFreeTeamJersey(players, spec.toTeamId, p.id);
+    p.isOneClubMan = false;
+    p.clubTenureSeasons = 1;
+    p.salaryNegotiationStatus = '협상완료';
+    p.contract = {
+      status: '확정',
+      currency: 'KRW',
+      years: spec.years,
+      yearsRemaining: spec.years,
+      annualSalary: spec.annualSalary,
+      signingBonus: 0,
+      totalValue: Number((spec.annualSalary * spec.years).toFixed(2)),
+      startSeason: 2027,
+      endSeason: 2026 + spec.years,
+      isFAEligible: false,
+      faGrade: null,
+      note: spec.note,
+    };
+    p.careerTeamHistory = [
+      ...closeHistory(p),
+      { teamLabel: KBO_TEAMS[spec.toTeamId].name, teamId: spec.toTeamId, league: 'KBO', fromSeason: 2027, note: spec.note },
+    ];
+    moved.push({ playerId: p.id, toTeamId: spec.toTeamId });
+  }
+  return moved;
+}
+
+/** 새로 합류한 선수를 구단 편성에 넣음. AI 구단은 기존 주전보다 강하면 같은 포지션군 최약체 자리에 기용 */
+function placeSignedPlayerInTeamOrdersInPlace(career: CareerSave, p: Player, toTeamId: TeamId): void {
+  const ts = career.teams[toTeamId];
+  if (!ts) return;
+  if (p.role === '투수') {
+    if (!ts.rotationOrder.includes(p.id) && !ts.bullpenOrder.includes(p.id)) {
+      if (p.pitchRole === '선발' || p.position === 'SP') ts.rotationOrder = [p.id, ...ts.rotationOrder].slice(0, 6);
+      else ts.bullpenOrder.unshift(p.id);
+    }
+    return;
+  }
+  if (ts.lineupOrder.includes(p.id) || ts.benchOrder.includes(p.id)) return;
+  ts.benchOrder.unshift(p.id);
+  if (career.playerTeamId === toTeamId) return;
+  const group: Position[] = ['LF', 'CF', 'RF'].includes(p.position)
+    ? ['LF', 'CF', 'RF', 'DH']
+    : p.position === 'C'
+      ? ['C']
+      : [p.position, 'DH'];
+  const target = ts.lineupOrder
+    .filter((id) => group.includes(ts.lineupPositions[id]) && (career.players[id]?.ability ?? 99) < p.ability)
+    .sort((a, b) => career.players[a].ability - career.players[b].ability)[0];
+  if (!target) return;
+  ts.lineupOrder[ts.lineupOrder.indexOf(target)] = p.id;
+  ts.lineupPositions[p.id] = ts.lineupPositions[target];
+  delete ts.lineupPositions[target];
+  ts.benchOrder = [target, ...ts.benchOrder.filter((id) => id !== p.id && id !== target)];
+}
+
+/** 방출 선수 입단·은퇴를 개막 전 세이브에 반영. 사용자 구단에 입단한 선수는 2군에 등록해 기존 편성을 바꾸지 않음 */
+function applyPendingReal2027ReleasedMovesInPlace(career: CareerSave): void {
+  if (career.season !== 2027 || career.gamesPlayed > 0) return;
+  const moved = applyReal2027ReleasedMovesToPlayersInPlace(
+    career.players,
+    new Set(Object.keys(career.editorOriginals?.players ?? {}))
+  );
+  if (moved.length === 0) return;
+  const touched: TeamId[] = [];
+  for (const { playerId, toTeamId } of moved) {
+    const p = career.players[playerId];
+    if (career.faCompetition?.negotiations?.[playerId]) delete career.faCompetition.negotiations[playerId];
+    if (Array.isArray(career.unclaimedFreeAgents)) {
+      career.unclaimedFreeAgents = career.unclaimedFreeAgents.filter((u) => u.player.id !== playerId);
+    }
+    if (!toTeamId || p.rosterTier !== '1군') continue;
+    if (toTeamId === career.playerTeamId) {
+      p.rosterTier = '2군';
+      p.gameDayActive = false;
+      continue;
+    }
+    placeSignedPlayerInTeamOrdersInPlace(career, p, toTeamId);
+    touched.push(toTeamId);
+  }
+  if (touched.length > 0) {
+    rebalancePreSeason2027ClubRosterInPlace(career, touched);
+    reconcileAllTeamsLineupPositionsInPlace(career);
+  }
+}
+
+/**
+ * 예전 소속이 적힌 로스터 패치 때문에 원소속으로 되돌아간 이적 선수를 새 소속으로 복구 (개막 전 세이브만)
+ * - 경력의 마지막 소속은 새 구단인데 teamId만 원소속으로 바뀐 경우만 대상이라, 게임 안에서 트레이드한 선수는 건드리지 않음
+ */
+function repairRevertedReal2027TransfersInPlace(career: CareerSave): void {
+  if (career.season !== 2027 || career.gamesPlayed > 0) return;
+  const touched = new Set<TeamId>();
+  for (const spec of [
+    ...REAL_2027_CONFIRMED_FA_SIGNINGS,
+    ...REAL_2027_DEC24_DOMESTIC_TRANSFERS,
+    ...REAL_2027_RELEASED_SIGNINGS,
+  ]) {
+    if (spec.fromTeamId === spec.toTeamId) continue;
+    const p = career.players[spec.v18SourceId];
+    if (!p || p.teamId !== spec.fromTeamId || p.formerTeamId !== spec.toTeamId) continue;
+    if (career.editorOriginals?.players?.[p.id] || !['1군', '2군', '육성'].includes(p.rosterTier)) continue;
+    const last = (p.careerTeamHistory ?? []).at(-1);
+    if (last?.teamId !== spec.toTeamId || last.fromSeason !== 2027 || last.toSeason) continue;
+    p.teamId = spec.toTeamId;
+    p.formerTeamId = undefined;
+    const from = career.teams[spec.fromTeamId];
+    if (from) {
+      for (const key of ['lineupOrder', 'benchOrder', 'rotationOrder', 'bullpenOrder'] as const) {
+        from[key] = from[key].filter((id) => id !== p.id);
+      }
+      delete from.lineupPositions[p.id];
+    }
+    const taken = Object.values(career.players).some(
+      (x) => x.id !== p.id && x.teamId === p.teamId && x.uniformNumber === p.uniformNumber && x.rosterTier !== 'FA' && x.rosterTier !== '은퇴'
+    );
+    if (taken || p.uniformNumber === undefined) p.uniformNumber = allocateFreeTeamJersey(career.players, p.teamId, p.id);
+    if (p.rosterTier === '1군') placeSignedPlayerInTeamOrdersInPlace(career, p, spec.toTeamId);
+    touched.add(spec.fromTeamId);
+    touched.add(spec.toTeamId);
+  }
+  if (touched.size > 0) {
+    rebalancePreSeason2027ClubRosterInPlace(career, [...touched]);
+    reconcileAllTeamsLineupPositionsInPlace(career);
+  }
 }
 
 /**
@@ -855,33 +1085,7 @@ function applyPendingRealFaSigningsInPlace(career: CareerSave): string[] {
     if (!p || p.rosterTier !== 'FA' || editorTouchedIds.has(p.id)) continue;
     applyReal2027ConfirmedFaSigningsToPlayersInPlace(career.players, [spec.name]);
     if (career.faCompetition?.negotiations?.[p.id]) delete career.faCompetition.negotiations[p.id];
-    const ts = career.teams[spec.toTeamId];
-    if (!ts) continue;
-    if (p.role === '투수') {
-      if (!ts.rotationOrder.includes(p.id) && !ts.bullpenOrder.includes(p.id)) {
-        if (p.pitchRole === '선발' || p.position === 'SP') ts.rotationOrder = [p.id, ...ts.rotationOrder].slice(0, 6);
-        else ts.bullpenOrder.unshift(p.id);
-      }
-    } else if (!ts.lineupOrder.includes(p.id) && !ts.benchOrder.includes(p.id)) {
-      ts.benchOrder.unshift(p.id);
-      if (career.playerTeamId !== spec.toTeamId) {
-        const group: Position[] = ['LF', 'CF', 'RF'].includes(p.position)
-          ? ['LF', 'CF', 'RF', 'DH']
-          : p.position === 'C'
-            ? ['C']
-            : [p.position, 'DH'];
-        const target = ts.lineupOrder
-          .filter((id) => group.includes(ts.lineupPositions[id]) && (career.players[id]?.ability ?? 99) < p.ability)
-          .sort((a, b) => career.players[a].ability - career.players[b].ability)[0];
-        if (target) {
-          const idx = ts.lineupOrder.indexOf(target);
-          ts.lineupOrder[idx] = p.id;
-          ts.lineupPositions[p.id] = ts.lineupPositions[target];
-          delete ts.lineupPositions[target];
-          ts.benchOrder = [target, ...ts.benchOrder.filter((id) => id !== p.id && id !== target)];
-        }
-      }
-    }
+    placeSignedPlayerInTeamOrdersInPlace(career, p, spec.toTeamId);
     applied.push(`${spec.name}→${spec.toTeamId}`);
   }
   if (applied.length > 0) reconcileAllTeamsLineupPositionsInPlace(career);
@@ -4307,6 +4511,8 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       }
     }
     applyPendingRealFaSigningsInPlace(career);
+    applyPendingReal2027ReleasedMovesInPlace(career);
+    repairRevertedReal2027TransfersInPlace(career);
     restoreSonAhSeopToNcInPlace(career);
     correctVerifiedPlayerBiosInPlace(
       career.players,
@@ -4315,6 +4521,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     );
     reviseUlsanWhalesInPlace(career);
     applyUlsanRatingRevisionInPlace(career);
+    applyReal2027UlsanKboTransfersInPlace(career);
     applyRosterAuditInPlace(career);
     for (const p of addMilitaryReservePlayersInPlace(career)) {
       p.uniformNumber = allocateFreeTeamJersey(career.players, p.teamId, p.id);
@@ -5137,6 +5344,7 @@ export function buildAll10TeamsFromV18Dataset(): {
   applyReal2027NonFaExtensionsToPlayersInPlace(players);
   applyReal2027Dec24DomesticTransfersToPlayersInPlace(players);
   applyReal2027ReserveExclusionsToPlayersInPlace(players);
+  applyReal2027ReleasedMovesToPlayersInPlace(players);
   applyReal2027UlsanJoinersInPlace(players);
   applyRealPlayerRatingAdjustmentsInPlace(players);
   // 전 구단 선수 정보 점검 결과: 편성 전에 반영 (육성·보류명단 추가 선수는 합류 뒤 sanitizeCareerOvrPotInPlace에서 반영)

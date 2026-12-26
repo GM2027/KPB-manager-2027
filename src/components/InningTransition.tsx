@@ -3,8 +3,9 @@
  * - 공수 교대(HALF_END) 때 다음 이닝, 현재 점수, 공격팀·수비팀을 보여 준다. 경기 엔진 상태는 바꾸지 않는다.
  * - 화면 폭이 아니라 중계 칸의 폭에 맞춰 크기가 바뀐다 (컨테이너 쿼리) → 모바일·PC·전체 화면 공용.
  */
+import { useUiMotionReduced } from '../utils/uiMotion';
 import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import type { TeamId } from '../types/kbo';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { TeamLogo } from './TeamLogo';
@@ -78,7 +79,7 @@ const TeamPlate: React.FC<{ team: InningTeam; batting: boolean; side: 'away' | '
 );
 
 export const InningTransition: React.FC<InningTransitionProps> = ({ next, endedLabel, away, home, stadiumName, autoPlaying, onContinue }) => {
-  const still = Boolean(useReducedMotion());
+  const still = useUiMotionReduced();
   const score = `${away.name} ${away.runs} 대 ${home.runs} ${home.name}`;
   return (
     <motion.button
@@ -94,7 +95,7 @@ export const InningTransition: React.FC<InningTransitionProps> = ({ next, endedL
       transition={{ duration: 0.4 }}
       aria-label={`${next.label} 시작. ${score}`}
       data-testid="inning-transition"
-      className="@container absolute inset-0 z-[35] overflow-hidden bg-[#061022] text-white cursor-pointer select-none"
+      className="@container scale-100! absolute inset-0 z-[35] overflow-hidden bg-[#061022] text-white cursor-pointer select-none"
     >
       <motion.img
         src={INNING_STADIUM_IMAGE}

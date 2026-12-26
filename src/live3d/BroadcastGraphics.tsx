@@ -55,6 +55,8 @@ export interface BroadcastData {
   awayFull: string;
   homeFull: string;
   lineups: { away: BroadcastLineupEntry[]; home: BroadcastLineupEntry[] };
+  /** 경기 시작 라인업 화면에서 이미 소개했으면 중계 안 매치업·타순 화면을 생략 */
+  skipOpening?: boolean;
   batter: { id: string; name: string; order: number | null; avg: string } | null;
   pitcher: { id: string; name: string; photo?: string; era: string; stats: [string, string | number][] };
 }
@@ -217,13 +219,13 @@ const PitcherCard: React.FC<{ team: Live3DTeamLook; d: BroadcastData }> = ({ tea
 );
 
 const Bases: React.FC<{ bases: Live3DSnapshot['bases']; away: string; home: string }> = ({ bases }) => (
-  <svg viewBox="0 0 44 20" className="w-[46px] h-[21px]">
+  <svg viewBox="0 0 44 20" className="w-[56px] h-[26px]">
     {[
       [33, 10, 0],
       [22, 6, 1],
       [11, 10, 2],
     ].map(([x, y, i]) => (
-      <rect key={i} x={x - 4.5} y={y - 4.5} width={9} height={9} transform={`rotate(45 ${x} ${y})`} fill={bases[i] ? '#facc15' : 'rgba(255,255,255,.12)'} stroke="rgba(255,255,255,.75)" strokeWidth={0.9} />
+      <rect key={i} x={x - 4.5} y={y - 4.5} width={9} height={9} transform={`rotate(45 ${x} ${y})`} fill={bases[i] ? '#facc15' : 'rgba(255,255,255,.12)'} stroke="rgba(255,255,255,.75)" strokeWidth={0.9} style={{ transition: 'fill .2s ease-out' }} />
     ))}
   </svg>
 );
@@ -378,7 +380,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
 
   // 경기 시작 매치업 (첫 투구 전 진입 시)
   const fresh = s.inning === 1 && s.half === 'top' && !s.lastPitch && s.awayRuns + s.homeRuns === 0;
-  const [matchup, setMatchup] = useState(fresh);
+  const [matchup, setMatchup] = useState(fresh && !d.skipOpening);
   useEffect(() => {
     if (!matchup) return;
     const t = setTimeout(() => setMatchup(false), 4200);
@@ -391,7 +393,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
   const [orderQueued, setOrderQueued] = useState(false);
   const shownOrder = useRef(new Set<string>());
   useEffect(() => {
-    if (s.inning !== 1 || s.isFinal || shownOrder.current.size > 0) return;
+    if (d.skipOpening || s.inning !== 1 || s.isFinal || shownOrder.current.size > 0) return;
     const startOfHalf = s.outs === 0 && (!s.lastPitch || s.balls + s.strikes === 0);
     if (!startOfHalf || s.phase === 'HALF_END') return;
     shownOrder.current.add('away');

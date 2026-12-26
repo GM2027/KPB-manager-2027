@@ -513,7 +513,7 @@ export const SoundSettingsModal: React.FC<SoundSettingsModalProps> = ({ open, on
 
   return (
     <div
-      className="fixed inset-0 z-[75] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+      className="ui-popup fixed inset-0 z-[75] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label="사운드 환경설정"

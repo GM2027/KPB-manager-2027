@@ -271,7 +271,7 @@ export const FairySupportModal: React.FC<FairySupportModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+      className="ui-popup fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
     >
       <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-violet-300/60 dark:border-violet-500/30 bg-white dark:bg-[#0d0a1c] shadow-[0_28px_80px_-16px_rgba(88,28,135,0.55)]">
         {/* 상단 Fairy 퍼플 포인트 그라디언트 라인 */}

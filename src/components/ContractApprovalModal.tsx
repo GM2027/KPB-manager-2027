@@ -27,7 +27,7 @@ export const ContractApprovalModal: React.FC<ContractApprovalModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+      className="ui-popup fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="contract-approval-modal-title"

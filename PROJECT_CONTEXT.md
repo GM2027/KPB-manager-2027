@@ -340,6 +340,16 @@
 - **경기 화면 버그 수정**: 타석 시작 전 견제가 나오면 '타석 종료' 진행이 멈추던 문제, 키를 누르고 있을 때 연속 진행되던 문제, 한글 입력 상태의 A 단축키, 소개 자막·라인업 겹침, 낮은 가로 화면 조작부 배치, 2D 모바일 구단명 잘림 등.
 - 테스트: `liveMechanics20261226`·`managerRemoval20261226`·`rosterPatchLineup20261226` 추가, `homerunFireworks20261217` 의 관중 옷 비율 검사를 새 비율로 갱신.
 
+### 2026-12-26 · 패치 2026.12.26-5 · 시즌 결산 매거진 · UI 효과 · 방출 선수 이적/은퇴 반영
+
+- 시즌 결산 매거진: `src/engine/seasonReportEngine.ts`(집계, 세이브의 실제 기록만 사용) + `src/components/SeasonMagazine.tsx`(페이지·그래프·표지). 우승/준우승/포스트시즌/중위/하위에 따라 표지 색이 다르고, 역대 결산을 다시 볼 수 있음.
+- 경기 연출: `LiveGameShow.tsx`(라인업 등장·최종 스코어·경기 MVP), 2D 스코어보드 개편. 뉴스 속보 `BreakingNews.tsx`, 선수 프로필 요약 `PlayerStatHighlights.tsx`, 로딩 화면 `PageSkeleton.tsx`.
+- 화면 효과 켜기/끄기는 `src/utils/uiMotion.ts`(`data-ui-motion`)와 설정 화면에서 관리. 팝업 닫힘 효과는 `popupExitEffect.ts`.
+- 방출 선수 이적·은퇴: `v18Importer.ts`의 `REAL_2027_RELEASED_SIGNINGS`(3명), `REAL_2027_RELEASED_RETIREMENTS`(2명), 울산→KT 1명은 `specialFuturesEngine.ts`의 `REAL_2027_ULSAN_KBO_TRANSFERS`. 새 게임과 개막 전 세이브에 자동 반영되고, 게임 안에서 이미 계약한 선수와 에디터로 고친 선수는 유지.
+- 로스터 패치에 예전 소속이 적혀 있어 이적 선수가 원소속으로 돌아간 개막 전 세이브는 `repairRevertedReal2027TransfersInPlace`가 불러올 때 복구. 이름만 바꾸는 패치에는 `teamId`를 넣지 말 것.
+- 연봉이 공개되지 않은 방출 선수 2명은 추정 연봉(0.6억)이며 계약 메모에 표시됨. 미발표 보상선수는 발표 뒤 `REAL_2027_DEC24_DOMESTIC_TRANSFERS`에 추가 필요.
+- 테스트: `seasonReport20261226.test.ts`, `releasedMoves20261226.test.ts`.
+
 ## 16. 프로젝트 인수인계 지시
 
 이 문서는 프로젝트의 개발 방향과 요구사항을 정의한다.

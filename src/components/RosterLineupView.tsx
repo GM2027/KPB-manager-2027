@@ -291,9 +291,13 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedPlayer]);
 
+  // 마지막으로 연 선수 행 강조 (표시 전용)
+  const [pickedId, setPickedId] = useState<string | null>(null);
+
   const openPlayerCard = (playerId: string) => {
     const target = career.players[playerId];
     if (!target) return;
+    setPickedId(playerId);
     // 선수 이름 클릭은 어디서나 전체 상세로 통일 — 관리 카드는 전체 상세의 '선수 관리' 버튼으로 연다
     if (onSelectPlayer) {
       onSelectPlayer(playerId);
@@ -1683,7 +1687,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         setDragOverSlot(null);
                       }}
                       data-testid="lineup-row"
-                      className={`px-3 py-2 flex items-start gap-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
+                      className={`px-3 py-2 flex items-start gap-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${pickedId === p.id ? 'ui-selected' : ''} ${
                         isDraggingLineup ? 'opacity-50' : ''
                       } ${
                         isDragOverLineup
@@ -2187,7 +2191,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           setDragOverSlot(null);
                         }}
                         data-testid="pitcher-row"
-                        className={`w-full px-3 py-2 flex flex-col gap-1 @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:justify-between @min-[760px]:gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
+                        className={`w-full px-3 py-2 flex flex-col gap-1 @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:justify-between @min-[760px]:gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${pickedId === p.id ? 'ui-selected' : ''} ${
                           isDraggingRot ? 'opacity-50' : ''
                         } ${
                           isDragOverRot
@@ -2476,7 +2480,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           setDragOverSlot(null);
                         }}
                         data-testid="pitcher-row"
-                        className={`w-full px-3 py-2 flex flex-col gap-1 @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:justify-between @min-[760px]:gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
+                        className={`w-full px-3 py-2 flex flex-col gap-1 @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:justify-between @min-[760px]:gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${pickedId === p.id ? 'ui-selected' : ''} ${
                           isDraggingBp ? 'opacity-50' : ''
                         } ${
                           isDragOverBp ? 'ring-2 ring-inset ring-orange-500/80 bg-orange-500/10' : ''
@@ -3364,7 +3368,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                   {filteredRoster.map((p) => {
                     const recTrain = computeRecommendedTrainingFocus(p);
                     return (
-                    <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <tr key={p.id} className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 ${pickedId === p.id ? 'ui-selected' : ''}`}>
                       <td className="py-1.5 px-2 text-right font-mono-stats font-bold text-slate-500">
                         {p.uniformNumber !== undefined ? `#${p.uniformNumber}` : '—'}
                       </td>
@@ -4476,7 +4480,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
       {/* Pro Baseball Player Profile Card Modal */}
       {selectedPlayer && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          className="ui-popup fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedPlayer(null);
           }}

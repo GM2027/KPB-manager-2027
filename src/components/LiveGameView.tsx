@@ -46,6 +46,7 @@ import type { PreparedLiveUserGame } from '../engine/simulator';
 import { BatterStats, BoxscoreBatterLine, BoxscorePitcherLine, PitcherStats, Player, TeamId } from '../types/kbo';
 import { PlayerPortrait } from './PlayerPortrait';
 import { TeamLogo } from './TeamLogo';
+import { LiveFinalHero, LiveGameIntro, pickGameMvp, type IntroSide } from './LiveGameShow';
 import { getNextHalf, INNING_CARD_ENTER_MS, INNING_CARD_HOLD_MS, INNING_STADIUM_IMAGE, InningTransition } from './InningTransition';
 import { resolvePlayerPortraitSync } from '../engine/playerPortraitEngine';
 import { buildLive3DSnapshot } from '../live3d/snapshot';
@@ -310,7 +311,7 @@ const CountDots: React.FC<{ label: string; count: number; max: number; color: st
     {Array.from({ length: max }).map((_, i) => (
       <span
         key={i}
-        className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-white/20 transition-colors"
+        className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border border-white/25 transition-colors duration-200"
         style={{ background: i < count ? color : 'rgba(255,255,255,0.08)' }}
       />
     ))}
@@ -319,10 +320,10 @@ const CountDots: React.FC<{ label: string; count: number; max: number; color: st
 
 const MiniDiamond: React.FC<{ b1: boolean; b2: boolean; b3: boolean }> = ({ b1, b2, b3 }) => {
   const sq = (on: boolean, x: number, y: number) => (
-    <rect x={x} y={y} width="11" height="11" transform={`rotate(45 ${x + 5.5} ${y + 5.5})`} fill={on ? '#facc15' : 'rgba(255,255,255,0.12)'} stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
+    <rect x={x} y={y} width="11" height="11" transform={`rotate(45 ${x + 5.5} ${y + 5.5})`} fill={on ? '#facc15' : 'rgba(255,255,255,0.12)'} stroke="rgba(255,255,255,0.45)" strokeWidth="1" style={{ transition: 'fill .2s ease-out' }} />
   );
   return (
-    <svg viewBox="0 0 44 34" className="w-11 h-9">
+    <svg viewBox="0 0 44 34" className="w-13 h-10 sm:w-16 sm:h-12" role="img" aria-label={`주자 ${[b1 && '1루', b2 && '2루', b3 && '3루'].filter(Boolean).join(' ') || '없음'}`}>
       {sq(b2, 16.5, 2)}
       {sq(b3, 4, 14)}
       {sq(b1, 29, 14)}
@@ -678,6 +679,8 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
   const [tick, setTick] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false);
+  // 첫 투구 전 선발 라인업 소개 (표시 전용 · 경기 진행에는 영향 없음)
+  const [introOn, setIntroOn] = useState(true);
   const [speed, setSpeed] = useState<Speed>(initialPrefs.speed);
   const [pauseOnKey, setPauseOnKey] = useState<boolean>(initialPrefs.pauseOnKey);
   const [ackKey, setAckKey] = useState<string | null>(null);
@@ -919,7 +922,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   // 키보드 단축키 (Space: 다음 투구, A: 자동 진행)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (modal || confirmExit) return;
+      if (modal || confirmExit || introOn) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       if (e.code === 'Space') {
@@ -933,7 +936,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [modal, confirmExit, g, doAdvance]);
+  }, [modal, confirmExit, introOn, g, doAdvance]);
 
   useEffect(() => {
     // 문자중계 목록 안에서만 최신 줄(맨 위)로 스크롤 — 화면 전체를 움직이지 않음 (3D 중계 화면 가림 방지)
@@ -1038,6 +1041,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
           awayFull: fullName(awayTeam),
           homeFull: fullName(homeTeam),
           lineups: { away: lineupOf(g.away), home: lineupOf(g.home) },
+          skipOpening: true, // 경기 시작 라인업 화면에서 이미 소개함
           batter: b
             ? {
                 id: b.id,
@@ -1467,11 +1471,11 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                   <tr key={tid} className="text-slate-200">
                     <td className="text-left font-black px-1">{teamShort(tid)}</td>
                     {Array.from({ length: inningCols }).map((_, i) => (
-                      <td key={i} className="text-center">
+                      <td key={i} className={`text-center ${inn[i] ? 'font-black text-white' : ''} ${g.inning === i + 1 && !g.isFinal ? 'bg-white/8' : ''}`}>
                         {inn[i] === undefined ? '' : inn[i] === null ? 'X' : inn[i]}
                       </td>
                     ))}
-                    <td className="text-center font-black text-white">{r}</td>
+                    <td className="text-center font-black text-[13px] text-white">{r}</td>
                     <td className="text-center">{h}</td>
                     <td className="text-center">{e}</td>
                   </tr>
@@ -1813,7 +1817,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     }
 
     return (
-      <div className="fixed inset-0 z-[95] bg-black/70 flex items-center justify-center p-3" onClick={close}>
+      <div className="ui-popup fixed inset-0 z-[95] bg-black/70 flex items-center justify-center p-3" onClick={close}>
         <div className="w-full max-w-lg max-h-[82vh] overflow-y-auto rounded-2xl bg-[#0b1424] border border-white/10 shadow-2xl p-4" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-3">
             <div className="text-sm font-black text-white">{title}</div>
@@ -1827,42 +1831,49 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
     );
   };
 
+  const introSide = (side: typeof g.away, teamId: TeamId, label: string, starter: Player): IntroSide => {
+    const ps = pitcherSeason(starter);
+    return {
+      teamId,
+      label,
+      pitcher: starter,
+      pitcherNote: `${handLabel(starter, true)}${ps ? ` · ${ps.w}승 ${ps.l}패 · ${ps.era}` : ''}`,
+      lineup: side.activeLineup.slice(0, 9).map((s) => {
+        const bs = batterSeason(s.player);
+        return { player: s.player, pos: LIVE_POSITION_LABEL[s.pos] ?? s.pos, note: bs ? `${bs.avg} · ${bs.hr}홈런` : handLabel(s.player, false) };
+      }),
+    };
+  };
+  const renderIntro = () => (
+    <LiveGameIntro
+      key="intro"
+      title={`${teamShort(awayTeam)} 대 ${teamShort(homeTeam)}`}
+      sub={[prepared.ctx.date, prepared.ctx.stadiumName, `${prepared.ctx.weather.condition} ${prepared.ctx.weather.tempC}°C`, series ? `${series.totalGames}연전 ${series.gameNo}차전` : ''].filter(Boolean).join(' · ')}
+      away={introSide(g.away, awayTeam, '원정', g.away.currentPitcher.player)}
+      home={introSide(g.home, homeTeam, '홈', g.home.currentPitcher.player)}
+      onStart={() => setIntroOn(false)}
+    />
+  );
+
   const renderFinal = () => {
     if (!result || !showFinal) return null;
+    const mvp = pickGameMvp(result, awayTeam, homeTeam);
     const allP = [...result.awayPitchers, ...result.homePitchers];
     const win = allP.find((p) => p.W);
     const loss = allP.find((p) => p.L);
     const save = allP.find((p) => p.SV);
-    const userRuns = userTeam === awayTeam ? result.awayRuns : result.homeRuns;
-    const oppRuns = userTeam === awayTeam ? result.homeRuns : result.awayRuns;
-    const outcome = userRuns > oppRuns ? 'WIN' : userRuns < oppRuns ? 'LOSE' : 'DRAW';
     const topBatters = [...result.awayBatters, ...result.homeBatters]
       .sort((a, b) => b.HR * 4 + b.RBI * 2 + b.H - (a.HR * 4 + a.RBI * 2 + a.H))
       .slice(0, 3);
     return (
-      <div className="fixed inset-0 z-[96] bg-black/75 flex items-center justify-center p-3">
+      <div className="ui-popup fixed inset-0 z-[96] bg-black/75 flex items-center justify-center p-3">
         <motion.div
           initial={{ scale: 0.92, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="w-full max-w-xl rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-[#0f1d36] to-[#070d19] shadow-2xl"
+          className="w-full max-w-xl max-h-[94dvh] overflow-y-auto rounded-2xl border border-white/10 bg-[#070d19] shadow-2xl"
         >
-          <div className={`px-5 py-3 text-center text-xs font-black tracking-widest ${outcome === 'WIN' ? 'bg-emerald-500 text-slate-950' : outcome === 'LOSE' ? 'bg-rose-600 text-white' : 'bg-slate-500 text-white'}`}>
-            {outcome === 'WIN' ? '승리!' : outcome === 'LOSE' ? '패배' : '무승부'} · 경기 종료{result.isWalkOff ? ' (끝내기)' : ''}
-          </div>
-          <div className="p-5 space-y-4">
-            <div className="flex items-center justify-center gap-6">
-              <div className="flex flex-col items-center gap-1">
-                <TeamLogo teamId={awayTeam} size="lg" />
-                <span className="text-xs font-bold text-slate-300">{teamShort(awayTeam)}</span>
-              </div>
-              <div className="text-5xl font-black text-white tabular-nums">
-                {result.awayRuns} <span className="text-slate-500">:</span> {result.homeRuns}
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <TeamLogo teamId={homeTeam} size="lg" />
-                <span className="text-xs font-bold text-slate-300">{teamShort(homeTeam)}</span>
-              </div>
-            </div>
+          <LiveFinalHero result={result} awayTeam={awayTeam} homeTeam={homeTeam} userTeam={userTeam} mvp={mvp} mvpPlayer={mvp ? seenPlayers.get(mvp.playerId) : undefined} />
+          <div className="p-4 sm:p-5 space-y-4">
             <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
               <div className="rounded-lg bg-white/5 p-2">
                 <div className="text-emerald-300 font-black">승리 투수</div>
@@ -1989,36 +2000,44 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
         {/* Scoreboard — 3D 중계 중에는 중계 화면 안 스코어와 겹치므로 접어 두고, 펼치면 이닝별 점수표만 */}
         <div className={`max-w-[1500px] mx-auto px-3 pb-2 ${view3D && !scorePanelOpen ? 'hidden' : ''}`}>
-          <div className={`rounded-xl overflow-hidden border border-white/10 bg-gradient-to-r from-[#0d1830] via-[#0a1222] to-[#0d1830] flex items-stretch ${view3D ? 'hidden' : ''}`}>
-            <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 flex-1 min-w-0" style={{ borderLeft: `5px solid ${teamColor(awayTeam)}` }}>
-              {/* 모바일은 로고 아래에 이름 (구단명 잘림 방지) · 공격 중이면 이름을 노랗게 */}
-              <span className="min-w-0 flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2">
-                <TeamLogo teamId={awayTeam} size="sm" />
-                <span className={`max-w-full whitespace-nowrap sm:truncate text-[12px] sm:text-base font-black ${g.half === 'top' && !g.isFinal ? 'max-sm:text-amber-300' : ''}`}>{teamShort(awayTeam)}</span>
-              </span>
-              {g.half === 'top' && !g.isFinal && <span className="hidden sm:inline text-amber-300 text-[12px] whitespace-nowrap">▶ 공격</span>}
-              <span className="ml-auto text-2xl sm:text-3xl font-black tabular-nums">{g.awayRuns}</span>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-4 bg-black/30 border-x border-white/10">
-              <div className="text-center">
-                <div className="text-[10px] text-slate-400 font-bold">{g.isFinal ? '경기 종료' : g.half === 'top' ? '초' : '말'}</div>
-                <div className="text-sm font-black">{g.isFinal ? 'FINAL' : `${g.inning}회`}</div>
+          <div className={`rounded-xl overflow-hidden border border-white/10 bg-[#0a1222] flex items-stretch ${view3D ? 'hidden' : ''}`} data-testid="live-scoreboard">
+            {(
+              [
+                [awayTeam, g.awayRuns, g.half === 'top'],
+                [homeTeam, g.homeRuns, g.half === 'bottom'],
+              ] as const
+            ).map(([tid, runs, bat], i) => {
+              const batting = bat && !g.isFinal;
+              return (
+                <div
+                  key={tid}
+                  className={`relative flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4 py-2 sm:py-2.5 flex-1 min-w-0 ${i === 0 ? 'order-1' : 'order-3 flex-row-reverse'}`}
+                  style={{ background: `linear-gradient(${i === 0 ? 90 : 270}deg, color-mix(in srgb, ${teamColor(tid)} 82%, #050a14), color-mix(in srgb, ${teamColor(tid)} 26%, #0a1222))` }}
+                >
+                  <span className={`min-w-0 flex flex-col sm:items-center gap-0.5 sm:gap-2.5 items-center ${i === 0 ? 'sm:flex-row' : 'sm:flex-row-reverse'}`}>
+                    <span className="rounded bg-white p-0.5 shrink-0">
+                      <TeamLogo teamId={tid} size="sm" bare />
+                    </span>
+                    <span className="max-w-full whitespace-nowrap sm:truncate text-[12px] sm:text-lg font-black">{teamShort(tid)}</span>
+                    {batting && <span className="hidden sm:inline shrink-0 rounded bg-white text-slate-950 px-1.5 py-0.5 text-[12px] font-black">공격</span>}
+                  </span>
+                  <span key={runs} className={`${runs > 0 ? 'ui-value-pop' : ''} text-3xl sm:text-5xl font-black tabular-nums leading-none ${i === 0 ? 'ml-auto' : 'mr-auto'}`}>
+                    {runs}
+                  </span>
+                  {batting && <span className="absolute inset-x-0 bottom-0 h-1 bg-white" aria-hidden="true" />}
+                </div>
+              );
+            })}
+            <div className="order-2 flex items-center gap-2 sm:gap-4 px-2 sm:px-5 bg-[#050a14]">
+              <div className="flex flex-col items-center gap-0.5">
+                <div className="text-[13px] sm:text-base font-black whitespace-nowrap">{g.isFinal ? '종료' : halfLabel}</div>
+                <MiniDiamond b1={Boolean(g.base1)} b2={Boolean(g.base2)} b3={Boolean(g.base3)} />
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-1">
                 <CountDots label="B" count={g.balls} max={3} color="#22c55e" />
                 <CountDots label="S" count={g.strikes} max={2} color="#facc15" />
                 <CountDots label="O" count={g.phase === 'HALF_END' ? 0 : g.outs} max={2} color="#ef4444" />
               </div>
-              <MiniDiamond b1={Boolean(g.base1)} b2={Boolean(g.base2)} b3={Boolean(g.base3)} />
-            </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 flex-1 min-w-0 flex-row-reverse" style={{ borderRight: `5px solid ${teamColor(homeTeam)}` }}>
-              {/* 모바일은 로고 아래에 이름 (구단명 잘림 방지) · 공격 중이면 이름을 노랗게 */}
-              <span className="min-w-0 flex flex-col sm:flex-row-reverse items-center gap-0.5 sm:gap-2">
-                <TeamLogo teamId={homeTeam} size="sm" />
-                <span className={`max-w-full whitespace-nowrap sm:truncate text-[12px] sm:text-base font-black ${g.half === 'bottom' && !g.isFinal ? 'max-sm:text-amber-300' : ''}`}>{teamShort(homeTeam)}</span>
-              </span>
-              {g.half === 'bottom' && !g.isFinal && <span className="hidden sm:inline text-amber-300 text-[12px] whitespace-nowrap">공격 ◀</span>}
-              <span className="mr-auto text-2xl sm:text-3xl font-black tabular-nums">{g.homeRuns}</span>
             </div>
           </div>
           {/* Linescore */}
@@ -2423,7 +2442,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
       {/* Exit confirm */}
       {confirmExit && (
-        <div className="fixed inset-0 z-[96] bg-black/70 flex items-center justify-center p-3">
+        <div className="ui-popup fixed inset-0 z-[96] bg-black/70 flex items-center justify-center p-3">
           <div className="w-full max-w-sm rounded-2xl bg-[#0b1424] border border-white/10 p-5 space-y-3">
             <div className="text-sm font-black text-white">남은 경기를 감독이 진행할까요?</div>
             <div className="text-xs text-slate-300 leading-relaxed">
@@ -2452,6 +2471,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
       {renderModal()}
       {!holding && renderFinal()}
+      <AnimatePresence>{introOn && renderIntro()}</AnimatePresence>
     </div>
   );
 };

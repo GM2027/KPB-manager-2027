@@ -1,5 +1,6 @@
+import { useUiMotionReduced } from '../utils/uiMotion';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeftRight,
   Award,
@@ -106,7 +107,7 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
   onUpdateCareer,
   onCompletedAction,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useUiMotionReduced();
   const [roleFilter, setRoleFilter] = useState<'전체' | '투수' | '타자'>('전체');
   const [originFilter, setOriginFilter] = useState<'전체' | '고졸' | '대학' | '독립리그'>('전체');
   const [handFilter, setHandFilter] = useState<'전체' | '우투' | '좌투' | '우타' | '좌타' | '양타'>('전체');

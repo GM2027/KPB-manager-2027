@@ -661,7 +661,7 @@ export const PlayerComparisonModal: React.FC<PlayerComparisonModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-2.5 sm:p-4"
+      className="ui-popup fixed inset-0 z-50 bg-black/65 backdrop-blur-[1px] flex items-center justify-center p-2.5 sm:p-4"
       onClick={onClose}
     >
       <div

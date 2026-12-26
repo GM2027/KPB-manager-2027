@@ -1,3 +1,4 @@
+import { isUiMotionReduced } from '../utils/uiMotion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -86,8 +87,7 @@ export const ChampionshipCinematic: React.FC<ChampionshipCinematicProps> = ({
   onReturnToOffice,
   onEnterAwards,
 }) => {
-  const prefersReduced =
-    typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const prefersReduced = isUiMotionReduced();
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReduced);
   const [sceneIdx, setSceneIdx] = useState<number>(prefersReduced ? SCENES.length - 1 : 0);
   const [assetsReady, setAssetsReady] = useState(false);

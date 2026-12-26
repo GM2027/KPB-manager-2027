@@ -1,3 +1,4 @@
+import { addSeasonReportExpenseInPlace, archiveSeasonReportInPlace } from './seasonReportEngine';
 import { setPositionTrainingInPlace } from './playerDevelopmentEngine';
 import { applyPinnedOrder, getActiveLineupPins, syncLineupPinsToLineupInPlace } from './lineupPinEngine';
 import type { ContractIncentiveConditionCode } from '../types/kbo';
@@ -8202,6 +8203,9 @@ export function advanceToNextSeason(
     ? structuredClone(next.ownerEval)
     : null;
 
+  // 시즌 결산 보고서 보존 (경기 기록·재정이 초기화되기 전의 실제 결과)
+  archiveSeasonReportInPlace(next);
+
   const activeTeams = getActiveTeamIds(next);
   // #36: Compute reverse draft order from finished season final standings (incl. Korean Series) BEFORE clearing gamesLedger
   const reverseOrder =
@@ -8333,6 +8337,12 @@ export function advanceToNextSeason(
   if (preservedSettlement && stadiumRollover.playerLoanRepaymentBillion > 0) {
     preservedSettlement.seasonExpenseBillion = Number(
       (preservedSettlement.seasonExpenseBillion + stadiumRollover.playerLoanRepaymentBillion).toFixed(1)
+    );
+    addSeasonReportExpenseInPlace(
+      next,
+      preservedSettlement.season,
+      '구장 대출 상환',
+      stadiumRollover.playerLoanRepaymentBillion
     );
   }
 

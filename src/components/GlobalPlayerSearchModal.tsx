@@ -164,7 +164,7 @@ export const GlobalPlayerSearchModal: React.FC<GlobalPlayerSearchModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5"
+      className="ui-popup fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
       <div

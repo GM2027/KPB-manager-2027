@@ -1,3 +1,4 @@
+import { isUiMotionReduced } from '../utils/uiMotion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -122,13 +123,10 @@ export const GmInaugurationAnimation: React.FC<GmInaugurationAnimationProps> = (
   const expProfile = teamId === '신생' ? career.expansion?.profile ?? getActiveExpansionProfile() : null;
   const theme = useMemo(() => resolveChampionshipClubTheme(teamId, career), [teamId, career]);
 
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isUiMotionReduced());
   const [muted, setMuted] = useState<boolean>(() => !audioManager.getSettings().masterEnabled);
   const [phase, setPhase] = useState<InaugPhase>(() =>
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    isUiMotionReduced()
       ? 'press'
       : 'arrival'
   );

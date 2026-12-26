@@ -144,7 +144,7 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div className="ui-popup fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden my-auto">
         <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">

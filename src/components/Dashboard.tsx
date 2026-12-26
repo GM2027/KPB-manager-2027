@@ -92,6 +92,8 @@ import { CareerSummaryItem, getLastSaveError, saveManualCareer } from '../storag
 import { getLiveCareerStats, getTwoWayLiveCareerStats } from '../data/playerMetadata';
 import { AppSettings, CareerBatterStats, CareerPitcherStats, CareerSave, GameRecord, LockedGameLineupPlan, OffseasonStep, TeamId } from '../types/kbo';
 import { AnimatedNumber } from './AnimatedNumber';
+import { BreakingNews } from './BreakingNews';
+import { PageSkeleton } from './PageSkeleton';
 import {
   buildChampionshipCinematicData,
   ChampionshipCinematicData,
@@ -2460,10 +2462,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
             >
           {activeTab === 'home' && (
             <div className="space-y-4">
@@ -2821,6 +2823,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           <AnimatedNumber
                             value={career.finances.cashBalanceBillion}
                             decimals={2}
+                            durationMs={650}
+                            countOnMount
                             suffix="억 원"
                           />
                         )}
@@ -3338,11 +3342,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                         </span>
                                         {typeof prevRank === 'number' && r.games > 0 && (
                                           <span
-                                            className={`text-[10px] font-bold ${
+                                            className={`inline-flex items-center rounded px-1 h-5 text-[12px] font-extrabold ${
                                               rankDelta > 0
-                                                ? 'text-emerald-600 dark:text-emerald-400'
+                                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                                 : rankDelta < 0
-                                                ? 'text-rose-600 dark:text-rose-400'
+                                                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                                                 : 'text-slate-400'
                                             }`}
                                             title={`직전 순위 ${prevRank}위 → 현재 ${r.rank}위`}
@@ -3757,23 +3761,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
           <Suspense
             fallback={
-              <div className="gm-card p-5 space-y-3" aria-busy="true" aria-label="화면 불러오는 중">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-[color:var(--team-primary)] animate-spin" />
-                  화면 불러오는 중...
-                </div>
-                <div className="h-4 w-1/3 rounded bg-slate-200/80 dark:bg-slate-800/80 animate-pulse" />
-                <div className="h-24 rounded-lg bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
-                <div className="h-24 rounded-lg bg-slate-200/50 dark:bg-slate-800/50 animate-pulse" />
-              </div>
+              <PageSkeleton label="화면 불러오는 중" />
             }
           >
           {liveSession &&
             createPortal(
               <Suspense
                 fallback={
-                  <div className="fixed inset-0 z-[90] bg-[#050a14] text-white flex items-center justify-center text-xs font-bold">
-                    실시간 중계 준비 중...
+                  <div className="fixed inset-0 z-[90] overflow-hidden bg-slate-950">
+                    <PageSkeleton label="실시간 중계 준비 중" full dark />
                   </div>
                 }
               >
@@ -4127,6 +4123,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       <Volume2 className="w-3.5 h-3.5 text-orange-500" />
                       <span>사운드 설정</span>
                     </button>
+                    <button
+                      type="button"
+                      data-testid="ui-animation-toggle"
+                      aria-pressed={settings.uiAnimations !== false}
+                      onClick={() => onUpdateSettings({ ...settings, uiAnimations: settings.uiAnimations === false })}
+                      className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1"
+                      title="화면 전환·숫자 카운트업·팝업 등 화면 효과를 켜거나 끕니다 (경기 진행에는 영향 없음)"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 team-accent-text" />
+                      <span>화면 효과 {settings.uiAnimations === false ? '꺼짐' : '켜짐'}</span>
+                    </button>
                     <label className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5 font-semibold cursor-pointer">
                       <input
                         type="checkbox"
@@ -4257,6 +4264,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </AnimatePresence>
         </main>
       </div>
+
+      {/* 주요 계약·트레이드 속보 — 전용 연출·경기 중계·시즌 전환과 겹치지 않게 대기 */}
+      <BreakingNews
+        career={career}
+        paused={Boolean(liveSession || showEventAnim || showMatchAnim || showChampionCinematic || seasonTransition)}
+        onOpenNews={() => setActiveTab('news')}
+      />
 
       {/* Global Player Detail Modal */}
       <PlayerDetailModal
