@@ -13,6 +13,7 @@ import { adjustAiClubFinancesInPlace } from './clubFinancesEngine';
 import {
   blendCoreAav,
   evaluateCoreContractValue,
+  getDomesticMultiYearAavBillion,
   getLongLockupPremium,
   getNonFaGuaranteeFloorRatio,
 } from './contractMarketValue';
@@ -326,6 +327,11 @@ export function computePlayerContractPreference(
   if (coreValue) {
     baseAav = blendCoreAav(baseAav, coreValue.preFaAavBillion, coreValue.coreScore);
     fullFaAav = blendCoreAav(fullFaAav, coreValue.faYearsAavBillion, coreValue.coreScore);
+  }
+
+  // 특급 잠재력(POT 85+) 유망주는 간편 제안 화면과 같은 시장가 아래로 내려가지 않음
+  if (player.category === '국내' && player.age <= 26 && player.potential >= 85) {
+    baseAav = Math.max(baseAav, getDomesticMultiYearAavBillion(player));
   }
 
   const estimatedMarketAavBillion = Number(Math.max(1.0, Math.min(34, baseAav)).toFixed(1));

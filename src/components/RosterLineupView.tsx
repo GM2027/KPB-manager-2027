@@ -1773,12 +1773,12 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                         </span>
                         <PlayerCompactTag career={career} player={p} />
                         </button>
-                        <div className="mt-1 flex flex-col gap-1 @min-[480px]:flex-row @min-[480px]:items-center @min-[480px]:justify-between">
+                        <div className="mt-1 flex flex-col gap-1">
                         <div
-                          className="min-w-0 flex items-center gap-x-2 text-[10px] text-slate-500 dark:text-slate-400 font-mono-stats overflow-hidden"
+                          className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono-stats"
                           data-testid="lineup-season-stats"
                         >
-                          <span className="truncate">
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">
                             {(lineupStats.AB ?? 0) > 0
                               ? `타율 ${formatRate3(calcAVG(lineupStats.H, lineupStats.AB))} · ${lineupStats.HR ?? 0}홈런 · ${lineupStats.RBI ?? 0}타점 · OPS ${formatRate3(calcOPS(lineupStats))}`
                               : '시즌 기록 없음'}
@@ -1798,7 +1798,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                           </span>
                         </div>
 
-                      <div className="flex flex-wrap items-center gap-0.5 min-w-0 @min-[480px]:shrink-0">
+                      <div className="flex flex-wrap items-center justify-end gap-0.5 min-w-0">
                         <span
                           className={`font-mono-stats mr-0.5 ${
                             p.form >= 2

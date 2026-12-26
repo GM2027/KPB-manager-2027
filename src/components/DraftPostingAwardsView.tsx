@@ -368,15 +368,15 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectPlayer?.(p.id)}
-                            className="hover:underline text-left font-semibold"
+                            className="hover:underline text-left font-semibold whitespace-nowrap"
                           >
                             {p.name}
                           </button>{' '}
-                          <span className="text-[11px] font-mono-stats font-normal text-slate-400">
+                          <span className="text-[11px] font-mono-stats font-normal text-slate-400 whitespace-nowrap">
                             ({p.age}세)
                           </span>
                           {p.postingRequested && !p.postedThisYear && !isNegotiating && !attemptedEver && !blockedBySeasonLimit && (
-                            <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-600 text-white">
+                            <span className="ml-1.5 inline-block whitespace-nowrap text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-600 text-white">
                               포스팅 요청
                             </span>
                           )}
@@ -425,7 +425,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                             type="button"
                             disabled={!canSubmitNow}
                             onClick={() => handleSubmitPosting(p.id)}
-                            className={`px-2.5 py-1 rounded font-semibold disabled:opacity-40 ${
+                            className={`px-2.5 py-1 rounded font-semibold whitespace-nowrap disabled:opacity-40 ${
                               readiness.tier === '부적합' && canSubmitNow
                                 ? 'border border-red-400 text-red-600 dark:text-red-400'
                                 : 'bg-orange-600 text-white'

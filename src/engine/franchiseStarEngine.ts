@@ -32,7 +32,7 @@ import { findRealPlayerClubProfile } from '../data/realKboHistories';
 import { buildCoachSubRatings, collectOccupiedRealCoachSeedNames, REAL_FA_COACH_SEEDS, toCoach } from '../data/coachesData';
 import { getKboMinSalaryBillion } from '../data/v18Importer';
 import { getAwardTradeValueMultiplier } from './leagueLifeEngine';
-import { getCoreMinimumTotalBillion } from './contractMarketValue';
+import { getCoreMinimumTotalBillion, getDomesticMultiYearAavBillion, getYoungCoreScore } from './contractMarketValue';
 import { getBreakoutPopularityBonus } from './unexpectedStarEngine';
 import { findRivalryBetween } from './rivalryEngine';
 import { SeededRng } from './rng';
@@ -500,6 +500,12 @@ export function quoteNonFaMultiYearContract(
   const assessment = evaluateFranchiseStar(career, player);
   const isFranchiseStar = assessment.tier !== '일반';
   const yearRange = getFranchiseContractYearRange(player.age, player.ability, isFranchiseStar);
+  // 핵심 유망주는 상세 장기계약과 같은 최대 8년까지 제안 가능 (기본 제안도 초장기)
+  const youngCore = getYoungCoreScore(player);
+  if (youngCore >= 0.6) {
+    yearRange.maxYears = 8;
+    yearRange.defaultYears = 8;
+  }
   const years = Math.max(
     yearRange.minYears,
     Math.min(yearRange.maxYears, requestedYears ?? yearRange.defaultYears)
@@ -546,19 +552,8 @@ export function quoteNonFaMultiYearContract(
           );
   } else {
     // 일반 국내 선수(유망주·주전·백업) 비FA 다년계약 2027 시장가 산출
-    const ab = player.ability;
-    const abilityBase =
-      ab >= 82
-        ? 14.0 + (ab - 82) * 1.9
-        : ab >= 76
-        ? 6.5 + (ab - 76) * 1.25
-        : ab >= 70
-        ? 2.4 + (ab - 70) * 0.68
-        : Math.max(0.55, 0.55 + Math.max(0, ab - 60) * 0.14);
-    const potUpside =
-      player.age <= 26 && player.potential > ab ? (player.potential - ab) * 0.12 : 0;
     const salaryAnchor = Math.max(0.5, (player.contract?.annualSalary ?? 0.5) * 1.08);
-    const marketAnnual = Number(Math.max(0.6, salaryAnchor, abilityBase + potUpside).toFixed(1));
+    const marketAnnual = Number(Math.max(0.6, salaryAnchor, getDomesticMultiYearAavBillion(player)).toFixed(1));
     const longTermPremium = years >= 4 ? 1.06 : 1.0;
     minAcceptedTotalBillion = Number((marketAnnual * years * longTermPremium).toFixed(1));
 
@@ -577,6 +572,14 @@ export function quoteNonFaMultiYearContract(
     minAcceptedTotalBillion = coreMinTotal;
     suggestedAnnualBillion = Number((suggestedAnnualBillion * scale + 0.1).toFixed(1));
     suggestedOptionBillion = Number((suggestedOptionBillion * scale).toFixed(1));
+  }
+
+  // 초장기·고액인 핵심 유망주는 기본 제시액을 최소 희망 총액에 맞춤 (불필요한 초과 제시 방지)
+  if (youngCore >= 0.6) {
+    suggestedOptionBillion = Number((minAcceptedTotalBillion * 0.2).toFixed(1));
+    suggestedAnnualBillion = Number(
+      ((minAcceptedTotalBillion - suggestedOptionBillion) / years + 0.1).toFixed(1)
+    );
   }
 
   // 옵션 비중이 40%를 넘지 않도록 보장 연봉/옵션 균형 보정

@@ -2659,7 +2659,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-extrabold text-amber-800 dark:text-amber-300">
-                        비FA 다년계약 · 프랜차이즈 장기 연장 (계약금 없음 · 연봉 + 옵션 · 전체 국내 선수 2~6년 · 만 35세+ 베테랑 1~2년)
+                        비FA 다년계약 · 프랜차이즈 장기 연장 (계약금 없음 · 연봉 + 옵션 · 전체 국내 선수 2~6년 · 핵심 유망주 최대 8년 · 만 35세+ 베테랑 1~2년)
                       </div>
                       <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
                         KBO 규정에 따라 비FA 다년계약은 계약금 없이 보장 연봉 + 옵션(인센티브, 시즌 조건 달성 시 지급)으로 구성됩니다. 시즌 중이거나 당해 연봉 계약이 완료된 선수는 당해 연봉·경쟁균형세를 유지한 채 차기 시즌(FA 예정 해)부터 발효되며, 이미 잔여 2년 이상 다년계약·연장계약이 확정된 선수는 자동 제외됩니다.

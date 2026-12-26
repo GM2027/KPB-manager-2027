@@ -9,6 +9,8 @@ import type { Player } from '../types/kbo';
 export interface CoreContractValue {
   /** 0(일반) ~ 1(리그 대표 코어) */
   coreScore: number;
+  /** 0 ~ 1 · 만 27세 이하 유망주 코어 (클수록 저연차 할인이 줄고 장기 총액이 커짐) */
+  youngScore: number;
   /** FA 자격 취득 전 구간 연평균 (억 원) */
   preFaAavBillion: number;
   /** FA 자격 취득 이후(자유계약 매입) 구간 연평균 (억 원) */
@@ -52,7 +54,7 @@ export function evaluateCoreContractValue(
   if (player.category !== '국내' || player.age > 32) return null;
   const { ability, potential, age } = player;
   const youngScore =
-    age <= 27 ? clamp01((potential - 81) / 5) * clamp01((ability - 73) / 5) : 0;
+    age <= 27 ? clamp01((potential - 81) / 5) * clamp01((ability - 69) / 7) : 0;
   const primeScore = age >= 26 ? clamp01((ability - 77) / 5) : 0;
   const coreScore = Math.max(youngScore, primeScore);
   if (coreScore <= 0) return null;
@@ -77,12 +79,14 @@ export function evaluateCoreContractValue(
   };
   const horizon = 8;
   const pre = Math.max(0, Math.min(horizon, Math.round(yearsUntilFa)));
-  // FA 이전 구간 할인: 일반 유망주 35% → 리그 대표 코어 14%
-  const preFaRate = 0.65 + 0.21 * coreScore;
+  // FA 이전 구간 할인: 일반 유망주 35% → 전성기 코어 14% → 리그 대표 유망주는 할인 없음 (10년 300억대 실제 계약 수준)
+  const preFaRate = 0.65 + 0.21 * coreScore + 0.14 * youngScore;
+  const youngPremium = 1 + 0.06 * youngScore;
   return {
     coreScore,
-    preFaAavBillion: pre > 0 ? average(0, pre) * preFaRate : average(0, horizon),
-    faYearsAavBillion: pre < horizon ? average(pre, horizon) : aavAt(horizon),
+    youngScore,
+    preFaAavBillion: (pre > 0 ? average(0, pre) * preFaRate : average(0, horizon)) * youngPremium,
+    faYearsAavBillion: (pre < horizon ? average(pre, horizon) : aavAt(horizon)) * youngPremium,
   };
 }
 
@@ -117,5 +121,33 @@ export function getCoreMinimumTotalBillion(player: Player, years: number): numbe
   const total =
     (preFaYears * value.preFaAavBillion + (years - preFaYears) * value.faYearsAavBillion) *
     getLongLockupPremium(years);
-  return Number((total * value.coreScore * getNonFaGuaranteeFloorRatio(years)).toFixed(1));
+  // 유망주 코어는 시장가를 깎아 주지 않음 (옵션 포함 총액 기준)
+  const floor = getNonFaGuaranteeFloorRatio(years);
+  const ratio = floor + (1 - floor) * value.youngScore;
+  return Number((total * value.coreScore * ratio).toFixed(1));
+}
+
+/** 일반 국내 선수(유망주·주전·백업)의 비FA 다년계약 연평균 시장가 (억 원) */
+export function getDomesticMultiYearAavBillion(player: Player): number {
+  const ab = player.ability;
+  const abilityBase =
+    ab >= 82
+      ? 14.0 + (ab - 82) * 1.9
+      : ab >= 76
+      ? 6.5 + (ab - 76) * 1.25
+      : ab >= 70
+      ? 2.4 + (ab - 70) * 0.68
+      : Math.max(0.55, 0.55 + Math.max(0, ab - 60) * 0.14);
+  const potUpside =
+    player.age <= 26 && player.potential > ab
+      ? (player.potential - ab) * 0.12 +
+        // 1군 기량에 가까운 특급 잠재력(POT 85+)은 성장 기대치를 추가로 요구
+        Math.max(0, player.potential - 84) * 0.4 * Math.max(0, Math.min(1, (ab - 64) / 8))
+      : 0;
+  return abilityBase + potUpside;
+}
+
+/** 만 27세 이하 유망주 코어 점수 (0 ~ 1) */
+export function getYoungCoreScore(player: Player): number {
+  return evaluateCoreContractValue(player, 0)?.youngScore ?? 0;
 }

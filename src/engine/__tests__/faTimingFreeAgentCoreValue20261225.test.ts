@@ -157,6 +157,28 @@ runTest('문현범·허인수·문동준 8년 계약은 150억 미만으로 불�
   }
 });
 
+runTest('핵심 유망주 비FA 다년계약은 8년 200억 이상, 기본 제시액은 그대로 합의됨', () => {
+  for (const name of ['문현범', '허인수', '문동준']) {
+    const p = byName(career, name);
+    const quote = quoteNonFaMultiYearContract(career, p);
+    assert.equal(quote.yearRange.maxYears, 8, name);
+    assert.ok(quote.minAcceptedTotalBillion >= 200, `${name} 8년 ${quote.minAcceptedTotalBillion}억`);
+    assert.ok(quote.minAcceptedTotalBillion <= 330, `${name} 8년 ${quote.minAcceptedTotalBillion}억`);
+    assert.ok(quote.suggestedTotalBillion >= quote.minAcceptedTotalBillion);
+    assert.ok(quote.suggestedTotalBillion <= quote.minAcceptedTotalBillion * 1.03, `${name} 과다 제시 없음`);
+    const four = quoteNonFaMultiYearContract(career, p, 4).minAcceptedTotalBillion;
+    assert.ok(four >= 90, `${name} 4년 ${four}억`);
+  }
+  // 특급 잠재력 유망주는 상세 협상으로도 간편 제안보다 크게 싸지지 않음
+  const closer = byName(career, '김서훈');
+  const closerDetail = computeRequiredNonFaContractTargets(computePlayerContractPreference(career, closer), 6);
+  assert.ok(closerDetail.targetBaseTotal >= quoteNonFaMultiYearContract(career, closer, 6).minAcceptedTotalBillion * 0.9);
+  // 평범한 선수는 기존 기간·금액 유지
+  const normal = quoteNonFaMultiYearContract(career, byName(career, '최인후'), 4);
+  assert.equal(normal.yearRange.maxYears, 6);
+  assert.ok(normal.minAcceptedTotalBillion < 30);
+});
+
 runTest('평범한 젊은 선수의 장기계약 금액은 과도하게 오르지 않음', () => {
   const pref = computePlayerContractPreference(career, byName(career, '최인후'));
   assert.ok(computeRequiredNonFaContractTargets(pref, 8).targetBaseTotal < 40);
