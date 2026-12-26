@@ -19,6 +19,7 @@ import { setActiveCustomInaugurationImages } from '../utils/customInaugurationRe
 import { setActiveCustomStadiumImages } from '../utils/customStadiumImageRegistry';
 import { setActiveCustomAwardIcons } from '../utils/customAwardIconRegistry';
 import { setActiveCustomClubSelectImage } from '../utils/customClubSelectImageRegistry';
+import { setActiveCustomOverseasClubs } from '../utils/customOverseasClubRegistry';
 import { setActiveCustomHistoryNames } from '../utils/customHistoryNameRegistry';
 
 const PATCH_IDB_NAME = 'kbo_gm_2027_roster_patch_idb_v1';
@@ -258,6 +259,8 @@ export function applyActiveRosterPatchVisuals(patch: RosterPatchPackage | null):
   setActiveCustomAwardIcons(patch?.awardIcons ?? null);
   setActiveCustomClubSelectImage(patch?.clubSelectImage ?? null);
   setActiveCustomHistoryNames(extractPatchHistoryNames(patch));
+  // 아래 브랜딩 가드 갱신 때 해외 구단명도 함께 다시 그려지도록 먼저 설정
+  setActiveCustomOverseasClubs(patch?.overseasClubs ?? null, patch?.overseasClubLogos ?? null);
 
   if (patch?.brandingRules && patch.brandingRules.length > 0) {
     refreshBrandingTextGuard(patch.brandingRules);

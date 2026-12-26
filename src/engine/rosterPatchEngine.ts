@@ -59,6 +59,16 @@ import {
   resolveAwardIconKey,
 } from '../utils/customAwardIconRegistry';
 import { isClubSelectImageAssetPath } from '../utils/customClubSelectImageRegistry';
+import {
+  buildOverseasClubTemplate,
+  isOverseasClubDataFile,
+  isOverseasClubLogoPath,
+  mergeOverseasClubOverrides,
+  OverseasClubLogoMap,
+  OverseasClubOverrideMap,
+  parseOverseasClubOverrides,
+  resolveOverseasClubKey,
+} from '../utils/customOverseasClubRegistry';
 import { createZipBytes, decodeZipText, forEachZipEntry } from '../utils/zipArchive';
 import { applyPreGameEditorStoreToNewCareerInPlace } from './editorEngine';
 import { optimizeBattingLineup } from './lineupOptimizer';
@@ -171,6 +181,10 @@ export interface RosterPatchMeta {
   hasClubSelectImage?: boolean;
   /** 영구결번 레전드 · 역대 공식 기록 아카이브 이름 패치 항목 수 */
   historyNameCount?: number;
+  /** 이름·약자·색상을 바꾼 해외 구단 수 */
+  overseasClubCount?: number;
+  /** 해외 구단 로고 수 */
+  overseasClubLogoCount?: number;
 }
 
 export interface RosterPatchPackage {
@@ -202,6 +216,10 @@ export interface RosterPatchPackage {
   retiredNumberNames?: Record<string, string>;
   /** 역대 공식 기록 아카이브 보유자 오버라이드 (정규화된 기록 라벨 -> 보유자 문자열) */
   recordHolderOverrides?: Record<string, string>;
+  /** 해외 구단(MLB/APB · NPB/JPB) 이름·약자·색상 오버라이드 (구단 키 = 기본 영문명) */
+  overseasClubs?: OverseasClubOverrideMap;
+  /** 해외 구단 로고 (구단 키 -> Data URL) */
+  overseasClubLogos?: OverseasClubLogoMap;
   brandingRules?: BrandingTextRule[];
   disableVirtualBranding?: boolean;
   preGameEditorStore?: Partial<PreGameEditorStore>;
@@ -1516,6 +1534,8 @@ export async function parseRosterPatchZip(
   const historyNameMap: Record<string, string> = {};
   const retiredNumberNames: Record<string, string> = {};
   const recordHolderOverrides: Record<string, string> = {};
+  let overseasClubs: OverseasClubOverrideMap = {};
+  const overseasClubLogos: OverseasClubLogoMap = {};
   let preGameEditorStore: Partial<PreGameEditorStore> | undefined;
   const useBlobPortraits = isBrowserBlobRuntime();
 
@@ -1579,6 +1599,27 @@ export async function parseRosterPatchZip(
           }
           return;
         }
+      }
+
+      // 0-c) 이미지 에셋: 해외 구단 로고 (logos/overseas/*, logos/mlb/*, logos/npb/*, overseas_logos/*)
+      if (isOverseasClubLogoPath(entry.path) || isOverseasClubLogoPath(entry.rawPath)) {
+        const mime = detectImageMime(entry.path);
+        const key = resolveOverseasClubKey((entry.path.split('/').pop() ?? '').replace(/\.[^.]+$/, ''));
+        if (mime && key) overseasClubLogos[key] = bytesToImageDataUrl(entry.data, mime);
+        if (mime) return;
+      }
+
+      // 0-d) 해외 구단 이름·약자·색상 (overseas_clubs.json / .csv)
+      if (isOverseasClubDataFile(baseName)) {
+        const text = decodeZipText(entry.data);
+        let source: unknown;
+        try {
+          source = baseName.endsWith('.csv') ? parseCsvRows(text) : JSON.parse(text);
+        } catch {
+          throw new Error(`ZIP 내부 JSON 파일(${entry.path}) 파싱에 실패했습니다. JSON 문법을 확인해 주세요.`);
+        }
+        overseasClubs = mergeOverseasClubOverrides(overseasClubs, parseOverseasClubOverrides(source));
+        return;
       }
 
       // 1) 이미지 에셋: 구단 로고 (logos/*.png|svg|webp|jpg — 상무 SM · 울산 UL 및 logos/ 내 시상 아이콘 포함)
@@ -1749,6 +1790,12 @@ export async function parseRosterPatchZip(
               ...extractOverseasFromParsedJson(obj.overseasPlayers ?? obj.overseas)
             );
           }
+          if (obj.overseasClubs) {
+            overseasClubs = mergeOverseasClubOverrides(
+              overseasClubs,
+              parseOverseasClubOverrides(obj.overseasClubs)
+            );
+          }
           if (obj.coaches || obj.staff || obj.coachingStaff || obj.teamCoaches || obj.managers || obj.faCoaches || obj.fa_coaches) {
             coaches.push(...extractCoachesFromParsedJson(obj));
           }
@@ -1879,7 +1926,11 @@ export async function parseRosterPatchZip(
     retiredNumberNames,
     recordHolderOverrides
   );
+  const overseasClubCount = Object.keys(overseasClubs).length;
+  const overseasClubLogoCount = Object.keys(overseasClubLogos).length;
   const hasAnyContent =
+    overseasClubCount > 0 ||
+    overseasClubLogoCount > 0 ||
     inaugurationImageCount > 0 ||
     stadiumImageCount > 0 ||
     awardIconCount > 0 ||
@@ -1897,7 +1948,7 @@ export async function parseRosterPatchZip(
 
   if (!hasAnyContent) {
     throw new Error(
-      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json/csv, foreign.json, overseas.json, coaches.json, legends.json, records.json, logos/*, awards/*, portraits/*, public_portraits/*, inauguration/*, stadiums/*, choose-your-club.* 중 하나 이상이 필요합니다)'
+      'ZIP 파일에서 적용할 로스터 패치 데이터를 찾지 못했습니다. (patch.json, teams.json, players.json/csv, foreign.json, overseas.json, coaches.json, legends.json, records.json, overseas_clubs.json, logos/*, logos/overseas/*, awards/*, portraits/*, public_portraits/*, inauguration/*, stadiums/*, choose-your-club.* 중 하나 이상이 필요합니다)'
     );
   }
 
@@ -1924,10 +1975,14 @@ export async function parseRosterPatchZip(
       ...(awardIconCount > 0 ? { awardIconCount } : {}),
       ...(clubSelectImage ? { hasClubSelectImage: true } : {}),
       ...(historyNameCount > 0 ? { historyNameCount } : {}),
+      ...(overseasClubCount > 0 ? { overseasClubCount } : {}),
+      ...(overseasClubLogoCount > 0 ? { overseasClubLogoCount } : {}),
     },
     teams,
     players,
     ...(overseasEntryCount > 0 ? { overseasPlayers } : {}),
+    ...(overseasClubCount > 0 ? { overseasClubs } : {}),
+    ...(overseasClubLogoCount > 0 ? { overseasClubLogos } : {}),
     coaches,
     clubLogos,
     portraits,
@@ -2029,6 +2084,14 @@ export function mergeRosterPatchPackages(
     ...(incoming.recordHolderOverrides ?? {}),
   };
 
+  const overseasClubs = mergeOverseasClubOverrides(base.overseasClubs, incoming.overseasClubs);
+  const overseasClubLogos: OverseasClubLogoMap = {
+    ...(base.overseasClubLogos ?? {}),
+    ...(incoming.overseasClubLogos ?? {}),
+  };
+  const overseasClubCount = Object.keys(overseasClubs).length;
+  const overseasClubLogoCount = Object.keys(overseasClubLogos).length;
+
   const players = incoming.players.length > 0 ? incoming.players : base.players;
   let overseasPlayers: RosterPatchOverseasEntry[] | undefined;
   if (base.overseasPlayers?.length || incoming.overseasPlayers?.length) {
@@ -2110,10 +2173,14 @@ export function mergeRosterPatchPackages(
       ...(awardIconCount > 0 ? { awardIconCount } : {}),
       ...(clubSelectImage ? { hasClubSelectImage: true } : {}),
       ...(historyNameCount > 0 ? { historyNameCount } : {}),
+      ...(overseasClubCount > 0 ? { overseasClubCount } : {}),
+      ...(overseasClubLogoCount > 0 ? { overseasClubLogoCount } : {}),
     },
     teams,
     players,
     ...(overseasEntryCount > 0 ? { overseasPlayers } : {}),
+    ...(overseasClubCount > 0 ? { overseasClubs } : {}),
+    ...(overseasClubLogoCount > 0 ? { overseasClubLogos } : {}),
     coaches,
     clubLogos,
     portraits,
@@ -3289,6 +3356,15 @@ export function exportRosterPatchZipBytes(
     logoCount += 1;
   }
 
+  // 4-b) 해외 구단 이름·로고 (활성 패치에 포함된 경우)
+  if (activePatch?.overseasClubs && Object.keys(activePatch.overseasClubs).length > 0) {
+    files.push({ name: 'overseas_clubs.json', data: JSON.stringify(activePatch.overseasClubs, null, 2) });
+  }
+  for (const [clubKey, dataUrl] of Object.entries(activePatch?.overseasClubLogos ?? {})) {
+    const bin = dataUrlToBinary(dataUrl);
+    if (bin) files.push({ name: `logos/overseas/${clubKey}.${bin.ext}`, data: bin.bytes });
+  }
+
   // 5) 스타디움 이미지 (활성 패치에 포함된 경우)
   let stadiumImageCount = 0;
   if (activePatch?.stadiumImages) {
@@ -3608,6 +3684,9 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     '  - coaches.json / coaches.csv / managers.json (또는 teams.json의 manager 필드): 10개 구단·FA 감독 및 코치 이름·능력치 수정 (id / matchName / 구단+보직 자동 매칭)',
     '  - legends.json / retired_numbers.json / records.json / archive.json (또는 영구결번.json · 역대기록.json · CSV): 영구결번 레전드 및 KPB 역대 공식 기록 아카이브 이름 수정 (현역/코치 이름 변경 시에도 아카이브 자동 연동)',
     '  - logos/{팀코드}.png|svg|webp: 구단 로고 (예: logos/LG.png, logos/HH.png, logos/OB.png)',
+    '  - overseas_clubs.json (또는 overseas_clubs.csv): 해외 구단(MLB/APB · NPB/JPB) 이름(name)·영문명(englishName)·약자(abbr)·색상 변경',
+    '      (이 샘플에 들어 있는 전체 구단 목록에서 바꿀 구단의 값만 고치면 됩니다. 값이 그대로인 구단은 무시됩니다)',
+    '  - logos/overseas/{구단명 또는 약자}.png|svg|webp|jpg: 해외 구단 로고 (예: logos/overseas/DTM.png, logos/overseas/오사카 뱅갈스.png · logos/mlb/, logos/npb/ 폴더도 인식)',
     '  - portraits/{팀코드}/{선수명}.png 또는 portraits/{선수ID}.png: 선수 프로필 사진',
     '  - public_portraits/ (또는 kbo/*, ulsan/*, virtual/rookies/*, virtual-team/*): 대용량 통합 프로필 폴더 그대로 압축 지원',
     '  - inauguration/{구단}/01_welcome.webp … 06_gm_office.webp: 단장 취임식 장면 이미지',
@@ -3635,6 +3714,7 @@ export function buildSampleRosterPatchZip(): Uint8Array {
     { name: 'teams.json', data: JSON.stringify(sampleTeams, null, 2) },
     { name: 'players.json', data: JSON.stringify(samplePlayers, null, 2) },
     { name: 'overseas.json', data: JSON.stringify(sampleOverseas, null, 2) },
+    { name: 'overseas_clubs.json', data: JSON.stringify(buildOverseasClubTemplate(), null, 2) },
     { name: 'players_sample.csv', data: sampleCsv },
     { name: 'coaches.json', data: JSON.stringify(sampleCoaches, null, 2) },
     { name: 'legends.json', data: JSON.stringify(sampleLegends, null, 2) },

@@ -286,7 +286,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                   : '여기에 로스터 패치 .zip 파일을 드래그하거나 클릭해서 선택하세요'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                patch.json · teams.json · players.json/csv · foreign.json · overseas.json · coaches.json · legends.json/records.json · logos/* · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* · choose-your-club.* 자동 인식
+                patch.json · teams.json · players.json/csv · foreign.json · overseas.json · coaches.json · legends.json/records.json · overseas_clubs.json · logos/*(logos/overseas/* 포함) · awards/* · portraits/*(public_portraits 포함) · stadiums/* · inauguration/* · choose-your-club.* 자동 인식
               </div>
             </div>
           </div>
@@ -354,6 +354,18 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
                 <span>로고 {meta.logoCount}</span>
                 <span>·</span>
                 <span>프로필 {meta.portraitCount}</span>
+                {(meta.overseasClubCount ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>해외 구단 {meta.overseasClubCount}</span>
+                  </>
+                )}
+                {(meta.overseasClubLogoCount ?? 0) > 0 && (
+                  <>
+                    <span>·</span>
+                    <span>해외 구단 로고 {meta.overseasClubLogoCount}</span>
+                  </>
+                )}
                 {(meta.inaugurationImageCount ?? 0) > 0 && (
                   <>
                     <span>·</span>
@@ -441,6 +453,14 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
               <code>archive.json</code> (또는 <code>영구결번.json</code>·<code>역대기록.json</code>·CSV): 영구결번 레전드 및 KPB 역대 공식 기록 아카이브 이름 수정 (현역·코치 이름 패치 시에도 아카이브 자동 연동)
             </li>
             <li><code>logos/LG.png</code>, <code>logos/HH.png</code>, <code>logos/SM.png</code>(상무), <code>logos/UL.png</code>(울산) 등: 구단 로고 일괄 교체</li>
+            <li>
+              <code>overseas_clubs.json</code> / <code>overseas_clubs.csv</code> (선택): 해외 구단(MLB/APB·NPB/JPB) 이름·약자·색상 변경 (예:{' '}
+              <code>{'{ "디트로이트 모터스": { "name": "새 이름", "abbr": "NEW" } }'}</code> · 전체 구단 목록은 [샘플 .zip]에 들어 있습니다)
+            </li>
+            <li>
+              <code>logos/overseas/DTM.png</code>, <code>logos/overseas/오사카 뱅갈스.png</code> 등: 해외 구단 로고 교체 (파일 이름은 기존 구단명 또는 약자 ·{' '}
+              <code>logos/mlb/</code>·<code>logos/npb/</code> 폴더도 인식)
+            </li>
             <li>
               <code>awards/</code> (또는 <code>logos/</code> · <code>icons/</code>): 우승 트로피(<code>trophy.png</code> / <code>kbo_korean_series_trophy.png</code>), 골든글러브(<code>golden_glove.png</code>), 올스타(<code>allstar.png</code>), 업적(<code>achievement.png</code>), MVP(<code>mvp.png</code>), 신인왕(<code>roy.png</code>), 리그 로고(<code>league_logo.png</code> / <code>KBO.png</code>) 아이콘 교체
             </li>

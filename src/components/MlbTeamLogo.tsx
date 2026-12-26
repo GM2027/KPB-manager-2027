@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import {
   APB_TEAM_META,
   JPB_TEAM_META,
@@ -6,6 +6,13 @@ import {
   OverseasCrestMotif,
   getOverseasClubMeta,
 } from '../data/overseasLeagueBranding';
+import {
+  applyOverseasClubVisualOverride,
+  getCustomOverseasClubLogo,
+  getCustomOverseasClubsVersion,
+  resolveCustomOverseasClubName,
+  subscribeCustomOverseasClubs,
+} from '../utils/customOverseasClubRegistry';
 
 export type MlbClubMeta = OverseasClubMeta;
 
@@ -13,7 +20,9 @@ export const MLB_TEAM_META: Record<string, MlbClubMeta> = APB_TEAM_META;
 export const NPB_TEAM_META: Record<string, MlbClubMeta> = JPB_TEAM_META;
 
 export function getMlbClubMeta(teamName: string): MlbClubMeta {
-  return getOverseasClubMeta(teamName);
+  return applyOverseasClubVisualOverride(
+    getOverseasClubMeta(resolveCustomOverseasClubName(teamName) ?? teamName)
+  );
 }
 
 /** 레거시 호환용 (외부 CDN 및 실제 NPB 로고는 더 이상 사용하지 않음) */
@@ -289,7 +298,13 @@ interface MlbTeamLogoProps {
 }
 
 export const MlbTeamLogo: React.FC<MlbTeamLogoProps> = ({ teamName, size = 'sm' }) => {
+  useSyncExternalStore(
+    subscribeCustomOverseasClubs,
+    getCustomOverseasClubsVersion,
+    getCustomOverseasClubsVersion
+  );
   const meta = getMlbClubMeta(teamName);
+  const customLogo = getCustomOverseasClubLogo(meta.englishName);
   const dims =
     size === 'lg'
       ? 'w-11 h-11'
@@ -298,6 +313,22 @@ export const MlbTeamLogo: React.FC<MlbTeamLogoProps> = ({ teamName, size = 'sm' 
       : size === 'sm'
       ? 'w-6 h-6'
       : 'w-5 h-5';
+
+  if (customLogo) {
+    return (
+      <div
+        className={`${dims} shrink-0 flex items-center justify-center select-none`}
+        title={`${meta.koreanName} (${meta.englishName} · ${meta.league})`}
+      >
+        <img
+          src={customLogo}
+          alt={`${meta.league} ${meta.koreanName}`}
+          className="w-full h-full object-contain drop-shadow-sm"
+          draggable={false}
+        />
+      </div>
+    );
+  }
 
   const safeId = meta.abbr.replace(/[^A-Za-z0-9]/g, '') || 'OVS';
   const uid = `ov-crest-${meta.league}-${safeId}`;

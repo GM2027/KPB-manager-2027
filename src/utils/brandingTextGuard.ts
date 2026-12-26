@@ -8,6 +8,7 @@
  */
 import { KBO_TEAMS } from '../data/kboTeams';
 import type { TeamId } from '../types/kbo';
+import { getOverseasClubTextPass } from './customOverseasClubRegistry';
 
 export interface BrandingTextRule {
   from: string;
@@ -230,6 +231,16 @@ export function setBrandingTextRules(rules: BrandingTextRule[]): void {
 /** 문자열 하나에 브랜딩 규칙 적용 (캔버스 글자·알림 등 DOM 밖 표시에도 사용 가능) */
 export function applyBrandingText(text: string): string {
   if (!text) return text;
+  const overseas = getOverseasClubTextPass();
+  if (!overseas) return applyClubBrandingText(text);
+  // split 의 홀수 칸 = 해외 구단명 → 패치 이름으로 바꾸고 국내 구단명 규칙은 적용하지 않음
+  return text
+    .split(overseas.re)
+    .map((s, i) => (i % 2 ? (overseas.map.get(s) ?? s) : applyClubBrandingText(s)))
+    .join('');
+}
+
+function applyClubBrandingText(text: string): string {
   if (externalBase) {
     if (!renamePass) return applyRules(text);
     const parts = editedNameRe ? text.split(editedNameRe) : [text];
