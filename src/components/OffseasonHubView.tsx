@@ -20,6 +20,7 @@ import {
   executeStoveLeagueProgram,
   STOVE_LEAGUE_PROGRAMS,
 } from '../engine/stoveLeagueSpringCampEngine';
+import { getPostingWindow } from '../engine/postingRules';
 import { enterNextSeasonOffseason } from '../engine/transactions';
 import { CareerSave, StoveLeagueProgramId } from '../types/kbo';
 import { OffseasonFlowPanel } from './OffseasonFlowPanel';
@@ -35,6 +36,7 @@ interface OffseasonHubViewProps {
     tab: 'roster' | 'contracts' | 'draft' | 'finances' | 'analytics' | 'awards' | 'home',
     contractsSubTab?: TransactionsSubTab
   ) => void;
+  onOpenPosting?: () => void;
   onSelectPlayer?: (playerId: string) => void;
 }
 
@@ -45,6 +47,7 @@ export const OffseasonHubView: React.FC<OffseasonHubViewProps> = ({
   fogOfWarScouting = false,
   onUpdateCareer,
   onNavigateTab,
+  onOpenPosting,
   onSelectPlayer,
 }) => {
   const teamInfo = KBO_TEAMS[career.playerTeamId];
@@ -59,6 +62,7 @@ export const OffseasonHubView: React.FC<OffseasonHubViewProps> = ({
     [career.stoveLeague, stoveReport.season]
   );
   const currentDate = getCurrentCareerDate(career);
+  const postingWindow = getPostingWindow(career);
   const progressPct = Math.round(
     (readiness.requiredCompletedCount / Math.max(1, readiness.requiredTotalCount)) * 100
   );
@@ -203,6 +207,15 @@ export const OffseasonHubView: React.FC<OffseasonHubViewProps> = ({
                   <span>{career.season + 1}시즌으로 넘어가기 (오프시즌 단장실 시작)</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
+                {postingWindow.today <= postingWindow.end && (
+                  <button
+                    type="button"
+                    onClick={onOpenPosting}
+                    className="px-3 py-2 rounded-lg border border-white/40 bg-white/10 hover:bg-white/20 text-left text-[11px] font-semibold text-white cursor-pointer max-w-sm"
+                  >
+                    해외 포스팅 신청은 {postingWindow.end}까지입니다. 새 시즌으로 넘어가면 이번 신청 기간은 끝납니다. 포스팅 화면 열기 →
+                  </button>
+                )}
                 {actionError && (
                   <div className="px-3 py-2 rounded bg-rose-950/70 border border-rose-400/50 text-[11px] font-semibold text-rose-100">
                     {actionError}

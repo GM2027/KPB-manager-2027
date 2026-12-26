@@ -5,15 +5,17 @@ import { getRookieDraftScheduleInfo } from '../engine/calendarEngine';
 import {
   calculateMlbPostingFeeUsd,
   claimPostingFeeToCash,
+  decideMlbPostingApproval,
   evaluateMlbPostingReadiness,
   getClubSeasonMlbPostingRecords,
   getMlbPostingCycleSeason,
   getPlayerPostingQualification,
   hasPlayerAttemptedMlbPosting,
   isPlayerActiveFaStatus,
+  requestMlbPosting,
   resolveMlbPosting,
-  submitMlbPosting,
 } from '../engine/transactions';
+import { getPostingReapplyDate, getPostingWindow, isNewRulePosting } from '../engine/postingRules';
 import { CareerSave } from '../types/kbo';
 import { DraftBoardPanel } from './DraftBoardPanel';
 import { getMlbClubMeta, MlbTeamLogo } from './MlbTeamLogo';
@@ -25,6 +27,7 @@ interface DraftPostingAwardsViewProps {
   onSelectPlayer?: (playerId: string) => void;
   onOpenAwardsCeremony?: () => void;
   onOpenFaMarket?: () => void;
+  onOpenCalendar?: () => void;
   focusDraftNonce?: number;
   focusPostingNonce?: number;
 }
@@ -36,6 +39,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
   onSelectPlayer,
   onOpenAwardsCeremony,
   onOpenFaMarket,
+  onOpenCalendar,
   focusDraftNonce,
   focusPostingNonce,
 }) => {
@@ -61,6 +65,11 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
   const postingLimit = getMlbPostingSeasonLimit(career);
   const postingUsed = clubSeasonPostings.length;
   const isPostingQuotaFull = postingUsed >= postingLimit;
+  const postingWindow = getPostingWindow(career);
+  const pendingApprovals = (career.postingRecords ?? []).filter(
+    (r) => r.teamId === career.playerTeamId && r.status === '심사중'
+  );
+  const pendingApprovalIds = new Set(pendingApprovals.map((r) => r.playerId));
 
   // 포스팅 전용 후보: 구단 보유 계약 선수만 표시 (FA 신분 선수는 FA 시장으로 완전 분리)
   const postingCandidates = Object.values(career.players)
@@ -117,23 +126,55 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
           getPlayerPostingQualification(p).meetsSevenSeasonRule &&
           !p.postedThisYear &&
           !hasPlayerAttemptedMlbPosting(career, p) &&
+          !pendingApprovalIds.has(p.id) &&
           !activePostingPlayerIds.has(p.id) &&
           !signedPostingPlayerIds.has(p.id)
       );
 
-  const handleSubmitPosting = (pid: string) => {
+  /** 신청만 접수한다. 승인 여부는 아래 '승인 대기' 목록에서 따로 결정한다 */
+  const handleRequestPosting = (pid: string) => {
     try {
       setNotice(null);
-      const { nextCareer, backupSnapshot } = submitMlbPosting(career, pid);
+      const { nextCareer, backupSnapshot } = requestMlbPosting(career, pid);
       onUpdateCareer(nextCareer, backupSnapshot);
-      const latestRec = nextCareer.postingRecords[0];
-      if (latestRec?.status === '협상결렬') {
-        setNotice(`${career.players[pid].name} 포스팅 거절/결렬: ${latestRec.rejectionReason ?? 'MLB 스카우트 기준 미달'}`);
-      } else {
-        setNotice(`${career.players[pid].name} 선수의 MLB 포스팅 공시가 등록되었습니다.`);
-      }
+      setNotice(`${career.players[pid].name} 선수의 포스팅 신청을 접수했습니다. 위쪽 '승인 대기'에서 승인 또는 거절을 결정해 주세요.`);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : '포스팅 신청 불가');
+    }
+  };
+
+  const handleDecideApproval = (recId: string, approve: boolean) => {
+    try {
+      setNotice(null);
+      const { nextCareer, backupSnapshot } = decideMlbPostingApproval(career, recId, approve);
+      onUpdateCareer(nextCareer, backupSnapshot);
+      const rec = nextCareer.postingRecords.find((r) => r.id === recId);
+      setNotice(
+        approve
+          ? `${rec?.playerName ?? ''} 선수의 포스팅을 승인했습니다. ${rec?.announcedDate} 공시, 협상 마감은 ${rec?.deadlineDate}입니다.`
+          : `${rec?.playerName ?? ''} 선수의 포스팅을 승인하지 않았습니다. 선수는 우리 구단에 남습니다.`
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '포스팅 승인 처리 오류');
+    }
+  };
+
+  /** 선수가 먼저 요청한 포스팅에 바로 답한다 (신청 접수 + 승인/거절) */
+  const handleAnswerPlayerRequest = (pid: string, approve: boolean) => {
+    try {
+      setNotice(null);
+      const requested = requestMlbPosting(career, pid).nextCareer;
+      const rec = requested.postingRecords[0];
+      const { nextCareer } = decideMlbPostingApproval(requested, rec.id, approve);
+      onUpdateCareer(nextCareer, career);
+      const done = nextCareer.postingRecords[0];
+      setNotice(
+        approve
+          ? `${done.playerName} 선수의 포스팅을 승인했습니다. ${done.announcedDate} 공시, 협상 마감은 ${done.deadlineDate}입니다.`
+          : `${done.playerName} 선수의 포스팅 요청을 거절했습니다. 선수는 우리 구단에 남습니다.`
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '포스팅 요청 처리 오류');
     }
   };
 
@@ -142,7 +183,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
       setNotice(null);
       const { nextCareer, backupSnapshot } = resolveMlbPosting(career, postingId, offerIdx);
       onUpdateCareer(nextCareer, backupSnapshot);
-      setNotice(offerIdx === null ? 'MLB 포스팅 협상 결렬 처리 완료' : 'MLB 포스팅 이적 계약 승인 완료 — 아래 정산 버튼으로 구단 자금에 편입할 수 있습니다.');
+      setNotice(offerIdx === null ? '협상을 마쳤습니다. 선수는 우리 구단에 남습니다.' : 'MLB 포스팅 이적 계약 승인 완료 — 아래 정산 버튼으로 구단 자금에 편입할 수 있습니다.');
     } catch (err) {
       setNotice(err instanceof Error ? err.message : '포스팅 처리 오류');
     }
@@ -249,22 +290,85 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
       {subTab === 'posting' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div
+                className={`p-3 rounded border space-y-0.5 ${
+                  postingWindow.isOpen
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <div className="font-extrabold">신청 기간: 매년 11월 1일 ~ 12월 5일</div>
+                <p className="text-[11px] opacity-90">
+                  {postingWindow.isOpen
+                    ? `지금 신청할 수 있습니다. (오늘 ${postingWindow.today} · 마감 ${postingWindow.end})`
+                    : `지금은 신청 기간이 아닙니다. 다음 신청은 ${postingWindow.nextStart}부터입니다.`}
+                </p>
+              </div>
+              <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 space-y-0.5">
+                <div className="font-extrabold">협상 기간: 공시일부터 30일</div>
+                <p className="text-[11px] opacity-90">
+                  승인 다음 날 공시되고, 날짜를 진행하면 해외 구단의 메이저·마이너 제안이 도착합니다.{' '}
+                  {onOpenCalendar && (
+                    <button type="button" onClick={onOpenCalendar} className="underline font-bold cursor-pointer">
+                      캘린더에서 날짜 진행
+                    </button>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {pendingApprovals.length > 0 && (
+              <div className="p-3.5 rounded border border-indigo-500/50 bg-indigo-500/10 space-y-2.5 text-xs">
+                <div className="font-extrabold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                  <Plane className="w-4 h-4 shrink-0" />
+                  <span>승인 대기 ({pendingApprovals.length}명) · 단장 승인이 있어야 공시됩니다</span>
+                </div>
+                {pendingApprovals.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className="p-2.5 rounded border border-indigo-500/30 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white">{rec.playerName}</div>
+                      <div className="text-[11px] text-slate-500">신청일 {rec.requestedDate}</div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDecideApproval(rec.id, true)}
+                        className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold whitespace-nowrap cursor-pointer"
+                      >
+                        포스팅 승인
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDecideApproval(rec.id, false)}
+                        className="px-3 py-1.5 rounded border border-red-400 text-red-600 dark:text-red-400 font-bold whitespace-nowrap cursor-pointer"
+                      >
+                        거절
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {postingRequestedPlayers.length > 0 && (
               <div className="p-3.5 rounded border border-orange-500/50 bg-orange-500/10 space-y-2.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="font-extrabold text-orange-800 dark:text-orange-300 flex items-center gap-1.5">
                     <Plane className="w-4 h-4" />
-                    <span>선수 직접 MLB 포스팅 신청 요구 ({postingRequestedPlayers.length}명)</span>
+                    <span>선수가 직접 포스팅을 요청했습니다 ({postingRequestedPlayers.length}명)</span>
                   </div>
                   <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                    시즌 종료 후 7시즌 자격 스타 선수가 빅리그 진출 허가를 요청했습니다
+                    승인 여부는 단장이 결정합니다
                   </span>
                 </div>
                 <div className="space-y-2">
                   {postingRequestedPlayers.map((rp) => {
                     const readiness = evaluateMlbPostingReadiness(rp, career);
-                    const isPostingPeriodOpen =
-                      career.phase !== 'REGULAR_SEASON' && career.phase !== 'POSTSEASON';
+                    const isPostingPeriodOpen = postingWindow.isOpen;
                     return (
                       <div
                         key={rp.id}
@@ -278,14 +382,25 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                             MLB 평가: <strong className="text-emerald-600 dark:text-emerald-400">{readiness.tier}</strong> ({readiness.acceptanceChancePct}%) · 예상 규모 {readiness.estimatedGuaranteeRange}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          disabled={!isPostingPeriodOpen || !readiness.eligible}
-                          onClick={() => handleSubmitPosting(rp.id)}
-                          className="px-3 py-1.5 rounded bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs disabled:opacity-40"
-                        >
-                          {isPostingPeriodOpen ? '포스팅 즉시 공시 수락' : '오프시즌 공시 가능'}
-                        </button>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            disabled={!isPostingPeriodOpen || !readiness.eligible}
+                            onClick={() => handleAnswerPlayerRequest(rp.id, true)}
+                            className="px-3 py-1.5 rounded bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs whitespace-nowrap disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            {isPostingPeriodOpen ? '포스팅 승인' : '신청 기간 아님'}
+                          </button>
+                          {isPostingPeriodOpen && readiness.eligible && (
+                            <button
+                              type="button"
+                              onClick={() => handleAnswerPlayerRequest(rp.id, false)}
+                              className="px-3 py-1.5 rounded border border-red-400 text-red-600 dark:text-red-400 font-bold text-xs whitespace-nowrap cursor-pointer"
+                            >
+                              거절
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -305,29 +420,27 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                   <Plane className="w-3.5 h-3.5 shrink-0" />
                   {postingUsed > 0 ? (
                     <span>
-                      {postingCycleSeason}시즌 APB 포스팅 신청 {isPostingQuotaFull ? '완료' : '가능'} ({postingUsed} / {postingLimit}회 사용 ·{' '}
+                      {postingCycleSeason} 오프시즌 해외 이적 한도 {postingUsed} / {postingLimit}명 (
                       {clubSeasonPostings.map((r) => `${r.playerName} ${r.status}`).join(', ')})
                     </span>
                   ) : (
-                    <span>{postingCycleSeason}시즌 APB 포스팅 신청 가능 (0 / {postingLimit}회)</span>
+                    <span>{postingCycleSeason} 오프시즌 해외 이적 한도 0 / {postingLimit}명</span>
                   )}
                 </div>
                 <p className="text-[11px] opacity-85">
-                  APB 포스팅은 <strong>시즌당 {postingLimit}회 · 선수당 통산 1회</strong>만 신청 가능합니다.
-                  {isPostingQuotaFull
-                    ? ' 이번 시즌 포스팅 기회를 모두 사용했으므로, 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 APB에 진출할 수 있습니다.'
-                    : ' 포스팅에 신청하지 않거나 결렬된 나머지 선수는 FA 자격을 취득해 [FA 시장]에서 해외 FA로 APB에 진출할 수 있습니다.'}
+                  구단별로 <strong>오프시즌 최대 {postingLimit}명</strong>까지 포스팅으로 해외에 보낼 수 있습니다. 협상 중이거나 계약한 선수만 한도에 들어갑니다.
+                  {' '}계약에 실패한 선수는 우리 구단에 남고 <strong>다음 해 11월 1일부터</strong> 다시 신청할 수 있습니다.
                 </p>
               </div>
               <span className="px-2 py-0.5 rounded-full font-mono-stats text-[11px] font-extrabold border border-current/25 shrink-0">
-                포스팅 {postingUsed} / {postingLimit} {isPostingQuotaFull ? '완료' : '가능'}
+                포스팅 {postingUsed} / {postingLimit} {isPostingQuotaFull ? '한도 도달' : '가능'}
               </span>
             </div>
 
             <div>
               <div className="text-sm font-bold">APB 진출 · 포스팅 자격 및 빅리그 스카우트 평가</div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                <strong>포스팅(KPB 규약 1군 등록일수 7시즌 · 1,015일 + 구단 승인 · 1회 제한)</strong>은 이적료 수취 방식이며, <strong>나머지 해외 FA 자격 선수(FA 취득 7~8시즌+)</strong>는 구단 승인 없이 [FA 시장]에서 APB와 KPB 제안을 직접 비교해 진출합니다.
+                <strong>포스팅(KPB 규약 1군 등록일수 7시즌 · 1,015일 + 구단 승인)</strong>은 이적료 수취 방식이며, <strong>나머지 해외 FA 자격 선수(FA 취득 7~8시즌+)</strong>는 구단 승인 없이 [FA 시장]에서 APB와 KPB 제안을 직접 비교해 진출합니다.
               </p>
             </div>
             <div className="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded">
@@ -352,8 +465,9 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                     const attemptedEver = hasPlayerAttemptedMlbPosting(career, p);
                     const blockedBySeasonLimit =
                       isPostingQuotaFull && !clubSeasonPostings.some((r) => r.playerId === p.id);
-                    const isPostingPeriodOpen =
-                      career.phase !== 'REGULAR_SEASON' && career.phase !== 'POSTSEASON';
+                    const isPostingPeriodOpen = postingWindow.isOpen;
+                    const isPendingApproval = pendingApprovalIds.has(p.id);
+                    const reapplyDate = getPostingReapplyDate(career, p);
                     const canSubmitNow =
                       isPostingPeriodOpen &&
                       readiness.eligible &&
@@ -361,6 +475,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                       !attemptedEver &&
                       !blockedBySeasonLimit &&
                       !isNegotiating &&
+                      !isPendingApproval &&
                       !isSignedThisSeason;
                     return (
                       <tr key={p.id} title={readiness.reason}>
@@ -408,7 +523,11 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                           </span>
                           {canSubmitNow && (
                             <span className="text-[11px] text-slate-400 ml-1 font-mono-stats">
-                              ({readiness.acceptanceChancePct}%)
+                              (메이저 {readiness.acceptanceChancePct}%
+                              {(readiness.minorLeagueChancePct ?? 0) > 0 && readiness.acceptanceChancePct < 100
+                                ? ` · 불발 시 마이너 ${readiness.minorLeagueChancePct}%`
+                                : ''}
+                              )
                             </span>
                           )}
                           {readiness.recentStatNote && (
@@ -424,7 +543,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                           <button
                             type="button"
                             disabled={!canSubmitNow}
-                            onClick={() => handleSubmitPosting(p.id)}
+                            onClick={() => handleRequestPosting(p.id)}
                             className={`px-2.5 py-1 rounded font-semibold whitespace-nowrap disabled:opacity-40 ${
                               readiness.tier === '부적합' && canSubmitNow
                                 ? 'border border-red-400 text-red-600 dark:text-red-400'
@@ -432,24 +551,24 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                             }`}
                           >
                             {isNegotiating
-                              ? '협상 진행중'
+                              ? '협상 진행 중'
+                              : isPendingApproval
+                              ? '승인 대기'
                               : isSignedThisSeason
                               ? '계약 완료'
+                              : !qual.meetsSevenSeasonRule
+                              ? '7시즌 미만'
+                              : reapplyDate
+                              ? `${reapplyDate.slice(0, 4)}년 11월 재신청`
+                              : attemptedEver
+                              ? '진출 이력 있음'
+                              : blockedBySeasonLimit
+                              ? '구단 한도 도달'
                               : !isPostingPeriodOpen
-                              ? '오프시즌 신청'
-                              : !canSubmitNow
-                              ? !qual.meetsSevenSeasonRule
-                                ? '7시즌 미만'
-                                : attemptedEver
-                                ? '기사용 · FA 진출'
-                                : blockedBySeasonLimit
-                                ? `시즌 ${postingLimit}회 완료 · FA`
-                                : p.postingBlockedUntilNextNov
-                                ? '재신청 불가 · FA'
-                                : '공시 완료'
-                              : readiness.tier === '부적합'
-                              ? '도전 공시'
-                              : '포스팅 공시'}
+                              ? '신청 기간 아님'
+                              : canSubmitNow
+                              ? '포스팅 신청'
+                              : '신청 불가'}
                           </button>
                         </td>
                       </tr>
@@ -468,7 +587,9 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                 </div>
                 <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 leading-snug">
                   <li>• 대상: <strong>1군 등록 7시즌(1,015일)</strong> 충족 · 구단 보유 계약 선수</li>
-                  <li>• 방식: <strong>구단 승인 필수</strong> · 계약 성사 시 구단 <strong>이적료 수취</strong></li>
+                  <li>• 방식: <strong>구단 승인 필수</strong> · 공시 후 30일 협상 · 메이저·마이너 계약 가능</li>
+                  <li>• 이적료: 계약 성사 시 구단이 받음 (마이너 계약은 계약금의 25%)</li>
+                  <li>• 실패: 원소속 구단 복귀 · 다음 해 11월 1일부터 재신청</li>
                   <li>• 복귀 규정: 국내 복귀 시 <strong>원소속 구단 단독 복귀권</strong> 적용</li>
                 </ul>
               </div>
@@ -517,15 +638,27 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                               : ''
                           }
                         >
-                          {rec.playerName} · 상태: {rec.status}
+                          {rec.playerName} · {rec.status === '심사중' ? '승인 대기' : rec.status === '승인거절' ? '승인 거절' : rec.status === '협상결렬' ? '협상 결렬' : rec.status === '계약성사' ? '계약 성사' : '협상 중'}
                         </span>
-                        <span className="font-mono-stats text-slate-500">
-                          마감 {rec.deadlineDate}
+                        <span className="font-mono-stats text-slate-500 text-right">
+                          {rec.announcedDate
+                            ? `공시 ${rec.announcedDate.slice(0, 10)} · 협상 마감 ${rec.deadlineDate.slice(0, 10)}`
+                            : `신청 ${rec.requestedDate}`}
                         </span>
                       </div>
-                      {rec.status === '협상결렬' && rec.rejectionReason && (
+                      {(rec.status === '협상결렬' || rec.status === '승인거절') && rec.rejectionReason && (
                         <div className="p-2 rounded bg-red-500/10 text-red-600 dark:text-red-400 text-[11px]">
-                          결렬 사유: {rec.rejectionReason}
+                          {rec.rejectionReason}
+                          {rec.status === '협상결렬' && isNewRulePosting(rec) && rec.cycleSeason
+                            ? ` ${rec.cycleSeason + 1}년 11월 1일부터 다시 신청할 수 있습니다.`
+                            : ''}
+                        </div>
+                      )}
+                      {rec.status === '협상중' && isNewRulePosting(rec) && rec.offers.length === 0 && (
+                        <div className="p-2 rounded bg-sky-500/10 text-sky-800 dark:text-sky-300 text-[11px]">
+                          {rec.offersChecked
+                            ? '아직 정식 제안을 한 해외 구단이 없습니다. 마감일까지 제안이 없으면 우리 구단에 남습니다.'
+                            : `해외 구단의 제안을 기다리고 있습니다. ${rec.offersExpectedDate}쯤 결과가 나옵니다. 캘린더에서 날짜를 진행해 주세요.`}
                         </div>
                       )}
                       {rec.status === '협상중' && (
@@ -547,7 +680,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                                       </span>
                                     </div>
                                     <div className="font-mono-stats text-[11px] text-slate-600 dark:text-slate-300">
-                                      {off.years}년 ${off.guaranteedUsdMillions}M · 이적료 $
+                                      {off.contractTier === '마이너계약' ? '마이너리그 계약' : '메이저리그 계약'} · {off.years}년 ${off.guaranteedUsdMillions}M · 이적료 $
                                       {off.postingFeeUsd.toLocaleString()}
                                     </div>
                                   </div>
@@ -567,7 +700,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                             onClick={() => handleResolvePosting(rec.id, null)}
                             className="px-3 py-1 rounded border border-red-400 text-red-600 font-semibold"
                           >
-                            협상 결렬/잔류 처리
+                            {rec.offers.length > 0 ? '제안 거절하고 잔류' : '협상 중단하고 잔류'}
                           </button>
                         </div>
                       )}
@@ -576,7 +709,8 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                           <div className="flex items-center gap-2 font-mono-stats text-emerald-700 dark:text-emerald-400">
                             <MlbTeamLogo teamName={rec.acceptedOffer.mlbTeam} size="sm" />
                             <span>
-                              {getMlbClubMeta(rec.acceptedOffer.mlbTeam).koreanName} 계약 성사 ({rec.acceptedOffer.years}년 $
+                              {getMlbClubMeta(rec.acceptedOffer.mlbTeam).koreanName}{' '}
+                              {rec.acceptedOffer.contractTier === '마이너계약' ? '마이너리그 ' : ''}계약 성사 ({rec.acceptedOffer.years}년 $
                               {rec.acceptedOffer.guaranteedUsdMillions}M) · 이적료 $
                               {rec.feePaidUsd.toLocaleString()}
                             </span>
@@ -617,7 +751,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
           <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md p-4 space-y-3 text-xs">
             <div className="text-sm font-bold">한·미 포스팅 이적료 계산기</div>
             <p className="text-slate-500">
-              첫 $25M 20% + 초과~$50M 구간 17.5% + $50M 초과분 15% 누진 합산
+              메이저 계약: 첫 $25M 20% + 초과~$50M 구간 17.5% + $50M 초과분 15% 합산 · 마이너 계약: 계약금의 25%
             </p>
             <div>
               <label className="block mb-1 font-semibold">APB 보장 총액 (백만 달러 $M)</label>

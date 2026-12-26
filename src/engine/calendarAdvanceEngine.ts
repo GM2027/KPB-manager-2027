@@ -18,6 +18,7 @@ import {
 } from './calendarEngine';
 import { getPendingIncomingTradeOffers } from './incomingTradeEngine';
 import { getCurrentCareerDate } from './salaryCapEngine';
+import { getPostingStopNotice } from './postingRules';
 import { addDaysIso } from './schedule';
 import { simulateNextRegularGame } from './simulator';
 
@@ -148,6 +149,7 @@ export type CalendarStopReason =
   | 'TRADE_OFFER'
   | 'FA_APPROVAL'
   | 'FA_PROTECTION'
+  | 'POSTING_DECISION'
   | 'NO_PROGRESS'
   | 'ERROR';
 
@@ -264,6 +266,14 @@ export function advanceCalendarOneStep(
   }
   if (!prevProtection && next.pendingFaProtection) {
     return done(next, 'FA_PROTECTION', 'FA 보상 보호명단 제출이 필요합니다.', eventsTriggered);
+  }
+  const postingNote = eventsTriggered.find((e) => e.startsWith('[포스팅]'));
+  if (postingNote) {
+    return done(next, 'POSTING_DECISION', postingNote, eventsTriggered);
+  }
+  const pendingPosting = getPostingStopNotice(next, nowDate);
+  if (pendingPosting) {
+    return done(next, 'POSTING_DECISION', pendingPosting, eventsTriggered);
   }
   if (findNewOffer(next)) {
     return done(next, 'TRADE_OFFER', '새 트레이드 제안이 도착해 진행을 멈췄습니다.', eventsTriggered);

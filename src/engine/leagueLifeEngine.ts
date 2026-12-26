@@ -2,6 +2,8 @@ import { getRequiredFaSeasons } from '../data/faServiceTime';
 import { getFaRequalificationRemainingSeasons } from './faCompensationEngine';
 import { legacyCharCodeSum, legacyNameFirstCharCode } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
+import { processMlbPostingTimelineInPlace } from './postingEngine';
+import { clampDateToPostingStop } from './postingRules';
 import { buildCoachSubRatings, isFieldPromotableCoachRole } from '../data/coachesData';
 import { getLiveCareerStats } from '../data/playerMetadata';
 import { calculateKoreanFullAge, parseIsoDate, syncAllAgesToDateInPlace } from './ageEngine';
@@ -3599,13 +3601,15 @@ export function completeAndAdvanceOffseason8Step(
         OPENING_PREP: `${next.season + 1}-02-15`,
         NEXT_SEASON_START: `${next.season + 1}-03-18`,
       };
-  const stepIso = stepDateMap[targetStep];
+  // 단장이 결정하지 않은 포스팅이 있으면 그 날짜(제안 도착·마감)까지만 진행
+  const stepIso = clampDateToPostingStop(next, getCurrentCareerDate(next).isoDate, stepDateMap[targetStep]);
   if (stepIso && (!next.currentDate || stepIso > next.currentDate)) {
     next.currentDate = stepIso;
     syncAllAgesToDateInPlace(next, stepIso);
     const stadRng = new SeededRng(((next.rngState || next.seed) + next.season * 131) >>> 0);
     advanceStadiumSystemOnDateInPlace(next, stepIso, stadRng);
     next.rngState = stadRng.getState();
+    processMlbPostingTimelineInPlace(next, stepIso);
   }
 
   // 5단계(선수 계약) 진입 시 정상급 외국인 MLB 자동 진출 반영 + 국내 선수 연봉 요구액 자동 준비

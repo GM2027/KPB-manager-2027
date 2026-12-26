@@ -802,7 +802,7 @@ export interface Player {
   serviceYears: number;
   postedThisYear?: boolean;
   postingBlockedUntilNextNov?: boolean;
-  /** MLB 포스팅 신청 이력 (선수당 통산 1회 제한 · 기사용 시 이후 MLB 진출은 해외 FA로만 가능) */
+  /** MLB 포스팅 신청 이력이 있는지 (실패한 선수는 다음 해 11월 1일부터 재신청 가능 — postingRules.ts) */
   mlbPostingAttempted?: boolean;
   seasonRatingDelta: number; // capped per season
   lastEvaluatedAtTeamGames: number;
@@ -2966,6 +2966,8 @@ export interface PostingOffer {
   years: number;
   guaranteedUsdMillions: number;
   postingFeeUsd: number;
+  /** 없으면 메이저 계약 (이전 세이브 호환) */
+  contractTier?: '메이저계약' | '마이너계약';
 }
 
 export interface PostingRecord {
@@ -2979,7 +2981,18 @@ export interface PostingRecord {
   announcedDate: string;
   deadlineDate: string;
   offers: PostingOffer[];
-  status: '심사중' | '협상중' | '계약성사' | '협상결렬';
+  /** 심사중 = 신청 접수(단장 승인 대기), 승인거절 = 구단이 승인하지 않음 */
+  status: '심사중' | '협상중' | '계약성사' | '협상결렬' | '승인거절';
+  /** 2 = 신청 기간과 30일 협상 기간을 따로 관리하는 규정. 없으면 이전 세이브의 기록 */
+  rulesVersion?: number;
+  /** 단장이 승인한 날 */
+  approvedDate?: string;
+  /** 해외 구단의 제안 여부가 정해지는 날 */
+  offersExpectedDate?: string;
+  /** 제안 여부가 정해졌는지 */
+  offersChecked?: boolean;
+  /** 계약·결렬·미승인이 정해진 날 */
+  resolvedDate?: string;
   acceptedOffer?: PostingOffer;
   feePaidUsd: number;
   fundsClaimedToCash?: boolean;

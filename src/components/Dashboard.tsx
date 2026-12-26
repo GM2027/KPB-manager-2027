@@ -3853,6 +3853,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onUpdateCareer={applyCareerUpdate}
               onSelectPlayer={setSelectedPlayerId}
               onEnterOffseason={() => setActiveTab('offseason')}
+              onStayForPosting={() => {
+                setPostingFocusNonce((n) => n + 1);
+                setActiveTab('draft');
+                handleNotify(
+                  '포스팅 신청 기간(11/1~12/5)입니다. 신청할 선수를 정한 뒤 [오프시즌 단장실]에서 새 시즌으로 넘어가세요.',
+                  'info'
+                );
+              }}
             />
           )}
 
@@ -3866,6 +3874,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   setContractsSubTab(subTab);
                 }
                 setActiveTab(t);
+              }}
+              onOpenPosting={() => {
+                setPostingFocusNonce((n) => n + 1);
+                setActiveTab('draft');
               }}
               onSelectPlayer={setSelectedPlayerId}
             />
@@ -3967,6 +3979,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onUpdateCareer={applyCareerUpdate}
               onSelectPlayer={setSelectedPlayerId}
               onOpenAwardsCeremony={() => setActiveTab('awards')}
+              onOpenCalendar={() => setActiveTab('calendar')}
               onOpenFaMarket={() => {
                 setContractsSubTab('fa');
                 setActiveTab('contracts');

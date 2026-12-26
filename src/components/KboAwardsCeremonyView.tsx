@@ -24,7 +24,7 @@ import {
   runRookieOfYearPressVote,
 } from '../engine/kboAwardsEngine';
 import { computeLiveAwardRaces, getClubTitleCount } from '../engine/leagueLifeEngine';
-import { computeSeasonAwards, enterNextSeasonOffseason } from '../engine/transactions';
+import { computeSeasonAwards, enterNextSeasonOffseason, shouldStayForPostingWindow } from '../engine/transactions';
 import { AwardEntry, CareerSave, Position, SeasonAwards, TeamId } from '../types/kbo';
 import { KoreanSeriesTrophyLogo } from './KoreanSeriesTrophyLogo';
 import { GoldenGloveIcon } from './GoldenGloveIcon';
@@ -37,6 +37,7 @@ interface KboAwardsCeremonyViewProps {
   onUpdateCareer: (next: CareerSave, backup?: CareerSave) => void;
   onSelectPlayer?: (playerId: string) => void;
   onEnterOffseason: () => void;
+  onStayForPosting?: () => void;
 }
 
 const GG_SLOT_ORDER = [
@@ -57,6 +58,7 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
   onUpdateCareer,
   onSelectPlayer,
   onEnterOffseason,
+  onStayForPosting,
 }) => {
   const sortedHistory = useMemo(
     () => [...career.awardsHistory].sort((a, b) => b.season - a.season),
@@ -214,6 +216,12 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
 
   const handleConfirmCeremonyAndProceed = () => {
     const confirmed = confirmAwardsCeremonyAndEnterOffseason(career);
+    // 포스팅 신청 기간에 결정할 선수가 있으면 새해로 바로 넘기지 않고 단장이 먼저 정하게 한다
+    if (onStayForPosting && shouldStayForPostingWindow(confirmed.nextCareer)) {
+      onUpdateCareer(confirmed.nextCareer, confirmed.backupSnapshot);
+      onStayForPosting();
+      return;
+    }
     const rolled = enterNextSeasonOffseason(confirmed.nextCareer);
     onUpdateCareer(rolled.nextCareer, confirmed.backupSnapshot);
     onEnterOffseason();

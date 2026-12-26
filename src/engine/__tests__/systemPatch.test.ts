@@ -2463,6 +2463,7 @@ function testMlbPostingSeasonLimitSetting() {
   const setup = (limit?: number) => {
     const c = createNewCareer({ teamId: 'LG', gmName: '포스팅한도', seed: 612 });
     c.phase = 'OFFSEASON';
+    c.currentDate = `${c.season}-11-10`;
     if (limit !== undefined) c.maxMlbPostingsPerSeason = limit;
     const stars = Object.values(c.players)
       .filter((p) => p.teamId === 'LG' && p.category === '국내' && p.rosterTier === '1군' && !isMilitaryServing(p.militaryStatus))
@@ -2479,7 +2480,7 @@ function testMlbPostingSeasonLimitSetting() {
   };
   const base = setup();
   const one = submitMlbPosting(base.c, base.ids[0]).nextCareer;
-  assert.throws(() => submitMlbPosting(one, base.ids[1]), /신청 기회\(1회\)/, '기본값은 종전처럼 시즌 1회');
+  assert.throws(() => submitMlbPosting(one, base.ids[1]), /이적 한도\(1명\)/, '기본값은 구단별 오프시즌 1명');
 
   const two = setup(2);
   let c = submitMlbPosting(two.c, two.ids[0]).nextCareer;
@@ -2487,7 +2488,7 @@ function testMlbPostingSeasonLimitSetting() {
   c = submitMlbPosting(c, two.ids[1]).nextCareer;
   assert.equal(getClubSeasonMlbPostingRecords(c).length, 2);
   assert.equal(evaluateMlbPostingReadiness(c.players[two.ids[2]], c).eligible, false);
-  assert.throws(() => submitMlbPosting(c, two.ids[2]), /신청 기회\(2회\)/);
+  assert.throws(() => submitMlbPosting(c, two.ids[2]), /이적 한도\(2명\)/);
 
   // AI 구단 합산 도전 횟수도 한도를 따름
   const aiAttempts = (limit: number | undefined, seed: number) => {

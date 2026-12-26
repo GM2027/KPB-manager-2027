@@ -1,6 +1,14 @@
 import { getRequiredFaSeasons } from '../data/faServiceTime';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import {
+  calculateMlbPostingFeeUsd,
+  getPostingNegotiationDates,
+  hasPlayerAttemptedMlbPosting,
+  isClubPostingLimitReached,
+  POSTING_RULES_VERSION,
+} from './postingRules';
+export { hasPlayerAttemptedMlbPosting };
+import {
   computeAcquisitionAndTradeScore,
   recordGmClubTransferInPlace,
   recordGmSeasonEvaluationInPlace,
@@ -67,7 +75,7 @@ import {
   RETIRED_NUMBER_MIN_CLUB_TENURE,
 } from './franchiseStarEngine';
 import { getRivalryEffectProfile, getTeamRivalries } from './rivalryEngine';
-import { findNextRegularSeriesForTeam } from './schedule';
+import { addDaysIso, findNextRegularSeriesForTeam } from './schedule';
 import { getFoggedRatingBounds } from './scoutingFogEngine';
 import {
   ensurePlayerOotpRatingsInPlace,
@@ -208,6 +216,8 @@ import {
   Player,
   PlayerComplaint,
   Position,
+  PostingOffer,
+  PostingRecord,
   ScoutDispatchMission,
   SeasonAwards,
   SeasonHistorySummary,
@@ -2892,17 +2902,7 @@ export function processSeriesEventsAndComplaints(
                 (tState.benchOrder.includes(p.id) && (p.benchIdleGames ?? 0) >= 10))
           )
         : undefined;
-    const userPostingCycleSeason =
-      next.phase === 'OFFSEASON' && next.offseasonRolledOverSeason === next.season
-        ? next.season - 1
-        : next.season;
-    const clubAlreadyUsedPostingThisSeason = (next.postingRecords ?? []).filter(
-      (r) =>
-        r.teamId === myTeam &&
-        (r.status === '협상중' ||
-          (r.cycleSeason ?? Number(r.requestedDate?.slice(0, 4) ?? NaN)) === userPostingCycleSeason)
-    ).length >= getMlbPostingSeasonLimit(next);
-    const postedPlayerIdsEver = new Set((next.postingRecords ?? []).map((r) => r.playerId));
+    const clubAlreadyUsedPostingThisSeason = isClubPostingLimitReached(next, myTeam);
     const postingStar = clubAlreadyUsedPostingThisSeason
       ? undefined
       : Object.values(next.players).find(
@@ -2919,10 +2919,7 @@ export function processSeriesEventsAndComplaints(
             p.age >= 24 &&
             p.age <= 30 &&
             !p.postingRequested &&
-            !p.postedThisYear &&
-            !p.postingBlockedUntilNextNov &&
-            !p.mlbPostingAttempted &&
-            !postedPlayerIdsEver.has(p.id)
+            !hasPlayerAttemptedMlbPosting(next, p)
         );
     const resolvedSalaryIdsThisSeason = new Set(
       (next.complaints ?? [])
@@ -3351,7 +3348,7 @@ export function resolvePlayerComplaint(
         );
       }
       if (hasPlayerAttemptedMlbPosting(next, p)) {
-        throw new Error(`${p.name} 선수는 이미 APB 포스팅 신청 이력이 있어 재지원이 불가합니다.`);
+        throw new Error(`${p.name} 선수는 이미 포스팅이 진행 중이거나, 이번 오프시즌에 결렬됐거나, 포스팅으로 해외에 진출한 이력이 있어 지금은 지원할 수 없습니다.`);
       }
       p.postingRequested = true;
       p.morale = '만족';
@@ -8985,13 +8982,13 @@ export function processOffseasonOtherClubMlbPostings(
   if (next.aiPostingProcessedSeason === seasonKey) return [];
   next.aiPostingProcessedSeason = seasonKey;
 
-  const faCycleSeason = isPreRolloverOffseason ? next.season + 1 : next.season;
-  const contractStartSeason = faCycleSeason;
-  const dateStr = options?.postingDate ?? `${seasonKey}-12-05`;
+  // 신청 기간(11/1~12/5) 안에서 신청·승인하고, 공시 후 30일 협상은 날짜 진행에 맞춰 결과가 나온다
+  const requestedDate = [`${seasonKey}-11-01`, options?.postingDate ?? `${seasonKey}-12-05`].sort()[1];
+  const approvedDate = [requestedDate, `${seasonKey}-12-05`].sort()[0];
+  const { announced, deadline } = getPostingNegotiationDates(approvedDate);
 
-  // AI 구단 포스팅: 구단별·리그 합산 모두 시즌 한도(기본 1회, 에디터에서 변경) · 선수당 통산 1회 제한 적용 (나머지 8시즌+ FA 대상은 해외 FA로 MLB 진출)
+  // AI 구단 포스팅: 구단별·리그 합산 모두 오프시즌 한도(기본 1명, 에디터에서 변경) 적용. 실패한 선수는 다음 해 11월부터 재도전 가능
   const postingLimit = getMlbPostingSeasonLimit(next);
-  const postedPlayerIdsEver = new Set((next.postingRecords ?? []).map((r) => r.playerId));
   const postedCountByTeam = new Map<TeamId, number>();
   const countTeamPosting = (tid: TeamId) => postedCountByTeam.set(tid, (postedCountByTeam.get(tid) ?? 0) + 1);
   const isTeamPostingFull = (tid: TeamId) => (postedCountByTeam.get(tid) ?? 0) >= postingLimit;
@@ -9010,10 +9007,7 @@ export function processOffseasonOtherClubMlbPostings(
         p.category !== '국내' ||
         p.rosterTier !== '1군' ||
         isMilitaryServing(p.militaryStatus) ||
-        p.postedThisYear ||
-        p.postingBlockedUntilNextNov ||
-        p.mlbPostingAttempted ||
-        postedPlayerIdsEver.has(p.id) ||
+        hasPlayerAttemptedMlbPosting(next, p) ||
         isTeamPostingFull(p.teamId)
       ) {
         return false;
@@ -9071,78 +9065,135 @@ export function processOffseasonOtherClubMlbPostings(
         : 0.38;
     if (rng.next() > postProb) continue;
     aiPostingAttempts += 1;
-
-    // 포스팅 도전 후 MLB 무응찰/조건 이견으로 결렬되어 KBO 원소속 잔류하는 현실 변수 반영
-    const mlbFailProb = target.ability >= 87 ? 0.10 : target.ability >= 84 ? 0.20 : 0.30;
-    if (rng.next() < mlbFailProb) {
-      target.postedThisYear = true;
-      target.mlbPostingAttempted = true;
-      target.postingBlockedUntilNextNov = true;
-      countTeamPosting(fromTeamId);
-      pushNews(next, {
-        date: dateStr,
-        category: 'MLB소식',
-        headline: `[APB 포스팅 결렬] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, 빅리그 협상 불발로 KBO 잔류`,
-        body: `포스팅 시스템을 통해 APB 빅리그 진출에 도전한 ${KBO_TEAMS[fromTeamId].name} ${target.name}(${target.position}, ${target.age}세)가 APB 구단들과의 계약 규모·보장 조건 이견으로 30일 협상 마감 내 합의에 실패해 원소속 구단에 잔류합니다.`,
-        teamId: fromTeamId,
-        isHighlight: false,
-      });
-      continue;
-    }
-
-    const mlbTeam = MLB_CLUBS[rng.int(0, MLB_CLUBS.length - 1)];
-    const ageMult = target.age <= 27 ? 1.12 : target.age <= 29 ? 0.98 : 0.8;
-    const rawUsd =
-      target.ability >= 89
-        ? 46 + (target.ability - 89) * 8.5 + rng.int(4, 18)
-        : target.ability >= 86
-        ? 22 + (target.ability - 86) * 6 + rng.int(2, 10)
-        : 12 + (target.ability - 84) * 3.5 + rng.int(1, 5);
-    const usdM = Math.max(10, Math.min(105, Math.round(rawUsd * ageMult)));
-    const years =
-      target.age >= 31 ? rng.int(2, 3) : usdM >= 55 ? rng.int(5, 6) : usdM >= 26 ? rng.int(3, 4) : rng.int(2, 3);
-
-    target.formerTeamId = fromTeamId;
-    target.rosterTier = '해외이적';
+    countTeamPosting(fromTeamId);
     target.postedThisYear = true;
     target.mlbPostingAttempted = true;
-    countTeamPosting(fromTeamId);
-    target.signedAsFaSeason = faCycleSeason;
-    const guaranteedUsdRaw = Math.round(usdM * 1_000_000);
-    target.contract = {
-      ...target.contract,
-      status: '확정',
-      currency: 'USD',
-      years,
-      yearsRemaining: years,
-      annualSalary: Math.round(guaranteedUsdRaw / Math.max(1, years)),
-      signingBonus: 0,
-      totalValue: guaranteedUsdRaw,
-      startSeason: contractStartSeason,
-      endSeason: contractStartSeason + Math.max(1, years) - 1,
-      isFAEligible: false,
-      pendingExtension: undefined,
-      incentiveTarget: undefined,
-      incentiveTotalBillion: undefined,
-      incentiveBonusBillion: undefined,
-      incentivePaid: false,
-      optionBonusPaidBillion: 0,
-      note: `${seasonKey} APB 포스팅 진출 (${mlbTeam} ${years}년 $${usdM}M)`,
-    };
-    detachDepartedPlayerFromClubInPlace(next, target, fromTeamId);
-
-    recordMlbExportPlayer(next, target, mlbTeam, years, usdM, dateStr, '포스팅', '메이저계약', contractStartSeason);
-    pushNews(next, {
-      date: dateStr,
-      category: 'MLB소식',
-      headline: `[APB 포스팅 진출 확정] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, ${mlbTeam}과 ${years}년 $${usdM}M 계약!`,
-      body: `${KBO_TEAMS[fromTeamId].name} 간판 스타 ${target.name}(${target.position}, ${target.age}세)가 구단 승인을 거쳐 포스팅 시스템을 통해 ${mlbTeam} 유니폼을 입으며 빅리그 진출에 성공했습니다.`,
+    next.postingRecords = next.postingRecords ?? [];
+    next.postingRecords.unshift({
+      id: `post-ai-${seasonKey}-${target.id}`,
+      playerId: target.id,
+      playerName: target.name,
       teamId: fromTeamId,
+      cycleSeason: seasonKey,
+      rulesVersion: POSTING_RULES_VERSION,
+      requestedDate: approvedDate,
+      approvedDate,
+      announcedDate: announced,
+      deadlineDate: deadline,
+      offersExpectedDate: addDaysIso(announced, rng.int(10, 27)),
+      offers: [],
+      status: '협상중',
+      feePaidUsd: 0,
+    });
+    pushNews(next, {
+      date: approvedDate,
+      category: 'MLB소식',
+      headline: `[APB 포스팅 승인] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, 구단 허락 얻어 해외 도전`,
+      body: `${KBO_TEAMS[fromTeamId].name}이(가) ${target.name}(${target.position}, ${target.age}세)의 포스팅 신청을 승인했습니다. ${announced} 공시 이후 ${deadline}까지 30일 동안 APB 구단과 협상합니다.`,
+      teamId: fromTeamId,
+      playerId: target.id,
       isHighlight: true,
     });
     postedPlayers.push(target);
   }
   return postedPlayers;
+}
+
+/** AI 구단 선수의 포스팅 협상 결과 확정 (계약 성사 → 해외 이적, 실패 → 원소속 복귀) */
+export function resolveAiMlbPostingInPlace(
+  next: CareerSave,
+  rec: PostingRecord,
+  rng: SeededRng,
+  dateStr: string
+): void {
+  const target = next.players[rec.playerId];
+  const fromTeamId = rec.teamId;
+  const cycleSeason = rec.cycleSeason ?? next.season;
+  const contractStartSeason = cycleSeason + 1;
+  rec.offersChecked = true;
+  rec.resolvedDate = dateStr;
+  if (!target || target.teamId !== fromTeamId || (target.rosterTier !== '1군' && target.rosterTier !== '2군')) {
+    rec.status = '협상결렬';
+    rec.rejectionReason = '선수 신분이 바뀌어 협상이 종료되었습니다.';
+    return;
+  }
+
+  // 포스팅 도전 후 MLB 무응찰/조건 이견으로 결렬되어 KBO 원소속 잔류하는 현실 변수 반영
+  const mlbFailProb = target.ability >= 87 ? 0.10 : target.ability >= 84 ? 0.20 : 0.30;
+  if (rng.next() < mlbFailProb) {
+    rec.status = '협상결렬';
+    rec.rejectionReason = '계약 규모·보장 조건 이견으로 30일 협상 기간 안에 합의하지 못했습니다.';
+    if (next.offseasonRolledOverSeason !== next.season) target.postingBlockedUntilNextNov = true;
+    pushNews(next, {
+      date: dateStr,
+      category: 'MLB소식',
+      headline: `[APB 포스팅 결렬] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, 빅리그 협상 불발로 KBO 잔류`,
+      body: `포스팅 시스템을 통해 APB 빅리그 진출에 도전한 ${KBO_TEAMS[fromTeamId].name} ${target.name}(${target.position}, ${target.age}세)가 APB 구단들과의 계약 규모·보장 조건 이견으로 30일 협상 기간 안에 합의에 실패해 원소속 구단에 잔류합니다. ${cycleSeason + 1}년 11월 1일부터 다시 신청할 수 있습니다.`,
+      teamId: fromTeamId,
+      playerId: target.id,
+      isHighlight: false,
+    });
+    return;
+  }
+
+  const mlbTeam = MLB_CLUBS[rng.int(0, MLB_CLUBS.length - 1)];
+  const ageMult = target.age <= 27 ? 1.12 : target.age <= 29 ? 0.98 : 0.8;
+  const rawUsd =
+    target.ability >= 89
+      ? 46 + (target.ability - 89) * 8.5 + rng.int(4, 18)
+      : target.ability >= 86
+      ? 22 + (target.ability - 86) * 6 + rng.int(2, 10)
+      : 12 + (target.ability - 84) * 3.5 + rng.int(1, 5);
+  const usdM = Math.max(10, Math.min(105, Math.round(rawUsd * ageMult)));
+  const years =
+    target.age >= 31 ? rng.int(2, 3) : usdM >= 55 ? rng.int(5, 6) : usdM >= 26 ? rng.int(3, 4) : rng.int(2, 3);
+
+  target.formerTeamId = fromTeamId;
+  target.rosterTier = '해외이적';
+  target.signedAsFaSeason = contractStartSeason;
+  const guaranteedUsdRaw = Math.round(usdM * 1_000_000);
+  target.contract = {
+    ...target.contract,
+    status: '확정',
+    currency: 'USD',
+    years,
+    yearsRemaining: years,
+    annualSalary: Math.round(guaranteedUsdRaw / Math.max(1, years)),
+    signingBonus: 0,
+    totalValue: guaranteedUsdRaw,
+    startSeason: contractStartSeason,
+    endSeason: contractStartSeason + Math.max(1, years) - 1,
+    isFAEligible: false,
+    pendingExtension: undefined,
+    incentiveTarget: undefined,
+    incentiveTotalBillion: undefined,
+    incentiveBonusBillion: undefined,
+    incentivePaid: false,
+    optionBonusPaidBillion: 0,
+    note: `${cycleSeason} APB 포스팅 진출 (${mlbTeam} ${years}년 $${usdM}M)`,
+  };
+  detachDepartedPlayerFromClubInPlace(next, target, fromTeamId);
+
+  recordMlbExportPlayer(next, target, mlbTeam, years, usdM, dateStr, '포스팅', '메이저계약', contractStartSeason);
+  pushNews(next, {
+    date: dateStr,
+    category: 'MLB소식',
+    headline: `[APB 포스팅 진출 확정] ${KBO_TEAMS[fromTeamId].shortName} ${target.name}, ${mlbTeam}과 ${years}년 $${usdM}M 계약!`,
+    body: `${KBO_TEAMS[fromTeamId].name} 간판 스타 ${target.name}(${target.position}, ${target.age}세)가 구단 승인을 거쳐 포스팅 시스템을 통해 ${mlbTeam} 유니폼을 입으며 빅리그 진출에 성공했습니다. 원소속 구단은 포스팅 이적료를 받습니다.`,
+    teamId: fromTeamId,
+    isHighlight: true,
+  });
+  const offer: PostingOffer = {
+    mlbTeam,
+    years,
+    guaranteedUsdMillions: usdM,
+    postingFeeUsd: calculateMlbPostingFeeUsd(usdM),
+    contractTier: '메이저계약',
+  };
+  rec.status = '계약성사';
+  rec.offers = [offer];
+  rec.acceptedOffer = offer;
+  rec.feePaidUsd = offer.postingFeeUsd;
 }
 
 // ============================================================================
@@ -9361,11 +9412,6 @@ export function formatKrwContractSummary(params: {
 // #2: 시즌 종료 시 소속 스타 선수 MLB 포스팅 직접 신청 요구
 // ============================================================================
 
-export function hasPlayerAttemptedMlbPosting(career: CareerSave, player: Player): boolean {
-  if (player.mlbPostingAttempted) return true;
-  return (career.postingRecords ?? []).some((r) => r.playerId === player.id);
-}
-
 /**
  * 현재 FA 신분(FA 시장 대상)인지 판정 — 포스팅 대상(구단 보유 계약 선수)과 엄격 구분
  */
@@ -9385,15 +9431,8 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
     next.phase === 'OFFSEASON' && next.offseasonRolledOverSeason === next.season
       ? next.season - 1
       : next.season;
-  const clubUsedPosting = (next.postingRecords ?? []).filter(
-    (r) =>
-      r.teamId === myTeam &&
-      (r.status === '협상중' ||
-        (r.cycleSeason ?? Number(r.requestedDate?.slice(0, 4) ?? NaN)) === cycleSeason)
-  ).length >= getMlbPostingSeasonLimit(next);
-  if (clubUsedPosting) return [];
+  if (isClubPostingLimitReached(next, myTeam)) return [];
 
-  const postedPlayerIdsEver = new Set((next.postingRecords ?? []).map((r) => r.playerId));
   const dateStr =
     next.offseasonRolledOverSeason === next.season
       ? getCareerCurrentIsoDate(next)
@@ -9412,11 +9451,8 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
         p.rosterTier !== '1군' ||
         isPlayerActiveFaStatus(p) ||
         isMilitaryServing(p.militaryStatus) ||
-        p.postedThisYear ||
         p.postingRequested ||
-        p.postingBlockedUntilNextNov ||
-        p.mlbPostingAttempted ||
-        postedPlayerIdsEver.has(p.id) ||
+        hasPlayerAttemptedMlbPosting(next, p) ||
         existingReqIds.has(p.id)
       ) {
         return false;
@@ -9441,7 +9477,7 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
       position: p.position,
       reason: '포스팅희망',
       severity: '심각',
-      message: `${cycleSeason}시즌을 마친 ${p.name}(${p.age}세 · 능력 ${p.ability} · ${p.serviceYears}년차) 선수가 구단에 APB 포스팅 시스템 공식 신청을 요청했습니다. [포스팅] 탭에서 즉시 공시하거나 잔류 면담을 진행하세요.`,
+      message: `${cycleSeason}시즌을 마친 ${p.name}(${p.age}세 · 능력 ${p.ability} · ${p.serviceYears}년차) 선수가 구단에 APB 포스팅 시스템 공식 신청을 요청했습니다. 신청 기간은 12월 5일까지입니다. [드래프트 · 포스팅]에서 승인 여부를 결정하세요.`,
       createdDate: dateStr,
       unresolvedSeries: 0,
       resolved: false,

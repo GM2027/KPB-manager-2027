@@ -1,3 +1,4 @@
+import { isPostedPlayerStillAbroad } from './postingRules';
 import {
   BatterStats,
   CareerSave,
@@ -24,7 +25,7 @@ export function cancelActiveMlbPostingsForPlayerInPlace(
 ): boolean {
   let cancelled = false;
   for (const rec of career.postingRecords ?? []) {
-    if (rec.playerId === playerId && rec.status === '협상중') {
+    if (rec.playerId === playerId && (rec.status === '협상중' || rec.status === '심사중')) {
       rec.status = '협상결렬';
       rec.feePaidUsd = 0;
       rec.offers = [];
@@ -415,7 +416,7 @@ export function sanitizeDepartedPlayersInPlace(career: CareerSave): boolean {
   // 기존 세이브 복구: 포스팅 계약 성사되었거나 현역 해외파로 등록된 선수가 FA로 남아 있으면 해외이적으로 일괄 보정
   const activeOverseasPlayerIds = new Set<string>();
   for (const rec of career.postingRecords ?? []) {
-    if (rec.status === '계약성사' && rec.playerId) {
+    if (rec.playerId && isPostedPlayerStillAbroad(career, rec)) {
       activeOverseasPlayerIds.add(rec.playerId);
     }
   }

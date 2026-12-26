@@ -6,6 +6,8 @@ import { syncAllAgesToDateInPlace } from './ageEngine';
 import { restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
 import { getCareerAllStarScheduleInfo } from './allStarEngine';
 import { addDaysIso } from './schedule';
+import { processMlbPostingTimelineInPlace } from './postingEngine';
+import { clampDateToPostingStop } from './postingRules';
 import { SeededRng } from './rng';
 import { advanceStadiumSystemOnDateInPlace } from './stadiumManagementEngine';
 import { getCurrentCareerDate } from './salaryCapEngine';
@@ -264,6 +266,16 @@ export function getAnnualKboCalendarEvents(career: CareerSave): AnnualCalendarEv
       category: 'postseason',
     },
     {
+      id: `${y}-posting-window`,
+      date: `${y}-11-01`,
+      endDate: `${y}-12-05`,
+      month: 11,
+      title: '해외 포스팅 신청 기간 (11/1 ~ 12/5)',
+      description: '1군 등록 7시즌을 채운 선수의 포스팅 신청·승인 기간. 승인되면 공시 후 30일 동안 해외 구단과 협상합니다.',
+      ruleTag: '공식 KBO 규정',
+      category: 'contract',
+    },
+    {
       id: `${y}-fa-open`,
       date: `${y}-11-05`,
       month: 11,
@@ -320,7 +332,12 @@ export function advanceGameDateByDays(
   const startIso = startInfo.isoDate;
   const yearEndIso = `${next.season}-12-31`;
   const rawEndIso = addDaysIso(startIso, safeDays);
-  const endIso = startIso <= yearEndIso && rawEndIso > yearEndIso ? yearEndIso : rawEndIso;
+  // 단장이 결정해야 하는 포스팅 날짜(승인 마감·제안 도착·협상 마감)를 건너뛰지 않도록 그 날짜에서 멈춤
+  const endIso = clampDateToPostingStop(
+    next,
+    startIso,
+    startIso <= yearEndIso && rawEndIso > yearEndIso ? yearEndIso : rawEndIso
+  );
   const effectiveDays = Math.max(0, diffIsoDays(startIso, endIso));
   const eventsTriggered: string[] = [];
 
@@ -442,6 +459,9 @@ export function advanceGameDateByDays(
   for (const note of faCompDeadlines) {
     eventsTriggered.push(`FA 보상 기한 자동 처리: ${note}`);
   }
+
+  // 4) 포스팅 협상 일정 진행 (제안 도착·협상 마감·AI 구단 결과)
+  eventsTriggered.push(...processMlbPostingTimelineInPlace(next, endIso));
 
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, eventsTriggered };

@@ -1829,7 +1829,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                       해외 FA → APB 직접 진출 현황 (제안 {activeMlbNegs.length}건 · 진출 확정 {signedMlbNegs.length}명)
                     </div>
                     <span className="text-[10px] text-sky-800/80 dark:text-sky-300/80">
-                      포스팅(1회 제한) 외 나머지 해외 FA 선수는 구단 승인 없이 APB 오퍼를 비교해 직접 진출합니다
+                      포스팅 외 나머지 해외 FA 선수는 구단 승인 없이 APB 오퍼를 비교해 직접 진출합니다
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">

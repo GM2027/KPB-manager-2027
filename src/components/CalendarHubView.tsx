@@ -31,6 +31,7 @@ const STOP_LABELS: Record<CalendarStopReason | 'CANCELLED', string> = {
   TRADE_OFFER: '트레이드 제안 도착',
   FA_APPROVAL: 'FA 계약 승인 대기',
   FA_PROTECTION: 'FA 보호명단 제출 필요',
+  POSTING_DECISION: '포스팅 확인 필요',
   NO_PROGRESS: '진행 불가',
   ERROR: '오류로 중단',
   CANCELLED: '사용자 중단',

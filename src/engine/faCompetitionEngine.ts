@@ -1,3 +1,4 @@
+import { isPostedPlayerStillAbroad } from './postingRules';
 import { legacyFnv } from '../data/legacyNameSeeds';
 import { cloneCareerState } from './cloneCareerState';
 import { getKboFirstTeamLimits } from './expansionRules';
@@ -1179,7 +1180,7 @@ export function getAllMarketFaPlayers(career: CareerSave): Player[] {
     career.faCompetition?.season === faCycleSeason ? career.faCompetition : undefined;
   const postedDoneIds = new Set(
     (career.postingRecords ?? [])
-      .filter((r) => r.status === '계약성사')
+      .filter((r) => isPostedPlayerStillAbroad(career, r))
       .map((r) => r.playerId)
   );
   // 웨이버 미클레임 자유계약(당해 시즌 계약 금지) 선수는 FA 시장 노출 및 중복 계약 차단
