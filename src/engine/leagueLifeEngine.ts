@@ -594,6 +594,36 @@ export function buildInitialPlayerTeamHistory(
 }
 
 /**
+ * 같은 구단에 계속 있는 선수의 소속 이력을 한 줄로 정리
+ * - 계약 만료 연도(예: '2027~2027')가 적혀 있을 뿐 떠난 적이 없으면 현재 소속으로 이어 둠
+ * - 이 때문에 자동 복구로 같은 구단이 한 번 더 붙은 기존 세이브는 하나로 합침
+ * - 방출·이적으로 실제로 떠난 이력(endDate)은 그대로 둠
+ */
+function mergeOngoingClubStintInPlace(player: Player, season: number): void {
+  const hist = player.careerTeamHistory;
+  if (!hist?.length) return;
+  const last = hist[hist.length - 1];
+  const prev = hist[hist.length - 2];
+  if (
+    prev &&
+    last.note === '이적 합류' &&
+    last.toSeason === undefined &&
+    last.teamId === player.teamId &&
+    prev.teamId === last.teamId &&
+    !prev.endDate &&
+    prev.toSeason !== undefined &&
+    prev.toSeason >= last.fromSeason - 1
+  ) {
+    prev.toSeason = undefined;
+    hist.pop();
+    return;
+  }
+  if (last.teamId === player.teamId && !last.endDate && last.toSeason !== undefined && last.toSeason >= season) {
+    last.toSeason = undefined;
+  }
+}
+
+/**
  * 기존 세이브/신규 세이브 공통 초기화 (날짜·경기·계약·드래프트·시즌 자동 진행 절대 없음)
  */
 export function ensureLeagueLifeStateInPlace(career: CareerSave): void {
@@ -719,6 +749,7 @@ export function ensureLeagueLifeStateInPlace(career: CareerSave): void {
         player.rosterTier !== '은퇴' &&
         player.rosterTier !== 'FA' &&
         player.rosterTier !== '제외후보';
+      if (isActiveKboPlayer) mergeOngoingClubStintInPlace(player, season);
       if (isActiveKboPlayer && player.careerTeamHistory.length > 0 && KBO_TEAMS[player.teamId]) {
         const lastHist = player.careerTeamHistory[player.careerTeamHistory.length - 1];
         if (!lastHist || lastHist.teamId !== player.teamId || lastHist.toSeason !== undefined) {

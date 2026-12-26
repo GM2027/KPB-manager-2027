@@ -59,6 +59,7 @@ import {
   VERIFIED_ULSAN_BIRTHDATES_BY_ID,
 } from './specialFuturesRosters';
 import { emptyBatterStats, emptyPitcherStats } from '../engine/stats';
+import { syncStoredPlayerNamesInPlace } from '../engine/storedPlayerNames';
 import { buildInitialCoachesForMode } from './coachesData';
 import {
   applyReal2027ForeignRostersToRawPlayersInPlace,
@@ -4534,6 +4535,14 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
         new Set(Object.keys(career.editorOriginals?.players ?? {}))
       );
     }
+    // 로스터 패치로 이름이 바뀐 세이브: FA 입찰·이적 기록·뉴스에 따로 저장된 예전 이름을 현재 이름으로 맞춤
+    syncStoredPlayerNamesInPlace(
+      career,
+      Object.values(career.players).flatMap((p): [string, string][] => {
+        const original = p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId)?.name : undefined;
+        return original && original !== p.name ? [[original, p.name]] : [];
+      })
+    );
     applyRealistic2027SalariesInPlace(career, (p) =>
       ((p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId)?.salary_krw : undefined) ?? 0) > 0
     );

@@ -17,6 +17,7 @@ import {
 } from '../data/portraitPatchHashIndex';
 import { resolveLicensedRealPlayerPhoto } from '../data/playerPortraitRegistry';
 import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
+import { syncStoredPlayerNamesInPlace } from './storedPlayerNames';
 import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
 import { enforceOvrPotInvariantInPlace, getKboMinSalaryBillion } from '../data/v18Importer';
 import {
@@ -3076,6 +3077,12 @@ export function applyRosterPatchToCareerInPlace(
   if (touchedTeams.size > 0) {
     reconcileAllTeamsLineupPositionsInPlace(career);
   }
+
+  // 8) FA 입찰·이적 기록·뉴스 등에 따로 저장된 선수 이름도 새 이름으로 맞춤
+  syncStoredPlayerNamesInPlace(career, [
+    ...Object.entries(runtimeNameMap),
+    ...patch.players.flatMap((e): [string, string][] => (e.matchName && e.name ? [[e.matchName, e.name]] : [])),
+  ]);
 
   career.transactionLogs.unshift({
     id: `tx-roster-patch-${Date.now()}`,

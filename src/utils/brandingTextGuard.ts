@@ -169,8 +169,8 @@ function rebuildRenamePass(): void {
     const isEdited =
       !base || base.name !== cur.name || base.shortName !== cur.shortName || base.stadium !== cur.stadium;
     if (externalBase) {
-      if (!isEdited) continue;
-      edited.push(cur.name, cur.shortName, cur.stadium);
+      // 패치를 넣기 전에 저장된 가상 구단명도 현재 이름으로 보여주기 위해 아래 목록에는 모든 구단을 넣음
+      if (isEdited) edited.push(cur.name, cur.shortName, cur.stadium);
     }
     const add = (from: string | undefined, to: string, isAlias: boolean) => {
       const f = from?.trim();
@@ -205,7 +205,8 @@ function rebuildRenamePass(): void {
   renamePass = hasRename
     ? {
         re: new RegExp(
-          `(?<![가-힣A-Za-z0-9])(?:${[...map.keys()].sort((a, b) => b.length - a.length).map(toPattern).join('|')})`,
+          // 별칭이 같은 해외 구단('소프트뱅크 호크스', '클리블랜드 가디언즈')은 바꾸지 않음
+          `(?<![가-힣A-Za-z0-9])(?<!(?:소프트뱅크|클리블랜드)\\s?)(?:${[...map.keys()].sort((a, b) => b.length - a.length).map(toPattern).join('|')})`,
           'g'
         ),
         map,

@@ -350,6 +350,15 @@
 - 연봉이 공개되지 않은 방출 선수 2명은 추정 연봉(0.6억)이며 계약 메모에 표시됨. 미발표 보상선수는 발표 뒤 `REAL_2027_DEC24_DOMESTIC_TRANSFERS`에 추가 필요.
 - 테스트: `seasonReport20261226.test.ts`, `releasedMoves20261226.test.ts`.
 
+### 2026-12-26 · 패치 2026.12.26-6 · 로스터 패치 뒤 FA 입찰 화면에 가명이 남던 문제 수정
+
+- 원인: FA 협상·이적 기록·뉴스는 선수 이름을 따로 저장하는데, 로스터 패치는 선수 본인의 이름만 바꿨음.
+- `src/engine/storedPlayerNames.ts`의 `syncStoredPlayerNamesInPlace`가 저장된 이름을 현재 이름으로 맞춤. 로스터 패치 적용 직후와 세이브를 불러올 때 실행되어 이미 패치한 세이브도 고쳐짐.
+- 현재 다른 사람(선수·유망주·코치 등)이 쓰는 이름은 문장에서 바꾸지 않음. 계약 조건·입찰 내용은 건드리지 않음.
+- 통산 소속팀에 같은 구단이 두 번 나오던 문제: 새 외국인 데이터의 계약 종료 연도를 '떠난 해'로 보고 현재 구단을 한 번 더 붙였음. `leagueLifeEngine.ts`의 `mergeOngoingClubStintInPlace`가 한 줄로 정리(기존 세이브 포함, 방출 이력은 유지).
+- 로스터 패치 사용 중에도 패치 전에 저장된 가상 구단명·약칭·구장명을 현재 이름으로 표시(`brandingTextGuard.ts`의 `rebuildRenamePass`).
+- 테스트: `storedPlayerNames20261226.test.ts`, `clubHistoryNames20261226.test.ts`.
+
 ## 16. 프로젝트 인수인계 지시
 
 이 문서는 프로젝트의 개발 방향과 요구사항을 정의한다.
