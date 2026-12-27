@@ -625,6 +625,17 @@ function hashDraftRangeJitter(key: string): number {
   return h >>> 0;
 }
 
+/** 드래프트 화면에 보이는 후보 순서 (지금까지 알려진 예상 능력·잠재 기준) */
+export function compareDraftCandidatesForBoard(a: DraftCandidate, b: DraftCandidate): number {
+  const valueOf = (c: DraftCandidate) => {
+    const precise = c.scoutAccuracy === '정밀';
+    const ability = precise ? c.ability : (c.scoutedAbility ?? c.ability);
+    const potential = precise ? c.potential : (c.scoutedPotential ?? c.potential);
+    return potential * 0.65 + ability + (c.isTwoWay ? 10 : 0);
+  };
+  return valueOf(b) - valueOf(a);
+}
+
 /**
  * 신인 드래프트 후보/미합류 지명 신인의 예상 능력/잠재 범위 문자열 산출.
  * - 상위 10순위권: 비교적 좁은 예상 범위 (±4/±5 → 정밀 스카우트 시 ±2/±3)

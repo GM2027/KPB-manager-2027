@@ -16,7 +16,11 @@ import {
   X,
 } from 'lucide-react';
 import { audioManager } from '../audio/audioManager';
-import { getDraftCandidateDisplayRange, getRecommendedDraftCandidates } from '../data/draftPool';
+import {
+  compareDraftCandidatesForBoard,
+  getDraftCandidateDisplayRange,
+  getRecommendedDraftCandidates,
+} from '../data/draftPool';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { TEAM_UI_THEMES } from '../data/realKboHistories';
 import { getRookieDraftScheduleInfo } from '../engine/calendarEngine';
@@ -411,13 +415,7 @@ export const DraftBoardPanel: React.FC<DraftBoardPanelProps> = ({
         (c.scoutTag ?? '').toLowerCase().includes(normalizedSearch)
       );
     })
-    .sort((a, b) => {
-      const aAb = a.scoutAccuracy === '정밀' ? a.ability : (a.scoutedAbility ?? a.ability);
-      const aPot = a.scoutAccuracy === '정밀' ? a.potential : (a.scoutedPotential ?? a.potential);
-      const bAb = b.scoutAccuracy === '정밀' ? b.ability : (b.scoutedAbility ?? b.ability);
-      const bPot = b.scoutAccuracy === '정밀' ? b.potential : (b.scoutedPotential ?? b.potential);
-      return bPot * 0.65 + bAb + (b.isTwoWay ? 10 : 0) - (aPot * 0.65 + aAb + (a.isTwoWay ? 10 : 0));
-    });
+    .sort(compareDraftCandidatesForBoard);
   const rareTwoWayInPool = ds.candidates.filter((c) => c.isTwoWay);
 
   const myDraftPicks = ds.picks.filter((p) => p.teamId === career.playerTeamId);

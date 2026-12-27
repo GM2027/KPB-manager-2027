@@ -458,6 +458,11 @@
 - 스카우트 파견으로 발굴한 후보에 `previousLeagueClub`이 없어 직전 소속팀이 나오지 않던 오류 수정(`getScoutedPreviousClub`). 이미 발굴된 후보도 시장을 볼 때 채움.
 - 아시아쿼터 후보의 잘못 합쳐진 구단명 2건 정정. 테스트: `scoutedPreviousClub20261227.test.ts`.
 
+### 2026-12-27 · 패치 2026.12.27-24 · 국내외 스카우팅 네트워크 확장 수정
+
+- 공개 대상을 내부 번호 순서가 아니라 드래프트 화면 순서 상위 8명으로 변경(`getScoutNetworkTargets`, `compareDraftCandidatesForBoard` 공용). 공개된 선수 이름을 완료 메시지와 거래 기록에 표시.
+- 드래프트가 끝나 공개할 후보가 없으면 비용을 쓰지 않고 안내. 테스트: `scoutNetworkSpend20261227.test.ts`.
+
 ## 16. 프로젝트 인수인계 지시
 
 이 문서는 프로젝트의 개발 방향과 요구사항을 정의한다.

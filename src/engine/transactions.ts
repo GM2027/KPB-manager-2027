@@ -1,7 +1,8 @@
 import { addSeasonReportExpenseInPlace, archiveSeasonReportInPlace } from './seasonReportEngine';
 import { setPositionTrainingInPlace } from './playerDevelopmentEngine';
 import { applyPinnedOrder, getActiveLineupPins, syncLineupPinsToLineupInPlace } from './lineupPinEngine';
-import type { ContractIncentiveConditionCode } from '../types/kbo';
+import type {
+  DraftCandidate, ContractIncentiveConditionCode } from '../types/kbo';
 import { runAiStructuredLongTermExtensionsInPlace } from './longTermContractEngine';
 import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { isPlayerBlockedFromFirstTeamByRehab } from './injuryRehabEngine';
@@ -67,7 +68,7 @@ import {
   REAL_FA_COACH_SEEDS,
   toCoach,
 } from '../data/coachesData';
-import { createFreshDraftState } from '../data/draftPool';
+import { compareDraftCandidatesForBoard, createFreshDraftState } from '../data/draftPool';
 import { resolveCandidateHandedness, resolveForeignCandidateHandedness } from '../utils/handedness';
 import {
   CORPORATE_SPONSORS,
@@ -6991,10 +6992,18 @@ export function getOneTimeClubSpendStatus(career: CareerSave): {
   };
 }
 
+/** 스카우팅 네트워크 확장으로 공개할 드래프트 후보: 드래프트 화면 위쪽부터 아직 정밀 스카우팅하지 않은 8명 */
+export function getScoutNetworkTargets(career: CareerSave): DraftCandidate[] {
+  return career.draftState.candidates
+    .filter((c) => !c.draftedBy && c.scoutAccuracy !== '정밀')
+    .sort(compareDraftCandidatesForBoard)
+    .slice(0, 8);
+}
+
 export function executeOneTimeClubSpend(
   career: CareerSave,
   spendId: OneTimeSpendDef['id']
-): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
+): { nextCareer: CareerSave; backupSnapshot: CareerSave; resultNote?: string } {
   if (career.finances.cashBalanceBillion === null) {
     throw new Error('먼저 구단 기본 운영자금을 편성하세요.');
   }
@@ -7005,6 +7014,12 @@ export function executeOneTimeClubSpend(
   const def = ONE_TIME_SPEND_OPTIONS.find((o) => o.id === spendId);
   if (!def) {
     throw new Error('유효하지 않은 자금 지출 항목입니다.');
+  }
+  // 드래프트가 끝나 공개할 후보가 없으면 비용을 쓰지 않도록 막음
+  if (spendId === 'SCOUT' && getScoutNetworkTargets(career).length === 0) {
+    throw new Error(
+      '지금은 새로 공개할 드래프트 후보가 없어 실행할 수 없습니다. 비용은 나가지 않았으며, 다음 드래프트 후보가 등록된 뒤 이용해 주세요.'
+    );
   }
   if (career.finances.cashBalanceBillion < def.costBillion) {
     throw new Error(
@@ -7028,6 +7043,7 @@ export function executeOneTimeClubSpend(
   next.finances.oneTimeSpendLastKey = `${next.season}:${next.phase}:${next.gamesPlayed}`;
 
   const myTeam = next.playerTeamId;
+  let resultNote: string | undefined;
   const activeRoster = Object.values(next.players).filter(
     (p) =>
       p.teamId === myTeam &&
@@ -7057,14 +7073,13 @@ export function executeOneTimeClubSpend(
     }
   } else if (spendId === 'SCOUT') {
     next.teams[myTeam].popularity = Math.min(100, next.teams[myTeam].popularity + 2);
-    const unscouted = next.draftState.candidates
-      .filter((c) => !c.draftedBy && c.scoutAccuracy !== '정밀')
-      .slice(0, 8);
-    for (const c of unscouted) {
+    const targets = getScoutNetworkTargets(next);
+    for (const c of targets) {
       c.scoutAccuracy = '정밀';
       c.scoutedAbility = c.ability;
       c.scoutedPotential = c.potential;
     }
+    resultNote = `드래프트 후보 ${targets.length}명 정밀 스카우팅 완료: ${targets.map((c) => c.name).join(', ')}`;
   } else if (spendId === 'ANALYTICS') {
     const core3 = activeRoster
       .filter((p) => p.rosterTier === '1군' && p.form < 2)
@@ -7189,12 +7204,12 @@ export function executeOneTimeClubSpend(
     type: '재정',
     teamId: myTeam,
     summary: `구단 자금 집행: ${def.name} (-${def.costBillion}억 원)`,
-    detail: `${def.effectSummary}${repDef ? ` · 신규 프로그램 [${repDef.name}] 교체 편성` : ''}`,
+    detail: `${def.effectSummary}${resultNote ? ` · ${resultNote}` : ''}${repDef ? ` · 신규 프로그램 [${repDef.name}] 교체 편성` : ''}`,
   });
 
   next.version = bumpVersion(next.version);
   next.updatedAt = new Date().toISOString();
-  return { nextCareer: next, backupSnapshot };
+  return { nextCareer: next, backupSnapshot, resultNote };
 }
 
 export function payUnpaidObligation(

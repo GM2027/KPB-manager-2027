@@ -250,11 +250,11 @@ export const FinancesSavesView: React.FC<FinancesSavesViewProps> = ({
 
   const handleOneTimeSpend = (spendId: OneTimeSpendDef['id']) => {
     try {
-      const { nextCareer, backupSnapshot } = executeOneTimeClubSpend(career, spendId);
+      const { nextCareer, backupSnapshot, resultNote } = executeOneTimeClubSpend(career, spendId);
       onUpdateCareer(nextCareer, backupSnapshot);
       setNotice({
         type: 'ok',
-        text: '구단 자금 집행이 완료되었습니다. 사용한 프로그램은 새 프로그램으로 교체되었습니다.',
+        text: `${resultNote ? `${resultNote} ([드래프트]에서 좁아진 예상 범위를 확인하세요) · ` : ''}구단 자금 집행이 완료되었습니다. 사용한 프로그램은 새 프로그램으로 교체되었습니다.`,
       });
     } catch (err) {
       setNotice({ type: 'err', text: err instanceof Error ? err.message : '자금 집행 오류' });

@@ -602,7 +602,7 @@ export const ONE_TIME_SPEND_OPTIONS: OneTimeSpendDef[] = [
     id: 'SCOUT',
     name: '국내외 스카우팅 네트워크 확장',
     costBillion: 10,
-    effectSummary: '구단 인기도 +2 · 드래프트 상위 유망주 8명 정밀 스카우팅 자동 해금',
+    effectSummary: '구단 인기도 +2 · 드래프트 화면 상위 유망주 8명 정밀 스카우팅 (예상 능력·잠재 범위가 좁아짐)',
   },
   {
     id: 'ANALYTICS',

@@ -9561,6 +9561,8 @@ export function getFinancialInvestmentRecommendations(
 
   const activeSpends = getActiveOneTimeSpendOptions(career.finances.activeSpendOfferIds);
   for (const sp of activeSpends) {
+    // 공개할 드래프트 후보가 없으면 실행할 수 없으므로 추천하지 않음
+    if (sp.id === 'SCOUT' && !career.draftState.candidates.some((c) => !c.draftedBy && c.scoutAccuracy !== '정밀')) continue;
     const canAfford = cash !== null && cash >= sp.costBillion;
     let score = 58 + (canAfford ? 16 : -10);
     if ((sp.id === 'FAN_FEST' || sp.id === 'BRAND_CAMPAIGN') && fanSentiment < 68) score += 16;
