@@ -16,7 +16,7 @@ import {
   resolveMlbPosting,
 } from '../engine/transactions';
 import { advanceCalendarToDate } from '../engine/calendarAdvanceEngine';
-import { getPostingReapplyDate, getPostingWindow, isNewRulePosting } from '../engine/postingRules';
+import { getPostingReapplyDate, getPostingWindow, isNewRulePosting, isPostingFeeUsableNow } from '../engine/postingRules';
 import { CareerSave } from '../types/kbo';
 import { DraftBoardPanel } from './DraftBoardPanel';
 import { getMlbClubMeta, MlbTeamLogo } from './MlbTeamLogo';
@@ -204,7 +204,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
       setNotice(null);
       const { nextCareer, backupSnapshot } = resolveMlbPosting(career, postingId, offerIdx);
       onUpdateCareer(nextCareer, backupSnapshot);
-      setNotice(offerIdx === null ? '협상을 마쳤습니다. 선수는 우리 구단에 남습니다.' : 'MLB 포스팅 이적 계약 승인 완료 — 아래 정산 버튼으로 구단 자금에 편입할 수 있습니다.');
+      setNotice(offerIdx === null ? '협상을 마쳤습니다. 선수는 우리 구단에 남습니다.' : '포스팅 이적 계약 승인 완료 — 이적료는 다음 시즌 운영 예산에 자동으로 더해집니다.');
     } catch (err) {
       setNotice(err instanceof Error ? err.message : '포스팅 처리 오류');
     }
@@ -634,7 +634,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                 <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 leading-snug">
                   <li>• 대상: <strong>1군 등록 7시즌(1,015일)</strong> 충족 · 구단 보유 계약 선수</li>
                   <li>• 방식: <strong>구단 승인 필수</strong> · 공시 후 30일 협상 · 메이저·마이너 계약 가능</li>
-                  <li>• 이적료: 계약 성사 시 구단이 받음 (마이너 계약은 계약금의 25%)</li>
+                  <li>• 이적료: 계약 성사 시 구단이 받아 다음 시즌부터 사용 (마이너 계약은 계약금의 25%)</li>
                   <li>• 실패: 원소속 구단 복귀 · 다음 해 11월 1일부터 재신청</li>
                   <li>• 복귀 규정: 국내 복귀 시 <strong>원소속 구단 단독 복귀권</strong> 적용</li>
                 </ul>
@@ -783,6 +783,10 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                             ) ? (
                             <span className="font-mono-stats font-bold text-slate-400">
                               동일 선수 이적료 기정산 (중복 수령 불가)
+                            </span>
+                          ) : !isPostingFeeUsableNow(career, rec) ? (
+                            <span className="font-mono-stats font-bold text-emerald-700 dark:text-emerald-400">
+                              다음 시즌 운영 예산에 자동 편입 예정 (+{estimatedKrwBillion.toFixed(2)}억 원)
                             </span>
                           ) : (
                             <button

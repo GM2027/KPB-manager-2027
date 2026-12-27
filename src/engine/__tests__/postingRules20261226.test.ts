@@ -116,9 +116,33 @@ const major = offered(90, '메이저계약');
   const signed = resolveMlbPosting(major, major.postingRecords[0].id, 0).nextCareer;
   assert.equal(signed.players[starA.id].rosterTier, '해외이적');
   assert.ok(headlines(signed)[0].includes('진출 확정'));
-  const cash = signed.finances.cashBalanceBillion ?? 0;
-  const paid = claimPostingFeeToCash(signed, signed.postingRecords[0].id).nextCareer;
-  assert.ok(paid.postingRecords[0].fundsClaimedToCash && (paid.finances.cashBalanceBillion ?? 0) > cash, '이적료 지급');
+  // 이적료는 이번 시즌에 쓰지 않고, 새 시즌 예산 배정 뒤에 자동으로 더해져 다음 시즌에 쓴다
+  assert.throws(() => claimPostingFeeToCash(signed, signed.postingRecords[0].id), /다음 시즌 운영 예산/);
+  const fee = Number(((signed.postingRecords[0].feePaidUsd * 1350) / 100_000_000).toFixed(2));
+  assert.ok(fee > 0);
+  const near = (a: number | null, b: number, msg: string) => assert.ok(Math.abs((a ?? 0) - b) < 0.02, `${msg}: ${a} / ${b}`);
+  const noFee = structuredClone(signed);
+  noFee.postingRecords[0].feePaidUsd = 0;
+  const plain = enterNextSeasonOffseason(noFee).nextCareer;
+  const rolled = enterNextSeasonOffseason(signed).nextCareer;
+  near(rolled.finances.cashBalanceBillion, (plain.finances.cashBalanceBillion ?? 0) + fee, '새 시즌 자금에 이적료 추가');
+  assert.equal(rolled.finances.postingRevenueBillion, fee, '새 시즌 수입으로 기록');
+  assert.equal(rolled.clubFinances?.['한화']?.cashBalanceBillion, rolled.finances.cashBalanceBillion);
+  const paidRec = rolled.postingRecords.find((r) => r.playerId === starA.id)!;
+  assert.ok(paidRec.fundsClaimedToCash);
+  assert.throws(() => claimPostingFeeToCash(rolled, paidRec.id), /이미/, '중복 수령 불가');
+  // 이전 버전에서 먼저 편입해 둔 세이브: 남은 금액이 반환되지 않고 새 시즌으로 이월
+  const early = structuredClone(signed);
+  early.finances.cashBalanceBillion = (early.finances.cashBalanceBillion ?? 0) + fee;
+  early.postingRecords[0].fundsClaimedToCash = true;
+  early.postingRecords[0].convertedCashBillion = fee;
+  near(enterNextSeasonOffseason(early).nextCareer.finances.cashBalanceBillion, (plain.finances.cashBalanceBillion ?? 0) + fee, '먼저 편입한 이적료 이월');
+  // 이미 다 써 버린 이적료는 다시 주지 않음
+  const spent = structuredClone(early);
+  spent.finances.cashBalanceBillion = 0;
+  const spentPlain = structuredClone(noFee);
+  spentPlain.finances.cashBalanceBillion = 0;
+  near(enterNextSeasonOffseason(spent).nextCareer.finances.cashBalanceBillion, enterNextSeasonOffseason(spentPlain).nextCareer.finances.cashBalanceBillion ?? 0, '쓴 금액은 이월 없음');
   assert.throws(() => submitMlbPosting(signed, starB.id), /이적 한도\(1명\)/, '1명이 이적하면 같은 오프시즌 추가 불가');
   assert.equal(getPostingRolloverBlocker(signed), null);
 }

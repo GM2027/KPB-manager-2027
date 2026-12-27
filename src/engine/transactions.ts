@@ -14,7 +14,9 @@ import {
   getMlbPostingCycleSeason,
   getPostingRolloverBlocker,
   isNewRulePosting,
+  getPostingRecordCycle,
   isPostedPlayerStillAbroad,
+  isPostingFeeUsableNow,
 } from './postingRules';
 export {
   calculateMinorPostingFeeUsd,
@@ -179,6 +181,7 @@ import {
   PitcherStats,
   Player,
   Position,
+  PostingRecord,
   RosterTier,
   SeasonAwards,
   TeamId,
@@ -6344,7 +6347,7 @@ export function resolveMlbPosting(
         date: postingDate,
         category: 'MLB소식',
         headline: `[APB 진출 확정] ${KBO_TEAMS[fromTeamId].shortName} ${p.name}, ${offer.mlbTeam} ${minorLabel}${offer.years}년 $${offer.guaranteedUsdMillions}M 계약!`,
-        body: `${p.name}(${p.position}) 선수가 포스팅 시스템을 통해 ${offer.mlbTeam} 입단을 확정 지었습니다. 구단은 이적료 $${offer.postingFeeUsd.toLocaleString()}를 수령하게 됩니다.`,
+        body: `${p.name}(${p.position}) 선수가 포스팅 시스템을 통해 ${offer.mlbTeam} 입단을 확정 지었습니다. 구단은 이적료 $${offer.postingFeeUsd.toLocaleString()}를 받아 다음 시즌 운영 예산에 더합니다.`,
         teamId: fromTeamId,
         isHighlight: true,
         fanSentimentImpact: 3,
@@ -6357,7 +6360,7 @@ export function resolveMlbPosting(
       type: '포스팅',
       teamId: next.playerTeamId,
       summary: `${rec.playerName} → ${offer.mlbTeam} ${minorLabel}계약 승인 (${offer.years}년 $${offer.guaranteedUsdMillions}M · 이적료 $${offer.postingFeeUsd.toLocaleString()})`,
-      detail: '외화 이적료 정산 버튼을 누르면 환산 원화가 구단 운영 자금에 즉시 편입됩니다.',
+      detail: '이적료는 원화로 환산되어 다음 시즌 운영 예산에 자동으로 더해집니다.',
     });
   }
 
@@ -6387,6 +6390,9 @@ export function claimPostingFeeToCash(
   if (rec.fundsClaimedToCash) {
     throw new Error('이미 구단 운영 자금으로 정산 완료된 이적료입니다.');
   }
+  if (!isPostingFeeUsableNow(next, rec)) {
+    throw new Error('포스팅 이적료는 다음 시즌 운영 예산이 배정될 때 자동으로 더해집니다.');
+  }
   const recYear = rec.requestedDate?.slice(0, 4) ?? String(next.season);
   const alreadyClaimedForPlayer = next.postingRecords.some(
     (r) =>
@@ -6415,8 +6421,17 @@ export function claimPostingFeeToCash(
     next.finances.startingCashBillion = baseCash;
   }
 
+  depositPostingFeeInPlace(next, rec, getCareerCurrentIsoDate(next));
+
+  next.version = bumpVersion(next.version);
+  next.updatedAt = new Date().toISOString();
+  return { nextCareer: next, backupSnapshot };
+}
+
+/** 포스팅 이적료를 원화로 환산해 현재 시즌 구단 자금·수입에 더함 */
+function depositPostingFeeInPlace(next: CareerSave, rec: PostingRecord, dateIso: string): void {
   const convertedBillion = Number(((rec.feePaidUsd * 1350) / 100_000_000).toFixed(2));
-  next.finances.cashBalanceBillion = Number((next.finances.cashBalanceBillion + convertedBillion).toFixed(2));
+  next.finances.cashBalanceBillion = Number(((next.finances.cashBalanceBillion ?? 0) + convertedBillion).toFixed(2));
   if (next.finances.cashBalanceBillion >= 0) {
     next.finances.spendingFrozenReason = null;
     next.finances.cumulativeDeficitBillion = 0;
@@ -6426,22 +6441,64 @@ export function claimPostingFeeToCash(
 
   rec.fundsClaimedToCash = true;
   rec.convertedCashBillion = convertedBillion;
-  autoSettleUnpaidObligationsInPlace(next, { dateIso: getCareerCurrentIsoDate(next) });
+  autoSettleUnpaidObligationsInPlace(next, { dateIso });
 
   next.transactionLogs.unshift({
-    id: `tx-post-cash-${Date.now()}`,
-    date: getCareerCurrentIsoDate(next),
+    id: `tx-post-cash-${rec.id}-${Date.now()}`,
+    date: dateIso,
     type: '재정',
     teamId: next.playerTeamId,
     summary: `APB 포스팅 이적료 자금 편입: ${rec.playerName} (+${convertedBillion.toFixed(2)}억 원)`,
     detail: `$${rec.feePaidUsd.toLocaleString()} × 1,350원 환산 정산 · 시설 투자/FA 영입/미지급금 상환 사용 가능`,
   });
-
-  next.version = bumpVersion(next.version);
-  next.updatedAt = new Date().toISOString();
-  return { nextCareer: next, backupSnapshot };
 }
 
+/**
+ * 시즌 전환 전: 이번 오프시즌에 이미 자금으로 편입한 포스팅 이적료 중 아직 남은 금액을 모기업 반환 대상에서 분리
+ * (이전 버전에서 '구단 자금 편입'을 먼저 누른 세이브 호환)
+ */
+function withholdClaimedPostingFeesInPlace(next: CareerSave, finishedSeason: number): number {
+  const cash = next.finances.cashBalanceBillion;
+  if (cash === null || cash <= 0) return 0;
+  const claimed = next.postingRecords
+    .filter(
+      (r) =>
+        r.teamId === next.playerTeamId &&
+        r.status === '계약성사' &&
+        r.fundsClaimedToCash &&
+        getPostingRecordCycle(r) === finishedSeason
+    )
+    .reduce((s, r) => s + Math.max(0, r.convertedCashBillion ?? 0), 0);
+  const kept = Number(Math.min(cash, claimed).toFixed(2));
+  if (kept > 0) next.finances.cashBalanceBillion = Number((cash - kept).toFixed(2));
+  return kept;
+}
+
+/** 시즌 전환 후: 새 시즌 예산에 포스팅 이적료를 더함 (미정산분 자동 편입 + 이미 편입했던 잔액 이월) */
+function creditPostingFeesToNewSeasonInPlace(next: CareerSave, carriedBillion: number): void {
+  if (next.finances.cashBalanceBillion === null) return;
+  const dateIso = getCareerCurrentIsoDate(next);
+  if (carriedBillion > 0) {
+    next.finances.cashBalanceBillion = Number((next.finances.cashBalanceBillion + carriedBillion).toFixed(2));
+    next.transactionLogs.unshift({
+      id: `tx-post-carry-${next.season}-${Date.now()}`,
+      date: dateIso,
+      type: '재정',
+      teamId: next.playerTeamId,
+      summary: `APB 포스팅 이적료 ${next.season}시즌 이월 (+${carriedBillion.toFixed(2)}억 원)`,
+      detail: '지난 오프시즌에 편입한 이적료 중 남은 금액을 새 시즌 운영 예산에 더했습니다.',
+    });
+  }
+  const paidKeys = new Set<string>();
+  const keyOf = (r: PostingRecord) => `${r.playerId}::${getPostingRecordCycle(r)}`;
+  for (const r of next.postingRecords) if (r.fundsClaimedToCash) paidKeys.add(keyOf(r));
+  for (const r of next.postingRecords) {
+    if (r.teamId !== next.playerTeamId || r.status !== '계약성사' || r.fundsClaimedToCash || r.feePaidUsd <= 0) continue;
+    if (paidKeys.has(keyOf(r))) continue;
+    paidKeys.add(keyOf(r));
+    depositPostingFeeInPlace(next, r, dateIso);
+  }
+}
 function ensureFinanceSubfields(career: CareerSave): void {
   if (career.finances.ticketRevenueBillion === undefined) career.finances.ticketRevenueBillion = 0;
   if (career.finances.uniformRevenueBillion === undefined) career.finances.uniformRevenueBillion = 0;
@@ -7968,6 +8025,7 @@ export function advanceToNextSeason(
 
   // 시즌 운영 예산제: 결산 → 잔여 예산 모기업 반환 → 차기 예산 산정·배정 (전 구단 동일 규칙, 시즌 손익 초기화 이전)
   // 기존 세이브의 누적 현금도 이 시점에 새 예산 체계로 전환된다. (미지급 의무·계약·시설은 보존)
+  const carriedPostingFeeBillion = withholdClaimedPostingFeesInPlace(next, finishedSeasonNum);
   if (next.finances.cashBalanceBillion !== null) {
     const budgetRanking = finishedStandings.map((r) => r.teamId);
     const userBudgetRec = settleAndAllocateSeasonBudgetsInPlace(
@@ -8043,6 +8101,7 @@ export function advanceToNextSeason(
   next.finances.oneTimeSpendSeasonCount = 0;
   next.finances.oneTimeSpendLastKey = undefined;
   next.finances.usedSpendOfferIds = [];
+  creditPostingFeesToNewSeasonInPlace(next, carriedPostingFeeBillion);
   resetClubFinancesForNewSeasonInPlace(next, nextSeasonNum);
   next.totalRegularGames = activeTeams.length === 11 ? 140 : 144;
   next.schedule = generateRegularSeasonSchedule(

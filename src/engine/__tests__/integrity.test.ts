@@ -1110,6 +1110,13 @@ function runAllTests() {
     /해외 진출|계약이 성사|중복/,
     'Duplicate submitMlbPosting after signing must throw'
   );
+  assert.throws(
+    () => claimPostingFeeToCash(acceptedPost, acceptedPost.postingRecords[0].id),
+    /다음 시즌/,
+    'Posting fee is usable only from the next season'
+  );
+  acceptedPost.season += 1;
+  acceptedPost.offseasonRolledOverSeason = acceptedPost.season;
   const preClaimCash = acceptedPost.finances.cashBalanceBillion!;
   const afterClaimCash = claimPostingFeeToCash(
     acceptedPost,

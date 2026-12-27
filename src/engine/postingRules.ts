@@ -28,6 +28,15 @@ export function getPostingRecordCycle(rec: PostingRecord): number {
   return typeof rec.cycleSeason === 'number' ? rec.cycleSeason : Number(rec.requestedDate?.slice(0, 4) ?? NaN);
 }
 
+/**
+ * 포스팅 이적료를 지금 구단 자금으로 쓸 수 있는지.
+ * 이적이 성사된 시즌의 남은 자금은 시즌 전환 때 모기업에 반환되므로, 이적료는 다음 시즌 예산 배정 뒤에 편입한다.
+ */
+export function isPostingFeeUsableNow(career: PostingCareerView, rec: PostingRecord): boolean {
+  if (career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason === career.season) return true;
+  return !(getPostingRecordCycle(rec) >= career.season);
+}
+
 /** 새 규정으로 만든 기록인지. 이전 세이브의 기록은 종전 방식 그대로 처리한다 */
 export function isNewRulePosting(rec: PostingRecord): boolean {
   return rec.rulesVersion === POSTING_RULES_VERSION;
