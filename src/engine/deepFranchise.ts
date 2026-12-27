@@ -1623,6 +1623,14 @@ export function hasUsedIntensiveRehabToday(career: CareerSave, p: Player): boole
   );
 }
 
+/** 집중 재활 1회로 줄일 수 있는 일수. 부상 1건당 전체 기간의 30%(최소 4일)까지만 단축 가능 */
+export function getIntensiveRehabCutDays(p: Player): number {
+  const inj = p.injury;
+  if (!inj) return 0;
+  const limit = Math.max(4, Math.round(inj.daysTotal * 0.3));
+  return Math.max(0, Math.min(5, inj.daysRemaining - 1, limit - (inj.intensiveRehabDaysCut ?? 0)));
+}
+
 export function decideMedicalReturn(
   career: CareerSave,
   playerId: string,
@@ -1668,13 +1676,18 @@ export function decideMedicalReturn(
     if (hasUsedIntensiveRehabToday(next, p)) {
       throw new Error(`${p.name} 선수는 오늘 집중 재활을 이미 받았습니다. 집중 재활은 선수당 하루 1번만 가능합니다.`);
     }
+    const cutDays = getIntensiveRehabCutDays(p);
+    if (cutDays <= 0) {
+      throw new Error(`${p.name} 선수는 이번 부상에서 집중 재활로 줄일 수 있는 기간(전체의 30%)을 모두 사용했습니다. 남은 ${p.injury.daysRemaining}일은 자연 회복이 필요합니다.`);
+    }
     const rehabCost = 1.2;
     if ((next.finances.cashBalanceBillion ?? 0) < rehabCost) {
       throw new Error(`집중 재활 승인 비용(${rehabCost}억 원)이 부족합니다.`);
     }
     next.finances.cashBalanceBillion = Number(((next.finances.cashBalanceBillion ?? 0) - rehabCost).toFixed(2));
     next.finances.seasonExpenseBillion = Number((next.finances.seasonExpenseBillion + rehabCost).toFixed(2));
-    p.injury.daysRemaining = Math.max(1, p.injury.daysRemaining - 5);
+    p.injury.daysRemaining -= cutDays;
+    p.injury.intensiveRehabDaysCut = (p.injury.intensiveRehabDaysCut ?? 0) + cutDays;
     p.injury.lastIntensiveRehab = {
       date: getCurrentCareerDate(next).isoDate,
       daysRemaining: p.injury.daysRemaining,

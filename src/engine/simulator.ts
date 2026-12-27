@@ -1,3 +1,4 @@
+import { pickInjuryKind } from '../data/injuryCatalog';
 import { advanceTeamDevelopmentInPlace } from './playerDevelopmentEngine';
 import { legacyFnv } from '../data/legacyNameSeeds';
 import {
@@ -2482,21 +2483,17 @@ function simulateSingleGame(
     if (!p || p.injury) continue;
     const sevRoll = rng.next();
     const severity: InjurySeverity = sevRoll < 0.72 ? '경미' : sevRoll < 0.94 ? '보통' : '장기';
-    const days =
-      severity === '경미' ? rng.int(2, 6) : severity === '보통' ? rng.int(10, 21) : rng.int(28, 50);
-    const desc =
-      severity === '경미'
-        ? '경기 중 타박상 및 근육 경련'
-        : severity === '보통'
-        ? '주루·수비 중 햄스트링 손상'
-        : '경기 중 발목·무릎 인대 손상';
     const injId = `inj-ig-r${round}-${p.id}`;
+    const kind = pickInjuryKind('타자', severity, hashSeasonDiversity(`${career.season}-${injId}`));
+    const days = rng.int(kind.minDays, kind.maxDays);
+    const desc = kind.description;
     p.injury = {
       id: injId,
       playerId: p.id,
       playerName: p.name,
       teamId: p.teamId,
       description: desc,
+      bodyPart: kind.bodyPart,
       severity,
       daysTotal: days,
       daysRemaining: days,
@@ -2572,29 +2569,22 @@ function simulateSingleGame(
     if (rng.next() < baseProb) {
       const sevRoll = rng.next();
       const severity: InjurySeverity = sevRoll < 0.68 ? '경미' : sevRoll < 0.93 ? '보통' : '장기';
-      const rawDays =
-        severity === '경미' ? rng.int(2, 7) : severity === '보통' ? rng.int(10, 24) : rng.int(32, 60);
-      const days = Math.max(1, Math.round(rawDays * trainerEffect.injuryDaysMult));
-      const desc =
-        p.role === '투수'
-          ? severity === '경미'
-            ? '전완부 근육 긴장'
-            : severity === '보통'
-            ? '어깨 염증'
-            : '팔꿈치 인대 손상'
-          : severity === '경미'
-          ? '가벼운 햄스트링 불편감'
-          : severity === '보통'
-          ? '내복사근 손상'
-          : '발목 인대 파열';
-
       const injId = `inj-r${round}-${p.id}`;
+      const kind = pickInjuryKind(
+        p.role === '투수' ? '투수' : '타자',
+        severity,
+        hashSeasonDiversity(`${career.season}-${injId}`)
+      );
+      const rawDays = rng.int(kind.minDays, kind.maxDays);
+      const days = Math.max(1, Math.round(rawDays * trainerEffect.injuryDaysMult));
+      const desc = kind.description;
       p.injury = {
         id: injId,
         playerId: p.id,
         playerName: p.name,
         teamId: p.teamId,
         description: desc,
+        bodyPart: kind.bodyPart,
         severity,
         daysTotal: days,
         daysRemaining: days,

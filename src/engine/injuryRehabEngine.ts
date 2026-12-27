@@ -27,13 +27,14 @@ export const REHAB_STAGES: Array<{ stage: RehabStageNumber; label: RehabStageLab
 export function inferInjuryBodyPart(description: string): InjuryBodyPart {
   const d = description || '';
   if (/(어깨|회전근|견갑)/.test(d)) return '어깨';
-  if (/(팔꿈치|인대|전완|토미)/.test(d)) return '팔꿈치';
+  if (/(팔꿈치|전완|토미)/.test(d)) return '팔꿈치';
   if (/(허리|요추|등)/.test(d)) return '허리';
   if (/(햄스트링|허벅지|대퇴)/.test(d)) return '햄스트링';
   if (/(무릎|십자|연골)/.test(d)) return '무릎';
   if (/(발목|종아리|아킬레스|발)/.test(d)) return '발목';
   if (/(손목|손가락|손바닥|손등|물집)/.test(d)) return '손목·손가락';
   if (/(옆구리|내복사근|복근|늑골)/.test(d)) return '내복사근';
+  if (/인대/.test(d)) return '팔꿈치';
   return '근육 피로';
 }
 

@@ -519,6 +519,8 @@ export interface InjuryRecord {
   rushedReturn?: boolean;
   /** 마지막 집중 재활 실시일과 그 직후 잔여일수 (선수당 하루 1번 제한용) */
   lastIntensiveRehab?: { date: string; daysRemaining: number };
+  /** 이번 부상에서 집중 재활로 줄인 누적 일수 (단축 한도 계산용) */
+  intensiveRehabDaysCut?: number;
   /** 7단계 부상 재활 세부 상태 */
   bodyPart?: InjuryBodyPart;
   rehabStage?: RehabStageNumber;

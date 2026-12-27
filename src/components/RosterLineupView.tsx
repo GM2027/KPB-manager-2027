@@ -29,6 +29,7 @@ import {
   buildPitchRepertoire,
   changePlayerUniformNumber,
   decideMedicalReturn,
+  getIntensiveRehabCutDays,
   hasUsedIntensiveRehabToday,
   setTeamCaptain,
 } from '../engine/deepFranchise';
@@ -4295,6 +4296,8 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                 const canEarly = !readyForActivation && progress >= 60;
                 const waitingFinalDays = !readyForActivation && inj.daysRemaining <= 1;
                 const rehabUsedToday = !readyForActivation && !waitingFinalDays && hasUsedIntensiveRehabToday(career, p);
+                const rehabCutDays = getIntensiveRehabCutDays(p);
+                const rehabLimitReached = !readyForActivation && !waitingFinalDays && !rehabUsedToday && rehabCutDays <= 0;
                 return (
                   <div key={p.id} className="py-3.5 space-y-2.5 text-xs">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -4440,13 +4443,15 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                             </button>
                             <button
                               type="button"
-                              disabled={waitingFinalDays || rehabUsedToday}
+                              disabled={waitingFinalDays || rehabUsedToday || rehabLimitReached}
                               title={
                                 waitingFinalDays
                                   ? `${inj.daysRemaining}일 뒤 7단계(1군 복귀 가능)에 도달합니다`
                                   : rehabUsedToday
                                     ? '집중 재활은 선수당 하루 1번만 가능합니다'
-                                    : undefined
+                                    : rehabLimitReached
+                                      ? '집중 재활은 부상 1건당 전체 기간의 30%까지만 줄일 수 있습니다'
+                                      : undefined
                               }
                               onClick={() => {
                                 try {
@@ -4463,7 +4468,9 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                                 ? `${inj.daysRemaining}일 뒤 복귀 가능`
                                 : rehabUsedToday
                                   ? '오늘 집중 재활 완료'
-                                  : `집중 재활 (-${Math.min(5, inj.daysRemaining - 1)}일 · 1.2억)`}
+                                  : rehabLimitReached
+                                    ? '집중 재활 한도 도달'
+                                    : `집중 재활 (-${rehabCutDays}일 · 1.2억)`}
                             </button>
                           </>
                         )}
