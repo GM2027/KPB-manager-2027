@@ -1,6 +1,7 @@
 import { getRequiredFaSeasons } from '../data/faServiceTime';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
 import { collectUsedPlayerNames, pickVirtualForeignName } from '../data/virtualForeignNames';
+import { evaluateOverseasRecord, OVERSEAS_RECORD_MIN_SCORE } from './overseasRecord';
 import {
   calculateMlbPostingFeeUsd,
   getPostingNegotiationDates,
@@ -2916,9 +2917,9 @@ export function processSeriesEventsAndComplaints(
             !p.overseasTrainingLocation &&
             !isPlayerActiveFaStatus(p) &&
             Math.max(p.serviceYears ?? 0, Math.floor((p.registrationDays ?? 0) / 145)) >= 7 &&
-            (p.ability >= 85 || (p.overseasInterest === '적극희망' && p.ability >= 84)) &&
             p.age >= 24 &&
             p.age <= 30 &&
+            evaluateOverseasRecord(p, next.season).isGood &&
             !p.postingRequested &&
             !hasPlayerAttemptedMlbPosting(next, p)
         );
@@ -8956,37 +8957,6 @@ export function simulateMlbExportsAndOtherClubNews(
   }
 }
 
-function getRecentMlbStatScoreForAiPosting(p: Player): number {
-  if (p.role === '타자') {
-    const s = p.stats as BatterStats;
-    const pa = s.PA ?? 0;
-    if (pa < 120) return 0;
-    const ab = Math.max(1, s.AB ?? 0);
-    const avg = (s.H ?? 0) / ab;
-    const obp = ((s.H ?? 0) + (s.BB ?? 0) + (s.HBP ?? 0)) / Math.max(1, pa);
-    const tb =
-      s.TB ?? (s.H ?? 0) + (s.B2 ?? 0) + (s.B3 ?? 0) * 2 + (s.HR ?? 0) * 3;
-    const ops = obp + tb / ab;
-    let delta = 0;
-    if (ops >= 0.92) delta += 4;
-    else if (ops >= 0.85) delta += 2;
-    else if (ops < 0.74) delta -= 4;
-    if (avg >= 0.31 || (s.HR ?? 0) >= 24) delta += 1;
-    return delta;
-  }
-  const s = p.stats as PitcherStats;
-  const outs = s.outs ?? 0;
-  if (outs < 120) return 0;
-  const ip = outs / 3;
-  const era = ((s.ER ?? 0) * 9) / Math.max(1, ip);
-  let delta = 0;
-  if (era <= 2.75) delta += 4;
-  else if (era <= 3.35) delta += 2;
-  else if (era >= 4.4) delta -= 4;
-  if ((s.W ?? 0) >= 13 || (s.SV ?? 0) >= 28) delta += 1;
-  return delta;
-}
-
 export function processOffseasonOtherClubMlbPostings(
   next: CareerSave,
   rng: SeededRng,
@@ -9017,6 +8987,8 @@ export function processOffseasonOtherClubMlbPostings(
       countTeamPosting(r.teamId);
     }
   }
+  // 해외 구단과 마찬가지로 최근 3시즌 성적만 본다
+  const recordScoreOf = (p: Player) => evaluateOverseasRecord(p, seasonKey).score;
   const candidates = Object.values(next.players)
     .filter((p) => {
       if (
@@ -9042,18 +9014,17 @@ export function processOffseasonOtherClubMlbPostings(
       if (isAboutToHitFa) return false;
 
       if (p.age < 24 || p.age > 31) return false;
-      if (p.ability < 83 && !(p.ability >= 82 && p.potential >= 88)) return false;
+      const score = recordScoreOf(p);
+      if (score < OVERSEAS_RECORD_MIN_SCORE) return false;
 
-      const statDelta = getRecentMlbStatScoreForAiPosting(p);
       const ageAdj = p.age <= 27 ? 2 : p.age >= 30 ? -1 : 0;
       const interestAdj =
         p.overseasInterest === '적극희망' ? 3 : p.overseasInterest === '관심' ? 1 : 0;
-      return p.ability + statDelta + ageAdj + interestAdj >= 85;
+      return score + ageAdj + interestAdj >= 85;
     })
     .sort((a, b) => {
       const scoreOf = (p: Player) =>
-        p.ability +
-        getRecentMlbStatScoreForAiPosting(p) +
+        recordScoreOf(p) +
         (p.overseasInterest === '적극희망' ? 3 : p.overseasInterest === '관심' ? 1 : 0) +
         (p.age <= 27 ? 2 : 0);
       return scoreOf(b) - scoreOf(a);
@@ -9068,11 +9039,10 @@ export function processOffseasonOtherClubMlbPostings(
     if (aiPostingAttempts >= postingLimit) break;
     const fromTeamId = target.teamId;
     if (isTeamPostingFull(fromTeamId)) continue;
-    const statDelta = getRecentMlbStatScoreForAiPosting(target);
     const ageAdj = target.age <= 27 ? 2 : target.age >= 30 ? -1 : 0;
     const interestAdj =
       target.overseasInterest === '적극희망' ? 3 : target.overseasInterest === '관심' ? 1 : 0;
-    const effective = target.ability + statDelta + ageAdj + interestAdj;
+    const effective = recordScoreOf(target) + ageAdj + interestAdj;
 
     const postProb =
       effective >= 90 || (target.overseasInterest === '적극희망' && effective >= 87)
@@ -9136,7 +9106,9 @@ export function resolveAiMlbPostingInPlace(
   }
 
   // 포스팅 도전 후 MLB 무응찰/조건 이견으로 결렬되어 KBO 원소속 잔류하는 현실 변수 반영
-  const mlbFailProb = target.ability >= 87 ? 0.10 : target.ability >= 84 ? 0.20 : 0.30;
+  const recordScore = evaluateOverseasRecord(target, cycleSeason).score;
+  const mlbFailProb =
+    recordScore < OVERSEAS_RECORD_MIN_SCORE ? 1 : recordScore >= 87 ? 0.10 : recordScore >= 84 ? 0.20 : 0.30;
   if (rng.next() < mlbFailProb) {
     rec.status = '협상결렬';
     rec.rejectionReason = '계약 규모·보장 조건 이견으로 30일 협상 기간 안에 합의하지 못했습니다.';
@@ -9156,11 +9128,11 @@ export function resolveAiMlbPostingInPlace(
   const mlbTeam = MLB_CLUBS[rng.int(0, MLB_CLUBS.length - 1)];
   const ageMult = target.age <= 27 ? 1.12 : target.age <= 29 ? 0.98 : 0.8;
   const rawUsd =
-    target.ability >= 89
-      ? 46 + (target.ability - 89) * 8.5 + rng.int(4, 18)
-      : target.ability >= 86
-      ? 22 + (target.ability - 86) * 6 + rng.int(2, 10)
-      : 12 + (target.ability - 84) * 3.5 + rng.int(1, 5);
+    recordScore >= 89
+      ? 46 + (recordScore - 89) * 8.5 + rng.int(4, 18)
+      : recordScore >= 86
+      ? 22 + (recordScore - 86) * 6 + rng.int(2, 10)
+      : 12 + (recordScore - 84) * 3.5 + rng.int(1, 5);
   const usdM = Math.max(10, Math.min(105, Math.round(rawUsd * ageMult)));
   const years =
     target.age >= 31 ? rng.int(2, 3) : usdM >= 55 ? rng.int(5, 6) : usdM >= 26 ? rng.int(3, 4) : rng.int(2, 3);
@@ -9480,7 +9452,7 @@ export function generateEndOfSeasonPostingRequests(next: CareerSave): Player[] {
       );
       if (qualSeasons < 7) return false;
       if (p.age < 24 || p.age > 30) return false;
-      return p.ability >= 85 || (p.overseasInterest === '적극희망' && p.ability >= 84);
+      return evaluateOverseasRecord(p, cycleSeason).isGood;
     })
     .sort((a, b) => b.ability - a.ability)
     .slice(0, 1);

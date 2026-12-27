@@ -486,7 +486,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
             <div>
               <div className="text-sm font-bold">APB 진출 · 포스팅 자격 및 빅리그 스카우트 평가</div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                <strong>포스팅(KPB 규약 1군 등록일수 7시즌 · 1,015일 + 구단 승인)</strong>은 이적료 수취 방식이며, <strong>나머지 해외 FA 자격 선수(FA 취득 7~8시즌+)</strong>는 구단 승인 없이 [FA 시장]에서 APB와 KPB 제안을 직접 비교해 진출합니다.
+                <strong>포스팅(KPB 규약 1군 등록일수 7시즌 · 1,015일 + 구단 승인)</strong>은 이적료 수취 방식이며, <strong>나머지 해외 FA 자격 선수(FA 취득 7~8시즌+)</strong>는 구단 승인 없이 [FA 시장]에서 APB와 KPB 제안을 직접 비교해 진출합니다. 해외 구단은 OVR이 아니라 <strong>최근 3시즌 1군 성적</strong>을 보고, 성적이 좋은 선수에게만 제안합니다.
               </p>
             </div>
             <div className="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded">

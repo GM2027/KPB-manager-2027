@@ -1,3 +1,4 @@
+import { setThreeSeasonRecord } from './overseasRecordFixture';
 import { VERIFIED_PLAYER_BIOS_BY_ID } from '../../data/verifiedPlayerBios';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -735,6 +736,7 @@ function runPostingLimitAndReapplyTests() {
   // 평범한 81 OVR 국내 FA는 MLB 진출 장벽으로 오퍼 미발생 확인
   const normalFaStar = structuredClone(afterFirstPost).players[starB.id];
   normalFaStar.ability = 81;
+  setThreeSeasonRecord(normalFaStar, afterFirstPost.season, '부진');
   normalFaStar.age = 29;
   normalFaStar.role = '타자';
   normalFaStar.overseasInterest = '없음';
@@ -751,7 +753,7 @@ function runPostingLimitAndReapplyTests() {
     'Average-season 81-OVR FA must NOT easily receive MLB FA offer'
   );
 
-  // Remaining non-posted star (starB, OVR 80 with MVP-caliber 30HR/1.000 OPS season) hitting FA can still rarely receive MLB offer
+  // 포스팅하지 않은 스타도 최근 3시즌 성적이 최상위면 OVR과 무관하게 해외 FA 제안을 받을 수 있음
   const faMlbCareer = structuredClone(afterFirstPost);
   const faStarB = faMlbCareer.players[starB.id];
   faStarB.ability = 80;
@@ -766,13 +768,14 @@ function runPostingLimitAndReapplyTests() {
     G: 140, PA: 560, AB: 490, H: 160, B2: 32, B3: 3, HR: 30, RBI: 95, R: 98,
     BB: 64, HBP: 6, SF: 0, SO: 82, SB: 15, TB: 288,
   };
+  setThreeSeasonRecord(faStarB, faMlbCareer.season, '최상위');
   assert.equal(isOverseasFaEligible(faStarB), true, 'Remaining non-posted star must be Overseas FA eligible');
   let offerB = null;
   for (let s = 73001; s <= 73025; s++) {
     offerB = evaluateOverseasFaMlbOffer(faMlbCareer, faStarB, `${faMlbCareer.season}-11-20`, new SeededRng(s));
     if (offerB) break;
   }
-  assert.ok(offerB && offerB.guaranteedUsdMillions >= 6, 'Career-year 80-OVR 30HR prime star hitting FA must still be able to receive MLB FA offer');
+  assert.ok(offerB && offerB.guaranteedUsdMillions >= 6, 'Prime star with elite three-season record hitting FA must still be able to receive MLB FA offer');
 }
 
 function runAllTests() {
@@ -1085,7 +1088,7 @@ function runAllTests() {
   openPostingWindow(highPostBase);
   const highStar = highPostBase.players[domPlayers[1].id];
   highStar.serviceYears = 8;
-  highStar.ability = 88;
+  setThreeSeasonRecord(highStar, highPostBase.season, '최상위');
   highStar.age = 26;
   highStar.postingBlockedUntilNextNov = false;
   const highSubmitted = submitMlbPosting(highPostBase, highStar.id).nextCareer;
@@ -1993,7 +1996,7 @@ function runAllTests() {
   )!;
   eligibleStar.serviceYears = 7;
   eligibleStar.age = 27;
-  eligibleStar.ability = 86;
+  setThreeSeasonRecord(eligibleStar, postReqCareer.season, '최상위');
   eligibleStar.postedThisYear = false;
   eligibleStar.postingBlockedUntilNextNov = false;
   eligibleStar.postingRequested = false;
@@ -5404,6 +5407,8 @@ function runAllTests() {
     eliteAiFa.contract.isFAEligible = true;
     eliteAiFa.stats = { ...eliteAiFa.stats, PA: 550, AB: 485, H: 162, B2: 30, B3: 2, HR: 34, TB: 298, BB: 60, HBP: 5 } as typeof eliteAiFa.stats;
 
+    setThreeSeasonRecord(eliteUserFa, mlbCareer.season, '최상위');
+    setThreeSeasonRecord(eliteAiFa, mlbCareer.season, '최상위');
     assert.equal(isOverseasFaEligible(eliteUserFa), true, '9-year FA star must be Overseas FA eligible');
     assert.equal(isOverseasFaEligible(eliteAiFa), true, 'AI club 9-year FA star must be Overseas FA eligible');
 
@@ -5420,6 +5425,7 @@ function runAllTests() {
     slumpStar.ability = 82;
     slumpStar.postingBlockedUntilNextNov = false;
     slumpStar.stats = { ...slumpStar.stats, PA: 420, AB: 380, H: 82, B2: 12, B3: 0, HR: 5, TB: 109, BB: 32, HBP: 4 } as typeof slumpStar.stats;
+    setThreeSeasonRecord(slumpStar, mlbCareer.season, '부진');
     const slumpPostEval = evaluateMlbPostingReadiness(slumpStar);
     assert.equal(slumpPostEval.acceptanceChancePct, 0, 'Recent severe slump must block MLB posting offers');
 

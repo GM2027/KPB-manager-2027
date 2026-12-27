@@ -7,11 +7,12 @@
  * - 이전 세이브의 '협상중' 기록(rulesVersion 없음)은 종전 방식 그대로 단장이 직접 마무리한다.
  */
 import { KBO_TEAMS, MLB_CLUBS } from '../data/kboTeams';
-import { BatterStats, CareerSave, PitcherStats, Player, PostingOffer, PostingRecord } from '../types/kbo';
+import { CareerSave, Player, PostingOffer, PostingRecord } from '../types/kbo';
 import { cloneCareerState } from './cloneCareerState';
 import { isPlayerActiveFaStatus, pushNews, resolveAiMlbPostingInPlace } from './franchiseSystems';
 import { isMilitaryServing } from './militaryEngine';
 import { getMlbPostingSeasonLimit } from './mlbPostingLimit';
+import { evaluateOverseasRecord } from './overseasRecord';
 import {
   calculateMinorPostingFeeUsd,
   calculateMlbPostingFeeUsd,
@@ -27,7 +28,6 @@ import {
 } from './postingRules';
 import { SeededRng } from './rng';
 import { addDaysIso } from './schedule';
-import { calcAVG, calcERA, calcOPS } from './stats';
 
 export { calculateMinorPostingFeeUsd, calculateMlbPostingFeeUsd };
 
@@ -41,43 +41,6 @@ export interface MlbPostingReadiness {
   minorLeagueChancePct?: number;
   estimatedGuaranteeRange: string;
   reason: string;
-}
-
-function computeRecentPerformanceAdjustmentForMlb(player: Player): { delta: number; label: string } {
-  if (player.role === '타자') {
-    const bs = player.stats as BatterStats;
-    const pa = bs.PA ?? 0;
-    if (pa < 120) return { delta: 0, label: '최근 표본 적음(능력치 중심 평가)' };
-    const ops = calcOPS(bs) ?? 0.76;
-    const avg = calcAVG(bs.H, bs.AB) ?? 0.27;
-    const hr = bs.HR ?? 0;
-    if (ops >= 0.94 || (ops >= 0.88 && hr >= 26)) {
-      return { delta: 4, label: `최근 성적 최상위 (OPS ${ops.toFixed(3)} · ${hr}HR)` };
-    }
-    if (ops >= 0.85 || avg >= 0.315) {
-      return { delta: 2, label: `최근 성적 우수 (OPS ${ops.toFixed(3)})` };
-    }
-    if (ops < 0.74) {
-      return { delta: -5, label: `최근 성적 부진 (OPS ${ops.toFixed(3)})` };
-    }
-    return { delta: 0, label: `최근 성적 보통 (OPS ${ops.toFixed(3)})` };
-  }
-  const ps = player.stats as PitcherStats;
-  const outs = ps.outs ?? 0;
-  if (outs < 120) return { delta: 0, label: '최근 표본 적음(능력치 중심 평가)' };
-  const era = calcERA(ps.ER, outs) ?? 3.8;
-  const wins = ps.W ?? 0;
-  const saves = ps.SV ?? 0;
-  if (era <= 2.65 || (era <= 3.05 && (wins >= 14 || saves >= 32))) {
-    return { delta: 4, label: `최근 성적 최상위 (ERA ${era.toFixed(2)})` };
-  }
-  if (era <= 3.35) {
-    return { delta: 2, label: `최근 성적 우수 (ERA ${era.toFixed(2)})` };
-  }
-  if (era >= 4.45) {
-    return { delta: -5, label: `최근 성적 부진 (ERA ${era.toFixed(2)})` };
-  }
-  return { delta: 0, label: `최근 성적 보통 (ERA ${era.toFixed(2)})` };
 }
 
 export const KBO_POSTING_SEASON_REG_DAYS = 145;
@@ -105,16 +68,16 @@ export function getPlayerPostingQualification(player: Player): {
   };
 }
 
-/** 메이저 계약 제안이 없는 경우 마이너리그 계약 제안 확률(%) */
-function getMinorLeagueOfferChancePct(player: Player, recentDelta: number): number {
-  if (player.age > 31) return 0;
-  const base = player.ability >= 82 ? 50 : player.ability >= 80 ? 35 : player.ability >= 78 ? 20 : 0;
-  return recentDelta < 0 ? Math.round(base / 2) : base;
+/** 메이저 계약 제안이 없는 경우 마이너리그 계약 제안 확률(%) — 3시즌 성적이 좋은 선수만 */
+function getMinorLeagueOfferChancePct(player: Player, isGoodRecord: boolean): number {
+  return isGoodRecord && player.age <= 31 ? 40 : 0;
 }
 
 export function evaluateMlbPostingReadiness(
   player: Player,
-  career?: CareerSave
+  career?: CareerSave,
+  /** career 없이 평가할 때 3시즌 성적의 기준 시즌 */
+  recordSeason?: number
 ): MlbPostingReadiness {
   const qual = getPlayerPostingQualification(player);
   const alreadyDeparted =
@@ -187,85 +150,67 @@ export function evaluateMlbPostingReadiness(
     };
   }
 
-  // #7: MLB 포스팅 나이 적합성 + 최근 성적 복합 평가 (만 24~28세 최적, 29~30세 양호, 31~32세 주의, 33세+ 부적합)
+  // 나이 적합성 + 최근 3시즌 성적 평가 (OVR은 보지 않음 · 만 24~28세 최적, 29~30세 양호, 31~32세 주의, 33세+ 부적합)
   const ageSuitability: MlbPostingReadiness['ageSuitability'] =
     player.age <= 28 ? '최적' : player.age <= 30 ? '양호' : player.age <= 32 ? '주의' : '부적합';
-  const recentPerf = computeRecentPerformanceAdjustmentForMlb(player);
-
-  const minorLeagueChancePct = getMinorLeagueOfferChancePct(player, recentPerf.delta);
+  const record = evaluateOverseasRecord(
+    player,
+    recordSeason ??
+      (career
+        ? getMlbPostingCycleSeason(career)
+        : Math.max(0, ...(player.historicalSeasons ?? []).map((r) => r.season)))
+  );
+  const minorLeagueChancePct = getMinorLeagueOfferChancePct(player, record.isGood);
+  const common = { eligible: true, ageSuitability, recentStatNote: record.label, minorLeagueChancePct };
 
   if (player.age >= 33) {
     return {
-      eligible: true,
+      ...common,
       tier: '부적합',
-      ageSuitability: '부적합',
-      recentStatNote: recentPerf.label,
-      minorLeagueChancePct,
       acceptanceChancePct: 0,
       estimatedGuaranteeRange: '입찰 불가 ($0 · 연령 초과)',
       reason: `나이(${player.age}세)가 APB 다년 포스팅 투자 상한(만 32세 이하)을 초과해 빅리그 구단 입찰 불가`,
     };
   }
-
-  // 능력치 + 최근 성적 보정으로 MLB 최상위권 진출 장벽을 현실적으로 엄격하게 유지
-  const effectiveAbility = player.ability + recentPerf.delta;
-  const ageBonus = player.age <= 27 ? 8 : player.age <= 29 ? 2 : player.age <= 30 ? -8 : player.age === 31 ? -18 : -32;
-
-  if (effectiveAbility >= 88 && player.ability >= 85) {
+  if (!record.isGood) {
     return {
-      eligible: true,
+      ...common,
+      tier: '부적합',
+      acceptanceChancePct: 0,
+      estimatedGuaranteeRange: '입찰 불가 ($0)',
+      reason: `최근 3시즌 성적이 해외 구단의 제안 기준에 못 미침 (${record.label}) — 공시해도 제안이 오지 않음`,
+    };
+  }
+
+  const ageBonus = player.age <= 27 ? 8 : player.age <= 29 ? 2 : player.age <= 30 ? -8 : player.age === 31 ? -18 : -32;
+  if (record.score >= 88) {
+    return {
+      ...common,
       tier: player.age >= 31 ? '적합' : '유력',
-      ageSuitability,
-      recentStatNote: recentPerf.label,
-      minorLeagueChancePct,
       acceptanceChancePct: Math.max(42, Math.min(88, 76 + ageBonus)),
       estimatedGuaranteeRange: player.age <= 29 ? '$38M ~ $95M (4~6년)' : '$18M ~ $38M (2~3년)',
-      reason:
-        player.age <= 29
-          ? `전성기 나이(${player.age}세) + 리그 최정상급 기량(${player.ability}) · ${recentPerf.label}`
-          : `최정상급 기량(${player.ability})이나 나이(${player.age}세) 영향으로 단기·중형 오퍼 예상 (${recentPerf.label})`,
+      reason: `3시즌 성적 리그 최정상급 (${player.age}세 · ${record.label})`,
     };
   }
-  if (effectiveAbility >= 85 && player.ability >= 83) {
+  if (record.score >= 85) {
     return {
-      eligible: true,
+      ...common,
       tier: player.age >= 31 ? '도전적' : '적합',
-      ageSuitability,
-      recentStatNote: recentPerf.label,
-      minorLeagueChancePct,
       acceptanceChancePct: Math.max(15, Math.min(54, 42 + ageBonus)),
       estimatedGuaranteeRange: player.age <= 29 ? '$16M ~ $36M (3~4년)' : '$9M ~ $18M (2~3년)',
-      reason: `리그 최상위권 빅리그 스카우트 평가 (${player.age}세 · ${recentPerf.label})`,
+      reason: `3시즌 성적 최상위권 (${player.age}세 · ${record.label})`,
     };
   }
-  if (effectiveAbility >= 83 && player.ability >= 82) {
-    const chance = Math.max(0, Math.min(24, 16 + ageBonus));
-    return {
-      eligible: true,
-      tier: chance === 0 ? '부적합' : '도전적',
-      ageSuitability,
-      recentStatNote: recentPerf.label,
-      minorLeagueChancePct,
-      acceptanceChancePct: chance,
-      estimatedGuaranteeRange: chance === 0 ? '입찰 불가 ($0)' : '$6M ~ $14M (1~3년)',
-      reason:
-        chance === 0
-          ? `경계선 평가(능력치 ${player.ability})와 연령(${player.age}세) 부담으로 APB 입찰 구단 없음`
-          : `경계선 평가(능력치 ${player.ability} · ${player.age}세 · ${recentPerf.label}) — 무응찰·협상결렬 위험 높음`,
-    };
-  }
+  const chance = Math.max(0, Math.min(24, 16 + ageBonus));
   return {
-    eligible: true,
-    tier: '부적합',
-    ageSuitability,
-    recentStatNote: recentPerf.label,
-    minorLeagueChancePct,
-    acceptanceChancePct: 0,
-    estimatedGuaranteeRange: minorLeagueChancePct > 0 ? '마이너 계약 $0.3M ~ $1.5M' : '입찰 불가 ($0)',
+    ...common,
+    tier: chance === 0 ? '부적합' : '도전적',
+    acceptanceChancePct: chance,
+    estimatedGuaranteeRange: chance === 0 ? '입찰 불가 ($0)' : '$6M ~ $14M (1~3년)',
     reason:
-      minorLeagueChancePct > 0
-        ? `메이저 계약 기준(능력치 82 이상 · 종합 83 이상) 미달 (능력치 ${player.ability} · ${recentPerf.label}) — 마이너리그 계약 제안 가능성 ${minorLeagueChancePct}%`
-        : `APB 빅리그 스카우트 최상위 기준(능력치 82 이상 · 종합 83 이상) 미달 (능력치 ${player.ability} · ${recentPerf.label}) — 공시 시 무응찰 결렬`,
+      chance === 0
+        ? `3시즌 성적은 좋지만 연령(${player.age}세) 부담으로 APB 입찰 구단 없음`
+        : `3시즌 성적 양호 (${player.age}세 · ${record.label}) — 무응찰·협상결렬 위험 높음`,
   };
 }
 
@@ -481,22 +426,21 @@ export function submitMlbPosting(career: CareerSave, playerId: string): PostingR
   return { nextCareer: decideMlbPostingApproval(requested, rec.id, true).nextCareer, backupSnapshot: career };
 }
 
-function buildMajorOffers(p: Player, rng: SeededRng): PostingOffer[] {
+/** score: 최근 3시즌 성적 점수 */
+function buildMajorOffers(p: Player, score: number, rng: SeededRng): PostingOffer[] {
   // #8: 현실적인 KBO→MLB 포스팅 계약 규모 ($6M ~ $105M)
-  const maxOffers = p.ability >= 88 && p.age <= 28 ? 3 : p.ability >= 85 ? 2 : 1;
+  const maxOffers = score >= 88 && p.age <= 28 ? 3 : score >= 85 ? 2 : 1;
   const numOffers = rng.int(1, maxOffers);
   const shuffledClubs = rng.shuffle(MLB_CLUBS).slice(0, numOffers);
   const ageMultiplier = p.age <= 26 ? 1.18 : p.age <= 29 ? 1.02 : p.age <= 30 ? 0.84 : 0.64;
   return shuffledClubs.map((club) => {
     let rawM = 10;
-    if (p.ability >= 88) {
-      rawM = 46 + (p.ability - 88) * 8.5 + rng.int(4, 18);
-    } else if (p.ability >= 85) {
-      rawM = 22 + (p.ability - 85) * 6 + rng.int(2, 10);
-    } else if (p.ability >= 83) {
-      rawM = 12 + (p.ability - 83) * 3.5 + rng.int(1, 6);
+    if (score >= 88) {
+      rawM = 46 + (score - 88) * 8.5 + rng.int(4, 18);
+    } else if (score >= 85) {
+      rawM = 22 + (score - 85) * 6 + rng.int(2, 10);
     } else {
-      rawM = 7 + (p.ability - 82) * 2 + rng.int(1, 4);
+      rawM = 7 + (score - 83) * 3 + rng.int(1, 4);
     }
     const baseM = Math.max(6, Math.min(105, Math.round(rawM * ageMultiplier)));
     const years =
@@ -517,12 +461,12 @@ function buildMajorOffers(p: Player, rng: SeededRng): PostingOffer[] {
   });
 }
 
-function buildMinorOffers(p: Player, rng: SeededRng): PostingOffer[] {
+function buildMinorOffers(score: number, rng: SeededRng): PostingOffer[] {
   return rng
     .shuffle(MLB_CLUBS)
     .slice(0, rng.int(1, 2))
     .map((club) => {
-      const bonusM = Number((0.3 + Math.max(0, p.ability - 78) * 0.15 + rng.int(0, 6) / 10).toFixed(1));
+      const bonusM = Number((0.3 + Math.max(0, score - 80) * 0.15 + rng.int(0, 6) / 10).toFixed(1));
       return {
         mlbTeam: club,
         years: 1,
@@ -533,12 +477,11 @@ function buildMinorOffers(p: Player, rng: SeededRng): PostingOffer[] {
     });
 }
 
-function explainNoOffer(p: Player | undefined): string {
+function explainNoOffer(p: Player | undefined, recordSeason: number): string {
   if (!p) return '협상 기간 안에 정식 제안이 없었습니다.';
   if (p.age >= 33) return `나이(${p.age}세) 부담으로 제안한 해외 구단이 없었습니다.`;
-  if (p.ability < 82) {
-    return `메이저 계약 기준(능력치 82 이상)에 못 미쳐(현재 ${p.ability}) 제안한 해외 구단이 없었습니다.`;
-  }
+  const record = evaluateOverseasRecord(p, recordSeason);
+  if (!record.isGood) return `최근 3시즌 성적이 기준에 못 미쳐(${record.label}) 제안한 해외 구단이 없었습니다.`;
   return '계약 규모와 시장 수요가 맞지 않아 30일 협상 기간 안에 정식 제안이 없었습니다.';
 }
 
@@ -580,9 +523,13 @@ export function closePostingAsFailedInPlace(
   });
 }
 
-/** 공시 이후 시장 평가 (공시 여부와 무관하게 능력·나이·성적만 본다) */
-function evaluatePostingMarket(p: Player): { majorPct: number; minorPct: number } {
-  const r = evaluateMlbPostingReadiness({ ...p, postedThisYear: false, postingBlockedUntilNextNov: false });
+/** 공시 이후 시장 평가 (공시 여부와 무관하게 나이와 3시즌 성적만 본다) */
+function evaluatePostingMarket(p: Player, recordSeason: number): { majorPct: number; minorPct: number } {
+  const r = evaluateMlbPostingReadiness(
+    { ...p, postedThisYear: false, postingBlockedUntilNextNov: false },
+    undefined,
+    recordSeason
+  );
   return { majorPct: r.acceptanceChancePct, minorPct: r.minorLeagueChancePct ?? 0 };
 }
 
@@ -627,9 +574,11 @@ export function processMlbPostingTimelineInPlace(next: CareerSave, dateIso: stri
     if (!rec.offersChecked && dateIso >= dueDate) {
       rec.offersChecked = true;
       if (p && p.teamId === rec.teamId && (p.rosterTier === '1군' || p.rosterTier === '2군')) {
-        const market = evaluatePostingMarket(p);
-        if (rng.next() * 100 < market.majorPct) rec.offers = buildMajorOffers(p, rng);
-        else if (rng.next() * 100 < market.minorPct) rec.offers = buildMinorOffers(p, rng);
+        const recordSeason = getPostingRecordCycle(rec);
+        const market = evaluatePostingMarket(p, recordSeason);
+        const { score } = evaluateOverseasRecord(p, recordSeason);
+        if (rng.next() * 100 < market.majorPct) rec.offers = buildMajorOffers(p, score, rng);
+        else if (rng.next() * 100 < market.minorPct) rec.offers = buildMinorOffers(score, rng);
       }
       if (rec.offers.length > 0) {
         const league = rec.offers[0].contractTier === '마이너계약' ? '마이너리그' : '메이저리그';
@@ -656,7 +605,7 @@ export function processMlbPostingTimelineInPlace(next: CareerSave, dateIso: stri
       const reason =
         rec.offers.length > 0
           ? `협상 마감일(${rec.deadlineDate})까지 계약이 확정되지 않았습니다.`
-          : explainNoOffer(p);
+          : explainNoOffer(p, getPostingRecordCycle(rec));
       closePostingAsFailedInPlace(next, rec, reason, rec.deadlineDate);
       events.push(`[포스팅] ${rec.playerName} 선수의 협상이 결렬되어 우리 구단에 남습니다.`);
     }

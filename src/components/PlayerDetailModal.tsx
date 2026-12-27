@@ -41,6 +41,7 @@ import { buildPlayerTradeHistory } from '../engine/playerTradeHistoryEngine';
 import { evaluateOpeningDayRookieEligibility } from '../engine/kboAwardsEngine';
 import { KboRoyTrophyIcon } from './KboAwardTrophyIcons';
 import {
+  buildInitialPlayerTeamHistory,
   computeYoYSalaryChange,
   countDistinctMlbSeasons,
   getPlayerContractExpiryAlert,
@@ -1187,8 +1188,13 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                 })()}
               </div>
             </div>
-            {player.careerTeamHistory && player.careerTeamHistory.length > 0 && (() => {
-              const mlbSeasons = countDistinctMlbSeasons(player.careerTeamHistory);
+            {(() => {
+              // 이력이 아직 저장되지 않은 선수(방금 합류한 선수 등)도 비워 두지 않고 현재 정보로 표시
+              const teamHistory = player.careerTeamHistory?.length
+                ? player.careerTeamHistory
+                : buildInitialPlayerTeamHistory(player, career.season).history;
+              if (teamHistory.length === 0) return null;
+              const mlbSeasons = countDistinctMlbSeasons(teamHistory);
               return (
                 <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5 text-[11px]">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1209,7 +1215,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {player.careerTeamHistory.map((h, idx) => {
+                    {teamHistory.map((h, idx) => {
                       const isNpb = isNpbHistoryEntry(h);
                       const isMlb = !isNpb && isMlbHistoryEntry(h);
                       const seasonRange =

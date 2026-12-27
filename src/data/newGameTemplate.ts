@@ -9,7 +9,7 @@ import { syncFaCompetitionMarketInPlace } from '../engine/faCompetitionEngine';
 import { ensureFranchiseState } from '../engine/franchiseSystems';
 import { applyVerifiedPitcherVelocityInPlace } from './kboVerifiedVelocity';
 import { syncSeasonRookieEligibilityInPlace } from '../engine/kboAwardsEngine';
-import { ensureLeagueLifeStateInPlace } from '../engine/leagueLifeEngine';
+import { buildInitialPlayerTeamHistory, ensureLeagueLifeStateInPlace, fillMissingPastClubsInPlace } from '../engine/leagueLifeEngine';
 import { ensureStadiumSystemInPlace } from '../engine/stadiumManagementEngine';
 import { reconcileAllTeamsLineupPositionsInPlace } from '../engine/lineupValidationEngine';
 import { optimizeBattingLineup } from '../engine/lineupOptimizer';
@@ -259,5 +259,14 @@ export function createNewCareer(params: {
     applyRealisticOpeningLineupsInPlace(created, untouchedTeams, namesBeforePatch);
   }
   reconcileAllTeamsLineupPositionsInPlace(created);
+  // 생성 마지막 단계에 합류한 선수(복무 대기·퓨처스 출신·패치 신규 선수)도 통산 소속팀을 채움
+  for (const p of Object.values(created.players)) {
+    if (!p.careerTeamHistory?.length) {
+      const built = buildInitialPlayerTeamHistory(p, created.season);
+      p.careerTeamHistory = built.history;
+      p.isOneClubMan ??= built.isOneClubMan;
+    }
+    fillMissingPastClubsInPlace(p);
+  }
   return created;
 }

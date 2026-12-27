@@ -1,3 +1,4 @@
+import { setThreeSeasonRecord } from './overseasRecordFixture';
 import assert from 'node:assert/strict';
 import { createNewCareer } from '../../data/newGameTemplate';
 import {
@@ -228,6 +229,7 @@ import {
   const star = Object.values(career.players).find((p) => p.name === '원태일')!;
   star.serviceYears = 9;
   star.ability = 88;
+  setThreeSeasonRecord(star, 2027, '최상위');
   star.potential = 92;
   star.age = 27;
   star.overseasInterest = '적극희망';
@@ -262,6 +264,7 @@ import {
   // 해외 FA 선수(안우준 OVR 86, 적극희망) MLB 오퍼 점수 경쟁력 검증
   const ahn = structuredClone(Object.values(career.players).find((p) => p.name === '안우준')!);
   ahn.age = 28;
+  setThreeSeasonRecord(ahn, 2027, '최상위');
   ahn.serviceYears = 8;
   ahn.rosterTier = 'FA';
   ahn.overseasInterest = '적극희망';

@@ -1,3 +1,4 @@
+import { setThreeSeasonRecord } from './overseasRecordFixture';
 import { MEASURED_PITCHER_VELOCITY_OVERRIDES } from '../../data/measuredPitchData';
 import { COACH_ROLES, ensureBenchCoachesInPlace, EXTENDED_COACH_ROLES } from '../../data/coachesData';
 import { getTrainingCoachEffect } from '../simulator';
@@ -2498,6 +2499,7 @@ function testMlbPostingSeasonLimitSetting() {
         (p) => p.teamId === tid && p.category === '국내' && p.rosterTier === '1군' && !isMilitaryServing(p.militaryStatus)
       )!;
       Object.assign(star, { serviceYears: 7, age: 26, ability: 94, postedThisYear: false, mlbPostingAttempted: false });
+      setThreeSeasonRecord(star, a.season, '최상위');
       star.contract.yearsRemaining = 3;
     }
     const before = new Set(Object.values(a.players).filter((p) => p.mlbPostingAttempted).map((p) => p.id));

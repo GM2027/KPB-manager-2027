@@ -1,4 +1,5 @@
 /** 해외 포스팅 규정: 신청 기간·승인·30일 협상·재신청·한도·이전 세이브 호환 */
+import { setThreeSeasonRecord } from './overseasRecordFixture';
 import assert from 'node:assert/strict';
 import { createNewCareer } from '../../data/newGameTemplate';
 import { CareerSave, Player } from '../../types/kbo';
@@ -29,7 +30,7 @@ const clubPlayers = Object.values(base.players).filter(
   (p) => p.teamId === '한화' && p.category === '국내' && p.rosterTier === '1군' && p.militaryStatus !== '복무 중'
 );
 const setStar = (p: Player, ability = 90, age = 26) =>
-  Object.assign(p, { serviceYears: 7, registrationDays: 1015, ability, potential: 95, age, injury: null });
+  Object.assign(setThreeSeasonRecord(p, 2027, '최상위'), { serviceYears: 7, registrationDays: 1015, ability, potential: 95, age, injury: null });
 const [starA, starB] = clubPlayers;
 for (const p of clubPlayers) p.serviceYears = Math.min(p.serviceYears, 5), (p.registrationDays = Math.min(p.registrationDays ?? 0, 700));
 for (const p of [starA, starB]) {
@@ -97,10 +98,10 @@ const goTo = (src: CareerSave, days = 60) => {
   }
   return c;
 };
-const offered = (ability: number, want: '메이저계약' | '마이너계약' | null) => {
+const offered = (level: '최상위' | '좋음' | '부진', want: '메이저계약' | '마이너계약' | null) => {
   for (let i = 0; i < 80; i++) {
     const c = structuredClone(approved);
-    c.players[starA.id].ability = ability;
+    setThreeSeasonRecord(c.players[starA.id], 2027, level).ability = level === '부진' ? 95 : 80; // OVR은 영향 없음
     c.rngState = (c.rngState + i * 7919) >>> 0;
     let n = c;
     while (!n.postingRecords[0].offersChecked) n = advanceGameDateByDays(n, 14).nextCareer;
@@ -108,7 +109,7 @@ const offered = (ability: number, want: '메이저계약' | '마이너계약' | 
   }
   throw new Error('no seed for ' + want);
 };
-const major = offered(90, '메이저계약');
+const major = offered('최상위', '메이저계약');
 {
   assert.ok(headlines(major).some((h) => h.includes('메이저리그 계약 제안')));
   assert.match(getPostingRolloverBlocker(major) ?? '', /결정을 기다리고/);
@@ -149,7 +150,7 @@ const major = offered(90, '메이저계약');
 
 // 4. 마이너리그 계약
 {
-  const minor = offered(80, '마이너계약');
+  const minor = offered('좋음', '마이너계약');
   const offer = minor.postingRecords[0].offers[0];
   assert.equal(offer.postingFeeUsd, Math.round(offer.guaranteedUsdMillions * 250_000), '이적료는 계약금의 25%');
   const signed = resolveMlbPosting(minor, minor.postingRecords[0].id, 0).nextCareer;
@@ -158,9 +159,37 @@ const major = offered(90, '메이저계약');
   assert.equal(exp.status, '마이너 AAA');
 }
 
+// 4-2. OVR이 아니라 최근 3시즌 성적: 성적이 나쁘면 OVR이 높아도 제안이 없고, AI 구단 선수도 포스팅에 나서지 않음
+{
+  for (const want of ['메이저계약', '마이너계약'] as const) assert.throws(() => offered('부진', want), /no seed/);
+  const c = structuredClone(base);
+  const p = c.players[starA.id];
+  const chance = () => {
+    const r = evaluateMlbPostingReadiness(p, c);
+    return r.acceptanceChancePct + (r.minorLeagueChancePct ?? 0);
+  };
+  setThreeSeasonRecord(p, 2027, '부진').ability = 99;
+  assert.equal(chance(), 0);
+  setThreeSeasonRecord(p, 2027, '최상위').ability = 60;
+  assert.ok(chance() > 0);
+  p.historicalSeasons = p.historicalSeasons!.slice(0, 1);
+  assert.equal(chance(), 0, '한 시즌 반짝 성적으로는 제안이 없음');
+  setThreeSeasonRecord(p, 2024, '최상위');
+  assert.equal(chance(), 0, '3시즌보다 오래된 성적은 보지 않음');
+
+  for (let i = 1; i <= 12; i++) {
+    const a = at('2027-11-08');
+    for (const q of Object.values(a.players)) if (q.category === '국내') setThreeSeasonRecord(q, 2027, '부진');
+    const ai = Object.values(a.players).find((q) => q.teamId === 'KT' && q.category === '국내' && q.rosterTier === '1군')!;
+    setThreeSeasonRecord(setStar(ai, 95), 2027, '부진').overseasInterest = '적극희망';
+    Object.assign(ai.contract, { yearsRemaining: 3, isFAEligible: false, status: '확정' });
+    assert.equal(processOffseasonOtherClubMlbPostings(a, new SeededRng(i * 97), { seasonKey: 2027, postingDate: '2027-11-08' }).length, 0);
+  }
+}
+
 // 5. 30일 안에 계약 못 하면 원소속 복귀, 다음 해 11월 1일부터 재신청
 {
-  for (const src of [major, offered(72, null)]) {
+  for (const src of [major, offered('부진', null)]) {
     const failed = goTo(src);
     const rec = failed.postingRecords.find((r) => r.playerId === starA.id)!;
     assert.equal(rec.status, '협상결렬');

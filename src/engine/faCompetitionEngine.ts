@@ -46,6 +46,8 @@ import {
 } from './leagueLifeEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { resolveRecordOps } from './ratingEvaluationEngine';
+import { evaluateOverseasRecord, OVERSEAS_RECORD_MIN_SCORE } from './overseasRecord';
+import { getMlbPostingCycleSeason } from './postingRules';
 import { SeededRng } from './rng';
 import { isReleasedPlayerBoundForUlsan } from './ulsanWhalesSeasonEngine';
 import {
@@ -1257,47 +1259,7 @@ export function isOverseasFaEligible(p: Player): boolean {
 }
 
 /**
- * MLB 구단 스카우트용 최근 성적 평가 보정 (능력치 + 나이 + 최근 성적 3요소 반영)
- */
-export function evaluatePlayerRecentMlbStats(p: Player): { delta: number; summary: string } {
-  if (p.role === '타자') {
-    const bs = p.stats as BatterStats;
-    const pa = bs.PA ?? 0;
-    if (pa < 120) return { delta: 0, summary: '능력치·경력 중심 평가' };
-    const ops = calcOPS(bs) ?? 0.76;
-    const avg = calcAVG(bs.H, bs.AB) ?? 0.27;
-    const hr = bs.HR ?? 0;
-    if (ops >= 0.93 || (ops >= 0.87 && hr >= 25)) {
-      return { delta: 4, summary: `최근 성적 최상위(OPS ${ops.toFixed(3)}, ${hr}HR)` };
-    }
-    if (ops >= 0.84 || avg >= 0.31) {
-      return { delta: 2, summary: `최근 성적 우수(OPS ${ops.toFixed(3)})` };
-    }
-    if (ops < 0.74) {
-      return { delta: -5, summary: `최근 성적 부진(OPS ${ops.toFixed(3)})` };
-    }
-    return { delta: 0, summary: `최근 성적 보통(OPS ${ops.toFixed(3)})` };
-  }
-  const ps = p.stats as PitcherStats;
-  const outs = ps.outs ?? 0;
-  if (outs < 120) return { delta: 0, summary: '능력치·경력 중심 평가' };
-  const era = calcERA(ps.ER, outs) ?? 3.85;
-  const w = ps.W ?? 0;
-  const sv = ps.SV ?? 0;
-  if (era <= 2.7 || (era <= 3.1 && (w >= 13 || sv >= 30))) {
-    return { delta: 4, summary: `최근 성적 최상위(ERA ${era.toFixed(2)})` };
-  }
-  if (era <= 3.35) {
-    return { delta: 2, summary: `최근 성적 우수(ERA ${era.toFixed(2)})` };
-  }
-  if (era >= 4.45) {
-    return { delta: -5, summary: `최근 성적 부진(ERA ${era.toFixed(2)})` };
-  }
-  return { delta: 0, summary: `최근 성적 보통(ERA ${era.toFixed(2)})` };
-}
-
-/**
- * 해외 FA 선수에 대한 MLB 구단 오퍼 평가 (최상위권 선수 위주로 엄격하게 발생)
+ * 해외 FA 선수에 대한 MLB 구단 오퍼 평가 (최근 3시즌 성적이 좋은 선수에게만 발생 · OVR은 보지 않음)
  */
 export function evaluateOverseasFaMlbOffer(
   career: CareerSave,
@@ -1309,12 +1271,11 @@ export function evaluateOverseasFaMlbOffer(
   // 나이 상한: 만 33세 이상은 MLB 해외 FA 메이저 보장 계약 불가
   if (p.age >= 33) return null;
 
-  const recent = evaluatePlayerRecentMlbStats(p);
+  const record = evaluateOverseasRecord(p, getMlbPostingCycleSeason(career));
   const agePenalty = p.age <= 28 ? 2 : p.age <= 30 ? 0 : p.age === 31 ? -4 : -8;
-  const effectiveScore = p.ability + recent.delta + agePenalty;
+  const effectiveScore = record.score + agePenalty;
 
-  // MLB 진출 기준: 상위권 국내 FA(기본 능력치 80+ & 나이/최근성적 종합 평가 83+ 이상)를 빅리그 스카우트 대상으로 평가
-  if (p.ability < 80 || effectiveScore < 83) return null;
+  if (!record.isGood || effectiveScore < OVERSEAS_RECORD_MIN_SCORE) return null;
 
   const interestProbBonus =
     (p.overseasInterest === '적극희망' ? 0.14 : p.overseasInterest === '관심' ? 0.06 : 0) +
@@ -1390,7 +1351,7 @@ export function evaluateOverseasFaMlbOffer(
     guaranteedUsdMillions,
     krwEquivalentBillion,
     score,
-    evaluationNote: `능력치 ${p.ability} · 만 ${p.age}세 · ${recent.summary}`,
+    evaluationNote: `만 ${p.age}세 · ${record.label}`,
     submittedDate: dateStr,
   };
 }
@@ -1607,7 +1568,9 @@ export function syncFaCompetitionMarketInPlace(
     evaluateAiClubBidsForPlayerInPlace(career, state, neg, p, rankByTeam, dateStr, rng, passCtx);
   }
 
-  // 해외 FA MLB 스카우팅 평가 패스 (능력치 최상위 순으로 FA 사이클당 1회만 판정 · 리그 전체 시즌당 기본 최대 1명, 89+ 초특급 시 최대 2명)
+  // 해외 FA MLB 스카우팅 평가 패스 (최근 3시즌 성적 순으로 FA 사이클당 1회만 판정 · 리그 전체 시즌당 기본 최대 1명, 89+ 초특급 시 최대 2명)
+  const recordSeason = getMlbPostingCycleSeason(career);
+  const recordScoreOf = new Map<string, number>();
   const mlbCandidates = faPlayers
     .filter((p) => {
       const neg = state.negotiations[p.id];
@@ -1622,7 +1585,11 @@ export function syncFaCompetitionMarketInPlace(
           !neg.mlbOffer
       );
     })
-    .sort((a, b) => b.ability - a.ability || a.age - b.age);
+    .map((p) => {
+      recordScoreOf.set(p.id, evaluateOverseasRecord(p, recordSeason).score);
+      return p;
+    })
+    .sort((a, b) => recordScoreOf.get(b.id)! - recordScoreOf.get(a.id)! || a.age - b.age);
 
   for (const p of mlbCandidates) {
     const neg = state.negotiations[p.id];
@@ -1631,7 +1598,7 @@ export function syncFaCompetitionMarketInPlace(
     const activeOrSignedMlbFaCount = Object.values(state.negotiations).filter(
       (n) => n.mlbStatus === 'MLB제안접수' || n.mlbStatus === 'MLB진출확정'
     ).length;
-    const maxLeagueMlbFaOffers = p.ability >= 86 && p.age <= 30 ? 3 : 2;
+    const maxLeagueMlbFaOffers = recordScoreOf.get(p.id)! >= 88 && p.age <= 30 ? 3 : 2;
     if (activeOrSignedMlbFaCount >= maxLeagueMlbFaOffers) continue;
     const mlbRng = new SeededRng((career.season * 44111 + hashStr(p.id)) >>> 0);
     const mlbOffer = evaluateOverseasFaMlbOffer(career, p, dateStr, mlbRng);

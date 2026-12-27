@@ -595,6 +595,56 @@ export function buildInitialPlayerTeamHistory(
   return { history, isOneClubMan };
 }
 
+const LAST_REAL_SEASON = 2026;
+
+/**
+ * 게임 시작 전(2026년까지) 성적에 있는 구단이 소속 이력에 빠져 있으면 성적 기록으로 채움
+ * - 시작 이력이 KBO 구단 한 줄뿐인 선수만 대상 (확인된 여러 구단 이력·해외 이력은 그대로 둠)
+ * - 2027년 이후 게임 안에서 생긴 이동 이력은 그대로 이어 붙임
+ */
+export function fillMissingPastClubsInPlace(player: Player): void {
+  const hist = player.careerTeamHistory;
+  const base = hist?.[0];
+  if (!hist || !base?.teamId || (base.league && base.league !== 'KBO')) return;
+  const inGame = hist.slice(1);
+  if (inGame.some((h) => h.fromSeason <= LAST_REAL_SEASON)) return;
+
+  const clubs: { teamId: TeamId; from: number; to: number }[] = [];
+  const records = [...(player.historicalSeasons ?? [])]
+    .filter((r) => r.team && r.season <= LAST_REAL_SEASON)
+    .sort((a, b) => a.season - b.season || (a.stintOrder ?? 1) - (b.stintOrder ?? 1));
+  for (const r of records) {
+    for (const raw of String(r.team).split('→')) {
+      const name = raw.trim();
+      const teamId = name === 'SK' ? 'SSG' : name === '넥센' ? '키움' : KBO_TEAMS[name as TeamId]?.id;
+      if (!teamId) continue;
+      const last = clubs[clubs.length - 1];
+      if (last?.teamId === teamId) last.to = r.season;
+      else clubs.push({ teamId, from: r.season, to: r.season });
+    }
+  }
+  if (clubs.length === 0) return;
+  if (clubs.length === 1 && clubs[0].teamId === base.teamId && clubs[0].from >= base.fromSeason) return;
+
+  const start = Math.min(base.fromSeason, clubs[0].from);
+  const lastClub = clubs[clubs.length - 1];
+  const past: PlayerTeamHistoryEntry[] = clubs.map((c, i) => ({
+    teamLabel: KBO_TEAMS[c.teamId].name,
+    teamId: c.teamId,
+    league: 'KBO',
+    fromSeason: i === 0 ? start : c.from,
+    toSeason: c.to,
+  }));
+  // 마지막 구단이 시작 이력의 구단과 같으면 그 줄(메모·종료 정보)을 이어 쓰고, 다르면 이적한 것으로 뒤에 붙임
+  const current =
+    lastClub.teamId === base.teamId
+      ? { ...base, fromSeason: past.pop()!.fromSeason }
+      : { ...base, fromSeason: Math.max(lastClub.to, Math.min(lastClub.to + 1, base.toSeason ?? LAST_REAL_SEASON + 1)) };
+  player.careerTeamHistory = [...past, current, ...inGame];
+  player.isOneClubMan =
+    player.category === '국내' && getOneClubRelevantTeams(player.careerTeamHistory).size <= 1;
+}
+
 /**
  * 같은 구단에 계속 있는 선수의 소속 이력을 한 줄로 정리
  * - 계약 만료 연도(예: '2027~2027')가 적혀 있을 뿐 떠난 적이 없으면 현재 소속으로 이어 둠
@@ -648,6 +698,7 @@ export function ensureLeagueLifeStateInPlace(career: CareerSave): void {
 
   // 1. 선수별 현실 KBO·MLB 통산 소속팀, 원클럽맨, 전년 연봉 보정 (#1, #9, #11)
   for (const player of Object.values(career.players)) {
+    fillMissingPastClubsInPlace(player);
     const realProfile = findRealPlayerClubProfile(player.name, player.teamId, {
     id: player.id,
     age: player.age,
@@ -660,6 +711,7 @@ export function ensureLeagueLifeStateInPlace(career: CareerSave): void {
       const built = buildInitialPlayerTeamHistory(player, season);
       player.careerTeamHistory = built.history;
       player.isOneClubMan = built.isOneClubMan;
+      fillMissingPastClubsInPlace(player);
       if (built.clubTenure2026 !== undefined) {
         if (!player.clubTenureSeasons || player.clubTenureSeasons < 1) {
           player.clubTenureSeasons = built.clubTenure2026 + Math.max(0, season - 2026);
