@@ -1,5 +1,5 @@
 import { collectUsedPlayerNames, pickVirtualForeignName } from '../data/virtualForeignNames';
-import { getActiveTeamIds, KBO_TEAMS, MLB_CLUBS, NPB_CLUBS, TEAM_IDS } from '../data/kboTeams';
+import { getActiveTeamIds, getScoutedPreviousClub, KBO_TEAMS, MLB_CLUBS, NPB_CLUBS, TEAM_IDS } from '../data/kboTeams';
 import { getKboFirstTeamLimits, getTeamForeignQuotaLimits } from './expansionRules';
 import {
   allocateUniqueVirtualForeignPortraitUrl,
@@ -684,16 +684,6 @@ function spawnAiReplacementForeignPlayerInPlace(
     usedPortraits,
     `${repId}::${repName}`
   );
-  const prevClubByNat: Record<string, string> = {
-    일본: 'JPB 퍼시픽리그 1군',
-    대만: 'CPBL 중화프로야구 1군',
-    호주: 'ABL 호주프로야구 1군',
-    미국: 'APB 40인 · AAA 트리플A',
-    도미니카: 'APB 40인 · LIDOM 윈터리그',
-    베네수엘라: 'APB 40인 · LVBP 윈터리그',
-    쿠바: 'APB 40인 · AAA 트리플A',
-  };
-
   const repAge = rng.int(26, 31);
   const repBirthYear = nextSeasonNum - repAge;
   const repBirthMonth = String(rng.int(1, 12)).padStart(2, '0');
@@ -714,7 +704,7 @@ function spawnAiReplacementForeignPlayerInPlace(
     category: departed.category,
     nationality: repNat,
     licensedPhotoUrl: repPortraitUrl,
-    previousLeagueClub: prevClubByNat[repNat] ?? (isAsian ? 'JPB 퍼시픽리그 1군' : 'APB 40인 · AAA 트리플A'),
+    previousLeagueClub: getScoutedPreviousClub(repId, repNat),
     role: departed.role,
     position: departed.position,
     pitchRole: isP ? (departed.position === 'SP' ? '선발' : '중간') : undefined,

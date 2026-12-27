@@ -15,7 +15,7 @@ import {
   goldenGloveGroupLabel,
   resolveGoldenGloveHitterGroup,
 } from './kboAwardsEngine';
-import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
+import { getActiveTeamIds, getScoutedPreviousClub, KBO_TEAMS } from '../data/kboTeams';
 import {
   BASELINE_2026_ROOKIE_BONUS_TOP10,
   BASELINE_2027_ROOKIE_BONUS_TOP10,
@@ -250,7 +250,7 @@ export function inferMlbStintFromPreviousLeagueClub(
   const match = prev.match(/(?:MLB|APB)\s+([^·/(]+)/i);
   if (!match) return null;
   const clubName = match[1].replace(/\s*산하\s*$/, '').trim();
-  if (!clubName || /^(AAA|AA|마이너리그|산하)$/i.test(clubName)) return null;
+  if (!clubName || /^(AAA|AA|마이너리그|산하|40인)$/i.test(clubName)) return null;
   const toSeason = Math.max(2016, currentSeason - 1);
   const spanYears = player.age >= 31 ? 3 : player.age >= 27 ? 2 : 1;
   const fromSeason = Math.max(2015, toSeason - (spanYears - 1));
@@ -597,6 +597,36 @@ export function buildInitialPlayerTeamHistory(
 
 const LAST_REAL_SEASON = 2026;
 
+/** 이전 버전에서 구단명 없이 리그 이름만 저장된 직전 소속 */
+const CLUBLESS_PREVIOUS_LABEL =
+  /^(?:(?:MLB|APB) 40인 · .+|(?:NPB|JPB) (?:퍼시픽리그 1군|일본 프로야구)|CPBL (?:중화프로야구 1군|대만 프로야구)|ABL (?:호주프로야구 1군|호주 프로야구리그)|AAA 마이너리그 \(미국\))$/;
+
+/**
+ * 구단명 없이 저장된 가상 외국인·아시아쿼터의 직전 소속팀을 채움 (기존 세이브 보정)
+ * - 실제 선수는 확인되지 않은 구단을 지어내지 않도록 건드리지 않음
+ * - 영입 현황 기록과, '40인'이 구단으로 잘못 들어간 통산 소속 이력도 함께 정리
+ */
+export function fillClublessForeignPreviousClubsInPlace(career: CareerSave): void {
+  const fixed = new Map<string, string>();
+  for (const p of Object.values(career.players)) {
+    if (p.category !== '외국인' && p.category !== '아시아쿼터') continue;
+    if (p.originType !== 'virtual' && !p.id.startsWith('ai-for-rep-')) continue;
+    if (p.careerTeamHistory?.some((h) => h.teamLabel === '40인')) {
+      p.careerTeamHistory = p.careerTeamHistory.filter((h) => h.teamLabel !== '40인');
+    }
+    if (p.previousLeagueClub && !CLUBLESS_PREVIOUS_LABEL.test(p.previousLeagueClub)) continue;
+    p.previousLeagueClub = getScoutedPreviousClub(p.id, p.nationality);
+    fixed.set(p.id, p.previousLeagueClub);
+  }
+  if (fixed.size === 0) return;
+  for (const rec of career.leagueAcquisitions ?? []) {
+    const club = rec.playerId ? fixed.get(rec.playerId) : undefined;
+    if (club && (CLUBLESS_PREVIOUS_LABEL.test(rec.previousTeamLabel) || /해외 ?리그$/.test(rec.previousTeamLabel))) {
+      rec.previousTeamLabel = club;
+    }
+  }
+}
+
 /**
  * 게임 시작 전(2026년까지) 성적에 있는 구단이 소속 이력에 빠져 있으면 성적 기록으로 채움
  * - 시작 이력이 KBO 구단 한 줄뿐인 선수만 대상 (확인된 여러 구단 이력·해외 이력은 그대로 둠)
@@ -697,6 +727,7 @@ export function ensureLeagueLifeStateInPlace(career: CareerSave): void {
   }
 
   // 1. 선수별 현실 KBO·MLB 통산 소속팀, 원클럽맨, 전년 연봉 보정 (#1, #9, #11)
+  fillClublessForeignPreviousClubsInPlace(career);
   for (const player of Object.values(career.players)) {
     fillMissingPastClubsInPlace(player);
     const realProfile = findRealPlayerClubProfile(player.name, player.teamId, {
