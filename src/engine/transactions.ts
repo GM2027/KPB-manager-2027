@@ -153,7 +153,7 @@ import {
 } from './leagueAcquisitionsEngine';
 import { isLifetimeOneClubFaRetentionPlayer } from './franchiseStarEngine';
 import { getScoutedRatingDisplay, getScoutedSortValues } from './scoutingFogEngine';
-import { assignTeamBullpenRolesInPlace } from './pitchingUsageEngine';
+import { assignTeamBullpenRolesInPlace, insertRelieverByAbilityInPlace } from './pitchingUsageEngine';
 import { optimizeBattingLineup } from './lineupOptimizer';
 import {
   ensureCareerOotpRatingsInPlace,
@@ -2064,7 +2064,8 @@ export function signForeignCandidate(
           next.players[newId].pitchRole = '선발';
           t.rotationOrder.push(newId);
         } else {
-          t.bullpenOrder.push(newId);
+          insertRelieverByAbilityInPlace(next, teamId, newId);
+          if (teamId === next.playerTeamId) assignTeamBullpenRolesInPlace(next, teamId);
         }
         if (t.lineupOrder.length < 9) {
           reconcileTeamLineupPositionsInPlace(next, teamId);
@@ -2396,7 +2397,8 @@ export function signTempInjuryForeignCandidate(
         if (candidate.position === 'SP' && !t.rotationOrder.includes(newId)) {
           t.rotationOrder = [newId, ...t.rotationOrder].slice(0, 6);
         } else if (!t.bullpenOrder.includes(newId)) {
-          t.bullpenOrder.push(newId);
+          insertRelieverByAbilityInPlace(next, teamId, newId);
+          if (teamId === next.playerTeamId) assignTeamBullpenRolesInPlace(next, teamId);
         }
       } else if (!t.lineupOrder.includes(newId)) {
         if (t.lineupOrder.length < 9) t.lineupOrder.push(newId);

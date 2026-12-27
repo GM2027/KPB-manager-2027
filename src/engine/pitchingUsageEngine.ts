@@ -348,6 +348,54 @@ function ensureSingleCloserInPlace(bullpen: Player[]): void {
   }
 }
 
+/** 새로 합류한 구원투수를 자신보다 능력치가 낮은 투수 앞 순번에 넣는다 (맨 끝 순번에 묶여 등판이 적어지는 것 방지) */
+export function insertRelieverByAbilityInPlace(career: CareerSave, teamId: TeamId, playerId: string): void {
+  const team = career.teams[teamId];
+  const p = career.players[playerId];
+  if (!team || !p) return;
+  const order = team.bullpenOrder.filter((id) => id !== playerId);
+  const at = order.findIndex((id) => (career.players[id]?.ability ?? 0) < p.ability);
+  order.splice(at < 0 ? order.length : at, 0, playerId);
+  team.bullpenOrder = order;
+}
+
+/** 이 차이 이상 앞설 때만 보직을 맞바꿔 능력치가 조금 변할 때마다 보직이 오가지 않게 함 */
+const FOREIGN_RELIEVER_PROMOTION_GAP = 3;
+
+/**
+ * 사용자 구단: 중간계투 이하에 묶인 외국인·아시아쿼터 구원투수가 필승조·셋업맨보다 확실히 뛰어나면 보직과 순번을 맞바꾼다.
+ * 단장이 직접 지정한 보직은 양쪽 모두 건드리지 않는다.
+ */
+function promoteStrongForeignRelieversInPlace(career: CareerSave, teamId: TeamId, bullpen: Player[]): void {
+  const team = career.teams[teamId];
+  const isKeyRole = (p: Player) => p.pitchRole === '필승조' || p.pitchRole === '셋업맨';
+  const waiting = bullpen
+    .filter(
+      (p) =>
+        p.category !== '국내' &&
+        p.position !== 'SP' &&
+        !p.injury &&
+        !p.pitchRoleLockedByUser &&
+        !isKeyRole(p) &&
+        p.pitchRole !== '마무리'
+    )
+    .sort((a, b) => b.ability - a.ability);
+  for (const inP of waiting) {
+    const outP = bullpen
+      .filter((p) => isKeyRole(p) && !p.pitchRoleLockedByUser)
+      .sort((a, b) => a.ability - b.ability)[0];
+    if (!outP || inP.ability - outP.ability < FOREIGN_RELIEVER_PROMOTION_GAP) return;
+    [inP.pitchRole, outP.pitchRole] = [outP.pitchRole, inP.pitchRole];
+    const order = [...team.bullpenOrder];
+    const i = order.indexOf(inP.id);
+    const o = order.indexOf(outP.id);
+    if (i > o) {
+      [order[i], order[o]] = [order[o], order[i]];
+      team.bullpenOrder = order;
+    }
+  }
+}
+
 /**
  * 구단 1군 불펜 6개 보직 자동 배정 (마무리 · 셋업맨 · 필승조 · 중간계투 · 추격조 · 롱릴리프)
  * 사용자 수동 지정 보직(pitchRoleLockedByUser)은 존중하며, 미지정/AI 구단은 능력치·구위·체력·나이 기반으로 배분합니다.
@@ -385,6 +433,7 @@ export function assignTeamBullpenRolesInPlace(
       if (sp) sp.pitchRole = '선발';
     }
     ensureSingleCloserInPlace(bullpen);
+    promoteStrongForeignRelieversInPlace(career, teamId, bullpen);
     return;
   }
 
