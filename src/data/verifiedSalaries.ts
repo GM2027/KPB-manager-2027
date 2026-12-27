@@ -54,6 +54,7 @@ export const CONFIRMED_2026_SALARY_BILLION: Readonly<Record<string, number>> = {
 /** 2027시즌 연봉이 이미 발표된 선수 */
 export const CONFIRMED_2027_SALARY_BILLION: Readonly<Record<string, { annual: number; note: string }>> = {
   'KIA::김도용': { annual: 8.0, note: '2027시즌 연봉 8억 원 재계약 (2026-12-13 KIA 발표 · KBO 6년 차 최고액)' },
+  '두산::곽범': { annual: 10.0, note: '2027시즌 연봉 10억 원 재계약 (2026-12-24 두산 발표 · 구단 비FA 최고액)' },
 };
 
 /** 2026년 이전에 맺어 2027시즌에도 이어지는 다년계약 (연봉은 발표된 총액의 연평균) */
@@ -74,6 +75,7 @@ const CONFIRMED_2026_FA_SALARY: Readonly<Record<string, number>> = {
 
 export const ESTIMATED_2027_CONTRACT_NOTE = '2027 보류선수 (v18 재보정 DB)';
 const UNCONFIRMED_NOTE = `${ESTIMATED_2027_CONTRACT_NOTE} · 연봉 미확인 (연차·능력치 추정)`;
+const UNANNOUNCED_2027_NOTE = `${ESTIMATED_2027_CONTRACT_NOTE} · 2026 확정 연봉 기준 (2027 연봉 미발표)`;
 const MIN_SALARY_2027 = 0.33;
 
 /**
@@ -126,7 +128,7 @@ export function estimateRealistic2027Salary(
   const base = CONFIRMED_2026_SALARY_BILLION[key];
   const round = (v: number) => Number(Math.max(MIN_SALARY_2027, v).toFixed(v >= 2 ? 1 : 2));
   if (base !== undefined) {
-    return { annual: base, note: `${ESTIMATED_2027_CONTRACT_NOTE} · 2026 확정 연봉 기준 (2027 연봉 미발표)` };
+    return { annual: base, note: UNANNOUNCED_2027_NOTE };
   }
   return {
     annual: round(estimateSalaryByServiceAndAbility(sy, p.ability)),
@@ -141,7 +143,9 @@ export function estimateRealistic2027Salary(
  */
 export function applyRealistic2027SalariesInPlace(
   career: CareerSave,
-  hasOfficialSalary: (p: Player) => boolean
+  hasOfficialSalary: (p: Player) => boolean,
+  /** 로스터 패치로 이름이 바뀐 선수의 게임 원래 이름 */
+  originalNameOf: (p: Player) => string | undefined = () => undefined
 ): void {
   if (career.season !== 2027 || career.gamesPlayed > 0) return;
   if (career.phase === 'POSTSEASON' || career.phase === 'OFFSEASON') return;
@@ -163,7 +167,15 @@ export function applyRealistic2027SalariesInPlace(
       };
       continue;
     }
-    if (ct.note !== ESTIMATED_2027_CONTRACT_NOTE && ct.note !== UNCONFIRMED_NOTE) continue;
+    const announced = CONFIRMED_2027_SALARY_BILLION[`${p.teamId}::${originalNameOf(p) ?? p.name}`];
+    // '2027 연봉 미발표'로 저장된 뒤 연봉이 발표된 선수도 새 금액으로 정정
+    if (
+      ct.note !== ESTIMATED_2027_CONTRACT_NOTE &&
+      ct.note !== UNCONFIRMED_NOTE &&
+      !(announced && ct.note === UNANNOUNCED_2027_NOTE)
+    ) {
+      continue;
+    }
     if (ct.status !== '확정' || ct.currency !== 'KRW' || hasOfficialSalary(p)) continue;
     // 이적했거나 이번 겨울에 연봉을 협상한 선수는 유지
     if (ct.pendingExtension || (ct.signingBonus ?? 0) > 0) continue;
@@ -185,7 +197,7 @@ export function applyRealistic2027SalariesInPlace(
       };
       continue;
     }
-    const next = estimateRealistic2027Salary(p);
+    const next = announced ?? estimateRealistic2027Salary(p);
     p.contract = {
       ...ct,
       annualSalary: next.annual,

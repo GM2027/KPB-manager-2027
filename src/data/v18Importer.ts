@@ -4544,7 +4544,8 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
       })
     );
     applyRealistic2027SalariesInPlace(career, (p) =>
-      ((p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId)?.salary_krw : undefined) ?? 0) > 0
+      ((p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId)?.salary_krw : undefined) ?? 0) > 0,
+      (p) => (p.v18SourceId ? V18_BY_SOURCE_ID.get(p.v18SourceId)?.name : undefined)
     );
     applyAnnounced2027ForeignRenewalsInPlace(career);
     if (career.phase === 'REGULAR_SEASON') syncCareerContractEndSeasonsInPlace(career);
