@@ -6382,8 +6382,8 @@ function runAllTests() {
   // (#66) 10-team drafted virtual rookie portraits: season-end assignment & strict zero-overlap
   {
     const allPoolUrls = TEAM_IDS.flatMap((tid) => VIRTUAL_ROOKIE_PORTRAIT_POOLS[tid]);
-    // 2026-12 신규 신인·육성 사진 v2 309장 + v3 353장 + v4 120장 (기존 가상 신인 사진 354장은 사용자 요청으로 배정 제외)
-    assert.equal(allPoolUrls.length, 782, 'All 10 KBO teams must have 782 total unique transparent rookie portraits');
+    // 2026-12 신규 신인·육성 사진 v2 309장 + v3 353장 + v4 180장 (기존 가상 신인 사진 354장은 사용자 요청으로 배정 제외)
+    assert.equal(allPoolUrls.length, 842, 'All 10 KBO teams must have 842 total unique transparent rookie portraits');
     assert.ok(allPoolUrls.every((u) => /_v[234]_/.test(u)), 'Legacy virtual rookie portraits must no longer be assigned');
     assert.equal(
       new Set(allPoolUrls).size,
