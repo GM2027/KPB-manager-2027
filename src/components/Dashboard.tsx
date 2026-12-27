@@ -116,6 +116,7 @@ import {
   PlayerCompactTag,
   PlayerForeignFlag,
 } from './PlayerStatusCompact';
+import { NationalCallupNotice } from './NationalCallupNotice';
 import { PlayerDetailModal } from './PlayerDetailModal';
 import { SeriesProgressModal } from './SeriesProgressModal';
 import { SoundSettingsModal } from './SoundSettingsPanel';
@@ -4284,6 +4285,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
         career={career}
         paused={Boolean(liveSession || showEventAnim || showMatchAnim || showChampionCinematic || seasonTransition)}
         onOpenNews={() => setActiveTab('news')}
+      />
+      {/* 우리 구단 선수 국가대표 발탁 팝업 — 중계·연출이 끝난 뒤 표시 */}
+      <NationalCallupNotice
+        career={career}
+        paused={Boolean(liveSession || showEventAnim || showMatchAnim || showChampionCinematic || seasonTransition)}
+        onOpenNational={() => setActiveTab('national')}
       />
 
       {/* Global Player Detail Modal */}
