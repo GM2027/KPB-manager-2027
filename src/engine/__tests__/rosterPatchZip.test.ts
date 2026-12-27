@@ -298,11 +298,12 @@ async function runTests() {
       { name: 'public_portraits/kbo/OVERSEAS/이정휘.png', data: TINY_PNG },
       { name: 'public_portraits/ulsan/alex-hall.png', data: TINY_PNG },
       { name: 'public_portraits/virtual/rookies/hh/hh_1.png', data: TINY_PNG },
+      { name: 'public_portraits/virtual/rookies/hh/hh_v3_7.png', data: TINY_PNG },
       { name: 'public_portraits/virtual-team/hanwha/us_1.png', data: TINY_PNG },
     ]);
 
     const portraitPkg = await parseRosterPatchZip(portraitPackZip, 'public_portraits.zip');
-    assert.equal(portraitPkg.meta.portraitCount, 5);
+    assert.equal(portraitPkg.meta.portraitCount, 6);
 
     // 기존 스타디움 패치에 프로필 전용 ZIP을 병합해도 기존 스타디움 패치가 유지됨
     const stadiumPkg = await parseRosterPatchZip(
@@ -310,7 +311,7 @@ async function runTests() {
       'stadium_only.zip'
     );
     const merged = mergeRosterPatchPackages(stadiumPkg, portraitPkg);
-    assert.equal(merged.meta.portraitCount, 5);
+    assert.equal(merged.meta.portraitCount, 6);
     assert.equal(merged.meta.stadiumImageCount, 1);
 
     await saveActiveRosterPatch(merged);
@@ -343,6 +344,14 @@ async function runTests() {
     const rookieResolved = resolvePlayerPortraitSync(fakeRookie);
     assert.equal(rookieResolved.license, 'custom-patch');
     assert.ok(rookieResolved.src.startsWith('data:image/png;base64,'));
+    // 새 묶음(v4)이 없는 이전 패치: 같은 구단의 v2·v3 사진으로 대신, 그 구단 사진이 전혀 없으면 실루엣
+    const v4Fallback = resolvePlayerPortraitSync({ ...fakeRookie, licensedPhotoUrl: '/portraits/virtual/rookies/hh/hh_v4_12.png' });
+    assert.equal(v4Fallback.license, 'custom-patch');
+    assert.ok(v4Fallback.src.startsWith('data:image/png;base64,'));
+    assert.equal(
+      resolvePlayerPortraitSync({ ...fakeRookie, teamId: '키움', licensedPhotoUrl: '/portraits/virtual/rookies/wo/wo_v4_12.png' }).sourceType,
+      'silhouette'
+    );
 
     // 구단 합류 가상 외국인 (virtual-team/*)
     const fakeVForeign = {

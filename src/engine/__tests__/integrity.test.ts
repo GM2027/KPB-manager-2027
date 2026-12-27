@@ -6382,9 +6382,9 @@ function runAllTests() {
   // (#66) 10-team drafted virtual rookie portraits: season-end assignment & strict zero-overlap
   {
     const allPoolUrls = TEAM_IDS.flatMap((tid) => VIRTUAL_ROOKIE_PORTRAIT_POOLS[tid]);
-    // 2026-12 신규 신인·육성 사진 v2 309장 + v3 353장 (기존 가상 신인 사진 354장은 사용자 요청으로 배정 제외)
-    assert.equal(allPoolUrls.length, 662, 'All 10 KBO teams must have 662 total unique transparent rookie portraits');
-    assert.ok(allPoolUrls.every((u) => u.includes('_v2_') || u.includes('_v3_')), 'Legacy virtual rookie portraits must no longer be assigned');
+    // 2026-12 신규 신인·육성 사진 v2 309장 + v3 353장 + v4 120장 (기존 가상 신인 사진 354장은 사용자 요청으로 배정 제외)
+    assert.equal(allPoolUrls.length, 782, 'All 10 KBO teams must have 782 total unique transparent rookie portraits');
+    assert.ok(allPoolUrls.every((u) => /_v[234]_/.test(u)), 'Legacy virtual rookie portraits must no longer be assigned');
     assert.equal(
       new Set(allPoolUrls).size,
       allPoolUrls.length,
@@ -6470,8 +6470,8 @@ function runAllTests() {
     );
     // 신규 추가 사진(_v2_)이 기존 사진보다 먼저 배정됨
     assert.ok(
-      assignedUrls.every((u) => u.includes('_v2_') || u.includes('_v3_')),
-      'Newly joined rookies must receive the newly added (_v2_/_v3_) portraits first'
+      assignedUrls.every((u) => /_v[234]_/.test(u)),
+      'Newly joined rookies must receive the newly added (_v2_/_v3_/_v4_) portraits first'
     );
 
     // 3. Overflow protection: 40 active virtual rookies on LG (34 portraits) -> 34 unique + 6 silhouette (0 duplicates!)

@@ -180,6 +180,26 @@ function lookupVirtualTeamPatchPortrait(teamUrl: string): string | null {
   return others.length > 0 ? others[no % others.length] : null;
 }
 
+/**
+ * 가상 신인 프로필(…/hh_v4_12.png)을 활성 패치에서 조회.
+ * 해당 묶음(v4)이 없는 이전 버전 패치면 같은 구단의 앞선 묶음(v2·v3) 사진으로 대신한다.
+ */
+function lookupVirtualRookiePatchPortrait(url: string): string | null {
+  const hit = lookupCustomPatchPortraitByPath(url);
+  if (hit) return hit;
+  const m = /^(.*\/virtual\/rookies\/.*_v)(\d+)_(\d+)(\.\w+)$/i.exec(url);
+  if (!m || Number(m[2]) < 4) return null;
+  const no = Number(m[3]);
+  const others: string[] = [];
+  for (let v = 2; v < Number(m[2]); v++) {
+    for (let i = 1; i <= 40; i++) {
+      const other = lookupCustomPatchPortraitByPath(`${m[1]}${v}_${i}${m[4]}`);
+      if (other) others.push(other);
+    }
+  }
+  return others.length > 0 ? others[no % others.length] : null;
+}
+
 function lookupCustomPatchPortraitUrl(player: Player): string | null {
   if (!hasActiveCustomPatchPortraits()) return null;
 
@@ -219,7 +239,7 @@ function lookupCustomPatchPortraitUrl(player: Player): string | null {
       ? null
       : licensedRaw;
   if (licensed) {
-    const pathHit = lookupCustomPatchPortraitByPath(licensed.url);
+    const pathHit = lookupVirtualRookiePatchPortrait(licensed.url);
     if (pathHit) return pathHit;
   }
 

@@ -39,7 +39,7 @@ const LEGACY_VIRTUAL_ROOKIE_PORTRAIT_POOLS: Record<TeamId, readonly string[]> = 
 };
 
 function buildTeamRookiePortraitUrlsVersioned(
-  version: 'v2' | 'v3',
+  version: 'v2' | 'v3' | 'v4',
   code: string,
   count: number,
   excludedIndices: readonly number[] = []
@@ -57,10 +57,15 @@ function buildTeamRookiePortraitUrlsVersioned(
  * 2026-12 추가 신인·육성 전용 투명 PNG 프로필
  * - v2: 309장 (SSG 35번은 29번과 동일 사진이라 제외)
  * - v3: 353장 (원본 SSG 중복 5장 제외 · 배경 포함 두산 18·SSG 20 제외)
+ * - v4: 120장 (한화 60 · 키움 60 · 이 묶음이 없는 이전 로스터 패치에서는 같은 구단의 v2·v3 사진으로 표시)
  * - 신규 합류 신인·육성선수에게 우선 배정되고, 소진 시 기존 풀로 이어집니다.
  */
 export const PRIMARY_VIRTUAL_ROOKIE_PORTRAIT_POOLS: Record<TeamId, readonly string[]> = {
-  한화: [...buildTeamRookiePortraitUrlsVersioned('v2', 'hh', 32), ...buildTeamRookiePortraitUrlsVersioned('v3', 'hh', 40)],
+  한화: [
+    ...buildTeamRookiePortraitUrlsVersioned('v2', 'hh', 32),
+    ...buildTeamRookiePortraitUrlsVersioned('v3', 'hh', 40),
+    ...buildTeamRookiePortraitUrlsVersioned('v4', 'hh', 60),
+  ],
   LG: [...buildTeamRookiePortraitUrlsVersioned('v2', 'lg', 28), ...buildTeamRookiePortraitUrlsVersioned('v3', 'lg', 29)],
   삼성: [...buildTeamRookiePortraitUrlsVersioned('v2', 'ss', 32), ...buildTeamRookiePortraitUrlsVersioned('v3', 'ss', 36)],
   SSG: [
@@ -74,7 +79,11 @@ export const PRIMARY_VIRTUAL_ROOKIE_PORTRAIT_POOLS: Record<TeamId, readonly stri
     ...buildTeamRookiePortraitUrlsVersioned('v2', 'ob', 27),
     ...buildTeamRookiePortraitUrlsVersioned('v3', 'ob', 36, [18]),
   ],
-  키움: [...buildTeamRookiePortraitUrlsVersioned('v2', 'wo', 37), ...buildTeamRookiePortraitUrlsVersioned('v3', 'wo', 35)],
+  키움: [
+    ...buildTeamRookiePortraitUrlsVersioned('v2', 'wo', 37),
+    ...buildTeamRookiePortraitUrlsVersioned('v3', 'wo', 35),
+    ...buildTeamRookiePortraitUrlsVersioned('v4', 'wo', 60),
+  ],
   NC: [...buildTeamRookiePortraitUrlsVersioned('v2', 'nc', 38), ...buildTeamRookiePortraitUrlsVersioned('v3', 'nc', 35)],
   신생: [],
 };
