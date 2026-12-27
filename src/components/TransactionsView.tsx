@@ -3817,7 +3817,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                       {c.previousLeagueClub && (
                         <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
                           <Globe2 className="w-3 h-3 shrink-0" />
-                          <span>직전: {c.previousLeagueClub}</span>
+                          <span>직전: {sanitizeOverseasDisplayText(c.previousLeagueClub)}</span>
                         </div>
                       )}
                       <div className="font-mono-stats font-bold text-slate-900 dark:text-slate-100">

@@ -132,7 +132,7 @@ import {
   processAiClubsDevelopmentalRules,
   recordHighSchoolDevSigning,
 } from './developmentalEngine';
-import {
+import { getScoutedPreviousClub,
   FINAL_STANDINGS_2026_ORDER,
   FUTURES_NORTH_TEAMS,
   FUTURES_SOUTH_TEAMS,
@@ -5970,6 +5970,7 @@ export function dispatchOverseasScout(
     id: scoutCandId,
     name: scoutCandName,
     nationality: cfg.nat,
+    previousLeagueClub: getScoutedPreviousClub(scoutCandId, cfg.nat),
     category: cfg.category,
     role: isPitcher ? '투수' : '타자',
     position: pos,

@@ -550,12 +550,32 @@ const VIRTUAL_ASIAN_PLAYERS = [
   { nat: '일본', club: 'JPB 사이타마 킹스 (2군)', role: '투수' as const, pos: 'SP' as const, note: '일본 독립/JPB 2군 출신 제구형 우완 (가상)' },
   { nat: '일본', club: 'JPB 요코하마 블루스타즈', role: '투수' as const, pos: 'RP' as const, note: '152km/h 스플리터 구사 필승조 우완 (가상)' },
   { nat: '대만', club: 'CPBL 중신 브라더스', role: '투수' as const, pos: 'SP' as const, note: '대만 대표팀 경력 좌완 선발 유망주 (가상)' },
-  { nat: '대만', club: 'CPBL 웨이취안 나고야 와이번스', role: '타자' as const, pos: 'RF' as const, note: '컨택·주루 겸비 아시아쿼터 외야수 (가상)' },
+  { nat: '대만', club: 'CPBL 푸방 가디언스', role: '타자' as const, pos: 'RF' as const, note: '컨택·주루 겸비 아시아쿼터 외야수 (가상)' },
   { nat: '호주', club: 'ABL 멜버른 에이시스', role: '투수' as const, pos: 'SP' as const, note: 'ABL 다승왕 출신 이닝이터 우완 (가상)' },
   { nat: '호주', club: 'ABL 시드니 블루삭스', role: '타자' as const, pos: 'LF' as const, note: '장타력과 강한 송구를 갖춘 호주 대표팀 외야수 (가상)' },
-  { nat: '일본', club: 'JPB 간사이 바이슨스 간사이 바이슨스 (2군)', role: '타자' as const, pos: '3B' as const, note: '강한 어깨와 선구안 갖춘 코너 내야수 (가상)' },
+  { nat: '일본', club: 'JPB 간사이 바이슨스 (2군)', role: '타자' as const, pos: '3B' as const, note: '강한 어깨와 선구안 갖춘 코너 내야수 (가상)' },
   { nat: '대만', club: 'CPBL 퉁이 라이온즈', role: '투수' as const, pos: 'RP' as const, note: '날카로운 슬라이더를 구사하는 대만 우완 불펜 (가상)' },
 ];
+
+const SCOUT_CLUBS_BY_NATIONALITY: Record<string, string[]> = {
+  일본: JPB_CLUBS.map((c) => `JPB ${c} (2군)`),
+  대만: ['CPBL 중신 브라더스', 'CPBL 퉁이 라이온즈', 'CPBL 푸방 가디언스'],
+  호주: ['ABL 멜버른 에이시스', 'ABL 시드니 블루삭스'],
+  도미니카: [
+    'LIDOM 티그레스 델 리세이 (도미니카 윈터리그)',
+    'LIDOM 아길라스 시바에냐스 (도미니카 윈터리그)',
+    'LIDOM 레오네스 델 에스코히도 (도미니카 윈터리그)',
+  ],
+};
+const SCOUT_WESTERN_CLUBS = VIRTUAL_WESTERN_CLUBS.filter((c) => !c.startsWith('LMB'));
+
+/** 스카우트 파견으로 발굴한 후보의 직전 소속팀. 같은 후보는 언제나 같은 팀이 나온다 */
+export function getScoutedPreviousClub(candidateId: string, nationality = ''): string {
+  const clubs = SCOUT_CLUBS_BY_NATIONALITY[nationality] ?? SCOUT_WESTERN_CLUBS;
+  let hash = 0;
+  for (const ch of candidateId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return clubs[hash % clubs.length];
+}
 
 /**
  * Generates deterministic virtual foreign & Asian-quarter scout candidates for signing/replacement.

@@ -79,7 +79,7 @@ import {
   OneTimeSpendDef,
   TEAM_STARTING_CASH_BILLION,
 } from '../data/financesData';
-import {
+import { getScoutedPreviousClub,
   FOREIGN_SCOUT_POOL,
   ForeignScoutCandidate,
   FUTURES_TEAM_IDS,
@@ -1508,6 +1508,10 @@ export function getForeignScoutMarket(career: CareerSave): VirtualForeignPoolIte
     const resolvedHand = resolveForeignCandidateHandedness(item);
     merged.push({
       ...item,
+      // 이전 버전에서 스카우트 파견으로 발굴한 후보도 직전 소속팀을 표시
+      previousLeagueClub:
+        item.previousLeagueClub ||
+        (item.isVirtual ? getScoutedPreviousClub(item.id, item.nationality) : undefined),
       throws: resolvedHand.throws,
       bats: resolvedHand.bats,
     });
