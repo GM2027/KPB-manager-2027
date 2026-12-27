@@ -162,6 +162,24 @@ export {
   subscribeCustomPatchPortraits,
 };
 
+/**
+ * 구단 외국인 프로필(…/us_12.png)을 활성 패치에서 조회.
+ * 사진 수가 적은 이전 버전 패치라 해당 번호가 없으면 같은 구단·국적의 다른 사진으로 대신한다.
+ */
+function lookupVirtualTeamPatchPortrait(teamUrl: string): string | null {
+  const hit = lookupCustomPatchPortraitByPath(teamUrl);
+  if (hit) return hit;
+  const m = /^(.*_)(\d+)(\.\w+)$/.exec(teamUrl);
+  if (!m) return null;
+  const no = Number(m[2]);
+  const others: string[] = [];
+  for (let i = 1; i < no; i++) {
+    const other = lookupCustomPatchPortraitByPath(`${m[1]}${i}${m[3]}`);
+    if (other) others.push(other);
+  }
+  return others.length > 0 ? others[no % others.length] : null;
+}
+
 function lookupCustomPatchPortraitUrl(player: Player): string | null {
   if (!hasActiveCustomPatchPortraits()) return null;
 
@@ -189,7 +207,7 @@ function lookupCustomPatchPortraitUrl(player: Player): string | null {
   if (!licensedRaw || isVirtualForeignPortraitUrl(licensedRaw.url)) {
     const teamUrl = resolveVirtualTeamPortraitUrl(player);
     if (teamUrl) {
-      const teamHit = lookupCustomPatchPortraitByPath(teamUrl);
+      const teamHit = lookupVirtualTeamPatchPortrait(teamUrl);
       if (teamHit) return teamHit;
     }
   }
