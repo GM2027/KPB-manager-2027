@@ -7597,6 +7597,8 @@ export function processLeagueManagerFiringsAndOtherClubGms(
           };
           ensurePlayerRichMetadata(next.players[newId]);
           ensurePlayerOotpRatingsInPlace(next.players[newId]);
+          ensureGlobalPlayerRegistryInPlace(next);
+          syncVirtualForeignTeamPortraitsInPlace(next);
           const replBonusKrw = Number(((Math.max(0, replacement.suggestedSigningBonusUsd ?? 0) * 1350) / 100_000_000).toFixed(2));
           if (replBonusKrw > 0) {
             adjustAiClubFinancesInPlace(next, tid, -replBonusKrw);

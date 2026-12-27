@@ -336,7 +336,8 @@ import {
   getPriorFaQualificationCount,
 } from './faCompensationEngine';
 import { cancelActiveMlbPostingsForPlayerInPlace } from './departedPlayerCleanup';
-import { allocatePermanentPlayerId } from './playerRegistry';
+import { allocatePermanentPlayerId, ensureGlobalPlayerRegistryInPlace } from './playerRegistry';
+import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
 import { SeededRng } from './rng';
 import { renewClubInvestmentsForSeasonInPlace } from './clubInvestmentEngine';
 import { describeSeasonBudgetHeadline, settleAndAllocateSeasonBudgetsInPlace } from './seasonBudgetEngine';
@@ -2121,6 +2122,10 @@ export function signForeignCandidate(
       { pushNewsAlert: false }
     );
 
+    // 계약 시점에 고유번호와 구단 프로필 사진을 함께 확정 (이후 경기·저장 때 얼굴이 바뀌지 않도록)
+    ensureGlobalPlayerRegistryInPlace(next);
+    syncVirtualForeignTeamPortraitsInPlace(next);
+
     queueMediaInterviewInPlace(next, 'FOREIGN_REPLACEMENT', {
       playerName: candidate.name,
     });
@@ -2405,6 +2410,10 @@ export function signTempInjuryForeignCandidate(
       teamId,
       isHighlight: true,
     });
+
+    // 계약 시점에 고유번호와 구단 프로필 사진을 함께 확정 (이후 경기·저장 때 얼굴이 바뀌지 않도록)
+    ensureGlobalPlayerRegistryInPlace(next);
+    syncVirtualForeignTeamPortraitsInPlace(next);
 
     queueMediaInterviewInPlace(next, 'FOREIGN_REPLACEMENT', {
       playerName: candidate.name,

@@ -12,8 +12,9 @@ import {
   getClubDevelopmentalCount,
   processAiClubsDevelopmentalRules,
 } from '../developmentalEngine';
-import { getTeamRetiredNumbers } from '../franchiseSystems';
-import { releaseExpiredFaPlayersToMarket } from '../transactions';
+import { ensureFranchiseState, getTeamRetiredNumbers } from '../franchiseSystems';
+import { simulateNextRegularGame } from '../simulator';
+import { getForeignScoutMarket, releaseExpiredFaPlayersToMarket, releaseForeignPlayer, signForeignCandidate } from '../transactions';
 import type { CareerSave, Player } from '../../types/kbo';
 
 const USER = '한화';
@@ -115,6 +116,38 @@ const base = createNewCareer({ teamId: USER, gmName: '테스터', seed: 77, skip
   // FA·방출 선수는 기존대로 실루엣
   leaver.rosterTier = 'FA';
   assert.equal(resolveVirtualTeamPortraitUrl(leaver), null);
+}
+
+// 4. 새로 계약한 외국인·아시아쿼터의 프로필 사진은 계약 시점에 확정되고, 시즌 처리·경기 뒤에도 그대로임
+{
+  let checked = 0;
+  for (const cat of ['외국인', '아시아쿼터'] as const) {
+    let c: CareerSave = structuredClone(base);
+    c.phase = 'REGULAR_SEASON';
+    const old = Object.values(c.players).find((p) => p.teamId === USER && p.category === cat && (p.rosterTier === '1군' || p.rosterTier === '2군'));
+    if (old) c = releaseForeignPlayer(c, old.id).nextCareer;
+    const before = new Set(Object.keys(c.players));
+    const cand = getForeignScoutMarket(c)
+      .filter((x) => x.isVirtual && x.category === cat)
+      .sort((a, b) => a.suggestedTotalUsd - b.suggestedTotalUsd)[0];
+    c = signForeignCandidate(c, cand).nextCareer;
+    const id = Object.keys(c.players).find((x) => !before.has(x))!;
+    const signed = c.players[id];
+    const photo = resolveVirtualTeamPortraitUrl(signed);
+    assert.ok(photo, '계약 직후 사진 있음');
+    assert.equal(signed.virtualTeamPortrait?.url, photo, '계약 시점에 사진 확정');
+    assert.ok(signed.permanentId, '계약 시점에 고유번호 확정');
+    const teammates = Object.values(c.players).filter((p) => p.id !== id && p.teamId === USER);
+    assert.ok(teammates.every((p) => resolveVirtualTeamPortraitUrl(p) !== photo), '같은 구단 선수와 겹치지 않음');
+
+    const ensured: CareerSave = structuredClone(c);
+    ensureFranchiseState(ensured);
+    assert.equal(resolveVirtualTeamPortraitUrl(ensured.players[id]), photo, '시즌 처리 뒤에도 같은 사진');
+    const played = simulateNextRegularGame(c).nextCareer;
+    assert.equal(resolveVirtualTeamPortraitUrl(played.players[id]), photo, '경기 뒤에도 같은 사진');
+    checked++;
+  }
+  assert.equal(checked, 2);
 }
 
 console.log('rosterFaHold20261227: ALL PASSED');

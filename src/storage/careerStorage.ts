@@ -1939,6 +1939,8 @@ export function saveAutoCareer(
         updatedAt: new Date().toISOString(),
       }
     : career;
+  // 트레이드·이적·승격 직후에도 화면에 처음 보인 외국인 프로필 사진을 바로 확정해 저장
+  syncVirtualForeignTeamPortraitsInPlace(autoCareer);
 
   // Keep backupSnapshot aligned with the auto slot ID if present
   const ok = saveCareer(autoCareer, backupSnapshot, { mode: 'auto' });
