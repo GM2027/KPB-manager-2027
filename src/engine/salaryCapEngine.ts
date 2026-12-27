@@ -62,6 +62,7 @@ export function getCurrentCareerDate(career: CareerSave): CareerCalendarDateInfo
     'REINFORCEMENT',
     'SPECIAL_DRAFT',
     'OPENING_ROSTER',
+    'EXPANSION_SETUP',
   ].includes(career.phase);
 
   const hasExplicitDate =

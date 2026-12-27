@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  hasOwnClubSeasonRecord,
   FUTURES_NORTH_TEAMS,
   FUTURES_SOUTH_TEAMS,
   FUTURES_TEAMS_META,
@@ -224,9 +225,9 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
 
   const upcomingNationalSchedule = useMemo(
     () => [
-      ...getScheduledNationalTournamentsForSeason(career.season),
-      ...getScheduledNationalTournamentsForSeason(career.season + 1),
-      ...getScheduledNationalTournamentsForSeason(career.season + 2),
+      ...getScheduledNationalTournamentsForSeason(career.season, career.totalRegularGames || 144),
+      ...getScheduledNationalTournamentsForSeason(career.season + 1, career.totalRegularGames || 144),
+      ...getScheduledNationalTournamentsForSeason(career.season + 2, career.totalRegularGames || 144),
     ],
     [career.season]
   );
@@ -466,7 +467,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
   }, [ulsanActiveRoster, ulsanFilter, ulsanPosition, ulsanSort, fogOfWarScouting, career.careerId]);
 
   const scheduledSeasonTournaments = useMemo(
-    () => getScheduledNationalTournamentsForSeason(career.season),
+    () => getScheduledNationalTournamentsForSeason(career.season, career.totalRegularGames || 144),
     [career.season]
   );
   const nextPendingTournament = useMemo(
@@ -2376,7 +2377,9 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                             : '미확정'}
                         </td>
                         <td className="py-2 px-2 font-mono-stats">
-                          {KBO_TEAMS[sh.playerTeamId].shortName} {sh.playerTeamRank}위 ({sh.playerTeamRecord})
+                          {hasOwnClubSeasonRecord(career, sh.season)
+                            ? `${KBO_TEAMS[sh.playerTeamId].shortName} ${sh.playerTeamRank}위 (${sh.playerTeamRecord})`
+                            : '구단 창단 전'}
                         </td>
                         <td className="py-2 px-2">
                           {sh.seasonMvpName} / {sh.ksMvpName}

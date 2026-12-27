@@ -1,3 +1,4 @@
+import { isKnownCoachSeedName, resolveOriginalCoachSeedName } from '../data/coachesData';
 import { KBO_TEAMS, STANDARD_TEAM_IDS } from '../data/kboTeams';
 import { REAL_KBO_HISTORICAL_LEGENDS } from '../data/playerMetadata';
 import {
@@ -2796,133 +2797,121 @@ export function applyRosterPatchToCareerInPlace(
     }
   }
 
-  // 6) 감독 · 코칭스태프 패치 (10개 구단 + 신생 + FA 감독/코치 · ID/기존이름/구단+보직 다중 매칭)
-  const renamedCoaches: { oldName: string; newName: string; teamId?: TeamId | 'FA' }[] = [];
-  const allTeamCoachEntries = (): { coach: CareerSave['coaches'][TeamId][number]; teamId: TeamId }[] => {
-    const items: { coach: CareerSave['coaches'][TeamId][number]; teamId: TeamId }[] = [];
-    for (const [tidRaw, list] of Object.entries(career.coaches ?? {})) {
-      if (!Array.isArray(list)) continue;
-      for (const c of list) items.push({ coach: c, teamId: tidRaw as TeamId });
-    }
-    return items;
-  };
-  const matchesCoachId = (coachId: string, patchId: string): boolean => {
-    if (coachId === patchId) return true;
-    const normA = coachId.replace(/^coach-/i, '');
-    const normB = patchId.replace(/^coach-/i, '');
-    return normA === normB;
-  };
-  const normCoachName = (s: string | undefined): string =>
-    (s ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+  // 6) 감독 · 코칭스태프 패치 (10개 구단 + 신생 + FA 감독/코치)
+  //   자리(구단+보직)가 아니라 사람 기준으로 찾는다. 감독 교체·이적 뒤에 자리로 찾으면 엉뚱한 코치가 같은 이름이 되어 2명이 된다.
+  type PatchCoach = CareerSave['coaches'][TeamId][number];
+  type CoachHit = { coach: PatchCoach; teamId: TeamId | 'FA' };
+  const renamedCoaches: { coach: PatchCoach; oldName: string; newName: string; teamId: TeamId | 'FA' }[] = [];
+  const allCoachHits = (): CoachHit[] => [
+    ...Object.entries(career.coaches ?? {}).flatMap(([tid, list]) =>
+      Array.isArray(list) ? list.map((coach) => ({ coach, teamId: tid as TeamId })) : []
+    ),
+    ...(career.faCoaches ?? []).map((coach) => ({ coach, teamId: 'FA' as const })),
+  ];
+  const normCoachId = (id: string): string => id.replace(/^coach-/i, '');
+  const normCoachName = (v: string | undefined): string =>
+    (v ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+  const seedKeyOf = (c: PatchCoach): string =>
+    c.formerPlayerPermanentId && !c.originalSeedName
+      ? ''
+      : normCoachName(resolveOriginalCoachSeedName(c, career) ?? '');
+  const patchTargetNames = new Set(patch.coaches.map((ce) => normCoachName(ce.name)));
 
+  const applyCoachEntry = (ce: RosterPatchCoachEntry, hit: CoachHit): void => {
+    const { coach: target, teamId } = hit;
+    const oldName = target.name;
+    if (!target.originalSeedName && oldName) {
+      target.originalSeedName = oldName;
+    }
+    target.name = ce.name;
+    if (ce.ability !== undefined) target.ability = clamp(Math.round(ce.ability), 50, 99);
+    if (ce.tacticalStyle) target.tacticalStyle = ce.tacticalStyle;
+    if (oldName && oldName !== ce.name) {
+      if (target.careerNote?.includes(oldName)) {
+        target.careerNote = target.careerNote.split(oldName).join(ce.name);
+      }
+      renamedCoaches.push({ coach: target, oldName, newName: ce.name, teamId });
+    }
+    coachesUpdated += 1;
+  };
+
+  const slotEntries: RosterPatchCoachEntry[] = [];
   for (const ce of patch.coaches) {
-    let target: CareerSave['coaches'][TeamId][number] | undefined;
-    let targetTeam: TeamId | 'FA' | undefined = ce.teamId;
+    const matchKey = normCoachName(ce.matchName);
+    const knownPerson = isKnownCoachSeedName(ce.matchName);
+    const idKey = ce.id ? normCoachId(ce.id) : '';
+    const slotScore = (h: CoachHit) =>
+      (!ce.teamId || h.teamId === ce.teamId ? 2 : 0) + (!ce.role || h.coach.role === ce.role ? 1 : 0);
+    const best = (list: CoachHit[]): CoachHit | undefined =>
+      [...list].sort((a, b) => slotScore(b) - slotScore(a))[0];
+    const hits = allCoachHits();
 
-    if (ce.teamId && ce.teamId !== 'FA') {
-      const list = career.coaches?.[ce.teamId];
-      if (list) {
-        target =
-          (ce.id ? list.find((c) => matchesCoachId(c.id, ce.id!)) : undefined) ??
-          (ce.matchName
-            ? list.find(
-                (c) =>
-                  (!ce.role || c.role === ce.role) &&
-                  (normCoachName(c.name) === normCoachName(ce.matchName) ||
-                    c.id.endsWith(`-${ce.matchName}`))
-              )
-            : undefined) ??
-          (ce.role ? list.find((c) => c.role === ce.role) : undefined);
-      }
-    } else if (ce.teamId === 'FA') {
-      const faList = career.faCoaches ?? [];
-      target =
-        (ce.id ? faList.find((c) => matchesCoachId(c.id, ce.id!)) : undefined) ??
-        (ce.matchName
-          ? faList.find(
-              (c) =>
-                (!ce.role || c.role === ce.role) &&
-                (normCoachName(c.name) === normCoachName(ce.matchName) ||
-                  c.id.endsWith(`-${ce.matchName}`))
+    const hit =
+      // ① 원래 인물(처음 이름)이 같은 코치 — 지금 어느 구단·보직에 있든 같은 사람
+      (matchKey ? best(hits.filter((h) => seedKeyOf(h.coach) === matchKey)) : undefined) ??
+      // ② 같은 ID
+      (idKey && !knownPerson ? best(hits.filter((h) => normCoachId(h.coach.id) === idKey)) : undefined) ??
+      // ③ 현재 이름이 기존 이름과 같은 코치
+      (matchKey && !knownPerson
+        ? best(
+            hits.filter(
+              (h) =>
+                (!ce.role || h.coach.role === ce.role) &&
+                (normCoachName(h.coach.name) === matchKey || h.coach.id.endsWith(`-${ce.matchName}`))
             )
-          : undefined) ??
-        faList.find(
-          (c) => (!ce.role || c.role === ce.role) && normCoachName(c.name) === normCoachName(ce.name)
-        );
-    }
+          )
+        : undefined);
+    if (hit) applyCoachEntry(ce, hit);
+    // 게임이 아는 인물인데 지금 리그에 없으면 다른 사람에게 이름을 붙이지 않는다
+    else if (!knownPerson) slotEntries.push(ce);
+  }
 
-    // teamId가 없거나 구단 목록에서 못 찾은 경우: ID 또는 matchName으로 전체 구단 + FA 풀 교차 검색
-    if (!target && (ce.id || ce.matchName)) {
-      const teamEntries = allTeamCoachEntries();
-      const foundTeam =
-        (ce.id ? teamEntries.find(({ coach }) => matchesCoachId(coach.id, ce.id!)) : undefined) ??
-        (ce.matchName
-          ? teamEntries.find(
-              ({ coach }) =>
-                (!ce.role || coach.role === ce.role) &&
-                (normCoachName(coach.name) === normCoachName(ce.matchName) ||
-                  coach.id.endsWith(`-${ce.matchName}`))
-            )
-          : undefined);
-      if (foundTeam) {
-        target = foundTeam.coach;
-        targetTeam = foundTeam.teamId;
-      } else {
-        const faList = career.faCoaches ?? [];
-        const foundFa =
-          (ce.id ? faList.find((c) => matchesCoachId(c.id, ce.id!)) : undefined) ??
-          (ce.matchName
-            ? faList.find(
-                (c) =>
-                  (!ce.role || c.role === ce.role) &&
-                  (normCoachName(c.name) === normCoachName(ce.matchName) ||
-                    c.id.endsWith(`-${ce.matchName}`))
-              )
-            : undefined);
-        if (foundFa) {
-          target = foundFa;
-          targetTeam = 'FA';
-        }
+  // ④ 사람을 특정할 단서가 없는 항목만 구단+보직 자리의 코치에게 적용
+  for (const ce of slotEntries) {
+    if (!ce.teamId) continue;
+    const hits = allCoachHits();
+    const newKey = normCoachName(ce.name);
+    const hit =
+      ce.teamId === 'FA'
+        ? hits.find(
+            (h) =>
+              h.teamId === 'FA' && (!ce.role || h.coach.role === ce.role) && normCoachName(h.coach.name) === newKey
+          )
+        : ce.role
+        ? hits.find((h) => h.teamId === ce.teamId && h.coach.role === ce.role)
+        : undefined;
+    if (!hit) continue;
+    // 같은 이름의 코치가 다른 자리에 이미 있으면 두 사람의 이름을 맞바꿔 2명이 되지 않게 한다
+    const twin = hits.find((h) => h.coach !== hit.coach && normCoachName(h.coach.name) === newKey);
+    if (twin) {
+      const freed =
+        normCoachName(hit.coach.name) !== newKey ? hit.coach.name : (hit.coach.originalSeedName ?? hit.coach.name);
+      if (normCoachName(freed) !== newKey) {
+        if (!twin.coach.originalSeedName) twin.coach.originalSeedName = twin.coach.name;
+        twin.coach.name = freed;
       }
     }
-
-    if (target) {
-      const oldName = target.name;
-      if (!target.originalSeedName && oldName) {
-        target.originalSeedName = oldName;
-      }
-      target.name = ce.name;
-      if (ce.ability !== undefined) target.ability = clamp(Math.round(ce.ability), 50, 99);
-      if (ce.tacticalStyle) target.tacticalStyle = ce.tacticalStyle;
-      if (oldName && oldName !== ce.name) {
-        if (target.careerNote?.includes(oldName)) {
-          target.careerNote = target.careerNote.split(oldName).join(ce.name);
-        }
-        renamedCoaches.push({ oldName, newName: ce.name, teamId: targetTeam });
-      }
-      coachesUpdated += 1;
-    }
+    applyCoachEntry(ce, hit);
   }
 
   // 감독·코치 이름이 바뀐 경우 같은 구단 스태프의 경력 메모(예: "이강찬 감독 보좌")도 함께 갱신 + FA 중복 복제본 정리
   if (renamedCoaches.length > 0) {
-    const renamedActiveOldNames = new Set<string>();
+    const renamedActive = renamedCoaches.filter((r) => r.teamId !== 'FA');
+    const renamedActiveSeeds = new Set(renamedActive.map((r) => seedKeyOf(r.coach) || normCoachName(r.oldName)));
     for (const { oldName, newName, teamId } of renamedCoaches) {
+      // 잘못 붙어 있던 이름(다른 코치의 패치 이름)을 바로잡는 경우에는 그 이름의 기록·메모를 건드리지 않음
+      if (patchTargetNames.has(normCoachName(oldName))) continue;
       recordHistoryNamePair(runtimeNameMap, oldName, newName);
-      if (teamId && teamId !== 'FA') {
-        renamedActiveOldNames.add(oldName);
-        for (const mate of career.coaches?.[teamId] ?? []) {
-          if (mate.careerNote?.includes(oldName)) {
-            mate.careerNote = mate.careerNote.split(oldName).join(newName);
-          }
+      if (teamId === 'FA') continue;
+      for (const mate of career.coaches?.[teamId] ?? []) {
+        if (mate.careerNote?.includes(oldName)) {
+          mate.careerNote = mate.careerNote.split(oldName).join(newName);
         }
       }
     }
-    if (renamedActiveOldNames.size > 0 && Array.isArray(career.faCoaches)) {
+    if (renamedActiveSeeds.size > 0 && Array.isArray(career.faCoaches)) {
       career.faCoaches = career.faCoaches.filter(
-        (fc) =>
-          !renamedActiveOldNames.has(fc.name) &&
-          !(fc.originalSeedName && renamedActiveOldNames.has(fc.originalSeedName))
+        (fc) => !renamedActiveSeeds.has(seedKeyOf(fc) || normCoachName(fc.name))
       );
     }
   }
@@ -3313,6 +3302,7 @@ export function exportRosterPatchZipBytes(
           id: c.id,
           teamId: tid,
           role: c.role,
+          ...(c.originalSeedName ? { matchName: c.originalSeedName } : {}),
           name: c.name,
           ability: c.ability,
           tacticalStyle: c.tacticalStyle,
@@ -3324,6 +3314,7 @@ export function exportRosterPatchZipBytes(
         id: fc.id,
         teamId: 'FA',
         role: fc.role,
+        ...(fc.originalSeedName ? { matchName: fc.originalSeedName } : {}),
         name: fc.name,
         ability: fc.ability,
         tacticalStyle: fc.tacticalStyle,

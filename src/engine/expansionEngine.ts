@@ -692,13 +692,19 @@ export function createExpansionCareer(
   syncExpansionClubIdentity(profile);
 
   const seed = options?.seed ?? Math.floor(Date.now() % 1000000);
+  // 설치된 로스터 패치와 에디터의 코치 수정은 창단 모드에도 반영 (선수 직접 수정은 특별 지명 공정성을 위해 제외)
+  const preGameRules = loadPreGameEditorStore();
   const base = createNewCareer({
     teamId: 'LG',
     gmName: profile.gmName || '창단 단장',
     seed,
     difficulty: options?.difficulty ?? '어려움',
     editorEnabled: options?.editorEnabled ?? false,
-    skipPreGameEditor: true,
+    forExpansion: true,
+    preGameEditorStoreOverride: {
+      ...createEmptyPreGameEditorStore(),
+      coachPatches: preGameRules.coachPatches,
+    },
   });
 
   const region = EXPANSION_REGION_PROFILES[profile.regionId] ?? EXPANSION_REGION_PROFILES['기타'];
@@ -786,10 +792,15 @@ export function createExpansionCareer(
   base.careerId = `career_exp11_${profile.franchiseId}_${Date.now()}`;
   base.label = `[제11구단] ${profile.name} 2027 창단 커리어`;
   base.gmName = profile.gmName || '창단 단장';
+  // 바탕 리그를 만들 때 생긴 다른 구단의 단장 취임 기록은 창단 기록으로 교체
+  base.transactionLogs = base.transactionLogs.map((log) =>
+    log.id.startsWith('tx-init-')
+      ? { ...log, date: '2027-01-15', teamId: '신생' as const, summary: `${profile.name} 창단 · ${base.gmName} 초대 단장 취임` }
+      : { ...log, teamId: '신생' as const }
+  );
   base.leagueMode = 'EXPANSION_11';
   base.activeTeamIds = [...ALL_TEAM_IDS];
   // 창단 모드는 프리게임 선수 수정은 적용하지 않지만 해고 금지 모드·포스팅 한도는 반영
-  const preGameRules = loadPreGameEditorStore();
   if (preGameRules.gmDismissalDisabled) base.gmDismissalDisabled = true;
   if (preGameRules.editorNoInjuries) base.editorNoInjuries = true;
   if (preGameRules.editorForceTrades) base.editorForceTrades = true;

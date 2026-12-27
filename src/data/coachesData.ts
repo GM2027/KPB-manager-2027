@@ -2064,6 +2064,11 @@ function getCoachSeedLookup() {
   return cachedSeedLookup;
 }
 
+/** 게임 기본 데이터에 있는 감독·코치의 원래 이름인지 */
+export function isKnownCoachSeedName(name: string | undefined): boolean {
+  return Boolean(name) && getCoachSeedLookup().allKnownSeedNames.has(name!.normalize('NFC').trim());
+}
+
 /**
  * 코치의 원본 시드 지도자명을 역추적합니다.
  * - 에디터(프리게임/인게임)나 로스터 패치로 이름이 변경된 코치가 FA 풀에 원본 이름으로 중복 복제되는 것을 차단합니다.

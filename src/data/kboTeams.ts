@@ -36,6 +36,11 @@ export function isExpansionCareer(career?: Pick<CareerSave, 'leagueMode' | 'expa
   return false;
 }
 
+/** 그 시즌에 우리 구단이 있었는지 (창단 모드의 2026시즌 요약은 바탕 리그의 다른 구단 성적이므로 표시하지 않음) */
+export function hasOwnClubSeasonRecord(career: Pick<CareerSave, 'expansion'>, season: number): boolean {
+  return !career.expansion || season >= (career.expansion.profile.foundedYear || 2027);
+}
+
 /**
  * 현재 세이브의 활성 참가 구단 목록 반환 (일반 모드 10구단 / 창단 모드 11구단)
  */

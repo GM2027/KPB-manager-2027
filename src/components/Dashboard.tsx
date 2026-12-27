@@ -3673,7 +3673,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <div className="p-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs space-y-0.5">
                               <div className="font-bold">{career.season} 시즌 우승팀 미확정</div>
                               <div className="text-[11px] text-slate-500">
-                                정규시즌 144G + 포스트시즌 완료 시 한국시리즈 우승팀과 MVP가 기록됩니다.
+                                정규시즌 {career.totalRegularGames || 144}G + 포스트시즌 완료 시 한국시리즈 우승팀과 MVP가 기록됩니다.
                               </div>
                             </div>
                           )}

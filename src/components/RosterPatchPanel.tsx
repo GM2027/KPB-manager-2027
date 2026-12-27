@@ -107,7 +107,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
       }
 
       const modeLabel = existingPatch ? '병합 설치' : '설치';
-      const msg = `로스터 패치 [${patch.meta.name} v${patch.meta.version}] ${modeLabel} 완료! (프로필 ${patch.meta.portraitCount.toLocaleString()}장) 새 게임 시작 시 자동 적용됩니다${extraSummary}.`;
+      const msg = `로스터 패치 [${patch.meta.name} v${patch.meta.version}] ${modeLabel} 완료! (프로필 ${patch.meta.portraitCount.toLocaleString()}장) 새 게임(나만의 구단 창단 포함) 시작 시 자동 적용됩니다${extraSummary}.`;
       setStatusMessage(msg);
       onNotify?.(msg, 'success');
     } catch (err) {

@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { KBO_TEAMS } from '../data/kboTeams';
+import { hasOwnClubSeasonRecord, KBO_TEAMS } from '../data/kboTeams';
 import { TEAM_UI_THEMES } from '../data/realKboHistories';
 import { resolvePlayerPortraitSync } from '../engine/playerPortraitEngine';
 import { listSeasonReports, SEASON_RESULT_LABEL } from '../engine/seasonReportEngine';
@@ -803,7 +803,9 @@ const ArchivePage: React.FC<{ career: CareerSave; reports: SeasonReportArchive[]
               <li key={h.season} className="py-2 flex flex-wrap gap-x-4">
                 <b className="font-mono-stats">{h.season}</b>
                 <span>
-                  {short(h.playerTeamId)} {h.playerTeamRank}위 ({h.playerTeamRecord})
+                  {hasOwnClubSeasonRecord(career, h.season)
+                    ? `${short(h.playerTeamId)} ${h.playerTeamRank}위 (${h.playerTeamRecord})`
+                    : '구단 창단 전'}
                 </span>
                 <span className="text-slate-600">
                   우승 {h.koreanSeriesChampionTeamId ? short(h.koreanSeriesChampionTeamId) : '기록 없음'} · MVP {h.seasonMvpName}

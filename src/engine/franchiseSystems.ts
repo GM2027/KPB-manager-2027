@@ -4529,7 +4529,20 @@ export interface NationalTournamentScheduleItem {
   description: string;
 }
 
-export function getScheduledNationalTournamentsForSeason(season: number): NationalTournamentScheduleItem[] {
+/**
+ * @param totalRegularGames 정규시즌 경기 수. 11구단 창단 모드(140경기)에서도 시즌 종료 시점 대회가 열리도록 소집 시점을 맞춤
+ */
+export function getScheduledNationalTournamentsForSeason(
+  season: number,
+  totalRegularGames = 144
+): NationalTournamentScheduleItem[] {
+  return getNationalTournamentBaseSchedule(season).map((spec) => ({
+    ...spec,
+    triggerRound: Math.min(spec.triggerRound, totalRegularGames),
+  }));
+}
+
+function getNationalTournamentBaseSchedule(season: number): NationalTournamentScheduleItem[] {
   const mod = (((season - 2026) % 4) + 4) % 4;
   if (mod === 0) {
     return [
@@ -5743,7 +5756,7 @@ export function reconcileNationalTeamMilitaryExemptionsInPlace(career: CareerSav
 
 export function checkAndAutoRunNationalTeamEvents(next: CareerSave, rng: SeededRng): NationalTeamEvent[] {
   ensureFranchiseState(next);
-  const scheduled = getScheduledNationalTournamentsForSeason(next.season);
+  const scheduled = getScheduledNationalTournamentsForSeason(next.season, next.totalRegularGames || 144);
   const ran: NationalTeamEvent[] = [];
   for (const spec of scheduled) {
     const alreadyDone = (next.nationalTeamEvents ?? []).some((e) => e.id === `nt-${spec.key}`);
@@ -5758,7 +5771,7 @@ export function runNationalTeamTournament(
   career: CareerSave
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
   ensureFranchiseState(career);
-  const scheduled = getScheduledNationalTournamentsForSeason(career.season);
+  const scheduled = getScheduledNationalTournamentsForSeason(career.season, career.totalRegularGames || 144);
   const nextSpec = scheduled.find(
     (s) => !(career.nationalTeamEvents ?? []).some((e) => e.id === `nt-${s.key}`)
   );

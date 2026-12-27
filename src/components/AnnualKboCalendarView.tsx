@@ -187,7 +187,7 @@ export const AnnualKboCalendarView: React.FC<AnnualKboCalendarViewProps> = ({
           <div className="grid grid-cols-2 gap-2 text-xs pt-1">
             <div className="p-2 rounded bg-slate-50 dark:bg-slate-800/60">
               <div className="text-[10px] text-slate-500">리그 총 경기</div>
-              <div className="font-bold font-mono-stats">{validation.totalLeagueGames}G (팀당 144G)</div>
+              <div className="font-bold font-mono-stats">{validation.totalLeagueGames}G (팀당 {career.totalRegularGames || 144}G)</div>
             </div>
             <div className="p-2 rounded bg-slate-50 dark:bg-slate-800/60">
               <div className="text-[10px] text-slate-500">상대별 경기</div>

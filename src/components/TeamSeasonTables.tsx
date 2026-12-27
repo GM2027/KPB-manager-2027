@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart3, History } from 'lucide-react';
-import { KBO_TEAMS } from '../data/kboTeams';
+import { hasOwnClubSeasonRecord, KBO_TEAMS } from '../data/kboTeams';
 import { REAL_2026_STANDINGS } from '../data/real2026SeasonArchive';
 import { getTeamSeasonRows } from '../engine/teamSeasonStatsEngine';
 import { ArchivedTeamSeasonRow, CareerSave, TeamId } from '../types/kbo';
@@ -197,7 +197,7 @@ export const PastSeasonStandings: React.FC<{ career: CareerSave }> = ({ career }
         {rows.length === 0 ? (
           <div className="p-3 rounded border border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-500">
             이 시즌은 전체 순위표를 저장하기 전에 끝나 우승 구단과 우리 구단 성적만 남아 있습니다.
-            {summary && ` 우리 구단: ${summary.playerTeamRank}위 (${summary.playerTeamRecord})`}
+            {summary && hasOwnClubSeasonRecord(career, season) && ` 우리 구단: ${summary.playerTeamRank}위 (${summary.playerTeamRecord})`}
           </div>
         ) : (
           <div className="overflow-x-auto">

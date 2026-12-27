@@ -108,7 +108,7 @@ export function CoachEditorPanel({ career, teamIds, mode, onSave }: Props) {
             </h3>
             <p className="text-[11px] text-slate-500">
               {mode === 'PREGAME'
-                ? '새 게임 시작 시 적용될 소속 구단 및 FA 감독·코치 이름과 능력치를 수정합니다.'
+                ? '새 게임(나만의 구단 창단 포함) 시작 시 적용될 소속 구단 및 FA 감독·코치 이름과 능력치를 수정합니다.'
                 : '현재 세이브의 소속 구단 및 FA 감독·코치 이름과 능력치를 즉시 수정합니다.'}
             </p>
           </div>

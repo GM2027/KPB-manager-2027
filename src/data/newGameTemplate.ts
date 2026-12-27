@@ -20,6 +20,7 @@ import {
   injectUndraftedUlsanPlayersIntoDraft,
 } from '../engine/specialFuturesEngine';
 import { loadPreGameEditorStore } from '../storage/editorStorage';
+import type { RosterPatchPackage } from '../engine/rosterPatchEngine';
 import { getActiveRosterPatch } from '../storage/rosterPatchStorage';
 import { CareerSave, GameDifficulty, Player, PreGameEditorStore, TeamId } from '../types/kbo';
 import { createFreshDraftState } from './draftPool';
@@ -36,6 +37,19 @@ import { buildReal2026SeasonHistorySummary } from './real2026SeasonArchive';
 import { applyRealisticOpeningLineupsInPlace } from './realisticOpeningLineups';
 import { buildAll10TeamsFromV18Dataset, sanitizeCareerOvrPotInPlace } from './v18Importer';
 
+/** 창단 모드용: 새로 만드는 제11구단의 이름·로고·선수단을 덮어쓰는 항목은 빼고 적용 */
+function withoutExpansionClub(patch: RosterPatchPackage): RosterPatchPackage {
+  const { 신생: _team, ...teams } = patch.teams;
+  const { 신생: _logo, ...clubLogos } = patch.clubLogos;
+  return {
+    ...patch,
+    teams,
+    clubLogos,
+    players: patch.players.map((p) => (p.teamId === '신생' ? { ...p, teamId: undefined } : p)),
+    coaches: patch.coaches.filter((c) => c.teamId !== '신생'),
+  };
+}
+
 export function createNewCareer(params: {
   teamId: TeamId;
   gmName?: string;
@@ -44,6 +58,8 @@ export function createNewCareer(params: {
   editorEnabled?: boolean;
   skipPreGameEditor?: boolean;
   preGameEditorStoreOverride?: PreGameEditorStore;
+  /** 제11구단 창단 커리어의 바탕 리그로 생성 */
+  forExpansion?: boolean;
 }): CareerSave {
   const {
     teamId,
@@ -53,6 +69,7 @@ export function createNewCareer(params: {
     editorEnabled = false,
     skipPreGameEditor = false,
     preGameEditorStoreOverride,
+    forExpansion = false,
   } = params;
   const { players, teams, coaches, faCoaches, v18Summary } = buildAll10TeamsFromV18Dataset();
 
@@ -179,7 +196,8 @@ export function createNewCareer(params: {
   const editorTouchedTeams = new Set<TeamId>();
   let namesBeforePatch: Map<string, string> | undefined;
   if (!skipPreGameEditor) {
-    const activeRosterPatch = getActiveRosterPatch();
+    const installedPatch = getActiveRosterPatch();
+    const activeRosterPatch = installedPatch && forExpansion ? withoutExpansionClub(installedPatch) : installedPatch;
     if (activeRosterPatch) {
       // 이름·사진만 바꾸는 패치는 전력 변화가 없으므로 현실 개막 라인업을 그대로 유지
       const rosterKey = (p: Player) =>
