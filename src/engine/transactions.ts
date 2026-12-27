@@ -1542,6 +1542,16 @@ export function getForeignMarketRefreshStatus(career: CareerSave): {
   };
 }
 
+/** 스카우트 파견으로 발굴해 아직 영입하지 않은 후보 (since 이후에 파견한 것만) */
+function getUnsignedScoutedCandidates(career: CareerSave, since = ''): VirtualForeignPoolItem[] {
+  const ids = new Set(
+    (career.scoutMissions ?? [])
+      .filter((m) => m.status === '완료' && m.dispatchedDate >= since)
+      .map((m) => m.discoveredCandidate?.id)
+  );
+  return (career.virtualForeignMarket ?? []).filter((c) => ids.has(c.id));
+}
+
 export function refreshVirtualForeignMarket(
   career: CareerSave
 ): { nextCareer: CareerSave; backupSnapshot: CareerSave } {
@@ -1555,12 +1565,17 @@ export function refreshVirtualForeignMarket(
   const backupSnapshot = cloneCareer(career);
   const next = cloneCareer(career);
   const nextSeed = (next.rngState + Date.now()) % 1_000_000;
-  next.virtualForeignMarket = generateVirtualForeignMarket(
-    next.season,
-    nextSeed,
-    collectUsedVirtualPortraitUrls(next.players),
-    collectUsedPlayerNames(Object.values(next.players))
-  );
+  // 비용을 내고 직접 발굴한 후보는 갱신해도 목록 위쪽에 유지
+  const scouted = getUnsignedScoutedCandidates(next);
+  next.virtualForeignMarket = [
+    ...scouted,
+    ...generateVirtualForeignMarket(
+      next.season,
+      nextSeed,
+      collectUsedVirtualPortraitUrls(next.players, scouted),
+      collectUsedPlayerNames(Object.values(next.players), scouted)
+    ),
+  ];
   next.foreignMarketRefreshesUsedBySeason = {
     ...(next.foreignMarketRefreshesUsedBySeason ?? {}),
     [refreshStatus.seasonKey]: refreshStatus.used + 1,
@@ -8360,12 +8375,17 @@ export function advanceToNextSeason(
   for (const tid of activeTeams) {
     if (next.teams[tid]) next.teams[tid].championshipBudgetBoostPct = 0;
   }
-  next.virtualForeignMarket = generateVirtualForeignMarket(
-    next.season,
-    next.seed + next.season * 17,
-    collectUsedVirtualPortraitUrls(next.players),
-    collectUsedPlayerNames(Object.values(next.players))
-  );
+  // 직전 시즌이 끝난 뒤(가을 이후) 발굴한 후보는 새 시즌 시장에도 유지
+  const scoutedForNewSeason = getUnsignedScoutedCandidates(next, `${next.season - 1}-10-01`);
+  next.virtualForeignMarket = [
+    ...scoutedForNewSeason,
+    ...generateVirtualForeignMarket(
+      next.season,
+      next.seed + next.season * 17,
+      collectUsedVirtualPortraitUrls(next.players, scoutedForNewSeason),
+      collectUsedPlayerNames(Object.values(next.players), scoutedForNewSeason)
+    ),
+  ];
   if (!next.championHistory || next.championHistory.length === 0) {
     next.championHistory = HISTORICAL_BASELINE_CHAMPIONS.map((c) => ({ ...c }));
   }

@@ -1405,10 +1405,25 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       setNotice(null);
       const { nextCareer, backupSnapshot } = dispatchOverseasScout(career, region);
       onUpdateCareer(nextCareer, backupSnapshot);
-      setNotice({
-        type: 'ok',
-        text: `${region} 해외 스카우트 파견 완료 — 발굴된 특급 후보가 마켓 최상단에 추가되었습니다.`,
-      });
+      const mission = nextCareer.scoutMissions?.[0];
+      const found = mission?.discoveredCandidate;
+      const regionLabel = region.replace('NPB', 'JPB');
+      if (mission?.status === '완료' && found) {
+        // 발굴된 후보가 검색·필터에 가려지지 않도록 초기화
+        setForeignMarketFilter('전체');
+        setForeignHandFilter('전체');
+        setForeignSearch('');
+        setNotice({
+          type: 'ok',
+          text: `${regionLabel} 파견 완료 — ${found.name}(${found.position} · ${found.category}) 발굴! 아래 마켓 맨 위에서 영입할 수 있습니다.`,
+        });
+      } else {
+        const left = Math.max(1, (mission?.completedRound ?? 0) - nextCareer.gamesPlayed);
+        setNotice({
+          type: 'ok',
+          text: `${regionLabel} 스카우트가 출발했습니다. 시즌 중에는 바로 도착하지 않고 ${left}경기 뒤 발굴한 후보가 마켓 맨 위에 등록됩니다.`,
+        });
+      }
     } catch (err) {
       setNotice({ type: 'err', text: err instanceof Error ? err.message : '해외 스카우트 파견 오류' });
     }
@@ -3705,6 +3720,19 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   </button>
                 ))}
               </div>
+              <div className="text-[11px] text-slate-500">
+                정규시즌 중에는 파견 6경기 뒤, 그 외 기간에는 바로 후보가 마켓 맨 위에 등록됩니다.
+              </div>
+              {(career.scoutMissions ?? [])
+                .filter((m) => m.status === '진행중')
+                .map((m) => (
+                  <div
+                    key={m.id}
+                    className="px-2 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-[11px] font-semibold text-amber-800 dark:text-amber-300"
+                  >
+                    {m.region.replace('NPB', 'JPB')} 파견 중 · {Math.max(1, m.completedRound - career.gamesPlayed)}경기 뒤 후보 도착
+                  </div>
+                ))}
             </div>
 
             {recommendedForeign && (
@@ -3803,6 +3831,11 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                               {c.isVirtual && (
                                 <span className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold">
                                   가상 영입풀
+                                </span>
+                              )}
+                              {(career.scoutMissions ?? []).some((m) => m.discoveredCandidate?.id === c.id) && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">
+                                  직접 발굴
                                 </span>
                               )}
                               {isAiPick && (
