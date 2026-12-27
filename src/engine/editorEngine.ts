@@ -1847,7 +1847,7 @@ export function applyCoachEditToCareer(
   // 소속 구단 코치 이름 변경 시 이미 FA 풀에 동일 원본 시드명이 중복 존재하면 즉시 정리
   if (patch.teamId !== 'FA' && Array.isArray(next.faCoaches) && origNameBeforeEdit) {
     next.faCoaches = next.faCoaches.filter(
-      (fc) => fc.name !== origNameBeforeEdit && fc.originalSeedName !== origNameBeforeEdit
+      (fc) => (fc.originalSeedName ?? fc.name) !== origNameBeforeEdit
     );
   }
 
@@ -2621,9 +2621,7 @@ export function applyPreGameEditorStoreToNewCareerInPlace(
   }
   if (renamedActiveCoachOrigNames.size > 0 && Array.isArray(career.faCoaches)) {
     career.faCoaches = career.faCoaches.filter(
-      (fc) =>
-        !renamedActiveCoachOrigNames.has(fc.name) &&
-        !(fc.originalSeedName && renamedActiveCoachOrigNames.has(fc.originalSeedName))
+      (fc) => !renamedActiveCoachOrigNames.has(fc.originalSeedName ?? fc.name)
     );
   }
   // 3-1b) 프리게임 영구결번 수정·추가·해제 적용

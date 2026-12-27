@@ -719,7 +719,8 @@ export function sanitizeCareerForStorage(career: CareerSave): CareerSave {
   }
 
   if (Array.isArray(career.faCoaches)) {
-    next.faCoaches = deduplicateByKey(career.faCoaches, (c) => `${c.id}::${c.name}`, 120);
+    // 인원 상한을 두지 않음: 잘려 나간 코치는 불러올 때 원본 시드로 다시 만들어져 사용자가 고친 이름·능력치가 사라짐
+    next.faCoaches = deduplicateByKey(career.faCoaches, (c) => `${c.id}::${c.name}`, Number.POSITIVE_INFINITY);
   }
 
   if (Array.isArray(career.coachSwapReports) && career.coachSwapReports.length > 30) {

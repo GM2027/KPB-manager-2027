@@ -2203,9 +2203,16 @@ export function purgeVirtualCoachesAndBackfillRealInPlace(career: CareerSave): v
   const activeRealNames = collectOccupiedRealCoachSeedNames(career, { includeFa: false });
 
   // 소속 코치(에디터로 이름이 변경된 코치 포함)와 동일 인물(원본 시드명 일치)이 FA 풀에 중복 복제되어 있는 경우 즉시 정리
+  const activeSeedNames = new Set(
+    activeTeams.flatMap((tid) =>
+      (career.coaches[tid] ?? []).map((c) => resolveOriginalCoachSeedName(c, career) ?? c.name)
+    )
+  );
   career.faCoaches = career.faCoaches.filter((c) => {
-    if (activeRealNames.has(c.name)) return false;
     const seedName = resolveOriginalCoachSeedName(c, career);
+    // 이름을 바꾼 FA 코치는 구단 코치와 새 이름이 같아도 다른 사람이므로 원본 인물로만 비교
+    if (seedName && seedName !== c.name) return !activeSeedNames.has(seedName);
+    if (activeRealNames.has(c.name)) return false;
     if (seedName && activeRealNames.has(seedName)) return false;
     return true;
   });
