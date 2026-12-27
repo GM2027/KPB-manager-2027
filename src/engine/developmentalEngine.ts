@@ -16,6 +16,11 @@ import { getCurrentCareerDate } from './salaryCapEngine';
  */
 export const KBO_OFFICIAL_ROSTER_LIMIT = 68;
 export const KBO_HS_DEV_ANNUAL_LIMIT = 3;
+/** AI 구단이 보유할 수 있는 육성선수 상한 (사용자 구단은 단장이 직접 관리하므로 적용하지 않음) */
+export const AI_DEVELOPMENTAL_ROSTER_LIMIT = 30;
+/** 상한 정리로 나온 선수 중 구단별로 FA 시장에 공시하는 인원. 나머지는 바로 프로 무대를 떠나 시장이 넘치지 않게 함 */
+const AI_DEV_TRIM_FA_PER_CLUB = 3;
+const AI_DEV_TRIM_NOTE = '육성선수 정원 정리 방출';
 /** AI 구단이 '2군 경쟁력' 기준으로 한 시즌에 정식 전환하는 육성선수 상한 (즉시 전력급 기준은 별도) */
 export const AI_DEV_COMPETITIVE_CONVERSIONS_PER_SEASON = 2;
 
@@ -622,6 +627,86 @@ export function processCoachDevelopmentalDecisionsInPlace(
   return { converted, released };
 }
 
+/** 구단이 육성선수를 남길 우선순위: 기량과 잠재력이 높고 어릴수록 높음 */
+function getDevelopmentalKeepScore(p: Player): number {
+  return p.ability + p.potential * 0.6 - Math.max(0, p.age - 22) * 1.5;
+}
+
+/**
+ * AI 구단의 육성선수가 상한을 넘으면 평가가 낮은 순서로 내보냅니다.
+ * - 입단 2시즌 이내 드래프트 신인, 군 복무자, 해외 연수 중인 선수, 외국인 선수는 제외
+ * - 구단별 상위 3명은 FA 시장에 나와 다른 구단이 영입할 수 있고, 나머지는 바로 프로 무대를 떠남
+ */
+export function trimAiDevelopmentalRostersInPlace(next: CareerSave, dateIso: string): number {
+  const byTeam = new Map<TeamId, Player[]>();
+  for (const p of Object.values(next.players)) {
+    if (p.rosterTier !== '육성' || p.teamId === next.playerTeamId || isMilitaryServing(p.militaryStatus)) continue;
+    const list = byTeam.get(p.teamId);
+    if (list) list.push(p);
+    else byTeam.set(p.teamId, [p]);
+  }
+  let total = 0;
+  for (const tid of getActiveTeamIds(next)) {
+    const devs = byTeam.get(tid) ?? [];
+    const excess = devs.length - AI_DEVELOPMENTAL_ROSTER_LIMIT;
+    if (excess <= 0) continue;
+    const leaving = devs
+      .filter((p) => p.category === '국내' && !p.overseasTrainingLocation && !isRecentDrafteeProtected(p, next.season))
+      .sort((a, b) => getDevelopmentalKeepScore(a) - getDevelopmentalKeepScore(b))
+      .slice(0, excess);
+    if (leaving.length === 0) continue;
+    const note = `${next.season} ${AI_DEV_TRIM_NOTE}`;
+    leaving.forEach((p, i) => {
+      p.rosterTier = leaving.length - i <= AI_DEV_TRIM_FA_PER_CLUB ? 'FA' : '제외후보';
+      p.formerTeamId = tid;
+      p.releasedAfter2026 = true;
+      p.gameDayActive = false;
+      p.uniformNumber = undefined;
+      p.releaseDate = dateIso;
+      p.releaseNote = note;
+      p.contract = {
+        ...p.contract,
+        status: '만료',
+        annualSalary: 0,
+        totalValue: 0,
+        yearsRemaining: 0,
+        isFAEligible: false,
+        note: `${note}(위약금 없음)`,
+      };
+      detachDepartedPlayerFromClubInPlace(next, p, tid);
+      recordPlayerReleaseHistoryInPlace(p, tid, next.season, dateIso, note);
+      resetPlayerDissatisfactionOnTransferInPlace(next, p, '방출');
+    });
+    total += leaving.length;
+    const names = leaving.slice(-3).reverse().map((p) => p.name).join(', ');
+    next.transactionLogs = [
+      {
+        id: `tx-dev-trim-${next.season}-${tid}-${dateIso}`,
+        date: dateIso,
+        type: '육성' as const,
+        teamId: tid,
+        summary: `[육성선수 정리] ${KBO_TEAMS[tid].shortName}, 육성선수 ${leaving.length}명 방출 (${names}${leaving.length > 3 ? ' 등' : ''})`,
+      },
+      ...(next.transactionLogs ?? []),
+    ];
+  }
+  return total;
+}
+
+/**
+ * 정원 정리로 방출돼 한 시즌 동안 새 구단을 찾지 못한 선수를 시장에서 내립니다.
+ * (남겨 두면 개막 직전 잔여 FA 자동 계약으로 AI 구단에 되돌아와 육성선수가 다시 쌓임)
+ */
+export function clearUnsignedTrimmedDevelopmentalPlayersInPlace(next: CareerSave): number {
+  let cleared = 0;
+  for (const p of Object.values(next.players)) {
+    if (p.rosterTier !== 'FA' || !p.releaseNote?.includes(AI_DEV_TRIM_NOTE)) continue;
+    p.rosterTier = '제외후보';
+    cleared += 1;
+  }
+  return cleared;
+}
+
 /**
  * AI 9개 구단의 육성선수 자동 관리 규칙(정식전환·방출)을 적용하고,
  * 유저 구단은 1군 육성선수 출전 차단 규정만 검사합니다. (유저 구단 육성선수는 단장이 직접 관리)
@@ -631,4 +716,8 @@ export function processAiClubsDevelopmentalRules(
   getRetiredNumbers: (career: CareerSave, teamId: TeamId) => number[]
 ): void {
   processCoachDevelopmentalDecisionsInPlace(next, getRetiredNumbers, false);
+  // 시즌 중 전역 합류 등으로 늘어난 인원과, 이미 과포화된 기존 세이브도 함께 정리
+  if (next.phase === 'REGULAR_SEASON') {
+    trimAiDevelopmentalRostersInPlace(next, getCurrentCareerDate(next).isoDate);
+  }
 }

@@ -403,14 +403,16 @@ export function advanceGameDateByDays(
     (p) => p.rosterTier === 'FA' || p.contract.status === 'FA'
   );
 
-  const isAwardsPendingOffseason =
-    next.phase === 'OFFSEASON' && next.pendingAwardsCeremonySeason === next.season;
+  // 새 시즌 오프시즌 단장실에 들어가기 전(시상식·해외 포스팅 기간)에는 다른 구단의 FA 계약을 멈춘다.
+  // 포스팅 결과를 기다리며 날짜를 넘기는 동안 단장이 협상하지 못한 우리 구단 FA를 빼앗기지 않게 하기 위함
+  const isFaMarketOnHold =
+    next.phase === 'OFFSEASON' && next.offseasonRolledOverSeason !== next.season;
 
   if (effectiveDays > 0 && isFaWindow && next.lastAutoFaDate !== endIso) {
     if (hasFreeAgents) {
       syncFaCompetitionMarketInPlace(next, endIso);
-      // 시상식 미확인 대기 중에는 FA 자동 라운드를 돌리지 않고 시장 동기화만 수행
-      if (!isAwardsPendingOffseason) {
+      // 보류 기간에는 FA 자동 라운드를 돌리지 않고 시장 동기화만 수행
+      if (!isFaMarketOnHold) {
         // 우리 구단 원소속 미계약 FA가 남아 있으면 1회 캘린더 진행당 최대 1라운드로 제한해 한 번에 채가는 현상 방지
         const hasMyClubUnsignedFa = Object.values(next.players).some(
           (p) => p.rosterTier === 'FA' && p.formerTeamId === next.playerTeamId
@@ -439,7 +441,7 @@ export function advanceGameDateByDays(
     }
     const hasUnsignedOverseas = (next.overseasReturnPool ?? []).some((c) => !c.signed);
     const dayOfMonth = Number(endIso.slice(8, 10)) || 1;
-    if (hasUnsignedOverseas && (safeDays >= 7 || dayOfMonth % 7 === 0)) {
+    if (!isFaMarketOnHold && hasUnsignedOverseas && (safeDays >= 7 || dayOfMonth % 7 === 0)) {
       const ovRes = runAiClubsOverseasReturneeMarketInPlace(next, {
         dateStr: endIso,
         maxSignings: 1,

@@ -274,6 +274,8 @@ import {
 import {
   applyDevelopmentalConversionInPlace,
   checkDevelopmentalConversionEligibility,
+  clearUnsignedTrimmedDevelopmentalPlayersInPlace,
+  trimAiDevelopmentalRostersInPlace,
 } from './developmentalEngine';
 import {
   applyFranchiseStarTransferConsequencesInPlace,
@@ -7662,6 +7664,8 @@ export function openRolledOverRegularSeason(career: CareerSave): {
     if (next.teams[tid]) next.teams[tid].nextStarterIdx = 0;
     normalizeGameDayActiveInPlace(next, tid, { fill: tid !== next.playerTeamId });
   }
+  // 68명 정원 초과로 내려온 인원까지 합쳐 AI 구단 육성선수 상한 적용
+  trimAiDevelopmentalRostersInPlace(next, `${seasonNum}-03-20`);
   deduplicateAllTeamsUniformNumbersInPlace(next.players, buildExtraRetiredUniformMap(next));
   ensureCareerOotpRatingsInPlace(next);
 
@@ -8339,6 +8343,9 @@ export function advanceToNextSeason(
 
   // 새 시즌 전환 시 리그 전체 예상치 못한 스타 각성 추적기 초기화 및 미완료 각성/임시상승세 정산
   rolloverUnexpectedBreakoutsForNewSeasonInPlace(next, nextSeasonNum, rng);
+
+  // 지난 시즌 육성선수 정원 정리로 나와 새 구단을 찾지 못한 선수는 시장에서 제외
+  clearUnsignedTrimmedDevelopmentalPlayersInPlace(next);
 
   // 미합류 신인 드래프트 지명 선수 안전 합류 처리 (오프시즌 진입 시 이미 합류됐다면 중복 없이 통과)
   joinPendingDraftedRookiesInPlace(next, {
@@ -10087,6 +10094,9 @@ export function advanceToNextSeason(
       assignTeamBullpenRolesInPlace(next, tid, { forceReassign: false });
     }
   }
+
+  // AI 구단 육성선수 상한 적용 (오프시즌을 거치는 진행은 FA 시장이 닫힌 뒤 개막 시점에 적용)
+  if (!enterOffseasonFirst) trimAiDevelopmentalRostersInPlace(next, `${nextSeasonNum}-03-20`);
 
   // 전 활성 구단 개막전 등번호 중복 일괄 정리 (프랜차이즈 1군 주전 기존 번호 우선 유지, 영구결번 회피, 육성 100번대 준수)
   for (const tid of activeTeams) {

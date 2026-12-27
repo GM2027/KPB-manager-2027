@@ -351,7 +351,8 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
             {isBeforeNextSeason && onEnterNextSeason && (
               <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-slate-600 dark:text-slate-300">
-                  포스팅할 선수가 없거나 모두 끝났다면 오프시즌으로 넘어가세요.
+                  포스팅할 선수가 없거나 모두 끝났다면 오프시즌으로 넘어가세요. 그 전까지는 날짜를 진행해도 다른 구단이 FA와
+                  계약하지 않습니다.
                 </span>
                 <button
                   type="button"
