@@ -1311,8 +1311,8 @@ export function syncUlsanDraftIdentitiesInPlace(career: CareerSave): void {
     birthDate?: string | null;
     role: Player['role'];
     position: Player['position'];
-    heightCm?: number;
-    weightKg?: number;
+    heightCm?: number | null;
+    weightKg?: number | null;
   }): string | undefined => {
     const same = known.filter((u) => u.role === x.role && Boolean(u.birthDate) && u.birthDate === x.birthDate);
     const byName = (list: UlsanWhalesPlayer[]) =>
