@@ -19,6 +19,7 @@ import {
 import { resolveLicensedRealPlayerPhoto } from '../data/playerPortraitRegistry';
 import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
 import { syncUlsanDraftIdentitiesInPlace } from './specialFuturesEngine';
+import { pickNamedPatchPortraitKey } from './patchPortraitKey';
 import { syncStoredPlayerNamesInPlace } from './storedPlayerNames';
 import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
 import { enforceOvrPotInvariantInPlace, getKboMinSalaryBillion } from '../data/v18Importer';
@@ -2469,9 +2470,14 @@ function lookupPortraitInPatchPackage(
     player.permanentId,
     player.kboOfficialId,
     player.v18SourceId,
-    `${player.teamId}::${player.name}`,
-    `name::${player.name}`,
   ];
+  const targetKey = (k: string): string | null => {
+    const has = (x: string) => Boolean(patch.portraits[x] || patch.portraitBlobs?.[x]);
+    if (has(k)) return k;
+    const alias = patch.portraitAliases?.[k];
+    return alias && has(alias) ? alias : null;
+  };
+  directKeys.push(pickNamedPatchPortraitKey(player, targetKey, patch) ?? undefined);
   for (const k of directKeys) {
     const hit = resolveKey(k);
     if (hit) return hit;

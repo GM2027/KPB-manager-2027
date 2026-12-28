@@ -5,8 +5,13 @@ import {
 } from '../data/playerPortraitRegistry';
 import { getOrCreateCachedPortrait } from '../storage/portraitCacheStorage';
 import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
+import { isVirtualForeignPortraitUrl } from '../data/portraitUrlKinds';
+import { pickNamedPatchPortraitKey } from './patchPortraitKey';
 import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
 import {
+  lookupCustomPatchPortraitByKey,
+  resolveCustomPatchPortraitTargetKey,
+  getCustomPatchPortraitsToken,
   getCustomPatchPortraitsVersion,
   hasActiveCustomPatchPortraits,
   lookupCustomPatchPortraitByKeys,
@@ -37,11 +42,7 @@ export function isUlsanWhalesOriginPlayer(player: Player): boolean {
   return (player.rookieInfo?.school ?? '').startsWith('울산 웨일즈');
 }
 
-/** 국가별 가상 외국인·아시아쿼터 프로필 경로 여부 (가상 신인 /portraits/virtual/rookies/ 제외) */
-export function isVirtualForeignPortraitUrl(url: string | undefined): boolean {
-  if (!url) return false;
-  return /\/portraits\/virtual\//i.test(url) && !/\/portraits\/virtual\/rookies\//i.test(url);
-}
+export { isVirtualForeignPortraitUrl };
 
 /**
  * 선수 고유 ID 기반 영구 식별키 (트레이드·FA 이적·시즌 경과와 무관하게 동일 선수 추적)
@@ -203,15 +204,12 @@ function lookupVirtualRookiePatchPortrait(url: string): string | null {
 function lookupCustomPatchPortraitUrl(player: Player): string | null {
   if (!hasActiveCustomPatchPortraits()) return null;
 
-  // 1) 명시적 ID / 구단::이름 / 이름 키 최우선
-  const directHit = lookupCustomPatchPortraitByKeys([
-    player.id,
-    player.permanentId,
-    player.kboOfficialId,
-    player.v18SourceId,
-    `${player.teamId}::${player.name}`,
-    `name::${player.name}`,
-  ]);
+  // 1) 명시적 ID → 구단::이름 / 이름 (동명이인의 사진은 제외)
+  const directHit =
+    lookupCustomPatchPortraitByKeys([player.id, player.permanentId, player.kboOfficialId, player.v18SourceId]) ??
+    lookupCustomPatchPortraitByKey(
+      pickNamedPatchPortraitKey(player, resolveCustomPatchPortraitTargetKey, getCustomPatchPortraitsToken())
+    );
   if (directHit) return directHit;
 
   // 2) 울산 웨일즈 출신 선수 경로 (ulsan/*)

@@ -105,6 +105,18 @@ export function lookupCustomPatchPortraitByKey(key: string | null | undefined): 
   return null;
 }
 
+/** 키가 가리키는 실제 사진의 키 (별칭이면 원본 키). 없으면 null */
+export function resolveCustomPatchPortraitTargetKey(key: string): string | null {
+  if (activeDirectMap[key]) return key;
+  const target = activeAliasMap[key];
+  return target && activeDirectMap[target] ? target : null;
+}
+
+/** 패치가 바뀔 때마다 새로 만들어지는 객체 (패치별 계산 결과 캐시용) */
+export function getCustomPatchPortraitsToken(): object {
+  return activeDirectMap;
+}
+
 export function lookupCustomPatchPortraitByKeys(
   keys: readonly (string | null | undefined)[]
 ): string | null {
