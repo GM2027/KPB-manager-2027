@@ -61,5 +61,30 @@ assert.equal(src(n), img('CCCC'));
 const v = { ...n, id: 'virt-1', name: '동명이', teamId: '키움', originType: 'virtual' } as Player;
 assert.notEqual(src(v), img('BBBB'));
 
+// 드래프트된 울산 선수: 자동 배정된 가상 신인 사진 대신 울산 본인 사진, 사진이 없으면 실루엣
+const VR = '/portraits/virtual/rookies/wo/wo_v2_1.png';
+const vrKey = normalizePortraitPatchPathKey(VR)!;
+setActiveCustomPatchPortraits(
+  { ...portraits, [vrKey]: img('FFFF'), 'path::ulsan/no-kangmin': img('GGGG') },
+  aliases
+);
+const ulsan = (ulsanPlayerId: string, name: string): Player =>
+  ({
+    ...v,
+    id: `draft-${ulsanPlayerId}`,
+    name,
+    licensedPhotoUrl: VR,
+    rookieInfo: { school: '울산 웨일즈 (드래프트 참가)', ulsanPlayerId },
+    careerTeamHistory: [{ teamId: '키움', teamLabel: '키움', fromSeason: 2028 }],
+  }) as unknown as Player;
+assert.equal(src(ulsan('ulsan-no-kangmin', '실제이름')), img('GGGG'));
+const noPhoto = resolvePlayerPortraitSync(ulsan('ulsan-lee-ganghyuk', '동명이'));
+assert.equal(noPhoto.sourceType, 'silhouette');
+
+// 가상 신인은 배정된 사진 유지, 사용자가 구단 폴더에 넣은 이름 파일이 있으면 그 사진이 우선
+const rookie = { ...v, id: 'draft-9', name: '새신인', licensedPhotoUrl: VR } as Player;
+assert.equal(src(rookie), img('FFFF'));
+assert.equal(src({ ...rookie, name: '새선수', teamId: 'LG' } as Player), img('CCCC'));
+
 setActiveCustomPatchPortraits(null);
 console.log('sameNamePortrait20261228.test: ALL PASSED');

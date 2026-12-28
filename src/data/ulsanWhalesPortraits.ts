@@ -71,13 +71,26 @@ export const ULSAN_DRAFTEE_PHOTO_IDS: Record<string, string> = {
   정민진: 'ulsan-2027-jung-minjun',
 };
 
+/**
+ * 울산 웨일즈 소속·출신 선수 여부 (울산 전용 사진만 사용 · 동명이인 사진 매칭 제외 대상)
+ * - 울산 웨일즈에서 시즌 이적·양도로 KBO 구단에 영입된 선수 (kbo-from-ulsan-*)
+ * - 신인 드래프트에 참가한 울산 웨일즈 선수가 지명된 경우 (출신 학교/소속 '울산 웨일즈')
+ */
+export function isUlsanWhalesOriginPlayer(player: Player): boolean {
+  if ((player.teamId as string) === '울산') return true;
+  if (player.id.startsWith('kbo-from-ulsan-')) return true;
+  if (player.rookieInfo?.ulsanPlayerId) return true;
+  // 본인 사진이 등록된 실제 지명 선수((실명 삭제): '동산고-메이저리그-울산 웨일즈')는 제외
+  return (player.rookieInfo?.school ?? '').startsWith('울산 웨일즈');
+}
+
 /** 울산에서 KBO 구단으로 이적(kbo-from-ulsan-{울산 선수 id}-{시즌})하거나 드래프트로 지명된 선수의 사진 경로 */
 export function getUlsanOriginPortraitPath(player: Pick<Player, 'id' | 'name' | 'rookieInfo'>): string | null {
   const ulsanId = /^kbo-from-ulsan-(.+)-\d{4}$/.exec(player.id)?.[1];
   if (ulsanId) return getUlsanPortraitPath({ id: ulsanId, name: player.name });
-  const draftedId = player.rookieInfo?.school?.startsWith('울산 웨일즈')
-    ? player.rookieInfo.ulsanPlayerId ?? ULSAN_DRAFTEE_PHOTO_IDS[player.name]
-    : undefined;
+  const draftedId =
+    player.rookieInfo?.ulsanPlayerId ??
+    (player.rookieInfo?.school?.startsWith('울산 웨일즈') ? ULSAN_DRAFTEE_PHOTO_IDS[player.name] : undefined);
   return draftedId ? getUlsanPortraitPath({ id: draftedId, name: player.name }) : null;
 }
 

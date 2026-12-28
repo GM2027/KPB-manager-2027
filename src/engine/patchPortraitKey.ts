@@ -1,5 +1,5 @@
 import { normalizePortraitPatchPathKey } from '../data/portraitPatchHashIndex';
-import { isVirtualForeignPortraitUrl } from '../data/portraitUrlKinds';
+import { isUlsanWhalesOriginPlayer } from '../data/ulsanWhalesPortraits';
 import { LICENSED_REAL_PLAYER_PORTRAITS, resolveLicensedRealPlayerPhoto } from '../data/playerPortraitRegistry';
 import type { Player, TeamId } from '../types/kbo';
 
@@ -21,6 +21,8 @@ const ownedCache = new WeakMap<object, Set<string>>();
 
 /** 사진 등록이 없는 선수가 처음 몸담은 구단 (이적 후에도 원래 구단 폴더의 사진을 찾기 위함) */
 function getPortraitOriginTeamId(player: Player): TeamId | undefined {
+  // 게임에서 만들어진 신인·울산 출신은 구단 폴더의 같은 이름 사진이 본인 것이라는 보장이 없음
+  if (player.originType === 'virtual' || isUlsanWhalesOriginPlayer(player)) return undefined;
   const fromId =
     /^(?:reserve2027|military2027|sangmu-real)-([^-]+)-/.exec(player.id)?.[1] ?? /^([^-]+)-육성-/.exec(player.id)?.[1];
   if (fromId) return fromId as TeamId;
@@ -39,9 +41,10 @@ export function pickNamedPatchPortraitKey(
   cacheToken: object
 ): string | null {
   const byTeam = (teamId: string) => resolve(`${teamId}::${player.name}`);
-  const licensed = resolveLicensedRealPlayerPhoto(player);
+  // 자동 배정된 가상 프로필과, 울산 출신 선수에게 이름만 같아 잡힌 사진은 본인 사진이 아님
+  const licensed = isUlsanWhalesOriginPlayer(player) ? null : resolveLicensedRealPlayerPhoto(player);
   const ownPath =
-    licensed && !isVirtualForeignPortraitUrl(licensed.url) ? normalizePortraitPatchPathKey(licensed.url) : null;
+    licensed && !/\/portraits\/virtual\//i.test(licensed.url) ? normalizePortraitPatchPathKey(licensed.url) : null;
   const own = ownPath ? resolve(ownPath) : null;
   if (own) return own;
   const origin = getPortraitOriginTeamId(player);

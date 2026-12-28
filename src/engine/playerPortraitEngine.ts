@@ -4,7 +4,7 @@ import {
   resolveLicensedRealPlayerPhoto,
 } from '../data/playerPortraitRegistry';
 import { getOrCreateCachedPortrait } from '../storage/portraitCacheStorage';
-import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
+import { getUlsanOriginPortraitPath, isUlsanWhalesOriginPlayer } from '../data/ulsanWhalesPortraits';
 import { isVirtualForeignPortraitUrl } from '../data/portraitUrlKinds';
 import { pickNamedPatchPortraitKey } from './patchPortraitKey';
 import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
@@ -30,19 +30,7 @@ const BUNDLED_PORTRAITS_REMOVED = true;
 /** 번들 사진 경로 (세이브에 남은 옛 경로는 표시하지 않음) */
 const BUNDLED_PORTRAIT_PATH_RE = /\/portraits\//i;
 
-/**
- * 울산 웨일즈 소속·출신 선수 여부 (울산 전용 사진만 사용 · 동명이인 사진 매칭 제외 대상)
- * - 울산 웨일즈에서 시즌 이적·양도로 KBO 구단에 영입된 선수 (kbo-from-ulsan-*)
- * - 신인 드래프트에 참가한 울산 웨일즈 선수가 지명된 경우 (출신 학교/소속 '울산 웨일즈')
- */
-export function isUlsanWhalesOriginPlayer(player: Player): boolean {
-  if ((player.teamId as string) === '울산') return true;
-  if (player.id.startsWith('kbo-from-ulsan-')) return true;
-  // 본인 사진이 등록된 실제 지명 선수((실명 삭제): '동산고-메이저리그-울산 웨일즈')는 제외
-  return (player.rookieInfo?.school ?? '').startsWith('울산 웨일즈');
-}
-
-export { isVirtualForeignPortraitUrl };
+export { isUlsanWhalesOriginPlayer, isVirtualForeignPortraitUrl };
 
 /**
  * 선수 고유 ID 기반 영구 식별키 (트레이드·FA 이적·시즌 경과와 무관하게 동일 선수 추적)
