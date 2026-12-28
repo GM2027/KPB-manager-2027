@@ -18,6 +18,7 @@ import {
 } from '../data/portraitPatchHashIndex';
 import { resolveLicensedRealPlayerPhoto } from '../data/playerPortraitRegistry';
 import { getUlsanOriginPortraitPath } from '../data/ulsanWhalesPortraits';
+import { syncUlsanDraftIdentitiesInPlace } from './specialFuturesEngine';
 import { syncStoredPlayerNamesInPlace } from './storedPlayerNames';
 import { resolveVirtualTeamPortraitUrl } from '../data/virtualForeignTeamPortraits';
 import { enforceOvrPotInvariantInPlace, getKboMinSalaryBillion } from '../data/v18Importer';
@@ -2229,6 +2230,18 @@ function normIdKey(s: string | null | undefined): string {
 function findMatchingPlayer(career: CareerSave, entry: RosterPatchPlayerEntry): Player | undefined {
   const all = Object.values(career.players);
   if (entry.id && career.players[entry.id]) return career.players[entry.id];
+  // 울산 웨일즈에서 이적·지명으로 KBO 구단에 온 선수
+  if (entry.id?.startsWith('ulsan-')) {
+    const prefix = `kbo-from-${entry.id}-`;
+    const moved = all.find(
+      (p) =>
+        p.rookieInfo?.ulsanPlayerId === entry.id ||
+        (p.id.startsWith(prefix) || p.id.startsWith(`kbo-from-ulsan-${entry.id}-`)) && /-\d{4}$/.test(p.id)
+    );
+    if (moved) return moved;
+    // 아직 울산 소속이면 이름이 같은 다른 구단 선수에게 적용하지 않음
+    if (career.ulsanWhales?.roster.some((u) => u.id === entry.id)) return undefined;
+  }
   if (entry.id) {
     const idLow = normIdKey(entry.id);
     const byAlt = all.find(
@@ -2579,6 +2592,7 @@ export function applyRosterPatchToCareerInPlace(
 
   // 4) 선수 패치 / 신규 생성 (외국인·국내·해외파 자동 라우팅 포함)
   let createdSeq = 1;
+  syncUlsanDraftIdentitiesInPlace(career);
   for (const entry of patch.players) {
     const isExplicitOverseasId =
       /^kbo-ovr-/i.test(entry.permanentId ?? '') || /^kbo-ovr-/i.test(entry.id ?? '');
@@ -3066,6 +3080,9 @@ export function applyRosterPatchToCareerInPlace(
   if (touchedTeams.size > 0) {
     reconcileAllTeamsLineupPositionsInPlace(career);
   }
+
+  // 울산 선수 이름을 드래프트 후보·지명 선수에도 반영
+  syncUlsanDraftIdentitiesInPlace(career);
 
   // 8) FA 입찰·이적 기록·뉴스 등에 따로 저장된 선수 이름도 새 이름으로 맞춤
   syncStoredPlayerNamesInPlace(career, [

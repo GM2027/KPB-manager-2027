@@ -1283,6 +1283,96 @@ export function simulateUlsanWhalesFuturesStats(
 }
 
 /**
+ * 울산 웨일즈 선수·드래프트 후보·지명 선수를 이름이 아닌 울산 선수 ID로 연결하고 이름을 맞춥니다.
+ * 로스터 패치로 한쪽 이름만 바뀌면 같은 선수가 후보에 두 번 오르거나, 지명 뒤에도 울산에 남던 문제를 막습니다.
+ * - 아직 지명되지 않은 중복 후보는 한 명만 남김
+ * - 이미 지명된 선수가 울산에도 남아 있으면 이적 완료로 정리 (KBO 구단 선수는 지우지 않음)
+ */
+export function syncUlsanDraftIdentitiesInPlace(career: CareerSave): void {
+  const uw = career.ulsanWhales;
+  if (!uw) return;
+  const ds = career.draftState;
+  const candidates = (ds?.candidates ?? []).filter((c) => c.school === ULSAN_DRAFT_SCHOOL);
+  const drafted = [...Object.values(career.players), ...(career.pendingDraftedRookies ?? []).map((e) => e.player)].filter(
+    (p) => p.rookieInfo?.school === ULSAN_DRAFT_SCHOOL
+  );
+  if (candidates.length === 0 && drafted.length === 0) return;
+
+  const baseline = buildInitialUlsanWhalesState().roster;
+  const baseNameById = new Map(baseline.map((u) => [u.id, u.name]));
+  const rosterById = new Map(uw.roster.map((u) => [u.id, u]));
+  // KBO 방출 후 울산에 온 선수는 드래프트 대상이 아니므로 제외
+  const known = [...uw.roster, ...baseline.filter((u) => !rosterById.has(u.id))].filter(
+    (u) => !u.isForeign && !u.hasKboDraftHistory
+  );
+
+  const resolveId = (x: {
+    name: string;
+    birthDate?: string | null;
+    role: Player['role'];
+    position: Player['position'];
+    heightCm?: number;
+    weightKg?: number;
+  }): string | undefined => {
+    const same = known.filter((u) => u.role === x.role && Boolean(u.birthDate) && u.birthDate === x.birthDate);
+    const byName = (list: UlsanWhalesPlayer[]) =>
+      list.find((u) => u.name === x.name || baseNameById.get(u.id) === x.name);
+    if (same.length === 0) return byName(known)?.id;
+    if (same.length === 1) return same[0].id;
+    return (
+      byName(same) ??
+      same.find((u) => u.heightCm === x.heightCm && u.weightKg === x.weightKg) ??
+      same.find((u) => u.position === x.position)
+    )?.id;
+  };
+  /** 한쪽만 기본 이름이면 바뀐 이름 쪽으로 통일 */
+  const syncName = (x: { name: string }, id: string): void => {
+    const up = rosterById.get(id);
+    if (!up || up.name === x.name) return;
+    const base = baseNameById.get(id);
+    if (x.name === base) x.name = up.name;
+    else if (up.name === base) up.name = x.name;
+  };
+
+  const draftedIds = new Set<string>();
+  for (const p of drafted) {
+    const info = p.rookieInfo!;
+    const id = info.ulsanPlayerId ?? resolveId(p);
+    if (!id) continue;
+    info.ulsanPlayerId = id;
+    draftedIds.add(id);
+    if (!career.editorOriginals?.players?.[p.id]) syncName(p, id);
+    const up = rosterById.get(id);
+    if (up && !up.transferredToTeamId) {
+      markUlsanPlayerDrafted(career, up.name, p.teamId, getCareerCurrentIsoDate(career), id);
+    }
+  }
+
+  const keptById = new Map<string, DraftCandidate>();
+  const drop = new Set<DraftCandidate>();
+  for (const c of candidates) {
+    const id = c.ulsanPlayerId ?? resolveId(c);
+    if (!id) continue;
+    c.ulsanPlayerId = id;
+    syncName(c, id);
+    if (c.draftedBy) draftedIds.add(id);
+  }
+  for (const c of candidates) {
+    const id = c.ulsanPlayerId;
+    if (!id || c.draftedBy) continue;
+    const kept = keptById.get(id);
+    if (draftedIds.has(id) || rosterById.get(id)?.transferredToTeamId) drop.add(c);
+    else if (!kept) keptById.set(id, c);
+    else if (c.scoutAccuracy && !kept.scoutAccuracy) {
+      // 스카우팅 비용을 들인 쪽을 남김
+      drop.add(kept);
+      keptById.set(id, c);
+    } else drop.add(c);
+  }
+  if (ds && !ds.completed && drop.size > 0) ds.candidates = ds.candidates.filter((c) => !drop.has(c));
+}
+
+/**
  * 울산 웨일즈 소속 국내 선수 중 'KBO 드래프트 미참가 선수'를 차기 KBO 신인 드래프트 풀에 자동 편입합니다.
  * (규정: 드래프트 미참가 선수는 KBO 신인 드래프트 절차를 거친 후에만 이적 가능)
  */
@@ -1290,15 +1380,17 @@ export function injectUndraftedUlsanPlayersIntoDraft(
   career: CareerSave,
   draftState: DraftState
 ): void {
+  if (career.draftState === draftState) syncUlsanDraftIdentitiesInPlace(career);
   ensureSpecialFuturesRosters(career);
   const undraftedActive = getUlsanUndraftedPlayers(career);
   if (undraftedActive.length === 0) return;
 
   const existingNames = new Set(draftState.candidates.map((c) => c.name));
+  const existingUlsanIds = new Set(draftState.candidates.map((c) => c.ulsanPlayerId));
   let maxId = draftState.candidates.reduce((m, c) => Math.max(m, c.id), 150);
 
   for (const up of undraftedActive) {
-    if (existingNames.has(up.name)) continue;
+    if (existingNames.has(up.name) || existingUlsanIds.has(up.id)) continue;
     maxId += 1;
     const fs = up.futuresStats;
     const fStatStr =
@@ -1314,6 +1406,7 @@ export function injectUndraftedUlsanPlayersIntoDraft(
       ...buildUlsanDraftBio(career, up),
       originType: '독립리그',
       school: ULSAN_DRAFT_SCHOOL,
+      ulsanPlayerId: up.id,
       role: up.role,
       position: up.position,
       ability: up.ability,
@@ -1335,11 +1428,16 @@ export function markUlsanPlayerDrafted(
   career: CareerSave,
   playerName: string,
   draftedByTeamId: TeamId,
-  dateStr: string
+  dateStr: string,
+  ulsanPlayerId?: string
 ): void {
   if (!career.ulsanWhales) return;
   const target = career.ulsanWhales.roster.find(
-    (p) => !p.isForeign && !p.hasKboDraftHistory && !p.transferredToTeamId && p.name === playerName
+    (p) =>
+      !p.isForeign &&
+      !p.hasKboDraftHistory &&
+      !p.transferredToTeamId &&
+      (ulsanPlayerId ? p.id === ulsanPlayerId : p.name === playerName)
   );
   if (!target) return;
   target.transferredToTeamId = draftedByTeamId;

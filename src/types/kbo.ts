@@ -546,6 +546,8 @@ export interface RookieProfile {
   school: string;
   signingBonusBillion: number;
   amateurSummary: string;
+  /** 울산 웨일즈 소속으로 지명된 선수의 울산 선수 ID (이름이 바뀌어도 같은 선수로 연결) */
+  ulsanPlayerId?: string;
 }
 
 export interface FuturesPlayerStats {
@@ -2876,6 +2878,8 @@ export interface DraftCandidate {
   throws?: Player['throws'];
   heightCm?: number;
   weightKg?: number;
+  /** 울산 웨일즈 소속 후보의 울산 선수 ID (이름이 바뀌어도 같은 선수로 연결) */
+  ulsanPlayerId?: string;
   /** 해외파 복귀 신청 후 자격 심사 통과 여부 */
   isOverseasReturnee?: boolean;
   overseasReturnNote?: string;

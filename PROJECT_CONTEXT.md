@@ -489,6 +489,12 @@
 - 사용자 구단에 새로 온 외국인·아시아쿼터 구원투수가 능력치와 무관하게 중간계투 맨 끝 순번에 묶이던 문제 수정. 영입 시 능력치 순번에 넣고(`insertRelieverByAbilityInPlace`), 필승조·셋업맨보다 능력치가 3 이상 높으면 보직·순번 교대(`promoteStrongForeignRelieversInPlace`, 기존 저장 파일도 다음 경기부터 적용).
 - 단장이 직접 지정한 보직과 AI 구단 운용은 그대로. 테스트: `foreignRelieverUsage20261228.test.ts`.
 
+### 2026-12-28 · 패치 2026.12.28-5 · 울산 웨일즈 드래프트 중복·이름
+
+- 로스터 패치가 울산 선수단 이름만 바꾸고 드래프트 후보·지명 선수 이름은 그대로 둬, 같은 선수가 후보에 두 번 오르고 지명 뒤에도 울산에 남던 문제 수정.
+- 후보와 지명 선수를 `ulsanPlayerId`(선택 필드, `DraftCandidate`·`RookieProfile`)로 연결. `syncUlsanDraftIdentitiesInPlace`가 세이브 로드·패치 적용·후보 편입 때 이름 통일, 미지명 중복 후보 정리, 지명된 선수의 울산 이적 처리를 수행. KBO 구단 선수는 삭제하지 않음.
+- 테스트: `ulsanDraftIdentity20261228.test.ts`.
+
 ## 16. 프로젝트 인수인계 지시
 
 이 문서는 프로젝트의 개발 방향과 요구사항을 정의한다.

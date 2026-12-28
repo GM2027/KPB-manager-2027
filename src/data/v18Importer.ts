@@ -43,6 +43,7 @@ import {
   applyReal2027UlsanKboTransfersInPlace,
   applyUlsanRatingRevisionInPlace,
   applyUlsanRealRosterRevisionInPlace,
+  syncUlsanDraftIdentitiesInPlace,
 } from '../engine/specialFuturesEngine';
 import {
   ensureCareerOotpRatingsInPlace,
@@ -4522,6 +4523,7 @@ export function sanitizeCareerOvrPotInPlace(career: CareerSave): void {
     );
     reviseUlsanWhalesInPlace(career);
     applyUlsanRatingRevisionInPlace(career);
+  syncUlsanDraftIdentitiesInPlace(career);
     applyReal2027UlsanKboTransfersInPlace(career);
     applyRosterAuditInPlace(career);
     for (const p of addMilitaryReservePlayersInPlace(career)) {

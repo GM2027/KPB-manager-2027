@@ -4539,6 +4539,7 @@ function addDraftedCandidateToCareer(
       school: cand.school,
       signingBonusBillion: cand.signingBonusBillion,
       amateurSummary: cand.amateurSummary,
+      ...(cand.ulsanPlayerId ? { ulsanPlayerId: cand.ulsanPlayerId } : {}),
     },
     stats: cand.role === '타자' ? emptyBatterStats(false) : emptyPitcherStats(false),
     postseasonStats: cand.role === '타자' ? emptyBatterStats(false) : emptyPitcherStats(false),
@@ -4614,7 +4615,7 @@ function addDraftedCandidateToCareer(
     assignUniqueVirtualRookiePortraitInPlace(next, draftedPlayer);
   }
 
-  markUlsanPlayerDrafted(next, cand.name, teamId, draftDate);
+  markUlsanPlayerDrafted(next, cand.name, teamId, draftDate, cand.ulsanPlayerId);
   markAmateurOrOverseasDraftedInPlace(next, permId, teamId, ds.season);
 
   // 전체 구단 영입 현황 기록 (신인 드래프트 · 전 구단 자동 기록)

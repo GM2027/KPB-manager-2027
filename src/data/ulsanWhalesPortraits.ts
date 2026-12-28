@@ -75,7 +75,9 @@ export const ULSAN_DRAFTEE_PHOTO_IDS: Record<string, string> = {
 export function getUlsanOriginPortraitPath(player: Pick<Player, 'id' | 'name' | 'rookieInfo'>): string | null {
   const ulsanId = /^kbo-from-ulsan-(.+)-\d{4}$/.exec(player.id)?.[1];
   if (ulsanId) return getUlsanPortraitPath({ id: ulsanId, name: player.name });
-  const draftedId = player.rookieInfo?.school?.startsWith('울산 웨일즈') ? ULSAN_DRAFTEE_PHOTO_IDS[player.name] : undefined;
+  const draftedId = player.rookieInfo?.school?.startsWith('울산 웨일즈')
+    ? player.rookieInfo.ulsanPlayerId ?? ULSAN_DRAFTEE_PHOTO_IDS[player.name]
+    : undefined;
   return draftedId ? getUlsanPortraitPath({ id: draftedId, name: player.name }) : null;
 }
 
