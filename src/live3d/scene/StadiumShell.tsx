@@ -23,7 +23,10 @@ import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import { fieldMaterial } from './fieldMaterial';
 import { buildDaejeonPark } from './daejeonPark';
 import { buildFenceLetters, buildFenceSkin, buildStandBoards, type FenceLetters, type StandBoard } from './fenceLettering';
+import { buildShellBackstop, type BackstopSpec } from './backstopBoards';
 import { dressExterior, markProps } from './shellFacade';
+import { buildGocheokDome } from './gocheokDome';
+import { buildDeckRibbon, buildLightTowers, trimRoof, type LightTower } from './standExtras';
 import { applySurface, convertShellMaterials } from './shellPbr';
 import { GRASS_TEXTURE_URLS, LIVE3D_ASSET_BASE } from '../assetRegistry';
 import { boundaryRadius, FIRST_BASE, HANWHA_BALLPARK_DIMENSIONS, isJamsilAltParkSeason, MOUND_DISTANCE_M, SECOND_BASE, THIRD_BASE, type FieldDimensions } from '../fieldGeometry';
@@ -66,10 +69,16 @@ interface ShellConfig {
     seatSurfaces?: {
       slope: string[];
       flat: string[];
-      palette?: { upper: string; behindHome: string; infieldSide: string; main: string };
+      palette?: SeatPalette;
     };
     /** 더그아웃 지붕 띠 (재질 이름) → 검정 바탕 · 흰 글씨 · 최신 구단 로고로 다시 그림 (원본 파일은 그대로) */
     dugoutBanner?: { material: string; text: string };
+    /** 뚫린 돔 지붕을 채움: 지붕 띠 재질 이름 (안쪽 테두리를 읽어 막 지붕·천장 철골·조명·좌우 화면을 지음) */
+    domeRoof?: { cladding: string; hide: string[] };
+    /** 원본에 빠진 조명탑 · 2층 앞 띠 전광판 · 실제보다 길게 덮인 지붕 걷어내기 */
+    lightTowers?: LightTower[];
+    deckRibbon?: { material: string; y: number; h: number; from: number; to: number; text: string; color: string };
+    trimRoof?: { materials: string[]; deg: number; y: number };
     /** 전광판 위 빨간 조명 간판(구단명·로고·시계) + 철탑 꼭대기 빨간 항공등 */
     scoreboardCrown?: { text: string };
     /** 표시하지 않을 재질 (메시 형상은 그대로, 보이기만 끔) */
@@ -79,7 +88,7 @@ interface ShellConfig {
     /** 재질 사진 교체 (형상·UV 그대로, 사진 반복 배율·위치만 지정) */
     retexture?: { material: string; file: string; repeat: [number, number]; offset?: [number, number] }[];
     /** 외야 담장 광고: 담장 안쪽 면을 따라 광고 이미지를 이어 붙임 (모델 형상은 그대로, 앞에 얇게 덧댐) */
-    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number]; panelY0?: number; panelH?: number; letters?: FenceLetters; boards?: StandBoard[] };
+    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number]; panelY0?: number; panelH?: number; letters?: FenceLetters; boards?: StandBoard[]; backstop?: Partial<BackstopSpec> };
     /** 재질 이름 → 교체 텍스처 경로 (원본 파일은 그대로 두고 불러온 뒤 재질의 텍스처만 교체) */
     textureOverrides?: Record<string, string>;
   };
@@ -87,6 +96,21 @@ interface ShellConfig {
   bigboard?: boolean;
   /** 사직야구장 전광판 화면 (좌우 광고판·라인업·타자 정보·이닝별 점수) */
   sajikBoard?: boolean;
+}
+
+/** 좌석 구역 색 */
+interface SeatPalette {
+  upper: string;
+  behindHome: string;
+  infieldSide: string;
+  main: string;
+  /** 외야석 (중견수에서 46도 안쪽) */
+  outfield?: string;
+  /** 위층으로 보는 높이 · 각도 */
+  upperY?: number;
+  upperDeg?: number;
+  /** 내야 아래층을 각도로 나눔: [이 각도보다 홈 쪽이면, 색] 큰 각도부터 */
+  bands?: [number, string][];
 }
 
 /** 구장 모델 (홈플레이트 위치·방향은 위에서 내려다본 렌더로 측정) */
@@ -119,7 +143,7 @@ const JAMSIL_LG_ORIGINAL: ShellConfig = {
     seatSurfaces: {
       slope: ['crowd_new_1', 'crowd_new_2', 'Crowd_new_3'],
       flat: [],
-      palette: { upper: '#8e1b2e', behindHome: '#1c1c20', infieldSide: '#a82238', main: '#2d7a42' },
+      palette: { upper: '#24407c', behindHome: '#1b2f63', infieldSide: '#2458ad', main: '#b8283a', outfield: '#2d7a42', upperY: 11, upperDeg: 62, bands: [[118, '#2458ad'], [84, '#e0702a']] }, // 네이비 · 블루 · 오렌지 · 레드 · 그린석
     },
     fenceAds: {
       letters: { wall: '#1c2642', gap: 1.8, y0: 0.75, h: 1.05 },
@@ -224,7 +248,7 @@ const JAMSIL_DOOSAN_ORIGINAL: ShellConfig = {
     seatSurfaces: {
       slope: ['crowd_new_1', 'crowd_new_2', 'Crowd_new_3'],
       flat: [],
-      palette: { upper: '#243b6b', behindHome: '#142544', infieldSide: '#b82532', main: '#2d7a42' },
+      palette: { upper: '#24407c', behindHome: '#1b2f63', infieldSide: '#2458ad', main: '#b8283a', outfield: '#2d7a42', upperY: 11, upperDeg: 62, bands: [[118, '#2458ad'], [84, '#e0702a']] }, // 네이비 · 블루 · 오렌지 · 레드 · 그린석
     },
     fenceAds: {
       letters: { wall: '#1c2642', gap: 1.8, y0: 0.75, h: 1.05 },
@@ -264,6 +288,9 @@ const SHELLS: Record<string, ShellConfig> = {
         'line_to_first_base_fresh_chalk_gravel_ready_nights_softball_game_1',
       ],
       ledMaterial: 'videoboard_main',
+      // 원본은 지붕 가운데가 뚫려 있음 → 공개 사진을 보고 막 지붕·천장 철골·조명·좌우 대형 화면을 지음 (작은 원본 화면 둘은 대체)
+      domeRoof: { cladding: 'metal_cladding_1', hide: ['videoboard1', 'videoboard2'] },
+      trimRoof: { materials: ['staging2'], deg: 181, y: 40 }, // 지붕 가운데를 막고 있던 검은 판
       textureOverrides: {
         kiwoom_heroes2: '/logos/hd/WO.png',
         Home_Dugout: 'Gocheok Sykdome_Textures/Home_Dugout.png',
@@ -276,7 +303,7 @@ const SHELLS: Record<string, ShellConfig> = {
       seatSurfaces: {
         slope: ['crowd_new_1', 'crowd_new_2', 'Crowd_new_3'],
         flat: [],
-        palette: { upper: '#5e1b2d', behindHome: '#3d1220', infieldSide: '#8c2238', main: '#363c48' },
+        palette: { upper: '#8fb4c6', behindHome: '#6f98ad', infieldSide: '#84abbe', main: '#8fb4c6' }, // 사진의 하늘빛 좌석
       },
       fenceAds: {
         letters: { wall: '#1d2b4e', gap: 9, y0: 1.2, h: 1.25 },
@@ -504,10 +531,11 @@ const SHELLS: Record<string, ShellConfig> = {
       seatSurfaces: {
         slope: ['Crowd_new_3'],
         flat: ['crowd_new_2'],
-        palette: { upper: '#a81028', behindHome: '#1c1f26', infieldSide: '#c8102e', main: '#2b6b3f' },
+        palette: { upper: '#a01c2c', behindHome: '#8a1826', infieldSide: '#b3202f', main: '#b3202f', outfield: '#2b6b3f' }, // 내야 전체가 빨간 좌석, 외야는 잔디석 색
       },
       fenceAds: {
         letters: { wall: '#17382f', gap: 5.5, y0: 0.85, h: 1.1 },
+        backstop: { h: 1.5 },
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2',
         hideMaterials: ['OutfieldAd1', 'OutfieldAd2', 'KEPCO', 'KoreanTobaccoGinseng', 'Samsung'],
@@ -559,10 +587,14 @@ const SHELLS: Record<string, ShellConfig> = {
       seatSurfaces: {
         slope: ['Crowd_new_3'],
         flat: ['crowd_new_2'],
-        palette: { upper: '#53298c', behindHome: '#252630', infieldSide: '#6d35b5', main: '#3a4252' },
+        palette: { upper: '#a62b35', behindHome: '#27427e', infieldSide: '#c92f3a', main: '#c92f3a' }, // 사진의 빨간 좌석 (홈 뒤는 파란 테이블석)
       },
+      // 실제 지붕은 홈 뒤쪽만 덮음 → 내야 끝쪽 지붕을 걷어내고 지붕 뒤 조명탑을 세움
+      trimRoof: { materials: ['MetalPanel3_day'], deg: 112, y: 26 },
+      lightTowers: [-150, -112, 112, 150].map((deg) => ({ deg, r: 97, y0: 0, y1: 52 })),
       fenceAds: {
         letters: { wall: '#1a2440', gap: 3.2, y0: 0.75, h: 1.05 },
+        backstop: { h: 1.5 }, // 보도된 높이 약 1.5m
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2',
         hideMaterials: ['AsianaAirlines', 'LG', 'Samick'],
@@ -610,8 +642,10 @@ const SHELLS: Record<string, ShellConfig> = {
       seatSurfaces: {
         slope: ['Crowd_new_3'],
         flat: ['crowd_new_2'],
-        palette: { upper: '#1c4fa8', behindHome: '#0f2f6e', infieldSide: '#2a6ad4', main: '#1e5099' },
+        palette: { upper: '#1c4fa8', behindHome: '#0f2f6e', infieldSide: '#2a6ad4', main: '#1e5099', outfield: '#2a9d98' }, // 외야는 청록 좌석
       },
+      lightTowers: [-152, -118, 118, 152].map((deg) => ({ deg, r: 76, y0: 33.5, y1: 53 })),
+      deckRibbon: { material: 'banner1', y: 18.8, h: 1.5, from: 82, to: 278, text: '대구에 오신 것을 환영합니다', color: '#1b4fa8' },
       fenceAds: {
         letters: { wall: '#1e2b49', gap: 2.4, y0: 1.1, h: 1.15 },
         wallMaterial: 'wall_padding',
@@ -899,11 +933,16 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
               const fa = buildFenceAds(model, o.fenceAds, base, o.fenceAds.wallMaterial, 85, 135, true, o.fenceAds.panelY0 ?? 0.9, o.fenceAds.panelH ?? 2.4);
               if (fa) model.add(fa);
               if (o.fenceAds.backstopMaterial) {
-                const bs = buildFenceAds(model, o.fenceAds, base, o.fenceAds.backstopMaterial, 15, 32, false, 0.2, 1.6);
-                if (bs) {
-                  bs.name = 'Backstop_Ads';
-                  model.add(bs);
-                }
+                // 포수·심판 뒤: 가운데 전광 띠 + 양옆 흰 글자
+                const bs = buildShellBackstop(model, o.fenceAds.backstopMaterial, o.rotYDeg, {
+                  wall: o.fenceAds.letters?.wall ?? '#17191d',
+                  ink: o.fenceAds.letters?.ink,
+                  panels: 4,
+                  w: 4,
+                  h: 1.4,
+                  ...o.fenceAds.backstop,
+                });
+                if (bs) model.add(bs);
               }
             }
             if (o.dugoutBanner) {
@@ -969,6 +1008,35 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
               }));
               boards.rotation.y = -root.rotation.y; // 각도는 중견수 기준
               root.add(boards);
+            }
+            if (o.domeRoof) {
+              const dr = o.domeRoof;
+              root.updateMatrixWorld(true);
+              let band: THREE.Mesh | null = null;
+              model.traverse((c) => {
+                const m = c as THREE.Mesh;
+                if (!m.isMesh || Array.isArray(m.material)) return;
+                if (m.material.name === dr.cladding) band = m;
+                if (dr.hide.includes(m.material.name)) m.visible = false;
+              });
+              if (band) {
+                const dome = buildGocheokDome(band);
+                (band as THREE.Mesh).visible = false; // 새 외피와 천장 사이에 묻힘
+                dome.rotation.y = -root.rotation.y; // 지붕은 홈 기준 좌표로 지음
+                root.add(dome);
+              }
+            }
+            {
+              // 홈 기준 좌표로 짓고 구장 회전만큼 되돌려 붙임
+              root.updateMatrixWorld(true);
+              const add = (x: THREE.Object3D | null) => {
+                if (!x) return;
+                x.rotation.y = -root.rotation.y;
+                root.add(x);
+              };
+              if (o.trimRoof) trimRoof(model, o.trimRoof);
+              if (o.lightTowers) add(buildLightTowers(o.lightTowers));
+              if (o.deckRibbon) add(buildDeckRibbon(model, o.deckRibbon, o.deckRibbon.text, o.deckRibbon.color));
             }
             const clips = (model as THREE.Object3D & { animations?: THREE.AnimationClip[] }).animations ?? [];
             console.info('[live3d] 원본 구장 모델 로드 성공', {
@@ -1527,7 +1595,7 @@ function seatGeometry(): THREE.BufferGeometry {
  */
 function buildSeatRows(
   model: THREE.Object3D,
-  surf: { slope: string[]; flat: string[]; palette?: { upper: string; behindHome: string; infieldSide: string; main: string } },
+  surf: { slope: string[]; flat: string[]; palette?: SeatPalette },
   rotY: number
 ): THREE.InstancedMesh | null {
   model.updateMatrixWorld(true);
@@ -1618,6 +1686,10 @@ function buildSeatRows(
   const ORANGE = new THREE.Color(surf.palette?.upper ?? '#c9742a');
   const BLUE = new THREE.Color(surf.palette?.behindHome ?? '#2e5ea6');
   const RED = new THREE.Color(surf.palette?.infieldSide ?? '#a8392b');
+  const OUTFIELD = surf.palette?.outfield ? new THREE.Color(surf.palette.outfield) : null;
+  const BANDS = surf.palette?.bands?.map(([d, h]): [number, THREE.Color] => [d, new THREE.Color(h)]);
+  const upY = surf.palette?.upperY ?? 15.5;
+  const upDeg = surf.palette?.upperDeg ?? 95;
   const cr = Math.cos(rotY);
   const sr = Math.sin(rotY);
   pts.forEach(({ p, yaw, bx, bz }, i) => {
@@ -1629,8 +1701,11 @@ function buildSeatRows(
     const fz = -bx * sr + bz * cr;
     const phi = Math.abs(THREE.MathUtils.radToDeg(Math.atan2(fx, -fz))); // 0 = 중견수, 180 = 포수 뒤
     const r = Math.hypot(fx, fz);
-    if (p.y > 15.5 && phi > 95) col.copy(ORANGE);
+    const band = BANDS?.find(([d]) => phi > d);
+    if (p.y > upY && phi > upDeg) col.copy(ORANGE);
+    else if (OUTFIELD && phi < 46) col.copy(OUTFIELD);
     else if (phi > 150 && r < 75) col.copy(BLUE);
+    else if (band) col.copy(band[1]);
     else if (phi > 128 && r < 75) col.copy(RED);
     else col.copy(GREEN);
     col.multiplyScalar(0.92 + ((i * 7919) % 17) / 200); // 좌석마다 아주 약간 명암
@@ -1817,6 +1892,8 @@ export interface ShellResult {
   native?: boolean;
   /** 전광판 화면 메시 (경기 전광판 텍스처를 입힘) */
   led?: THREE.Mesh | null;
+  /** 전광판과 같은 화면을 보여 주는 보조 화면 (Side_Screen_*) */
+  sideScreens?: THREE.Mesh[];
   /** 전광판 UV 가 아래쪽 v=0 (OBJ) — 캔버스 텍스처를 상하 반전하지 않음 */
   ledUvBottomUp?: boolean;
   /** 관중 빌보드 구역 (관중 수에 따라 표시) */
@@ -2238,8 +2315,10 @@ function buildNativeShell(src: THREE.Group): ShellResult {
   const treads: THREE.Mesh[] = [];
   const crowdSections: THREE.Object3D[] = [];
   const facadeLights = new Set<THREE.MeshStandardMaterial>();
+  const sideScreens: THREE.Mesh[] = [];
   src.traverse((o) => {
     const name = o.name || '';
+    if (/^Side_Screen_[LR]$/.test(name)) sideScreens.push(o as THREE.Mesh);
     if (name.startsWith('Field_')) {
       o.visible = false;
       return;
@@ -2322,7 +2401,7 @@ function buildNativeShell(src: THREE.Group): ShellResult {
     }
   }
   // 모델은 캐시에 남겨 재사용 (정리하지 않음)
-  return { object: src, seats: cachedSeats ?? new Float32Array(seats), seatLift: fromChairs ? 0 : 0.42, dispose: () => {}, native: true, led, ledUvBottomUp: Boolean(src.userData.ledUvBottomUp), crowdSections, facadeLights: [...facadeLights] };
+  return { object: src, seats: cachedSeats ?? new Float32Array(seats), seatLift: fromChairs ? 0 : 0.42, dispose: () => {}, native: true, led, sideScreens, ledUvBottomUp: Boolean(src.userData.ledUvBottomUp), crowdSections, facadeLights: [...facadeLights] };
 }
 
 /** 외벽 조명 색: 홈팀 리드 = 파랑, 추격 = 빨강, 동점 = 흰빛 (Facade_Light 메시가 있는 구장만) */

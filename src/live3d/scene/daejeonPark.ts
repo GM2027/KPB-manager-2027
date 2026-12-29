@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { fenceDistanceAt, polarToField, type FieldDimensions } from '../fieldGeometry';
 import { buildFenceLetters } from './fenceLettering';
+import { buildBackstopBoards } from './backstopBoards';
 import { applySurface, nightLamp, type SurfaceKind } from './shellPbr';
 
 type V2 = [number, number];
@@ -672,7 +673,7 @@ export function buildDaejeonPark(o: DaejeonOptions): THREE.Group {
     gate(fence.off(FL * 0.66, oBack + 6, 0), 30, 36, 9);
   }
 
-  // ─── 광고: 포수 뒤 벽은 컬러 판 여섯 칸 · 1·3루 앞벽은 세 칸씩 ───
+  // ─── 광고: 포수 뒤 벽은 가운데 전광 띠와 양옆 흰 글자 · 1·3루 앞벽은 컬러 판 세 칸씩 ───
   const adBufs = o.ads.map(() => new Buf());
   let ai = 0;
   const ad = (path: PlanPath, s0: number, w: number, d: number, y0: number, h: number) => {
@@ -690,7 +691,17 @@ export function buildDaejeonPark(o: DaejeonOptions): THREE.Group {
       [[eye[0], eye[1]]]
     )
   );
-  for (let i = -3; i < 3; i++) ad(bowl, back + i * 5 + 0.15, 4.7, -0.04, 0.1, 1.175);
+  root.add(
+    buildBackstopBoards(
+      (s, d) => {
+        const p = bowl.off(back - 26 + s, -d, 0);
+        return { x: p.x, z: p.z, top: DAEJEON.lower.h0 };
+      },
+      52,
+      26,
+      { wall: '#141b2b', panels: 4, w: 4, h: 1.4 }
+    )
+  );
   for (const side of [-1, 1]) for (let i = 0; i < 3; i++) ad(bowl, back + side * (50 + i * 9) - 2, 4, -0.04, 0.18, 1);
 
   // ─── 재질 ───

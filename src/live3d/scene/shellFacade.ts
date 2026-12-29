@@ -9,8 +9,8 @@ import * as THREE from 'three';
 import { shellNight, surfaceOf } from './shellPbr';
 
 export interface FacadeSpec {
-  /** 0 콘크리트 기둥+창 띠 · 1 세로 금속 판 · 2 석재·벽돌 + 큰 유리 */
-  style: 0 | 1 | 2;
+  /** 0 콘크리트 기둥+창 띠 · 1 세로 금속 판 · 2 석재·벽돌 + 큰 유리 · 3 위는 은색 세로 골판, 아래는 베이지 석재 + 뚫린 회랑 */
+  style: 0 | 1 | 2 | 3;
   wall: string;
   /** 기둥·판 사이·줄눈 색 */
   trim: string;
@@ -34,7 +34,7 @@ export const FACADES: Record<string, FacadeSpec> = {
   jamsil_doosan_original: { style: 0, wall: '#c9c5ba', trim: '#dedad0', accent: '#b9b4a8', bay: 6.4, floor: 5, glass: 0.55, roof: '#c4c8c8', seam: 1.6 },
   gocheok_original: { style: 1, wall: '#aeb4b8', trim: '#8a9196', accent: '#c9ced1', bay: 3.2, floor: 6, glass: 0.25, roof: '#c6cbce', seam: 2.4 },
   daejeon_original: { style: 2, wall: '#9a6a52', trim: '#5a4a42', accent: '#3b3d40', bay: 7.2, floor: 5.2, glass: 0.6, roof: '#8f9599', seam: 1.4 },
-  daegu_original: { style: 1, wall: '#dfe2e3', trim: '#b4babe', accent: '#2c5fa8', bay: 4.2, floor: 5.4, glass: 0.45, roof: '#dde1e2', seam: 1.6 },
+  daegu_original: { style: 3, wall: '#cfd4d7', trim: '#cdbb9c', accent: '#b9a888', bay: 7.2, floor: 6.4, glass: 0.45, roof: '#dde1e2', seam: 1.6 },
   sajik_original: { style: 0, wall: '#d2cec4', trim: '#e2dfd6', accent: '#b9b4a8', bay: 6, floor: 5, glass: 0.4, roof: '#d6d9d8', seam: 1.6, roofOnly: true },
   gwangju_original: { style: 1, wall: '#b7bcbe', trim: '#93999c', accent: '#d8dbdb', bay: 2.4, floor: 5.6, glass: 0.35, roof: '#d3d7d8', seam: 1.4 },
   incheon_original: { style: 0, wall: '#dcd9d1', trim: '#ebe9e3', accent: '#b5313a', bay: 8, floor: 4.8, glass: 0.7, roof: '#e2e4e3', seam: 2 },
@@ -140,6 +140,28 @@ void shellFacade(inout vec3 col) {
     glass = max(glass, step(p.y, 4.4) * step(0.5, p.y) * (1.0 - 0.85 * fLine(0.5 - abs(bx), 0.03, px)));
     col = mix(col, vec3(0.05, 0.07, 0.09) * (1.0 + 0.6 * rnd), glass);
     fRough = mix(0.42, 0.12, glass); fMetal = 0.08;
+  } else if (fMode.x > 2.5) {
+    if (p.y > 13.4) {
+      // 위: 세로 골 금속판
+      float rib = 0.5 + 0.5 * cos(u * 12.5);
+      col = fWall * mix(0.92, 0.78 + 0.26 * rib, 1.0 - smoothstep(0.1, 0.34, du * 2.0));
+      col *= 1.0 - 0.3 * fLine(fract(u / 3.6) - 0.5, 0.012, du / 3.6);
+      col *= mix(0.6, 1.0, smoothstep(13.4, 14.6, p.y)); // 돌출부 아래 그늘
+      fRough = 0.4; fMetal = 0.1;
+    } else {
+      // 아래: 큰 석재 판 + 층마다 뚫린 회랑
+      vec2 b = vec2(u / 1.2 + 0.5 * mod(floor(p.y / 0.6), 2.0), p.y / 0.6);
+      float show = 1.0 - smoothstep(0.2, 0.7, max(du / 1.2, dv / 0.6));
+      vec2 bf = abs(fract(b) - 0.5);
+      col = fTrim * mix(1.0, 0.92 + 0.14 * fRand(floor(b)), show);
+      col *= 1.0 - 0.22 * show * max(step(0.485, bf.x), step(0.47, bf.y));
+      float open = smoothstep(0.13 - px, 0.13 + px, 0.5 - abs(bx)) * smoothstep(0.16, 0.16 + py, fy) * (1.0 - smoothstep(0.84 - py, 0.84, fy));
+      float rail = open * (1.0 - smoothstep(0.32, 0.32 + py, fy));
+      col = mix(col, vec3(0.075, 0.08, 0.085) * (1.0 + 0.5 * rnd) * mix(1.6, 0.8, fy), open);
+      col = mix(col, vec3(0.4, 0.44, 0.46), rail * 0.6);
+      glass = open * (1.0 - rail) * 0.8;
+      fRough = 0.88;
+    }
   } else {
     // 석재·벽돌 기둥 사이 큰 유리
     vec2 b = vec2(u / 0.6 + 0.5 * mod(floor(p.y / 0.3), 2.0), p.y / 0.3);

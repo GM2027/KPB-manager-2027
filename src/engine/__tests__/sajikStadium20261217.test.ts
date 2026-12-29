@@ -97,7 +97,9 @@ t('전광판 위 간판(부산 타이탄즈 T 엠블럼) · 외야 담장 광고
   assert.ok(src.includes("{ material: 'skyline_day', file: 'exterior/skyline.webp'"));
   assert.ok(fs.existsSync(path.join(DIR, 'exterior', 'skyline.webp')));
   // 포수·심판 뒤 백스톱 담장에도 광고판
-  assert.ok(src.includes("backstopMaterial: 'wall_padding2'") && src.includes("bs.name = 'Backstop_Ads';"));
+  assert.ok(src.includes("backstopMaterial: 'wall_padding2'") && src.includes('buildShellBackstop(model, o.fenceAds.backstopMaterial'));
+  const boards = fs.readFileSync(path.join(ROOT, 'src/live3d/scene/backstopBoards.ts'), 'utf8');
+  assert.ok(boards.includes("group.name = 'Backstop_Ads';"));
   // 가상 광고 14종 · 실제 기업 광고·스폰서 로고 시트 없음
   const vads = fs.readdirSync(path.join(DIR, 'fence_ads')).filter((f) => f.startsWith('vad_'));
   assert.equal(vads.length, 14);

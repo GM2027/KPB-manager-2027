@@ -52,7 +52,7 @@ export const GRASS_PRESETS: Record<string, GrassPreset> = {
     infieldColor: '#4d7a45',
     turf: true,
     dirt: '#96603f',
-    track: '#8a4a4c',
+    track: '#7c2f49',
     density: 1.25,
   },
   // 대전: 넓은 격자

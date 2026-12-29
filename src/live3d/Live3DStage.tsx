@@ -245,7 +245,7 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
   const sun = useRef<THREE.DirectionalLight>(null);
   useEffect(() => {
     const look = sky ? SKY_LOOK[sky] : null;
-    const bg = dome ? '#2a2f38' : look ? look.fog : night ? '#060b16' : '#8fb9e8';
+    const bg = look ? look.fog : dome ? '#2a2f38' : night ? '#060b16' : '#8fb9e8';
     scene.background = new THREE.Color(bg);
     // [패치 2026.12.17-2] 경기장 안 뿌연 안개 제거: '안개' 날씨도 화면 안개를 넣지 않고, 먼 원경(구장 바깥 배경)만 하늘색으로 자연스럽게 섞음
     //  (항공·원거리 중계 카메라에서도 그라운드가 뿌옇지 않도록 시작 거리를 넓힘 · 날씨 값 자체와 경기 결과는 그대로)
@@ -256,13 +256,13 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     setShellNight(night);
     // 돔 안에는 하늘이 비치지 않음 (직전 구장의 하늘이 남아 외벽이 파랗게 물들던 문제)
     if (dome) setShellEnvironment(null);
-    if (!sky || dome) return;
+    if (!sky) return;
     let alive = true;
     loadSky(sky)
       .then((t) => {
         if (!alive) return;
         scene.background = t;
-        setShellEnvironment(t);
+        if (!dome) setShellEnvironment(t);
         scene.backgroundIntensity = look!.intensity;
         // 파노라마의 해 방향(u≈0.75 = +Z, 홈플레이트 뒤)이 주 조명 방향과 비슷하도록 회전 없음
         scene.backgroundRotation.set(0, 0, 0);
@@ -695,7 +695,6 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   // 하늘: 야간 경기는 1~2회 노을 → 3회부터 밤하늘 (조명 '노을' 고정 선택 시 계속 노을)
   const skyPhase: 'day' | 'dusk' | 'night' =
     settings.lighting === 'dusk' ? 'dusk' : !night ? 'day' : settings.lighting === 'auto' && snapshot.inning <= 2 ? 'dusk' : 'night';
-  const sky = snapshot.stadium.isDome ? null : pickSky(snapshot.weather, skyPhase);
   const script = pbRef.current.script;
   const cast = useMemo(() => script.cast, [castKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const teamOf = (tid: string) => (tid === snapshot.home.teamId ? snapshot.home : snapshot.away);
@@ -704,6 +703,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   // 구장 3D 모델 (3D 선수 모델 모드 · 그래픽 '낮음' 제외) — 실패·미지원 구장은 절차 관중석
   //  실제 크기 모델(대전 한화생명 볼파크)은 화질별 LOD: 높음·최상 = LOD0, 보통 = LOD1, 낮음 = LOD2
   const shellKey0 = settings.model === 'glb' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId, snapshot.stadium.season) : null;
+  // 돔: 외피까지 지은 구장은 바깥에서 볼 때 하늘이 보임 (안쪽 조명은 그대로), 간이 지붕은 예전처럼 어두운 배경
+  const sky = snapshot.stadium.isDome && shellKey0 !== 'kiwoom' ? null : pickSky(snapshot.weather, skyPhase);
   // 잔디: 구장 ID 로 예초 무늬·색을 고름 (구장 모델을 안 쓰는 화질에서도 같은 무늬)
   const grassPreset = useMemo(
     () => grassPresetFor(stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId, snapshot.stadium.season), snapshot.stadium.name, snapshot.stadium.isDome),
@@ -856,7 +857,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     ledCloneRef.current = tex;
     const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
     led.material = m;
+    const sides = (shell.sideScreens ?? []).map((s): [THREE.Mesh, THREE.Material | THREE.Material[]] => [s, s.material]);
+    for (const [s] of sides) s.material = m;
     return () => {
+      for (const [s, was] of sides) s.material = was;
       if (ledCloneRef.current === tex) ledCloneRef.current = null;
       led.material = prev;
       m.dispose();
@@ -972,8 +976,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             })}
             {settings.pitchPath && <PitchPath />}
             <Ball trail={q.trail} shadows={q.shadows} model={glb?.ball ?? null} />
-            <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} />
-            <CameraDirector enabled={settings.camera !== 'free'} />
+            <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} indoor={snapshot.stadium.isDome} />
+            <CameraDirector enabled={settings.camera !== 'free'} dome={snapshot.stadium.isDome} />
             {settings.camera === 'free' && <OrbitControls makeDefault target={[0, 0, -25]} maxPolarAngle={Math.PI * 0.49} minDistance={5} maxDistance={260} />}
             <Driver onTick={onTick} onFps={onFps} halfRateShadows={q.shadows && settings.quality !== 'ultra'} />
           </PlaybackContext.Provider>

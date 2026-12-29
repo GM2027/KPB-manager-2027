@@ -244,7 +244,7 @@ interface ShotSpec {
 }
 
 /** 카메라 위치·시선 계산 (follow: 공 또는 선수) */
-export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: Vec3 | null; batterX: number; aspect?: number }): ShotSpec {
+export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: Vec3 | null; batterX: number; aspect?: number; dome?: boolean }): ShotSpec {
   const ball = ctx.ball;
   // 타구·주자 추적 화면: 선수가 크게 보이도록 가까이 잡되, 세로로 긴 화면은 좌우가 잘리지 않게 넓힘
   const wide = Math.min(1.7, Math.max(1, 1.3 / (ctx.aspect && ctx.aspect > 0 ? ctx.aspect : 16 / 9)));
@@ -281,6 +281,8 @@ export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: V
       return { pos: [tgt[0] * 0.08, 8 + tgt[1] * 0.2, 10], target: [tgt[0], tgt[1], tgt[2]], fov: 36 };
     }
     case 'aerial':
+      // 돔구장은 지붕 아래 천장에서 내려다봄
+      if (ctx.dome) return { pos: [-20, 33, 14], target: [3, 0, -46], fov: 62 };
       return { pos: [-38, 96, 62], target: [0, 0, -42], fov: 42 };
     case 'runner': {
       const a: Vec3 = ctx.actor ?? [0, 0, -19];
@@ -291,7 +293,7 @@ export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: V
   }
 }
 
-export const CameraDirector: React.FC<{ enabled: boolean }> = ({ enabled }) => {
+export const CameraDirector: React.FC<{ enabled: boolean; dome?: boolean }> = ({ enabled, dome }) => {
   const pb = useContext(PlaybackContext);
   const { camera } = useThree();
   const cur = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; fov: number; shot: string } | null>(null);
@@ -322,7 +324,7 @@ export const CameraDirector: React.FC<{ enabled: boolean }> = ({ enabled }) => {
     const batter = st.script.cast.find((c) => c.role === 'B');
     const batterPos = batter ? st.actorPos.get(batter.actorId) : null;
     const actor = follow && follow !== 'ball' ? st.actorPos.get(follow) ?? null : batterPos ?? null;
-    const spec = computeShot(shot, { ball: st.ballPos, actor, batterX: batterPos?.[0] ?? -0.95, aspect: (camera as THREE.PerspectiveCamera).aspect });
+    const spec = computeShot(shot, { ball: st.ballPos, actor, batterX: batterPos?.[0] ?? -0.95, aspect: (camera as THREE.PerspectiveCamera).aspect, dome });
     tmpPos.set(spec.pos[0], spec.pos[1], spec.pos[2]);
     tmpTgt.set(spec.target[0], spec.target[1], spec.target[2]);
     const persp = camera as THREE.PerspectiveCamera;

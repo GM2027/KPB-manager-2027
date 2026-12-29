@@ -46,7 +46,9 @@ export const Fireworks: React.FC<{
   /** 한 번에 쏘는 폭죽 수 · 폭죽당 불꽃 수 (화질별) */
   shells: number;
   sparks: number;
-}> = ({ trigger, centerM, shells, sparks }) => {
+  /** 돔구장: 지붕 아래에서 낮고 작게 */
+  indoor?: boolean;
+}> = ({ trigger, centerM, shells, sparks, indoor }) => {
   const MAX = shells * (sparks + 24);
   const tex = useMemo(sparkTexture, []);
   const geo = useMemo(() => {
@@ -102,18 +104,19 @@ export const Fireworks: React.FC<{
     if (!trigger || trigger === last.current) return;
     last.current = trigger;
     const now = clock.current;
-    const R = centerM + 28;
+    const R = indoor ? centerM * 0.8 : centerM + 28;
     for (let i = 0; i < shells; i++) {
       // 좌중간 ~ 우중간 담장 너머, 0.35초 간격으로 차례로 발사
       const ang = THREE.MathUtils.degToRad(-38 + (76 * (i + 0.5)) / shells + (Math.random() - 0.5) * 8);
       const from = new THREE.Vector3(Math.sin(ang) * R, 12, -Math.cos(ang) * R);
+      if (indoor) from.y = 5;
       const apex = from.clone().multiplyScalar(0.92);
-      apex.y = 58 + Math.random() * 26;
+      apex.y = indoor ? 21 + Math.random() * 7 : 58 + Math.random() * 26;
       const c1 = new THREE.Color(PALETTE[(i * 3 + Math.floor(Math.random() * 7)) % PALETTE.length]);
       const c2 = new THREE.Color(PALETTE[(i * 5 + 2) % PALETTE.length]);
       list.current.push({ t0: now + i * 0.35 + Math.random() * 0.15, from, apex, rise: 1.25 + Math.random() * 0.35, color: c1, color2: c2, burstAt: 0, sparks, start: 0 });
     }
-  }, [trigger, centerM, shells, sparks]);
+  }, [trigger, centerM, shells, sparks, indoor]);
 
   useFrame((_, dt) => {
     clock.current += Math.min(dt, 0.1);
@@ -171,7 +174,7 @@ export const Fireworks: React.FC<{
       const fade = Math.max(0, 1 - b / LIFE);
       const twinkle = b > LIFE * 0.6 ? 0.55 + 0.45 * Math.sin(now * 40 + s) : 1;
       for (let i = 0; i < sh.sparks; i++) {
-        const sp = 32 * dirs[i * 4 + 3] * drag;
+        const sp = (indoor ? 13 : 32) * dirs[i * 4 + 3] * drag;
         const c = i % 3 === 0 ? sh.color2 : sh.color;
         put(sh.apex.x + dirs[i * 4] * sp, sh.apex.y + dirs[i * 4 + 1] * sp + fall, sh.apex.z + dirs[i * 4 + 2] * sp, c, fade * fade * twinkle * 1.6);
       }
