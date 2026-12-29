@@ -28,7 +28,7 @@ import { PLATE_Z, pitchZoneLabel, releasePoint, solvePitch, type PitcherTraits }
 import type {
   ActorKey,
   BallKey,
-  CameraCue,
+  BroadcastEvent,
   CastMember,
   ClipName,
   Hand,
@@ -97,10 +97,10 @@ export function batterBoxPosition(side: Hand): Vec3 {
   return [side === 'R' ? -0.95 : 0.95, 0, -0.25];
 }
 
-class Timeline {
+export class Timeline {
   actors = new Map<string, ActorKey[]>();
   ball: BallKey[] = [];
-  camera: CameraCue[] = [];
+  events: BroadcastEvent[] = [];
   sounds: { t: number; cue: SoundCue; volume?: number }[] = [];
   caption: PlaybackScript['caption'] = [];
   end = 0;
@@ -162,12 +162,20 @@ class Timeline {
     this.sounds.push({ t, cue, volume });
   }
 
-  cam(t: number, shot: CameraCue['shot'], follow?: CameraCue['follow']): void {
-    this.camera.push({ t, shot, follow });
+  /** 방송 카메라용 경기 이벤트 기록 */
+  mark(t: number, type: BroadcastEvent['type'], extra: Omit<BroadcastEvent, 't' | 'type'> = {}): void {
+    this.events.push({ t, type, ...extra });
   }
 }
 
 /** 베이스 경로 (s → e, e=4 홈) 를 따라 달리는 키 생성. 반환: 도착 시각 */
+/** 헤드퍼스트로 들어가는 주자인지: 선수·베이스마다 정해진 버릇 (난수 아님 · 결과와 무관) */
+function headFirst(id: string, base: number, share: number): boolean {
+  let h = 2166136261;
+  for (const c of `${id}:${base}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 1000) / 1000 < share;
+}
+
 function runBases(
   tl: Timeline,
   id: string,
@@ -191,6 +199,15 @@ function runBases(
     const L = dist2D(a, b);
     pts[pts.length - 1] = lerp3(a, b, clamp((L - opts.stopShortM) / L, 0, 1));
   }
+  const want: ClipName = opts?.endClip ?? (opts?.slideAtEnd ? 'slide' : 'idle');
+  const lastClip: ClipName = want === 'slide' && headFirst(id, e, e === 4 ? 0.25 : 0.4) ? 'slide_head' : want;
+  const sliding = lastClip === 'slide' || lastClip === 'slide_head';
+  // 슬라이딩: 몸은 베이스 앞에서 멈추고 발(헤드퍼스트는 손)이 닿음
+  if (sliding && !opts?.stopShortM) {
+    const a = pts[pts.length - 2];
+    const b = pts[pts.length - 1];
+    pts[pts.length - 1] = lerp3(a, b, Math.max(0, 1 - (lastClip === 'slide' ? 0.9 : 1.15) / dist2D(a, b)));
+  }
   let total = 0;
   for (let i = 1; i < pts.length; i++) total += dist2D(pts[i - 1], pts[i]);
   let spd = speed;
@@ -200,11 +217,14 @@ function runBases(
   for (let i = 1; i < pts.length; i++) {
     t += dist2D(pts[i - 1], pts[i]) / spd;
     const last = i === pts.length - 1;
-    tl.key(id, {
-      t,
-      pos: pts[i],
-      clip: last ? (opts?.endClip ?? (opts?.slideAtEnd ? 'slide' : 'idle')) : 'run',
-    });
+    if (last && sliding) {
+      // 베이스 약 3m 앞에서 미끄러지기 시작
+      const L = dist2D(pts[i - 1], pts[i]);
+      const d = Math.min(3, L * 0.4);
+      tl.key(id, { t: t - d / spd, pos: lerp3(pts[i - 1], pts[i], 1 - d / L), clip: lastClip });
+    }
+    // (슬라이딩은 이미 시작했으므로 동작을 다시 지정하지 않음)
+    tl.key(id, last && sliding ? { t, pos: pts[i] } : { t, pos: pts[i], clip: last ? lastClip : 'run' });
   }
   return t;
 }
@@ -276,7 +296,7 @@ interface Ctx {
   defenseTeamId: string;
 }
 
-function offenseDefense(s: Live3DSnapshot): { off: string; def: string } {
+export function offenseDefense(s: Live3DSnapshot): { off: string; def: string } {
   return s.half === 'top' ? { off: s.away.teamId, def: s.home.teamId } : { off: s.home.teamId, def: s.away.teamId };
 }
 
@@ -287,7 +307,7 @@ const UMPIRE_SPOTS: Record<string, Vec3> = {
   '3B': add(THIRD_BASE, [-3.2, 0, -1.2]),
 };
 
-function baseCast(s: Live3DSnapshot, batter: Live3DPerson | null, runners: (Live3DPerson | null)[], batSide?: Hand): CastMember[] {
+export function baseCast(s: Live3DSnapshot, batter: Live3DPerson | null, runners: (Live3DPerson | null)[], batSide?: Hand): CastMember[] {
   const cast: CastMember[] = [];
   // 양타자: 3D 모델의 좌·우 동작(미러링)은 person.bats 로 정해지므로, 이번 타석에 실제로 서는 타석 방향으로 바꿔 넘김
   // (그대로 'S' 면 좌타석에 서도 우타 동작으로 스윙해 뒤를 보고 치는 것처럼 보임)
@@ -303,7 +323,15 @@ function baseCast(s: Live3DSnapshot, batter: Live3DPerson | null, runners: (Live
   return cast;
 }
 
-function placeIdle(tl: Timeline, s: Live3DSnapshot, batter: Live3DPerson | null, batSide: Hand, t: number, pitcherClip: ClipName): void {
+/** 덕아웃 앞 (홈 = 1루 쪽 +X) */
+export const dugoutFront = (home: boolean, i = 0): Vec3 => [(home ? 1 : -1) * (17.2 + (i % 2) * 0.9), 0, -3 + i * 1.05];
+
+/** 덕아웃 앞에서 맞이하는 동료 (이름 없는 선수) */
+export function teammates(n: number): CastMember[] {
+  return Array.from({ length: n }, (_, i): CastMember => ({ actorId: `T:${i}`, person: null, side: 'offense', role: 'T' }));
+}
+
+export function placeIdle(tl: Timeline, s: Live3DSnapshot, batter: Live3DPerson | null, batSide: Hand, t: number, pitcherClip: ClipName): void {
   for (const pos of FIELD_POSITIONS) {
     const home = fielderHome(pos, s.alignment, s.stadium.dims);
     const clip: ClipName = pos === 'P' ? pitcherClip : pos === 'C' ? 'catcher_squat' : 'field_ready';
@@ -323,7 +351,7 @@ function placeIdle(tl: Timeline, s: Live3DSnapshot, batter: Live3DPerson | null,
   });
 }
 
-function finalize(
+export function finalize(
   tl: Timeline,
   key: string,
   cast: CastMember[],
@@ -336,7 +364,7 @@ function finalize(
     keys: [...keys].sort((a, b) => a.t - b.t),
   }));
   const ball = [...tl.ball].sort((a, b) => a.t - b.t);
-  const camera = [...tl.camera].sort((a, b) => a.t - b.t);
+  const events = [...tl.events].sort((a, b) => a.t - b.t);
   const lastBall = ball.length ? ball[ball.length - 1].t : 0;
   const duration = Math.max(minDuration, tl.end, lastBall) + 0.35;
   return {
@@ -347,7 +375,7 @@ function finalize(
     defenseTeamId: ctx.defenseTeamId,
     ball,
     actors,
-    camera,
+    events,
     sounds: [...tl.sounds].sort((a, b) => a.t - b.t),
     caption: tl.caption,
     pitchHold: tl.pitchHold,
@@ -368,7 +396,8 @@ export function planIdle(s: Live3DSnapshot): PlaybackScript {
   const { off, def } = offenseDefense(s);
   // 대기 장면: 투수는 세트 자세(팔을 든 자세) 대신 편하게 서 있음
   placeIdle(tl, s, batter, side, 0, 'idle');
-  tl.cam(0, 'broadcast');
+  // 경기가 끝난 뒤에는 마지막 카메라를 그대로 둠
+  if (!s.isFinal) tl.mark(0, 'idle');
   const cast = baseCast(s, batter, s.bases, side);
   return finalize(tl, `idle:${s.version}`, cast, { offenseTeamId: off, defenseTeamId: def }, {
     highlight: false,
@@ -547,9 +576,10 @@ function pushGroundPath(tl: Timeline, from: Vec3, to: Vec3, t0: number, T: numbe
 }
 
 /** 송구 (공 + 받는 선수 포구 자세). 반환: 도착 시각 */
-function throwBall(tl: Timeline, fromActor: string, from: Vec3, toActor: string, to: Vec3, t0: number, speed: number): number {
+function throwBall(tl: Timeline, fromActor: string, from: Vec3, toActor: string, to: Vec3, t0: number, speed: number, detail?: string): number {
   const d = dist2D(from, to);
   const T = clamp(d / speed, 0.25, 3.2);
+  const t00 = t0;
   tl.key(fromActor, { t: t0 - 0.15, clip: 'throw', look: to });
   // 직전 위치(글러브 높이 등)에서 던지는 손 높이로 올라간 뒤 송구 (공이 순간이동하지 않게)
   let before: BallKey | null = null;
@@ -561,6 +591,8 @@ function throwBall(tl: Timeline, fromActor: string, from: Vec3, toActor: string,
   tl.ballLine(withY(from, 1.85), withY(to, 1.35), t0, t0 + T, clamp(d * 0.035, 0.2, 3));
   tl.key(toActor, { t: t0 + T - 0.2, clip: 'catch_ground', look: from });
   tl.sound(t0 + T, 'glove', 0.7);
+  const base = [1, 2, 3, 4].find((b) => dist2D(to, basePosition(b)) < 2);
+  tl.mark(t00, 'throw', { actorId: toActor, base, pos: to, until: t0 + T, detail: detail ?? (OUTFIELD.has(fromActor.slice(2)) ? 'outfield' : undefined) });
   return t0 + T;
 }
 
@@ -580,13 +612,18 @@ function coverRun(tl: Timeline, id: string, from: Vec3, to: Vec3, t0: number, tW
 export interface PlanInput {
   prev: Live3DSnapshot;
   next: Live3DSnapshot;
+  /** 특수 연출: 홈런 때 덕아웃 앞에 동료를 세움 */
+  special?: boolean;
 }
 
 /**
  * 진행 1단계(prev → next)의 재생 스크립트.
  * 새 투구·새 플레이·주자 변화가 없으면 null.
  */
-export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
+export function planPlayback({ prev: before, next, special }: PlanInput): PlaybackScript | null {
+  // 타석 단위로 진행하면 그 사이에 바뀐 투수가 던짐 (예전 투수가 첫 공을 던지는 화면 방지)
+  const relieved = before.phase === 'PRE_PA' && before.inning === next.inning && before.half === next.half && next.fielders.P && before.fielders.P?.id !== next.fielders.P.id;
+  const prev = relieved ? { ...before, fielders: { ...before.fielders, P: next.fielders.P } } : before;
   const newPitch = next.lastPitch && next.lastPitch.id !== prev.lastPitch?.id ? next.lastPitch : null;
   const newPlay = next.lastPlay && next.lastPlay.seq !== prev.lastPlay?.seq ? next.lastPlay : null;
   const basesChanged = prev.bases.some((b, i) => (b?.id ?? null) !== (next.bases[i]?.id ?? null));
@@ -614,7 +651,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   const key = `ev:${newPitch?.id ?? 'x'}:${newPlay?.seq ?? 'x'}:${next.version}`;
   const rand = makeRand(hashSeed(key));
 
-  tl.cam(0, 'broadcast');
+  tl.mark(0, 'set');
 
   // 투구 (새 투구가 없는 플레이 = 고의4구 등)
   const W = runnersOnBefore ? 1.05 : 1.55;
@@ -641,7 +678,6 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
     // 투구 중 도루·폭투 등으로 주자가 바뀐 경우
     if (sameHalf && basesChanged) {
       const endT = moveRunnersByDiff(tl, prev, next, tR + 0.1, pitcherThrows, false);
-      tl.cam(tA + 0.2, 'infield');
       tl.end = Math.max(tl.end, endT);
       revealT = Math.max(revealT, endT - 0.5);
     }
@@ -671,7 +707,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
       if (f.end === 'out') {
         // 삼진 타자: 더그아웃 방향으로 퇴장
         const from = f.start === 0 ? batterBoxPosition(batSide) : basePosition(f.start);
-        const dug: Vec3 = off === next.home.teamId ? [-22, 0, 8] : [22, 0, 8];
+        const dug: Vec3 = off === next.home.teamId ? [22, 0, 2] : [-22, 0, 2];
         tl.move(id, from, lerp3(from, dug, 0.35), tStart, tStart + 2.4, 'walk', 'walk');
         tl.key(id, { t: tStart + 2.45, visible: false });
         endT = Math.max(endT, tStart + 1.6);
@@ -683,17 +719,18 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
         if (f.end === 4) {
           tl.key(id, { t: arr + 0.8, visible: false });
           tl.sound(arr, 'cheer', 0.9);
+          tl.mark(arr, 'score', { actorId: id });
           revealT = Math.max(revealT, arr);
         }
         endT = Math.max(endT, arr);
       }
     }
     if (isK) {
-      tl.cam(tA + 0.35, 'batter');
+      tl.mark(tA + 0.35, 'strikeout', { actorId: batterId ?? undefined });
       tl.sound(tA, 'strikeout');
       if (banner) tl.caption.push({ t: tA + 0.4, text: banner.title, sub: banner.subtitle, tone: 'big' });
     } else {
-      tl.cam(tStart, 'infield');
+      tl.mark(tStart, 'walk', { actorId: batterId ?? undefined });
       if (banner) tl.caption.push({ t: tStart, text: banner.title, sub: banner.subtitle, tone: 'normal' });
     }
     const highlight = Boolean(banner) || play.scoredRunnerIds.length > 0;
@@ -788,12 +825,25 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
       });
       if (!isHr && (f.end === 4 || (f.start === 0 && !play.isOut))) revealT = Math.max(revealT, arr);
       if (f.end === 4) {
+        tl.mark(arr, 'score', { actorId: id });
         tl.key(id, { t: arr + 1.0, visible: false });
         tl.sound(arr, 'cheer', bb.outcome === 'hr' ? 0.6 : 0.95);
         if (bb.outcome !== 'hr') tl.sound(arr + 0.9, 'chant', 0.9); // 득점 → 응원단 북·박수
       }
       endT = Math.max(endT, arr);
     }
+  }
+
+  // 홈런: 덕아웃 앞에 나와 기다리는 동료 (담장을 넘기면 환호)
+  if (isHr && special) {
+    const home = off === next.home.teamId;
+    teammates(4).forEach((m, i) => {
+      cast.push(m);
+      const at = dugoutFront(home, i);
+      tl.key(m.actorId, { t: 0, pos: at, clip: 'idle', look: HOME_PLATE, visible: false });
+      tl.key(m.actorId, { t: tC + 1.2, visible: true });
+      tl.key(m.actorId, { t: tC + result.flightT * 0.85 + i * 0.13, clip: 'celebrate' });
+    });
   }
 
   if (banner) {
@@ -854,7 +904,7 @@ function finishPitchOnly(
         : polarToField(left ? -52 - rand() * 18 : 52 + rand() * 18, 38 + rand() * 25, 3);
     if (res === 'bunt_foul') pushGroundPath(tl, P, to, tA, 1.1, 2, 0.3);
     else pushAirPath(tl, P, to, tA, back ? 0.7 : 1.5, back ? 1.2 : 9);
-    tl.cam(tA + 0.1, back ? 'catcher' : 'broadcast');
+    tl.mark(tA, 'foul', { pos: to, detail: back ? 'back' : 'side' });
     tl.end = Math.max(tl.end, tA + 1.6);
     return;
   }
@@ -872,6 +922,7 @@ function finishPitchOnly(
   tl.ballHold(mitt.pos, mitt.t, tA + 0.6);
   if (tl.pitchFlight) Object.assign(tl.pitchFlight, { tMitt: mitt.t, mitt: mitt.pos });
   tl.sound(mitt.t, 'mitt', res === 'ball' ? 0.6 : 0.9);
+  if (!terminal) tl.mark(tA + 0.35, 'call', { detail: res });
   if (res === 'called_strike' || (terminal && res === 'swinging_strike')) {
     tl.key('U:HP', { t: tA + 0.25, clip: 'umpire_call' });
     tl.key('U:HP', { t: tA + 1.3, clip: 'umpire_stance' });
@@ -923,8 +974,9 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     tl.sound(tC + 0.05, 'fireworks'); // 화면 축포와 같은 순간 발사
     tl.sound(tC + T + 1.2, 'chant');
     tl.sound(tC + T, 'cheer', 1.2);
-    tl.cam(tC + 0.1, 'homerun', 'ball');
-    tl.cam(tC + T + 0.7, 'runner', `O:${ctx.batter?.id ?? ''}`);
+    tl.mark(tC, 'contact', { detail: 'hr', pos: land });
+    tl.mark(tC + T * 0.85, 'over_fence', { pos: land });
+    tl.mark(tC + T + 0.7, 'trot', { actorId: `O:${ctx.batter?.id ?? ''}` });
     // 외야수: 담장까지 따라갔다가 포기
     const of = OUTFIELD.has(primary) ? primary : nearestOutfielder(spray);
     const ofHome = fielderHome(of, ctx.prev.alignment, dims);
@@ -967,7 +1019,8 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     res.caughtInAir = true;
     res.catchT = catchT;
     res.flightT = T;
-    tl.cam(tC + 0.1, bb.kind === 'popup' || D < 50 ? 'infield' : 'outfield', 'ball');
+    tl.mark(tC, 'contact', { detail: bb.kind === 'popup' ? 'popup' : bb.kind === 'line' ? 'line' : 'fly', pos: catchPt });
+    tl.mark(catchT, 'catch', { actorId: pid, pos: catchPt });
     // 포구 후 송구 (희생플라이 → 홈, 그 외 → 내야 커트맨)
     const holdEnd = catchT + 0.55;
     tl.ballHold(catchPt, catchT, holdEnd);
@@ -997,12 +1050,13 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     const fieldT = tC + T;
     tl.move(pid, pHome, I, tC + 0.12, Math.max(tC + 0.3, fieldT - 0.12), 'run', 'catch_ground', contact);
     tl.sound(fieldT, 'glove', 0.6);
-    tl.cam(tC + 0.1, 'infield', 'ball');
+    tl.mark(tC, 'contact', { detail: isBunt ? 'bunt' : 'ground', pos: I });
     res.flightT = T;
     let t = fieldT + 0.35;
     if (bb.outcome === 'error') {
       // 포구 실책: 공이 글러브를 맞고 튕겨 나감 → 늦은 처리
       const bobble = add(I, [(rand() - 0.5) * 4, 0, -2.5]);
+      tl.mark(fieldT, 'error', { actorId: pid, pos: I });
       tl.ballLine(withY(I, 0.4), withY(bobble, 0.15), fieldT, fieldT + 0.6, 0.5);
       tl.move(pid, I, bobble, fieldT + 0.2, fieldT + 1.1, 'run', 'catch_ground');
       const cover1 = coverForBase(1, primary);
@@ -1034,7 +1088,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
         const coverArr = coverRun(tl, coverId, fielderHome(coverPos, ctx.prev.alignment, dims), basePt, tC + 0.15, t - 0.1);
         const relT = Math.max(t, coverArr - throwFlightT(I, basePt, IF_THROW_SPEED) + 0.1);
         if (relT > t) tl.ballHold(withY(I, 1.2), t, relT);
-        t = throwBall(tl, pid, I, coverId, basePt, relT, IF_THROW_SPEED);
+        t = throwBall(tl, pid, I, coverId, basePt, relT, IF_THROW_SPEED, bb.outcome === 'dp' ? 'dp' : undefined);
         outAtBase[leadBase] = t;
       }
       if (bb.outcome === 'dp') {
@@ -1042,7 +1096,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
         const c1Arr = coverRun(tl, `F:${c1}`, fielderHome(c1, ctx.prev.alignment, dims), add(FIRST_BASE, [0.5, 0, -0.4]), tC + 0.2, tC + 1.4);
         const relT = Math.max(t + 0.25, c1Arr - throwFlightT(basePt, FIRST_BASE, IF_THROW_SPEED) + 0.1);
         tl.ballHold(withY(basePt, 1.3), t, relT);
-        const t2 = throwBall(tl, coverId, basePt, `F:${c1}`, FIRST_BASE, relT, IF_THROW_SPEED);
+        const t2 = throwBall(tl, coverId, basePt, `F:${c1}`, FIRST_BASE, relT, IF_THROW_SPEED, 'dp');
         outAtBase[1] = t2;
         res.settleT = t2 + 0.6;
       } else {
@@ -1153,7 +1207,8 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   const ofArrive = Math.max(ballStopT + (bb.outcome === 'hit3' ? 0.9 : 0.35), tC + 0.3 + dist2D(ofHome, ballStop) / 8.2);
   tl.move(ofId, ofHome, polarToField(hitSpray, Math.hypot(ballStop[0], ballStop[2]) - 0.65), tC + 0.25, ofArrive, 'run', 'catch_ground', ballStop);
   tl.ballHold(withY(ballStop, 0.15), ballStopT, ofArrive);
-  tl.cam(tC + 0.1, landD < 45 && bb.kind === 'ground' ? 'infield' : 'outfield', 'ball');
+  tl.mark(tC, 'contact', { detail: landD < 45 && bb.kind === 'ground' ? 'ground' : 'hit', pos: land });
+  tl.mark(ofArrive, 'gather', { actorId: ofId, pos: ballStop, base: bb.outcome === 'hit3' ? 3 : bb.outcome === 'hit2' ? 2 : 1 });
   // 내야로 송구 (타자의 진루 베이스 다음)
   const targetBase = bb.outcome === 'hit1' ? 2 : 3;
   const coverPos = coverForBase(targetBase, of);
@@ -1173,6 +1228,13 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   return res;
 }
 
+/** 도루 태그 자리: 달려오는 주자와 겹치지 않게 베이스 바로 뒤 */
+function behindBag(base: number): Vec3 {
+  const a = basePosition(base - 1);
+  const b = basePosition(base);
+  return lerp3(a, b, 1 + 0.55 / dist2D(a, b));
+}
+
 /** 투구 없이(또는 투구 중) 주자 위치만 바뀐 경우의 주자·송구 연출. 반환: 종료 시각 */
 function moveRunnersByDiff(tl: Timeline, prev: Live3DSnapshot, next: Live3DSnapshot, t0: number, pitcherThrows: Hand, throwFromPitch: boolean): number {
   const nextIdx = (id: string): number | null => {
@@ -1184,6 +1246,8 @@ function moveRunnersByDiff(tl: Timeline, prev: Live3DSnapshot, next: Live3DSnaps
   let runsLeft = Math.max(0, offRunsNext - offRunsPrev);
   const scored = new Set(next.lastPlay?.scoredRunnerIds ?? []);
   let endT = t0 + 0.5;
+  let thrown = false;
+  const home: Vec3 = [0, 0, 1.2];
   // 3루 주자부터 처리 (득점 우선 배정)
   for (let i = 2; i >= 0; i--) {
     const r = prev.bases[i];
@@ -1203,16 +1267,30 @@ function moveRunnersByDiff(tl: Timeline, prev: Live3DSnapshot, next: Live3DSnaps
       const arr = runBases(tl, id, start, target, t0, RUN_SPEED, { slideAtEnd: true, stopShortM: 0.8 });
       tl.key(id, { t: arr + 1.0, clip: 'walk' });
       tl.key(id, { t: arr + 1.8, visible: false });
+      tl.mark(t0, 'steal', { actorId: id, base: target, until: arr });
       const cover = coverForBase(target, 'C');
-      const bp = target === 4 ? ([0, 0, 0.5] as Vec3) : basePosition(target);
+      const bp = target === 4 ? ([0, 0, 0.5] as Vec3) : behindBag(target);
       tl.move(`F:${cover}`, fielderHome(cover, prev.alignment, prev.stadium.dims), bp, t0 + 0.25, arr - 0.3, 'run', 'tag');
       if (throwFromPitch) tl.ballLine(releasePoint({ throws: pitcherThrows }), [0, 1, 0.9], t0 + 0.85, t0 + 1.3);
-      throwBall(tl, 'F:C', [0, 0, 1.2], `F:${cover}`, bp, Math.max(t0 + 1.4, arr - 0.55), 34);
+      // 공이 주자보다 한 발 먼저
+      throwBall(tl, 'F:C', home, `F:${cover}`, bp, Math.max(t0 + 1.4, arr - 0.15 - throwFlightT(home, bp, 34)), 34);
+      thrown = true;
       endT = Math.max(endT, arr + 0.6);
     } else {
       const arr = runBases(tl, id, start, end, t0, RUN_SPEED, { slideAtEnd: true });
+      tl.mark(t0, 'steal', { actorId: id, base: end, until: arr });
       if (end === 4) tl.key(id, { t: arr + 0.9, visible: false });
-      endT = Math.max(endT, arr + 0.5);
+      if (throwFromPitch && !thrown && end === start + 1 && end < 4) {
+        // 도루 성공: 베이스 커버와 포수 송구가 간발의 차로 늦음
+        const cover = coverForBase(end, 'C');
+        const bp = behindBag(end);
+        tl.move(`F:${cover}`, fielderHome(cover, prev.alignment, prev.stadium.dims), bp, t0 + 0.25, arr - 0.3, 'run', 'tag');
+        tl.ballLine(releasePoint({ throws: pitcherThrows }), [0, 1, 0.9], t0 + 0.85, t0 + 1.3);
+        throwBall(tl, 'F:C', home, `F:${cover}`, bp, Math.max(t0 + 1.4, arr + 0.2 - throwFlightT(home, bp, 34)), 34);
+        thrown = true;
+      }
+      // 일어설 때까지
+      endT = Math.max(endT, arr + (throwFromPitch ? 1.3 : 0.5));
     }
   }
   return endT;
@@ -1241,8 +1319,9 @@ function planPickoff(prev: Live3DSnapshot, next: Live3DSnapshot): PlaybackScript
   tl.pitchHold = { actorId: 'F:P', t0: 0, tRelease: tR };
   tl.key('F:P', { t: Math.max(0.1, tR - 0.4), look: bag });
   const tA = throwBall(tl, 'F:P', mound, `F:${cover}`, bag, tR, 32);
-  tl.cam(0.25, 'infield');
+  tl.mark(0, 'set');
   const id = `O:${po.runnerId}`;
+  tl.mark(Math.max(0.2, tR - 0.35), 'pickoff', { actorId: id, base: po.base });
   let endT = tA + 1.1;
   let revealT = tA + 0.2;
   if (po.result === 'error') {
@@ -1257,7 +1336,15 @@ function planPickoff(prev: Live3DSnapshot, next: Live3DSnapshot): PlaybackScript
     revealT = arr;
   } else {
     const back = po.result === 'out' ? tA + 0.2 : tA - 0.12;
-    tl.move(id, lead, bag, Math.max(0.1, back - 0.75), back, 'run', po.result === 'out' ? 'slide' : 'idle');
+    if (po.result === 'out' || headFirst(id, po.base, 0.6)) {
+      // 몸을 던져 손으로 귀루
+      const from = Math.max(0.1, back - 0.75);
+      const touch = lerp3(bag, lead, Math.min(0.6, 1.05 / Math.max(0.1, dist2D(bag, lead))));
+      tl.key(id, { t: from, pos: lead, clip: 'run' });
+      tl.key(id, { t: from + 0.3, pos: lerp3(lead, touch, 0.35), clip: 'slide_head' });
+      tl.key(id, { t: Math.max(from + 0.4, back), pos: touch });
+      endT = tA + 1.7;
+    } else tl.move(id, lead, bag, Math.max(0.1, back - 0.75), back, 'run', 'idle');
     if (po.result === 'out') {
       tl.key(id, { t: tA + 1.2, clip: 'walk' });
       tl.key(id, { t: tA + 2, visible: false });
@@ -1289,7 +1376,6 @@ function planBaseMove(prev: Live3DSnapshot, next: Live3DSnapshot): PlaybackScrip
   const cast = baseCast(prev, batter, prev.bases, batSide);
   tl.key('F:P', { t: 0.1, clip: 'pitch_stretch' });
   tl.key('F:P', { t: 1.2, clip: 'pitch_follow' });
-  tl.cam(0.4, 'infield');
   const outsBefore = prev.outs;
   const endT = Math.max(1.5, moveRunnersByDiff(tl, prev, next, 0.35, pitcherThrows, true));
   const anyOut = next.outs > outsBefore;

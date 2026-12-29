@@ -12,7 +12,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { planIdle, planPlayback } from './playbackPlanner';
-import { CameraDirector, Ball, PitchPath } from './scene/BallAndCamera';
+import { Ball, PitchPath } from './scene/BallAndCamera';
+import { BroadcastCamera } from './scene/BroadcastCamera';
+import { isTense, situationOf } from './broadcast/director';
+import { replayPlan, type ReplayPlan } from './broadcast/replay';
+import { atBatScene, finalScene, halfStartScene, introScene, pitchingChangeScene } from './broadcast/scenes';
 import { Crowd } from './scene/Crowd';
 import type { CrowdLodSettings } from './scene/crowdField';
 import { Figure } from './scene/Figure';
@@ -116,6 +120,10 @@ interface Settings {
   lastRate: Live3DNonZeroRate;
   lighting: Lighting;
   replay: boolean;
+  /** 자동 카메라 전환 (끄면 중계 카메라에서 타구만 따라감) */
+  autoCut: boolean;
+  /** 특수 연출 (소개·클로즈업·덕아웃·관중석·교체 장면) */
+  special: boolean;
   showFps: boolean;
   /** 투구 궤적 선 표시 */
   pitchPath: boolean;
@@ -133,6 +141,8 @@ function loadSettings(): Settings {
     lastRate: 1,
     lighting: 'auto',
     replay: true,
+    autoCut: true,
+    special: true,
     showFps: false,
     pitchPath: true,
     model: 'glb',
@@ -166,18 +176,20 @@ const QUALITY: Record<Live3DQuality, { dpr: number; /** 관중 상한 · 거리�
   ultra: { dpr: 2, crowd: 40000, crowdLod: { nearPx: 44, midPx: 16, nearMax: 1600, pbr: true }, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
 };
 
-const CAMERA_LABEL: Record<Live3DCamera, string> = {
-  auto: '자동 연출',
-  broadcast: '중계(투수 뒤)',
+const CAMERA_LABEL: Partial<Record<Live3DCamera, string>> = {
+  auto: '실제 방송 시점',
+  broadcast: '고정 투구 시점',
+  free: '자유 시점',
+  aerial: '전체 경기장 시점',
   catcher: '포수 뒤',
+  first: '1루 측면',
+  third: '3루 측면',
   batter: '타자 클로즈업',
   pitcher: '투수 클로즈업',
   infield: '내야 전체',
   outfield: '외야 타구 추적',
-  aerial: '조감',
   homerun: '홈런 추적',
   runner: '주자 추적',
-  free: '자유 시점',
 };
 
 interface CaptionState {
@@ -185,15 +197,6 @@ interface CaptionState {
   text: string;
   sub?: string;
   tone: 'normal' | 'big' | 'gold';
-}
-
-function withCaptions(script: PlaybackScript, extra: PlaybackScript['caption'], camera?: PlaybackScript['camera'], duration?: number): PlaybackScript {
-  return {
-    ...script,
-    caption: [...script.caption, ...extra],
-    camera: camera ?? script.camera,
-    duration: duration ?? script.duration,
-  };
 }
 
 // ─────────────────────────── Scene internals ───────────────────────────
@@ -369,6 +372,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const [fireworks, setFireworks] = useState(0);
   const [fps, setFps] = useState<number | null>(null);
   const [replayOn, setReplayOn] = useState(false);
+  /** 리플레이 시작·구간 전환·복귀 때 지나가는 화면 전환 효과 */
+  const [wipe, setWipe] = useState(0);
   const [showBatted, setShowBatted] = useState<PlaybackScript['battedBall']>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const q = QUALITY[settings.quality];
@@ -387,6 +392,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const prevSnapRef = useRef(snapshot);
   const busyRef = useRef(false);
   const pendingFinalRef = useRef(false);
+  /** 이어서 보여 줄 장면 (투수 교체 → 타석 등장) */
+  const queueRef = useRef<PlaybackScript[]>([]);
+  /** 지금 장면 직전의 경기 상황 (연출·리플레이 판단용) */
+  const situationRef = useRef(situationOf(snapshot));
   const cursor = useRef({ sound: 0, caption: 0 });
   const cbRef = useRef({ onPlaybackState, onReveal, onSound, mode });
   cbRef.current = { onPlaybackState, onReveal, onSound, mode };
@@ -456,13 +465,18 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   }, [autoPlaying, resumeScene]);
 
   const start = useCallback(
-    (script: PlaybackScript, opts?: { idle?: boolean; replay?: boolean }) => {
+    (script: PlaybackScript, opts?: { idle?: boolean; replay?: boolean; plan?: ReplayPlan }) => {
       const st = pbRef.current;
+      if (st.replay || opts?.plan) setWipe((n) => n + 1);
+      const jump = st.replay || Boolean(opts?.replay);
       st.script = script;
-      st.t = 0;
+      st.plan = opts?.plan ?? null;
+      st.segment = 0;
+      st.t = st.plan ? st.plan.segments[0].t0 : 0;
       st.step = 0;
       st.replay = Boolean(opts?.replay);
       st.switchedAtMs = performance.now();
+      if (jump) st.snapAtMs = st.switchedAtMs;
       cursor.current = { sound: 0, caption: 0 };
       setReplayOn(Boolean(opts?.replay));
       setShowBatted(null);
@@ -476,32 +490,21 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     [setBusy, revealBoard]
   );
 
-  const finalScript = useCallback((s: Live3DSnapshot): PlaybackScript => {
-    const base = planIdle(s);
-    const extra: PlaybackScript['caption'] = [
-      { t: 0.4, text: '경기 종료', sub: `${s.away.shortName} ${s.awayRuns} : ${s.homeRuns} ${s.home.shortName}`, tone: 'big' },
-    ];
-    if (s.awayHits === 0 && s.awayRuns === 0) extra.push({ t: 2.6, text: '노히트노런!', sub: `${s.home.shortName} 투수진`, tone: 'gold' });
-    else if (s.homeHits === 0 && s.homeRuns === 0) extra.push({ t: 2.6, text: '노히트노런!', sub: `${s.away.shortName} 투수진`, tone: 'gold' });
-    return withCaptions(base, extra, [{ t: 0, shot: 'aerial' }], 5);
-  }, []);
+  /** 여러 장면을 차례로 재생 */
+  const playAll = useCallback(
+    (list: PlaybackScript[]) => {
+      queueRef.current = list.slice(1);
+      start(list[0]);
+    },
+    [start]
+  );
 
   // 첫 화면: 경기 시작 인트로
   useEffect(() => {
     const s = snapshot;
     if (s.inning === 1 && s.half === 'top' && !s.lastPitch && !s.isFinal) {
-      const intro = withCaptions(
-        planIdle(s),
-        // 문구는 넣지 않음: 매치업·라인업·투수 카드(BroadcastGraphics)가 같은 정보를 보여 주므로 겹쳐 보임
-        [],
-        [
-          { t: 0, shot: 'aerial' },
-          { t: 2.8, shot: 'pitcher' },
-          { t: 5.4, shot: 'broadcast' },
-        ],
-        6.2
-      );
-      start(intro);
+      // 문구는 넣지 않음: 매치업·라인업·투수 카드(BroadcastGraphics)가 같은 정보를 보여 주므로 겹쳐 보임
+      start(introScene(s));
     }
     return () => {
       // 언마운트 시 대기 상태 해제 (자동 중계가 멈추지 않도록)
@@ -524,14 +527,32 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       revealedRef.current = false;
       resumeScene();
     }
+    const cfg = settingsRef.current;
+    // 특수 연출은 한 공씩 보는 중계의 1·2배속에서만 (고배속·타석 단위·주요 장면에서는 생략)
+    const special = cfg.special && (cfg.rate || cfg.lastRate) <= 2 && cbRef.current.mode === 'pitch' && !snapshot.isFinal;
+    const sameHalf = prev.half === snapshot.half && prev.inning === snapshot.inning;
+    const scenes: PlaybackScript[] = [];
+    if (special && sameHalf && snapshot.phase !== 'HALF_END') {
+      if (snapshot.fielders.P && prev.fielders.P && prev.fielders.P.id !== snapshot.fielders.P.id) scenes.push(pitchingChangeScene(snapshot));
+      const pinch = Boolean(prev.batter && snapshot.batter && prev.batter.id !== snapshot.batter.id) && (prev.version === snapshot.version || (prev.phase === 'PRE_PA' && snapshot.phase === 'IN_PA'));
+      if (pinch || (prev.phase === 'PRE_PA' && snapshot.phase === 'IN_PA')) {
+        const s = atBatScene(snapshot, pinch, isTense(situationOf(snapshot)));
+        if (s) scenes.push(s);
+      }
+    }
     if (prev.version === snapshot.version) {
-      // 교체·수비 위치 변경 등 진행 없는 변화: 재생 중이 아니면 정지 장면 갱신
-      if (!busyRef.current) start(planIdle(snapshot), { idle: true });
+      // 교체·수비 위치 변경 등 진행 없는 변화: 재생 중이 아니면 교체 장면 또는 정지 장면
+      if (busyRef.current) return;
+      situationRef.current = situationOf(snapshot);
+      if (scenes.length) playAll(scenes);
+      else start(planIdle(snapshot), { idle: true });
       return;
     }
+    queueRef.current = [];
+    situationRef.current = situationOf(prev);
     let script: PlaybackScript | null = null;
     try {
-      script = planPlayback({ prev, next: snapshot });
+      script = planPlayback({ prev, next: snapshot, special });
     } catch (err) {
       console.error('[3D 중계] 재생 스크립트 생성 실패 — 정지 장면으로 대체', err);
       script = null;
@@ -542,7 +563,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         start(planIdle(snapshot), { idle: true });
         if (pendingFinalRef.current) {
           pendingFinalRef.current = false;
-          start(finalScript(snapshot));
+          start(finalScene(snapshot));
         }
       } else {
         start(script);
@@ -551,21 +572,20 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     }
     if (pendingFinalRef.current) {
       pendingFinalRef.current = false;
-      start(finalScript(snapshot));
+      start(finalScene(snapshot));
       return;
     }
+    situationRef.current = situationOf(snapshot);
     if ((prev.half !== snapshot.half || prev.inning !== snapshot.inning) && !snapshot.isFinal && snapshot.phase !== 'HALF_END') {
-      const off = snapshot.half === 'top' ? snapshot.away.shortName : snapshot.home.shortName;
-      start(
-        withCaptions(planIdle(snapshot), [{ t: 0.2, text: `${snapshot.inning}회${snapshot.half === 'top' ? '초' : '말'}`, sub: `${off} 공격`, tone: 'normal' }], [
-          { t: 0, shot: 'aerial' },
-          { t: 1.9, shot: 'broadcast' },
-        ], 2.4)
-      );
+      start(halfStartScene(snapshot, special));
+      return;
+    }
+    if (scenes.length) {
+      playAll(scenes);
       return;
     }
     start(planIdle(snapshot), { idle: true });
-  }, [snapshot, start, finalScript, resumeScene]);
+  }, [snapshot, start, playAll, resumeScene]);
 
   // 매 프레임: 재생 시각 진행 · 효과음 · 자막 · 종료 처리
   const onTick = useCallback(
@@ -606,24 +626,41 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         }
       }
       if (!st.replay && typeof sc.revealT === 'number' && st.t >= sc.revealT) revealBoard();
-      if (busyRef.current && st.t >= sc.duration) {
+      // 리플레이: 구간이 끝나면 다음 각도로
+      const seg = st.plan?.segments[st.segment ?? 0];
+      const segEnd = Boolean(seg && st.t >= seg.t1);
+      if (segEnd && st.plan && (st.segment ?? 0) + 1 < st.plan.segments.length) {
+        st.segment = (st.segment ?? 0) + 1;
+        st.t = st.plan.segments[st.segment].t0;
+        st.switchedAtMs = st.snapAtMs = performance.now();
+        setWipe((n) => n + 1);
+        return;
+      }
+      if (busyRef.current && (segEnd || st.t >= sc.duration)) {
         revealBoard();
-        // 하이라이트 리플레이 (홈런 · 끝내기 · 결정적 장타)
-        const big = sc.caption.some((cp) => cp.tone === 'gold') || (sc.battedBall?.outcome === 'hr');
-        if (!st.replay && big && settingsRef.current.replay && st.rate <= 2 && cbRef.current.mode !== 'pa') {
-          start(sc, { replay: true });
+        // 리플레이 (홈런 · 호수비 · 승부처 삼진 · 도루 · 결정적 득점) — 방금 재생한 기록을 다른 각도로
+        if (!st.replay && settingsRef.current.replay && st.rate <= 2 && cbRef.current.mode !== 'pa') {
+          const plan = replayPlan(sc, situationRef.current);
+          if (plan) {
+            start(sc, { replay: true, plan });
+            return;
+          }
+        }
+        const more = queueRef.current.shift();
+        if (more) {
+          start(more);
           return;
         }
         const snap = snapRef.current;
         if (pendingFinalRef.current) {
           pendingFinalRef.current = false;
-          start(finalScript(snap));
+          start(finalScene(snap));
           return;
         }
         start(planIdle(snap), { idle: true });
       }
     },
-    [start, finalScript, revealBoard]
+    [start, revealBoard]
   );
 
   const onFps = useCallback((f: number, calls: number, tris: number) => {
@@ -698,6 +735,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     settings.lighting === 'dusk' ? 'dusk' : !night ? 'day' : settings.lighting === 'auto' && snapshot.inning <= 2 ? 'dusk' : 'night';
   const script = pbRef.current.script;
   const cast = useMemo(() => script.cast, [castKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cameraOptions = useMemo(() => ({ rate: settings.rate || settings.lastRate, autoCut: settings.autoCut, special: settings.special }), [settings.rate, settings.lastRate, settings.autoCut, settings.special]);
   const teamOf = (tid: string) => (tid === snapshot.home.teamId ? snapshot.home : snapshot.away);
   const offenseTeam = teamOf(script.offenseTeamId);
   const defenseTeam = teamOf(script.defenseTeamId);
@@ -963,8 +1001,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             />
             {shell && <StadiumShell shell={shell} />}
             <Exterior shellKey={shellKey} stadiumName={snapshot.stadium.name} tier={settings.quality} night={night ? (sky === 'sunset' ? 0.4 : 1) : 0} />
-            {/* 후처리: 접촉 음영은 최고, 빛 번짐은 높음 이상의 밤 경기에서만 */}
-            {(settings.quality === 'ultra' || (settings.quality === 'high' && night)) && <ScreenFx ao={settings.quality === 'ultra'} bloom={night ? 0.22 : 0} />}
+            {/* 후처리: 접촉 음영은 최고, 빛 번짐은 높음 이상의 밤 경기, 배경 흐림은 높음 이상의 클로즈업에서만 */}
+            {(settings.quality === 'ultra' || settings.quality === 'high') && <ScreenFx ao={settings.quality === 'ultra'} bloom={night ? 0.22 : 0} />}
             {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} lod={q.crowdLod} isPostseason={snapshot.isPostseason} winner={!snapshot.isFinal || snapshot.homeRuns === snapshot.awayRuns ? null : snapshot.homeRuns > snapshot.awayRuns ? 'home' : 'away'} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} awayTeamId={snapshot.away.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
@@ -978,7 +1016,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             {settings.pitchPath && <PitchPath />}
             <Ball trail={q.trail} shadows={q.shadows} model={glb?.ball ?? null} />
             <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} indoor={snapshot.stadium.isDome} />
-            <CameraDirector enabled={settings.camera !== 'free'} dome={snapshot.stadium.isDome} />
+            <BroadcastCamera enabled={settings.camera !== 'free'} dome={snapshot.stadium.isDome} dims={snapshot.stadium.dims} park={shellKey} homeTeamId={snapshot.home.teamId} options={cameraOptions} situation={situationRef} />
             {settings.camera === 'free' && <OrbitControls makeDefault target={[0, 0, -25]} maxPolarAngle={Math.PI * 0.49} minDistance={5} maxDistance={260} />}
             <Driver onTick={onTick} onFps={onFps} halfRateShadows={q.shadows && settings.quality !== 'ultra'} />
           </PlaybackContext.Provider>
@@ -1103,7 +1141,13 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
               <input type="range" min={0} max={100} value={sfxVolume} onChange={(e) => onSfxVolume(Number(e.target.value))} className="w-28 accent-amber-400" />
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" checked={settings.replay} onChange={(e) => set('replay', e.target.checked)} className="accent-amber-400" /> 홈런·결정적 장면 리플레이
+              <input type="checkbox" checked={settings.replay} onChange={(e) => set('replay', e.target.checked)} className="accent-amber-400" /> 리플레이
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" checked={settings.autoCut} onChange={(e) => set('autoCut', e.target.checked)} className="accent-amber-400" data-testid="live3d-auto-cut" /> 자동 카메라 전환
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" checked={settings.special} onChange={(e) => set('special', e.target.checked)} className="accent-amber-400" data-testid="live3d-special" /> 특수 연출 (소개·교체·덕아웃·관중석)
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={settings.pitchPath} onChange={(e) => set('pitchPath', e.target.checked)} className="accent-amber-400" data-testid="live3d-pitch-path" /> 투구 궤적 표시
@@ -1140,8 +1184,14 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         </div>
       )}
       {replayOn && (
-        <div className="absolute left-1/2 -translate-x-1/2 top-2 px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-black tracking-widest pointer-events-none" data-testid="live3d-replay">
-          REPLAY
+        <div className="absolute left-1/2 -translate-x-1/2 top-3 flex items-center overflow-hidden rounded-[5px] border border-white/25 bg-[#0b1b36]/90 text-white pointer-events-none shadow-lg" data-testid="live3d-replay">
+          <span className="w-1.5 self-stretch bg-amber-400" />
+          <span className="px-3 py-1 text-[15px] font-black tracking-[0.22em]">REPLAY</span>
+        </div>
+      )}
+      {wipe > 0 && (
+        <div key={wipe} className="absolute inset-0 overflow-hidden pointer-events-none z-[5]" data-testid="live3d-wipe">
+          <div className="absolute -inset-y-6 left-0 w-[55%] animate-[live3dwipe_0.55s_cubic-bezier(.5,0,.3,1)_both]" style={{ background: 'linear-gradient(90deg,transparent 0,#f5b301 0 7%,#0b1b36 7% 88%,#1d4ed8 88% 96%,transparent 96%)' }} />
         </div>
       )}
 
@@ -1178,7 +1228,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         </div>
       </div>
       )}
-      <style>{`@keyframes live3dpop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}`}</style>
+      <style>{`@keyframes live3dwipe{0%{transform:translateX(-115%) skewX(-16deg)}100%{transform:translateX(200%) skewX(-16deg)}}@keyframes live3dpop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}`}</style>
     </div>
   );
 };

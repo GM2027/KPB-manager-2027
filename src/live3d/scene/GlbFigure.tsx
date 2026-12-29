@@ -240,7 +240,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     const isPlateUmp = member.side === 'umpire' && member.actorId === 'U:HP';
     // 포수는 챙을 뒤로 돌린 헬멧 위에 마스크를 쓴다 (타자·주자는 챙이 앞)
     const helmet =
-      member.side === 'offense'
+      member.side === 'offense' && member.role !== 'T'
         ? attach(assets.helmet, 'Head', [0.006, 1.625, -0.035], mirrored, 'helmet')
         : isCatcher
           ? attach(assets.helmet, 'Head', [0.002, 1.632, -0.098], false, 'helmet', Math.PI, 0.22)
@@ -421,7 +421,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       // 빠른 배속에서는 그만큼 빨리 따라붙어 공과 어긋나지 않게
       const quick = Math.max(1, st.step / Math.max(1e-3, dt));
       s.pos.lerp(_target, 1 - Math.exp(-(fresh ? 7 : 28) * quick * dt));
-      if (s.pos.distanceTo(_target) > 25) s.pos.copy(_target);
+      // 멀리 떨어졌거나 리플레이로 시각이 건너뛴 첫 프레임은 바로 그 자리로
+      if (s.pos.distanceTo(_target) > 25 || (st.snapAtMs === st.switchedAtMs && s.sceneAt !== st.switchedAtMs)) s.pos.copy(_target);
       root.position.copy(s.pos);
       st.actorPos.set(member.actorId, [s.pos.x, s.pos.y, s.pos.z]);
       let desiredYaw = s.yaw;
@@ -429,7 +430,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       const moving = s.lastTarget ? _target.distanceTo(s.lastTarget) / Math.max(1e-3, dt) : 0;
       s.speed += (moving / Math.max(0.15, st.step / Math.max(1e-3, dt)) - s.speed) * (1 - Math.exp(-6 * dt));
       if (moving > 1.2 && s.lastTarget) desiredYaw = Math.atan2(_target.x - s.lastTarget.x, _target.z - s.lastTarget.z);
-      else if (lookAt) desiredYaw = Math.atan2(lookAt[0] - _target.x, lookAt[2] - _target.z);
+      else if (lookAt && s.clip !== 'slide' && s.clip !== 'slide_head') desiredYaw = Math.atan2(lookAt[0] - _target.x, lookAt[2] - _target.z);
       let dy = desiredYaw - s.yaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;

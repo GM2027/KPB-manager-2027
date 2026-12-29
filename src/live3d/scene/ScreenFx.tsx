@@ -1,5 +1,5 @@
 /**
- * 3D 중계 — 화면 후처리 (접촉 음영 AO · 발광 Bloom)
+ * 3D 중계 — 화면 후처리 (접촉 음영 AO · 배경 흐림 DoF · 발광 Bloom)
  *
  * 기본 렌더링(MSAA·톤매핑·전광판 색)은 그대로 두고, 다 그린 화면 위에 음영은 곱하고 빛 번짐은 더한다.
  * 화질이 낮거나 필요 없는 때는 아예 끼우지 않으므로 비용이 없다.
@@ -68,6 +68,28 @@ function createFx() {
     { tAo: { value: ao.texture }, uPx: { value: new THREE.Vector2() } },
     { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }
   );
+  // 배경 흐림: 초점 거리에서 벗어난 만큼 번짐 · 초점이 맞은 선수의 색이 배경으로 새지 않게 더 가까운 점은 덜 섞음
+  const dof = quadPass(
+    /* glsl */ `
+    varying vec2 vUv; uniform sampler2D tMap, tDepth; uniform vec2 uNf, uPx; uniform float uFocus, uBlur;
+    float depthAt(vec2 uv) { float d = texture2D(tDepth, uv).r; return uNf.x * uNf.y / (uNf.y - d * (uNf.y - uNf.x)); }
+    float coc(float z) { return clamp(abs(1.0 - uFocus / z) * 1.5 - 0.22, 0.0, 1.0); }
+    void main() {
+      vec3 c = texture2D(tMap, vUv).rgb;
+      float z = depthAt(vUv), r = coc(z) * uBlur;
+      if (r < 0.03) { gl_FragColor = vec4(c, 1.0); return; }
+      float w = 1.0;
+      for (int i = 0; i < 20; i++) {
+        float k = sqrt((float(i) + 0.5) / 20.0), a = float(i) * 2.39996;
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * k * r * uPx * 9.0;
+        float zs = depthAt(uv), g = zs < z - 0.6 ? coc(zs) : 1.0;
+        c += texture2D(tMap, uv).rgb * g;
+        w += g;
+      }
+      gl_FragColor = vec4(c / w, 1.0);
+    }`,
+    { tMap: { value: frame as THREE.Texture }, tDepth: { value: depth.depthTexture }, uNf: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uFocus: { value: 10 }, uBlur: { value: 0 } }
+  );
   const bright = quadPass(
     /* glsl */ `
     varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uPx;
@@ -124,6 +146,7 @@ function createFx() {
     frame = new THREE.FramebufferTexture(w, h);
     frame.minFilter = frame.magFilter = THREE.LinearFilter;
     bright.uniforms.tMap.value = frame;
+    dof.uniforms.tMap.value = frame;
   };
   // 투명·잘라낸 재질은 깊이 그림에서 뺌 (그물·유리·그림판이 네모난 음영을 만들지 않게)
   const skipped: THREE.Object3D[] = [];
@@ -138,7 +161,7 @@ function createFx() {
   };
 
   return {
-    render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, useAo: boolean, bloom: number) {
+    render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, useAo: boolean, bloom: number, lens: { focus: number; blur: number } | null) {
       size(gl);
       gl.setRenderTarget(null);
       gl.render(scene, camera);
@@ -146,7 +169,7 @@ function createFx() {
       const auto = gl.shadowMap.autoUpdate;
       const need = gl.shadowMap.needsUpdate;
       gl.shadowMap.autoUpdate = false;
-      if (useAo) {
+      if (useAo || lens) {
         skipped.length = 0;
         scene.traverseVisible((o) => {
           if (isSkip(o)) skipped.push(o);
@@ -161,6 +184,7 @@ function createFx() {
         scene.overrideMaterial = null;
         scene.background = bg;
         for (const o of skipped) o.visible = true;
+        if (useAo) {
         aoMat.uniforms.uProj.value.copy(camera.projectionMatrix);
         aoMat.uniforms.uInv.value.copy(camera.projectionMatrixInverse);
         aoMat.uniforms.uPx.value.set(1 / depth.width, 1 / depth.height);
@@ -168,6 +192,19 @@ function createFx() {
         draw(gl, aoMat, ao);
         gl.autoClear = false;
         draw(gl, aoOut, null);
+        }
+      }
+      if (lens) {
+        gl.autoClear = false;
+        gl.setRenderTarget(null);
+        gl.copyFramebufferToTexture(frame);
+        const u = dof.uniforms;
+        u.uNf.value.set(camera.near, camera.far);
+        // 화면 크기와 무관하게 같은 정도로 흐리게
+        u.uPx.value.set(h / 900 / w, 1 / 900);
+        u.uFocus.value = lens.focus;
+        u.uBlur.value = lens.blur;
+        draw(gl, dof, null);
       }
       if (bloom > 0) {
         gl.autoClear = false;
@@ -196,7 +233,7 @@ function createFx() {
     },
     dispose() {
       for (const t of [depth, ao, b1, b2, b3, b4]) t.dispose();
-      for (const m of [aoMat, aoOut, bright, blur, bloomOut, depthMat]) m.dispose();
+      for (const m of [aoMat, aoOut, dof, bright, blur, bloomOut, depthMat]) m.dispose();
       frame.dispose();
       quad.geometry.dispose();
     },
@@ -208,6 +245,7 @@ export const ScreenFx = ({ ao, bloom }: { ao: boolean; bloom: number }): null =>
   const { gl, scene, camera } = useThree();
   const fx = useMemo(createFx, []);
   useEffect(() => () => fx.dispose(), [fx]);
-  useFrame(() => fx.render(gl, scene, camera, ao, bloom), 1);
+  // 배경 흐림은 클로즈업 카메라가 켜졌을 때만 (scene.userData.lens · 방송 카메라가 정함)
+  useFrame(() => fx.render(gl, scene, camera as THREE.PerspectiveCamera, ao, bloom, scene.userData.lens ?? null), 1);
   return null;
 };

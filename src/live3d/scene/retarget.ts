@@ -127,6 +127,8 @@ export interface RetargetOptions {
   hipsScale?: number;
   /** 발 접지로 엉덩이 높이 결정 */
   plantFeet?: boolean;
+  /** 발뿐 아니라 무릎·엉덩이도 땅에 닿게 (슬라이딩) */
+  plantBody?: boolean;
   /** 수평 이동을 시작 위치 기준으로 0 에 맞춤 (기본 true) */
   zeroStart?: boolean;
   /** 수평 이동 제거 (제자리 동작) */
@@ -265,7 +267,8 @@ export function retargetClip(src: RetargetSource, tgt: RetargetTarget, opts: Ret
   const total = Math.max(1, Math.round((end - start) * fps));
   for (let f = 0; f <= total; f++) {
     const t = Math.min(end, start + f / fps);
-    mixer.setTime(opts.warp ? opts.warp(t) : t);
+    // 끝 시각을 그대로 넣으면 처음으로 되감긴 자세가 마지막 프레임이 됨
+    mixer.setTime(Math.min(opts.warp ? opts.warp(t) : t, src.clip.duration - 1e-4));
     src.root.updateMatrixWorld(true);
     tgt.armature.updateMatrixWorld(true);
     tgt.armature.getWorldQuaternion(armWorldQ);
@@ -321,7 +324,17 @@ export function retargetClip(src: RetargetSource, tgt: RetargetTarget, opts: Ret
       hipsBone.updateMatrixWorld(true);
       const fl = tgt.bones.get('LeftFoot')?.getWorldPosition(new THREE.Vector3()).y ?? ankleY;
       const fr = tgt.bones.get('RightFoot')?.getWorldPosition(new THREE.Vector3()).y ?? ankleY;
-      wy += ankleY - Math.min(fl, fr);
+      let lift = ankleY - Math.min(fl, fr);
+      if (opts.plantBody) {
+        // 누운 자세에서는 발목이 신발 바닥 높이보다 낮게 닿음
+        const up = Math.min(1, Math.max(0, (wy - Math.min(fl, fr) - 0.2) / 0.35));
+        lift = 0.05 + (ankleY - 0.05) * up - Math.min(fl, fr);
+        for (const [b, r] of [['LeftLeg', 0.05], ['RightLeg', 0.05], ['Hips', 0.1]] as [TargetBone, number][]) {
+          const y = tgt.bones.get(b)?.getWorldPosition(new THREE.Vector3()).y;
+          if (y !== undefined) lift = Math.max(lift, r - y);
+        }
+      }
+      wy += lift;
       setHips();
     }
 

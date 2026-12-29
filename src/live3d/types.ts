@@ -121,6 +121,7 @@ export type ClipName =
   | 'run'
   | 'jog'
   | 'slide'
+  | 'slide_head'
   | 'lead'
   | 'catch_ground'
   | 'catch_fly'
@@ -159,13 +160,61 @@ export type CameraShot =
   | 'aerial'
   | 'homerun'
   | 'runner'
-  | 'pitcher';
+  | 'pitcher'
+  | 'catcher_close'
+  | 'mound'
+  | 'duel'
+  | 'dolly'
+  | 'relay'
+  | 'landing'
+  | 'foul'
+  | 'fielder'
+  | 'base'
+  | 'plate'
+  | 'first'
+  | 'third'
+  | 'dugout'
+  | 'crowd'
+  | 'celebration'
+  | 'path';
 
-export interface CameraCue {
+/** 방송 카메라가 읽는 경기 이벤트 (재생 장면 안에서 실제로 일어나는 순간) */
+export type BroadcastEventType =
+  | 'idle'
+  | 'set'
+  | 'call'
+  | 'foul'
+  | 'strikeout'
+  | 'walk'
+  | 'contact'
+  | 'catch'
+  | 'error'
+  | 'gather'
+  | 'throw'
+  | 'score'
+  | 'over_fence'
+  | 'trot'
+  | 'steal'
+  | 'pickoff'
+  | 'intro'
+  | 'starter'
+  | 'half_start'
+  | 'pitching_change'
+  | 'pinch_hit'
+  | 'at_bat'
+  | 'final';
+
+export interface BroadcastEvent {
   t: number;
-  shot: CameraShot;
-  /** ball = 공 추적, actor = 특정 선수 추적 */
-  follow?: 'ball' | string;
+  type: BroadcastEventType;
+  actorId?: string;
+  /** 1~3루 · 4 = 홈 */
+  base?: number;
+  pos?: Vec3;
+  /** 끝나는 시각 (송구 도착·도루 도착) */
+  until?: number;
+  /** 판정·타구 종류 등 */
+  detail?: string;
 }
 
 export type SoundCue = 'bat' | 'mitt' | 'glove' | 'cheer' | 'homerun' | 'strikeout' | 'umpire' | 'ooh' | 'fireworks' | 'chant';
@@ -174,7 +223,7 @@ export interface CastMember {
   actorId: string;
   person: Live3DPerson | null;
   side: 'offense' | 'defense' | 'umpire';
-  /** 수비 위치 또는 'B'(타자)·'R'(주자)·'U' */
+  /** 수비 위치 또는 'B'(타자)·'R'(주자)·'U'·'T'(덕아웃 앞 동료) */
   role: string;
 }
 
@@ -209,7 +258,7 @@ export interface PlaybackScript {
   defenseTeamId: string;
   ball: BallKey[];
   actors: ActorTrack[];
-  camera: CameraCue[];
+  events: BroadcastEvent[];
   sounds: { t: number; cue: SoundCue; volume?: number }[];
   /** 화면 중앙 연출 문구 */
   caption: { t: number; text: string; sub?: string; tone: 'normal' | 'big' | 'gold' }[];

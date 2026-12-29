@@ -73,6 +73,6 @@ export function crowdMoments(s: PlaybackScript): CrowdMoment[] {
 
 /** 응원단 구호에 맞춰 응원하는 정도 0~1: 공격 팀 응원석 · 주자가 많을수록 커짐 */
 export function chantLevel(s: PlaybackScript, isPostseason: boolean): number {
-  const runners = Math.max(0, s.cast.filter((c) => c.side === 'offense').length - 1);
+  const runners = Math.max(0, s.cast.filter((c) => c.side === 'offense' && c.role !== 'T').length - 1);
   return Math.min(0.95, 0.42 + runners * 0.13 + (isPostseason ? 0.15 : 0));
 }

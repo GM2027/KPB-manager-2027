@@ -1,5 +1,5 @@
 /**
- * 3D 중계 — 야구공(궤적·그림자·잔상) / 방송 카메라 연출
+ * 3D 중계 — 야구공(궤적·그림자·잔상)
  */
 import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -28,15 +28,10 @@ function flightPath(st: PlaybackState, hand: Vec3 | null): BallKey[] {
   return [...s.path.map((q) => ({ t: f.tRelease + q.t * k, pos: q.pos })), ...planned.filter((q) => q.t > f.tPlate + 1e-4)];
 }
 
-const FASTBALL = new Set(['포심', '투심', '싱커', '커터']);
-const OFFSPEED = new Set(['체인지업', '서클체인지업', '포크볼', '스플리터', '너클볼']);
-/** 궤적 색: 속구 = 빨강, 변화구 = 하늘색, 오프스피드 = 연두 */
-export function pitchPathColor(type: string | undefined): string {
-  return !type || FASTBALL.has(type) ? '#ff5a4d' : OFFSPEED.has(type) ? '#9be15d' : '#4fc3f7';
-}
-
+/** 궤적 선을 보여 주는 카메라 (클로즈업·타구 추적에서는 몸을 가로지르는 선이 되므로 숨김) */
+const PATH_SHOTS = new Set<CameraShot>(['broadcast', 'catcher', 'first', 'third', 'aerial']);
 const RIBBON = 56;
-/** 투구 궤적 선: 릴리스부터 공까지 이어지는 얇은 띠 (카메라를 향함 · 그리기 1회) */
+/** 투구 궤적 선(구종과 관계없이 흰색 · 사용자 요청): 릴리스부터 공까지 이어지는 얇은 띠 (카메라를 향함 · 그리기 1회) */
 export const PitchPath: React.FC = () => {
   const pb = useContext(PlaybackContext);
   const { camera } = useThree();
@@ -51,7 +46,7 @@ export const PitchPath: React.FC = () => {
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 4));
     g.setIndex(idx);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     m.frustumCulled = false;
     m.visible = false;
     m.renderOrder = 5;
@@ -69,7 +64,7 @@ export const PitchPath: React.FC = () => {
     const st = pb?.current;
     const f = st?.script.pitchFlight;
     const path = st?.flight?.path;
-    if (!st || !f || !path || path.length < 2 || st.t < f.tRelease) {
+    if (!st || !f || !path || path.length < 2 || st.t < f.tRelease || (st.shot && !PATH_SHOTS.has(st.shot))) {
       mesh.visible = false;
       return;
     }
@@ -81,7 +76,6 @@ export const PitchPath: React.FC = () => {
     }
     mesh.visible = true;
     mesh.material.opacity = Math.min(1, left / 0.4);
-    mesh.material.color.set(pitchPathColor(st.script.pitch?.pitchType));
     const head = Math.min(end, st.t);
     const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
     const at = (i: number) => sampleBall(path, f.tRelease + ((head - f.tRelease) * i) / (RIBBON - 1)) ?? path[0].pos;
@@ -237,121 +231,4 @@ export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Ob
   );
 };
 
-interface ShotSpec {
-  pos: Vec3;
-  target: Vec3;
-  fov: number;
-}
-
-/** 카메라 위치·시선 계산 (follow: 공 또는 선수) */
-export function computeShot(shot: CameraShot, ctx: { ball: Vec3 | null; actor: Vec3 | null; batterX: number; aspect?: number; dome?: boolean }): ShotSpec {
-  const ball = ctx.ball;
-  // 타구·주자 추적 화면: 선수가 크게 보이도록 가까이 잡되, 세로로 긴 화면은 좌우가 잘리지 않게 넓힘
-  const wide = Math.min(1.7, Math.max(1, 1.3 / (ctx.aspect && ctx.aspect > 0 ? ctx.aspect : 16 / 9)));
-  switch (shot) {
-    case 'broadcast': {
-      // 중견수 뒤 망원 중계 카메라 — 투수·타자·포수가 화면을 채우도록 클로즈업.
-      // 화면 비율에 맞춰 화각 조정 (세로 화면은 가로 폭 기준으로 타석 양쪽이 잘리지 않게)
-      const aspect = ctx.aspect && ctx.aspect > 0 ? ctx.aspect : 16 / 9;
-      // 실제 KBO 중계 구도: 카메라를 3루 쪽으로 살짝 비켜 투수가 화면 왼쪽 앞, 타자·포수·심판이 오른쪽,
-      // 그 뒤 백스톱 광고판까지 한 화면에 들어오게 조금 넓게
-      const viewH = Math.max(9.6, 7.4 / aspect); // 홈 플레이트 위치에서 보이는 세로 높이(m)
-      const dist = 49.5;
-      const fov = (2 * Math.atan(viewH / 2 / dist) * 180) / Math.PI;
-      // 세로 화면은 시선을 낮춰 관중석 대신 투수·타자가 가운데 오게
-      return { pos: [-7.5, 4.8, -52], target: [0.6, aspect < 1 ? 0.7 : 2.3, -2.5], fov };
-    }
-    case 'catcher':
-      return { pos: [0, 1.85, 5.2], target: [0, 1.3, -18.4], fov: 27 };
-    case 'batter':
-      return { pos: [ctx.batterX > 0 ? -2.6 : 2.6, 1.55, -2.6], target: [ctx.batterX, 1.3, -0.2], fov: 24 };
-    case 'pitcher':
-      return { pos: [2.4, 2.0, -12.5], target: [0, 1.5, -18.2], fov: 25 };
-    case 'infield': {
-      const tgt: Vec3 = ball ? [ball[0] * 0.75, 0.5, ball[2] * 0.75 - 4] : [0, 0, -18];
-      return { pos: [tgt[0] * 0.3, 17, 16], target: tgt, fov: 27 * wide };
-    }
-    case 'outfield': {
-      const tgt: Vec3 = ball ?? [0, 2, -60];
-      const d = Math.hypot(tgt[0], tgt[2]);
-      return { pos: [tgt[0] * 0.12, 14 + tgt[1] * 0.25, 16], target: [tgt[0], tgt[1] * 0.85, tgt[2]], fov: Math.max(12, 31 - d * 0.15) * wide };
-    }
-    case 'homerun': {
-      const tgt: Vec3 = ball ?? [0, 20, -100];
-      return { pos: [tgt[0] * 0.08, 8 + tgt[1] * 0.2, 10], target: [tgt[0], tgt[1], tgt[2]], fov: 36 };
-    }
-    case 'aerial':
-      // 돔구장은 지붕 아래 천장에서 내려다봄
-      if (ctx.dome) return { pos: [-20, 33, 14], target: [3, 0, -46], fov: 62 };
-      return { pos: [-38, 96, 62], target: [0, 0, -42], fov: 42 };
-    case 'runner': {
-      const a: Vec3 = ctx.actor ?? [0, 0, -19];
-      return { pos: [a[0] * 0.55 + 6, 13, a[2] * 0.55 + 19], target: [a[0], 1, a[2]], fov: 25 * wide };
-    }
-    default:
-      return { pos: [1.6, 6.2, -52], target: [0, 1, 0], fov: 13 };
-  }
-}
-
-export const CameraDirector: React.FC<{ enabled: boolean; dome?: boolean }> = ({ enabled, dome }) => {
-  const pb = useContext(PlaybackContext);
-  const { camera } = useThree();
-  const cur = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; fov: number; shot: string } | null>(null);
-  const tmpPos = useMemo(() => new THREE.Vector3(), []);
-  const tmpTgt = useMemo(() => new THREE.Vector3(), []);
-
-  useFrame((_, dtRaw) => {
-    if (!pb || !enabled) return;
-    const st = pb.current;
-    const dt = Math.min(0.1, dtRaw);
-    let shot: CameraShot = 'broadcast';
-    let follow: string | undefined;
-    const override = st.cameraOverride;
-    if (override && override !== 'free') {
-      shot = override;
-    } else {
-      for (const c of st.script.camera) {
-        if (c.t <= st.t) {
-          shot = c.shot;
-          follow = c.follow;
-        }
-      }
-      if (st.replay) {
-        // 리플레이: 다른 각도
-        shot = shot === 'homerun' || shot === 'outfield' ? 'aerial' : shot === 'infield' ? 'catcher' : shot;
-      }
-    }
-    const batter = st.script.cast.find((c) => c.role === 'B');
-    const batterPos = batter ? st.actorPos.get(batter.actorId) : null;
-    const actor = follow && follow !== 'ball' ? st.actorPos.get(follow) ?? null : batterPos ?? null;
-    const spec = computeShot(shot, { ball: st.ballPos, actor, batterX: batterPos?.[0] ?? -0.95, aspect: (camera as THREE.PerspectiveCamera).aspect, dome });
-    tmpPos.set(spec.pos[0], spec.pos[1], spec.pos[2]);
-    tmpTgt.set(spec.target[0], spec.target[1], spec.target[2]);
-    const persp = camera as THREE.PerspectiveCamera;
-    if (!cur.current) {
-      cur.current = { pos: tmpPos.clone(), target: tmpTgt.clone(), fov: spec.fov, shot };
-    }
-    const c = cur.current;
-    // 컷 전환: 중계 카메라 ↔ 근접 카메라는 즉시 컷, 추적 카메라는 부드럽게 보간
-    const hardCut = c.shot !== shot && (shot === 'broadcast' || shot === 'catcher' || shot === 'batter' || shot === 'pitcher' || c.shot === 'broadcast');
-    if (hardCut) {
-      c.pos.copy(tmpPos);
-      c.target.copy(tmpTgt);
-      c.fov = spec.fov;
-    } else {
-      const kp = 1 - Math.exp(-3.2 * dt);
-      const kt = 1 - Math.exp(-6 * dt);
-      c.pos.lerp(tmpPos, kp);
-      c.target.lerp(tmpTgt, kt);
-      c.fov += (spec.fov - c.fov) * kp;
-    }
-    c.shot = shot;
-    persp.position.copy(c.pos);
-    persp.lookAt(c.target);
-    if (Math.abs(persp.fov - c.fov) > 0.01) {
-      persp.fov = c.fov;
-      persp.updateProjectionMatrix();
-    }
-  });
-  return null;
-};
+export { computeShot } from '../broadcast/cameraRig';

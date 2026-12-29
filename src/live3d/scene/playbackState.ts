@@ -1,5 +1,6 @@
 import { createContext, type MutableRefObject } from 'react';
 import type { Vec3 } from '../fieldGeometry';
+import { segmentSpeed, type ReplayPlan } from '../broadcast/replay';
 import type { ActorKey, BallKey, CameraShot, ClipName, PlaybackScript } from '../types';
 
 export interface PlaybackState {
@@ -10,6 +11,14 @@ export interface PlaybackState {
   /** 관중 흥분도 0~1 (함성 시 상승 후 감쇠) */
   excite: number;
   replay: boolean;
+  /** 리플레이 구간 목록 (없으면 '투구 다시보기' — 장면 전체를 천천히) · 지금 구간 번호 */
+  plan?: ReplayPlan | null;
+  segment?: number;
+  /** 이 장면은 앞 장면과 이어지지 않음 → 선수 위치를 바로 옮김 (장면 전환 시각) */
+  snapAtMs?: number;
+  /** 지금 켜진 카메라 (표시·점검용) */
+  shot?: CameraShot;
+  cameraState?: string;
   /** 사용자 고정 카메라 (null = 자동 연출) */
   cameraOverride: CameraShot | 'free' | null;
   /** 장면 전환(새 스크립트) 시각 — 선수 위치 보간 완화용 */
@@ -28,6 +37,8 @@ export interface PlaybackState {
 /** 재생 속도 배율: 리플레이는 천천히, 투구가 날아가는 동안은 슬로모션 */
 export function playSpeed(st: PlaybackState): number {
   if (!st.replay) return 1;
+  const seg = st.plan?.segments[st.segment ?? 0];
+  if (seg) return segmentSpeed(seg, st.t);
   const f = st.script.pitchFlight;
   if (f && st.t > f.tRelease - 0.12 && st.t < (f.tMitt ?? f.tPlate + 0.06) + 0.02) return 0.2;
   return 0.6;

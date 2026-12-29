@@ -197,7 +197,7 @@ function bakeProcedural(template: THREE.Object3D): Map<ClipName, THREE.Animation
       }
       return t;
     };
-    out.set(name, retargetClip(src, tgt, { name, fps: 30, hipsScale: tgtLeg / srcLeg, plantFeet: true, inPlace: true, warp }));
+    out.set(name, retargetClip(src, tgt, { name, fps: 30, hipsScale: tgtLeg / srcLeg, plantFeet: true, plantBody: name === 'slide' || name === 'slide_head', inPlace: true, warp }));
   }
   return out;
 }
