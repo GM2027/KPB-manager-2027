@@ -16,6 +16,8 @@ import {
   parseRosterPatchZip,
   RosterPatchMeta,
 } from '../engine/rosterPatchEngine';
+import { linkMisnamedPatchPhotosInPlace, type PatchPhotoLinkReport } from '../engine/patchPhotoLinker';
+import { KBO_TEAMS } from '../data/kboTeams';
 import { loadPreGameEditorStore } from '../storage/editorStorage';
 import {
   clearActiveRosterPatch,
@@ -58,6 +60,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
+  const [photoReport, setPhotoReport] = useState<PatchPhotoLinkReport | null>(null);
 
   useEffect(() => {
     void hydrateActiveRosterPatch().then((p) => {
@@ -80,6 +83,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
       return;
     }
 
+    setPhotoReport(null);
     setBusy(true);
     setProgressText('ZIP 파일을 읽는 중...');
     try {
@@ -91,6 +95,12 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
       });
       const existingPatch = mergeWithExisting ? getActiveRosterPatch() : null;
       const patch = existingPatch ? mergeRosterPatchPackages(existingPatch, parsed) : parsed;
+      try {
+        const report = linkMisnamedPatchPhotosInPlace(patch, career);
+        if (report.linked.length > 0 || report.unlinked.length > 0) setPhotoReport(report);
+      } catch {
+        // 사진 이름 확인에 실패해도 패치 설치는 계속
+      }
       setProgressText('브라우저 저장소에 패치를 반영하는 중...');
       await saveActiveRosterPatch(patch, (done, total) => {
         setProgressText(`프로필 이미지 저장 중... (${done.toLocaleString()} / ${total.toLocaleString()})`);
@@ -142,6 +152,7 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
     try {
       await clearActiveRosterPatch();
       setMeta(null);
+      setPhotoReport(null);
       const msg = '설치된 ZIP 로스터 패치를 해제하고 기본 리그 설정으로 복원했습니다.';
       setStatusMessage(msg);
       onNotify?.(msg, 'info');
@@ -318,6 +329,37 @@ export const RosterPatchPanel: React.FC<RosterPatchPanelProps> = ({
           />
           <span>업로드 시 현재 진행 중인 세이브 [{career.label}]에도 즉시 로스터 패치 반영 (실행 취소 백업 자동 생성)</span>
         </label>
+      )}
+
+      {/* 파일 이름이 선수 이름과 다른 사진 안내 */}
+      {photoReport && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 space-y-2 text-[11px] text-slate-800 dark:text-slate-200" data-brand-raw="true">
+          {photoReport.linked.length > 0 && (
+            <div className="space-y-1">
+              <div className="font-extrabold">이름이 조금 달라 자동으로 연결한 사진 {photoReport.linked.length}장</div>
+              <ul className="space-y-0.5 max-h-40 overflow-y-auto">
+                {photoReport.linked.map((it) => (
+                  <li key={`l-${it.teamId}-${it.fileName}`} className="break-words">
+                    {KBO_TEAMS[it.teamId]?.shortName ?? it.teamId} / {it.fileName} → {it.playerName}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {photoReport.unlinked.length > 0 && (
+            <div className="space-y-1">
+              <div className="font-extrabold">선수를 찾지 못한 사진 {photoReport.unlinked.length}장 (파일 이름을 선수 이름과 똑같이 바꿔 주세요)</div>
+              <ul className="space-y-0.5 max-h-40 overflow-y-auto">
+                {photoReport.unlinked.map((it) => (
+                  <li key={`u-${it.teamId}-${it.fileName}`} className="break-words">
+                    {KBO_TEAMS[it.teamId]?.shortName ?? it.teamId} / {it.fileName}
+                    {it.playerName ? ` · 혹시 ${it.playerName} 선수인가요?` : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
 
       {/* 현재 설치된 패치 요약 카드 */}

@@ -61,6 +61,10 @@ assert.equal(src(n), img('CCCC'));
 const v = { ...n, id: 'virt-1', name: '동명이', teamId: '키움', originType: 'virtual' } as Player;
 assert.notEqual(src(v), img('BBBB'));
 
+// 이전 패치 사진이 세이브에 저장돼 있어도 새 패치의 본인 사진으로 바뀜
+setActiveCustomPatchPortraits(portraits, aliases);
+assert.equal(src({ ...a, teamId: 'KIA', licensedPhotoUrl: img('OLDD') } as Player), img('AAAA'));
+
 // 드래프트된 울산 선수: 자동 배정된 가상 신인 사진 대신 울산 본인 사진, 사진이 없으면 실루엣
 const VR = '/portraits/virtual/rookies/wo/wo_v2_1.png';
 const vrKey = normalizePortraitPatchPathKey(VR)!;

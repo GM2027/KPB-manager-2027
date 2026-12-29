@@ -2447,20 +2447,25 @@ function applyOverseasEntryToCareerInPlace(
   return true;
 }
 
+/** 패치에서 이 선수에게 쓰이는 사진의 키 (없으면 null) */
+export function resolvePatchPortraitKey(patch: RosterPatchPackage, player: Player): string | null {
+  return lookupPortraitInPatchPackage(patch, player).key ?? null;
+}
+
 function lookupPortraitInPatchPackage(
   patch: RosterPatchPackage,
   player: Player
-): { matched: boolean; dataUrl?: string } {
-  const resolveKey = (k: string | null | undefined): { matched: boolean; dataUrl?: string } | null => {
+): { matched: boolean; dataUrl?: string; key?: string } {
+  const resolveKey = (k: string | null | undefined): { matched: boolean; dataUrl?: string; key?: string } | null => {
     if (!k) return null;
     const directData = patch.portraits[k];
-    if (directData) return { matched: true, dataUrl: directData };
-    if (patch.portraitBlobs?.[k]) return { matched: true };
+    if (directData) return { matched: true, dataUrl: directData, key: k };
+    if (patch.portraitBlobs?.[k]) return { matched: true, key: k };
     const aliasTarget = patch.portraitAliases?.[k];
     if (aliasTarget) {
       const targetData = patch.portraits[aliasTarget];
-      if (targetData) return { matched: true, dataUrl: targetData };
-      if (patch.portraitBlobs?.[aliasTarget]) return { matched: true };
+      if (targetData) return { matched: true, dataUrl: targetData, key: aliasTarget };
+      if (patch.portraitBlobs?.[aliasTarget]) return { matched: true, key: aliasTarget };
     }
     return null;
   };

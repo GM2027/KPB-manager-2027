@@ -29,6 +29,19 @@ function getPortraitOriginTeamId(player: Player): TeamId | undefined {
   return player.rookieInfo ? player.careerTeamHistory?.find((h) => h.teamId)?.teamId ?? undefined : undefined;
 }
 
+/** 선수 본인에게 등록된 사진 경로 키 (가상 프로필·울산 출신은 null) */
+export function getOwnPatchPortraitPathKey(player: Player): string | null {
+  // 울산 출신 선수에게 이름만 같아 잡힌 사진은 본인 사진이 아님
+  if (isUlsanWhalesOriginPlayer(player)) return null;
+  // 세이브에 저장된 사진(이전 패치·에디터)이 있어도 등록된 본인 자리를 찾아, 새 패치 사진으로 바꿀 수 있게 한다
+  const embedded = Boolean(player.licensedPhotoUrl) && !/\/portraits\//i.test(player.licensedPhotoUrl!);
+  const licensed = resolveLicensedRealPlayerPhoto(
+    embedded && player.originType !== 'virtual' ? { ...player, licensedPhotoUrl: undefined } : player
+  );
+  // 자동 배정된 가상 프로필은 본인 사진이 아님
+  return licensed && !/\/portraits\/virtual\//i.test(licensed.url) ? normalizePortraitPatchPathKey(licensed.url) : null;
+}
+
 /**
  * 이름으로 연결되는 패치 사진 선택 (동명이인 구분)
  * - 본인 고유 사진이 있으면 소속 구단이 바뀌어도 항상 그 사진을 쓴다
@@ -41,10 +54,7 @@ export function pickNamedPatchPortraitKey(
   cacheToken: object
 ): string | null {
   const byTeam = (teamId: string) => resolve(`${teamId}::${player.name}`);
-  // 자동 배정된 가상 프로필과, 울산 출신 선수에게 이름만 같아 잡힌 사진은 본인 사진이 아님
-  const licensed = isUlsanWhalesOriginPlayer(player) ? null : resolveLicensedRealPlayerPhoto(player);
-  const ownPath =
-    licensed && !/\/portraits\/virtual\//i.test(licensed.url) ? normalizePortraitPatchPathKey(licensed.url) : null;
+  const ownPath = getOwnPatchPortraitPathKey(player);
   const own = ownPath ? resolve(ownPath) : null;
   if (own) return own;
   const origin = getPortraitOriginTeamId(player);
