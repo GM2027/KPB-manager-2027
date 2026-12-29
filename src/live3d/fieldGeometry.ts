@@ -38,13 +38,15 @@ export interface FieldDimensions {
    * 있으면 담장 거리 계산은 5점 보간 대신 이 값을 쓴다 → 외야수·공이 모델 담장을 뚫지 않고, 경고 트랙도 담장 앞에 놓임. 표시 전용.
    */
   wallM?: readonly number[];
+  /** 우측 일부만 높은 담장: 이 각도부터 우측 폴까지 (표시 전용) */
+  highWall?: { fromDeg: number; heightM: number };
   /** 홈플레이트 주변 흙 원 반경 (기본 3.96m) — 표시 전용 */
   homeDirtRadiusM?: number;
 }
 
 /**
- * 대전 한화생명 볼파크 공식 제원 (좌 99 · 좌중 115 · 중 122 · 우중 112 · 우 95m, 비대칭 오각형)
- * 3D 중계 표시 전용 — 경기 결과 계산(엔진)에는 쓰지 않는다. 담장 높이는 좌~중 기준 추정치 (우측 몬스터월 8m 는 구장 모델에 포함)
+ * 대전 새 야구장 공개 제원 (좌 99 · 좌중 115 · 중 122 · 우중 112 · 우 95m, 비대칭 오각형 · 담장 2.4m · 우측 유리벽 8m)
+ * 3D 중계 표시 전용 — 경기 결과 계산(엔진)에는 쓰지 않는다. 구장 모델(scene/daejeonPark.ts)이 같은 값으로 지어진다.
  */
 export const HANWHA_BALLPARK_DIMENSIONS: FieldDimensions = {
   leftM: 99,
@@ -52,8 +54,10 @@ export const HANWHA_BALLPARK_DIMENSIONS: FieldDimensions = {
   centerM: 122,
   rightCenterM: 112,
   rightM: 95,
-  fenceHeightM: 3.0,
+  fenceHeightM: 2.4,
   polygon: true,
+  wallM: [99.3, 100.8, 102.9, 105.6, 109, 113.2, 114.9, 115.1, 115.9, 117.3, 119.3, 122, 118.7, 116.1, 114.2, 112.9, 112.2, 110.1, 105.7, 102.2, 99.3, 97, 95.3],
+  highWall: { fromDeg: 25, heightM: 8 },
 };
 
 /**

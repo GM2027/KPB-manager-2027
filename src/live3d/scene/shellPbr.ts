@@ -170,7 +170,8 @@ export function setShellEnvironment(tex: THREE.Texture | null): void {
   });
 }
 
-const lamps = new Set<THREE.MeshStandardMaterial>();
+/** 재질 → [낮, 밤] 밝기 */
+const lamps = new Map<THREE.MeshStandardMaterial, [number, number]>();
 let lampsOn = false;
 /** 밤 정도 (외벽 창 불빛이 함께 씀) */
 export const shellNight = { value: 0 };
@@ -178,7 +179,12 @@ export const shellNight = { value: 0 };
 export function setShellNight(night: boolean): void {
   lampsOn = night;
   shellNight.value = night ? 1 : 0;
-  lamps.forEach((m) => (m.emissiveIntensity = night ? 1.6 : 0));
+  lamps.forEach((v, m) => (m.emissiveIntensity = v[night ? 1 : 0]));
+}
+/** 낮·밤 밝기가 다른 발광 재질 등록 (조명·전광 띠·실내 불빛) */
+export function nightLamp(m: THREE.MeshStandardMaterial, day: number, night: number): void {
+  lamps.set(m, [day, night]);
+  m.emissiveIntensity = lampsOn ? night : day;
 }
 
 /** OBJ 재질(Phong) → 표준 PBR 재질. 텍스처를 바꾸는 다른 처리보다 먼저 한 번 부른다 */
@@ -216,8 +222,7 @@ export function convertShellMaterials(model: THREE.Object3D, keep: ReadonlySet<s
       if (lamp) {
         m.emissive.set('#fff3d6');
         m.emissiveMap = p.map;
-        m.emissiveIntensity = lampsOn ? 1.6 : 0;
-        lamps.add(m);
+        nightLamp(m, 0, 1.6);
       } else applySurface(m, kind as SurfaceKind);
       p.dispose();
       out = m;

@@ -13,7 +13,7 @@ import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import {
   CHANGWON_PARK_DIMENSIONS,
   GOCHEOK_SKYDOME_DIMENSIONS,
-  HANBAT_STADIUM_DIMENSIONS,
+  HANWHA_BALLPARK_DIMENSIONS,
   JAMSIL_DIMENSIONS,
   KIA_CHAMPIONS_FIELD_DIMENSIONS,
   KT_WIZ_PARK_DIMENSIONS,
@@ -163,7 +163,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
           : !isDome && (g.homeTeam === 'LG' || g.homeTeam === '두산')
             ? JAMSIL_DIMENSIONS
             : !isDome && g.homeTeam === '한화'
-              ? HANBAT_STADIUM_DIMENSIONS
+              ? HANWHA_BALLPARK_DIMENSIONS
               : !isDome && g.homeTeam === '삼성'
                 ? SAMSUNG_LIONS_PARK_DIMENSIONS
                 : !isDome && g.homeTeam === 'KT'
@@ -183,7 +183,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
     : jamsil
     ? JAMSIL_DIMENSIONS
     : realBallpark
-    ? HANBAT_STADIUM_DIMENSIONS
+    ? HANWHA_BALLPARK_DIMENSIONS
     : lionsPark
       ? SAMSUNG_LIONS_PARK_DIMENSIONS
       : wizPark

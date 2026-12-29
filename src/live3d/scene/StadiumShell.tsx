@@ -21,10 +21,12 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import { fieldMaterial } from './fieldMaterial';
+import { buildDaejeonPark } from './daejeonPark';
+import { buildFenceLetters, buildFenceSkin, buildStandBoards, type FenceLetters, type StandBoard } from './fenceLettering';
 import { dressExterior, markProps } from './shellFacade';
 import { applySurface, convertShellMaterials } from './shellPbr';
 import { GRASS_TEXTURE_URLS, LIVE3D_ASSET_BASE } from '../assetRegistry';
-import { boundaryRadius, FIRST_BASE, isJamsilAltParkSeason, MOUND_DISTANCE_M, SECOND_BASE, THIRD_BASE, type FieldDimensions } from '../fieldGeometry';
+import { boundaryRadius, FIRST_BASE, HANWHA_BALLPARK_DIMENSIONS, isJamsilAltParkSeason, MOUND_DISTANCE_M, SECOND_BASE, THIRD_BASE, type FieldDimensions } from '../fieldGeometry';
 
 interface ShellConfig {
   file: string;
@@ -41,6 +43,8 @@ interface ShellConfig {
    * lodFiles = [높음·최상, 보통, 낮음] 화질별 파일
    */
   native?: { lodFiles: [string, string, string] };
+  /** 파일 대신 코드로 짓는 구장 */
+  builder?: 'daejeon';
   /** 홈팀 테마 (잠실 LG·두산 공용 모델: Theme_* 재질의 광고·로고·색을 홈팀 것으로 교체) */
   theme?: 'lg' | 'doosan';
   /**
@@ -75,7 +79,7 @@ interface ShellConfig {
     /** 재질 사진 교체 (형상·UV 그대로, 사진 반복 배율·위치만 지정) */
     retexture?: { material: string; file: string; repeat: [number, number]; offset?: [number, number] }[];
     /** 외야 담장 광고: 담장 안쪽 면을 따라 광고 이미지를 이어 붙임 (모델 형상은 그대로, 앞에 얇게 덧댐) */
-    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number]; panelY0?: number; panelH?: number };
+    fenceAds?: { wallMaterial: string; backstopMaterial?: string; hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number]; panelY0?: number; panelH?: number; letters?: FenceLetters; boards?: StandBoard[] };
     /** 재질 이름 → 교체 텍스처 경로 (원본 파일은 그대로 두고 불러온 뒤 재질의 텍스처만 교체) */
     textureOverrides?: Record<string, string>;
   };
@@ -118,6 +122,7 @@ const JAMSIL_LG_ORIGINAL: ShellConfig = {
       palette: { upper: '#8e1b2e', behindHome: '#1c1c20', infieldSide: '#a82238', main: '#2d7a42' },
     },
     fenceAds: {
+      letters: { wall: '#1c2642', gap: 1.8, y0: 0.75, h: 1.05 },
       wallMaterial: 'wall_padding',
       backstopMaterial: 'wall_padding2',
       hideMaterials: ['AmorePacificGroup', 'AsianaAirlines', 'CoWon', 'Crown_Confectionary', 'Hankook_Tires', 'HiteJinro'],
@@ -173,6 +178,8 @@ const INCHEON_ORIGINAL: ShellConfig = {
       palette: { upper: '#c8102e', behindHome: '#13254d', infieldSide: '#a61229', main: '#2b6e3f' },
     },
     fenceAds: {
+      letters: { wall: '#14342a', gap: 2, y0: 0.75, h: 1.05 },
+      boards: [{ deg: -15.8, r: 137, y: 19.2, w: 11, stack: 3 }, { deg: 15.8, r: 137, y: 19.2, w: 11, stack: 3 }],
       wallMaterial: 'wall_padding',
       backstopMaterial: 'wall_padding2',
       hideMaterials: ['OutfieldAd1', 'OutfieldAd2', 'OutfieldAd3', 'KEPCO', 'HiteJinro', 'Samsung'],
@@ -220,6 +227,7 @@ const JAMSIL_DOOSAN_ORIGINAL: ShellConfig = {
       palette: { upper: '#243b6b', behindHome: '#142544', infieldSide: '#b82532', main: '#2d7a42' },
     },
     fenceAds: {
+      letters: { wall: '#1c2642', gap: 1.8, y0: 0.75, h: 1.05 },
       wallMaterial: 'wall_padding',
       backstopMaterial: 'wall_padding2',
       hideMaterials: ['AmorePacificGroup', 'AsianaAirlines', 'CoWon', 'Crown_Confectionary', 'Hankook_Tires', 'HiteJinro'],
@@ -271,6 +279,7 @@ const SHELLS: Record<string, ShellConfig> = {
         palette: { upper: '#5e1b2d', behindHome: '#3d1220', infieldSide: '#8c2238', main: '#363c48' },
       },
       fenceAds: {
+        letters: { wall: '#1d2b4e', gap: 9, y0: 1.2, h: 1.25 },
         wallMaterial: 'WallPadding4',
         backstopMaterial: 'WallPadding4',
         hideMaterials: ['LG', 'Nongheim', 'Samsung', 'Samick', 'AmorePacificGroup', 'HiteJinro', 'Hankook_Tires'],
@@ -285,9 +294,18 @@ const SHELLS: Record<string, ShellConfig> = {
       },
     },
   },
-  // 대전 호크스 스타디움(대전 한밭야구장): 사용자 제공 원본 모델 'Daejon Hanbat Baseball Stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
-  //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
+  // 대전 호크스 스타디움(새 야구장): 공개 제원·사진을 따라 코드로 지은 모델 (우측 8m 유리벽 · 복층 불펜 · 인피니티 풀)
   hanwha: {
+    file: 'daejeon_park',
+    plate: [0, 0],
+    rotDeg: 0,
+    native: { lodFiles: ['daejeon_park@0', 'daejeon_park@1', 'daejeon_park@2'] },
+    builder: 'daejeon',
+    sajikBoard: true,
+  },
+  // (보관) 예전 대전 한밭야구장 — 지금은 어느 구단도 쓰지 않음. 사용자 제공 원본 모델 'Daejon Hanbat Baseball Stadium.obj' 를 그대로 직접 로드 (변환·재제작 없음)
+  //  원본 좌표 = 홈플레이트 원점 · 1루선 +X · 3루선 -Z → Y 축 +45도 회전(Transform)만으로 중견수 = -Z
+  hanbat: {
     file: 'daejeon_original',
     plate: [0, 0],
     rotDeg: 0,
@@ -372,6 +390,8 @@ const SHELLS: Record<string, ShellConfig> = {
         palette: { upper: '#24467c', behindHome: '#17305c', infieldSide: '#b8944a', main: '#2d5a3b' },
       },
       fenceAds: {
+        letters: { wall: '#1b2746', gap: 1.6, y0: 0.75, h: 1.05, ink: '#f6e9b8' },
+        boards: [{ deg: -42, r: 106.5, y: 5, w: 6.6, stack: 1 }, { deg: -38.2, r: 106.5, y: 5, w: 6.6, stack: 1 }, { deg: -34.4, r: 107, y: 5, w: 6.6, stack: 1 }],
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2',
         hideMaterials: ['OutfieldAd1', 'OutfieldAd2', 'OutfieldAd3', 'CoWon', 'KEPCO2', 'AsianaAirlines'],
@@ -440,6 +460,7 @@ const SHELLS: Record<string, ShellConfig> = {
       ],
       // 외야·백스톱 담장 광고판: 사용자 제공 가상 광고 14종 (scripts/virtual-league/generateStadiumAds.mjs · 실제 기업 광고 없음)
       fenceAds: {
+        letters: { wall: '#14352c', gap: 3, y0: 1.5, h: 1.4 },
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2', // 포수·심판 뒤 백스톱 담장 (홈에서 약 23m)
         hideMaterials: ['OutfieldAd1', 'OutfieldAd2'],
@@ -486,6 +507,7 @@ const SHELLS: Record<string, ShellConfig> = {
         palette: { upper: '#a81028', behindHome: '#1c1f26', infieldSide: '#c8102e', main: '#2b6b3f' },
       },
       fenceAds: {
+        letters: { wall: '#17382f', gap: 5.5, y0: 0.85, h: 1.1 },
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2',
         hideMaterials: ['OutfieldAd1', 'OutfieldAd2', 'KEPCO', 'KoreanTobaccoGinseng', 'Samsung'],
@@ -540,6 +562,7 @@ const SHELLS: Record<string, ShellConfig> = {
         palette: { upper: '#53298c', behindHome: '#252630', infieldSide: '#6d35b5', main: '#3a4252' },
       },
       fenceAds: {
+        letters: { wall: '#1a2440', gap: 3.2, y0: 0.75, h: 1.05 },
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2',
         hideMaterials: ['AsianaAirlines', 'LG', 'Samick'],
@@ -590,6 +613,7 @@ const SHELLS: Record<string, ShellConfig> = {
         palette: { upper: '#1c4fa8', behindHome: '#0f2f6e', infieldSide: '#2a6ad4', main: '#1e5099' },
       },
       fenceAds: {
+        letters: { wall: '#1e2b49', gap: 2.4, y0: 1.1, h: 1.15 },
         wallMaterial: 'wall_padding',
         backstopMaterial: 'wall_padding2',
         hideMaterials: ['AsianaAirlines', 'KoreanTobaccoGinseng', 'SK', 'Crown_Confectionary'],
@@ -934,6 +958,18 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
             dropBuriedPlates(root);
             markProps(root);
             dropOuterGround(root, o.dir === 'sajik_original' ? 4.6 : 1.2);
+            if (o.fenceAds?.boards) {
+              const fa = o.fenceAds;
+              const tl = new THREE.TextureLoader();
+              const boards = buildStandBoards(fa.boards!, fa.ads.slice(0, 8).map((f) => {
+                const tx = tl.load(resolvePublicAssetUrl(fa.dir + encodeURIComponent(f)));
+                tx.colorSpace = THREE.SRGBColorSpace;
+                tx.anisotropy = 8;
+                return tx;
+              }));
+              boards.rotation.y = -root.rotation.y; // 각도는 중견수 기준
+              root.add(boards);
+            }
             const clips = (model as THREE.Object3D & { animations?: THREE.AnimationClip[] }).animations ?? [];
             console.info('[live3d] 원본 구장 모델 로드 성공', {
               path: objUrl,
@@ -1020,7 +1056,7 @@ function fillWallHoles(model: THREE.Object3D, hidden: THREE.Mesh[], wall: THREE.
  */
 function buildFenceAds(
   model: THREE.Object3D,
-  cfg: { hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number] },
+  cfg: { hideMaterials: string[]; dir: string; ads: string[]; logoSheet?: string; logoGrid?: [number, number]; letters?: FenceLetters },
   base: string,
   wallMaterial: string,
   rMin: number,
@@ -1092,6 +1128,25 @@ function buildFenceAds(
   const acc = [0];
   for (let i = 1; i < curve.length; i++) acc.push(acc[i - 1] + curve[i].distanceTo(curve[i - 1]));
   const total = acc[acc.length - 1];
+  if (withLogos && cfg.letters) {
+    // 실제 구장처럼 짙은 담장 위 흰 글자 광고 · 그라운드에서 봤을 때 왼쪽부터 읽히는 방향으로 놓음
+    const a = curve[0];
+    const b = curve[curve.length - 1];
+    const flip = a.x * b.z - a.z * b.x < 0;
+    const near = (d: number) => (s: number) => {
+      const q = flip ? total - s : s;
+      let i = 1;
+      while (i < acc.length - 1 && acc[i] < q) i++;
+      const k = Math.min(1, Math.max(0, (q - acc[i - 1]) / Math.max(1e-6, acc[i] - acc[i - 1])));
+      const p = curve[i - 1].clone().lerp(curve[i], k);
+      const r = 1 - d / Math.hypot(p.x, p.z);
+      return { x: p.x * r, z: p.z * r, top: tops[i - 1] + (tops[i] - tops[i - 1]) * k };
+    };
+    const g = new THREE.Group();
+    g.name = 'Fence_Ads';
+    g.add(buildFenceSkin(near(0), total, cfg.letters.wall), buildFenceLetters(near(0.04), total, cfg.letters));
+    return g;
+  }
   const W = panelH * 4; // 광고 사진 · 로고 칸 모두 가로:세로 4:1
 
   const loader = new THREE.TextureLoader();
@@ -1695,12 +1750,41 @@ function applyCustomShellLogo(mat: THREE.MeshPhongMaterial, url: string): void {
 
 const VIRTUAL_SKIN_VERSION = 1;
 const cache = new Map<string, Promise<THREE.Group>>();
+/** 코드로 짓는 구장 (구단명·로고가 바뀌면 새로 지음) */
+function buildCodedShell(ck: string, lod: number): Promise<THREE.Group> {
+  const logo = customShellLogo('/logos/hd/HH.png') ?? '/logos/hd/HH.png';
+  const clubName = KBO_TEAMS['한화'].name;
+  const key = `${ck}|${clubName}|${logo}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const loader = new THREE.TextureLoader();
+  const load = (url: string) => {
+    const t = loader.load(resolvePublicAssetUrl(url));
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  const p = Promise.resolve().then(() =>
+    buildDaejeonPark({
+      dims: HANWHA_BALLPARK_DIMENSIONS,
+      lod: Math.max(0, Math.min(2, lod)),
+      seat: seatGeometry(),
+      ads: SHELLS.hanbat.originalObj!.fenceAds!.ads.map((f) => load(SHELLS.hanbat.originalObj!.fenceAds!.dir + f)),
+      clubName,
+      clubLogo: load(logo),
+    })
+  );
+  p.catch(() => cache.delete(key));
+  cache.set(key, p);
+  return p;
+}
 function loadShell(key: string, lod = 0): Promise<THREE.Group> {
   const cfg = SHELLS[key];
   const file = cfg.native ? cfg.native.lodFiles[Math.max(0, Math.min(2, lod))] : cfg.file;
   const ck = `${key}@${file}${cfg.originalObj ? `@${shellIdentityKey(cfg.originalObj)}` : ''}`;
   const hit = cache.get(ck);
   if (hit) return hit;
+  if (cfg.builder) return buildCodedShell(ck, lod);
   if (cfg.originalObj) {
     const p = loadOriginalObj(cfg.originalObj);
     p.catch(() => cache.delete(ck));

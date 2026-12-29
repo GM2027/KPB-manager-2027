@@ -913,6 +913,8 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   if (bb.outcome === 'hr') {
     const D = Math.max(bb.distanceM, fence + 6 + rand() * 4);
     const land = polarToField(spray, D, (D - fence) * 0.42 + dims.fenceHeightM + 1);
+    // 높은 담장 쪽 홈런은 담장을 확실히 넘긴 높이에서 떨어짐
+    if (dims.highWall && spray >= dims.highWall.fromDeg) land[1] = Math.max(land[1], dims.highWall.heightM + 0.6);
     const T = clamp(D / ((Math.max(140, bb.exitVeloKmh) / 3.6) * 0.62), 3.6, 6.2);
     const apex = clamp(D * Math.tan((clamp(bb.launchDeg, 18, 45) * Math.PI) / 180) * 0.3, 22, 46);
     pushAirPath(tl, contact, land, tC, T, apex);
