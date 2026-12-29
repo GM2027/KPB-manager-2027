@@ -1,5 +1,5 @@
 export type LiveSpeed = 'slow' | 'normal' | 'fast';
-export type LiveRightTab = 'log' | 'box' | 'lineup';
+export type LiveRightTab = 'log' | 'box' | 'lineup' | 'bullpen' | 'zone';
 
 export interface LiveSpectatorPrefs {
   speed: LiveSpeed;
@@ -22,7 +22,7 @@ export const DEFAULT_LIVE_SPECTATOR_PREFS: LiveSpectatorPrefs = {
 };
 
 const VALID_SPEEDS = new Set<LiveSpeed>(['slow', 'normal', 'fast']);
-const VALID_RIGHT_TABS = new Set<LiveRightTab>(['log', 'box', 'lineup']);
+const VALID_RIGHT_TABS = new Set<LiveRightTab>(['log', 'box', 'lineup', 'bullpen', 'zone']);
 
 function getDefaultStorage(): Storage | null {
   try {

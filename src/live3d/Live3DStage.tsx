@@ -6,6 +6,7 @@
  * - 재생이 끝나면 onPlaybackState(false) 로 알려, 자동 중계가 다음 진행을 요청하도록 한다.
  */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BroadcastGraphics, type BroadcastData, type PitchReadout } from './BroadcastGraphics';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
@@ -99,6 +100,11 @@ export interface Live3DStageProps {
   autoPlaying?: boolean;
   sfxVolume: number;
   onSfxVolume: (v: number) => void;
+  /** 배속·화면 설정 버튼을 놓을 바깥 자리 (없으면 화면 오른쪽 위) */
+  rateSlot?: HTMLElement | null;
+  settingsSlot?: HTMLElement | null;
+  /** 하단 투수·타자 바 표시 */
+  bar?: boolean;
 }
 
 interface Settings {
@@ -317,7 +323,7 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
 
 // ─────────────────────────── Stage ───────────────────────────
 
-const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud, onPlaybackState, onReveal, onSound, onFatal, autoPlaying, sfxVolume, onSfxVolume }) => {
+const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud, onPlaybackState, onReveal, onSound, onFatal, autoPlaying, sfxVolume, onSfxVolume, rateSlot, settingsSlot, bar = true }) => {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -888,6 +894,27 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const awayBatting = viewSnap.half === 'top';
   const tv = hud.broadcast ?? null;
 
+  const rateControl = (
+    <div className="inline-flex rounded-md overflow-hidden border border-white/15 bg-black/60" data-testid="live3d-rate">
+      {([0, 1, 2, 4, 8] as const).map((r) => (
+        <button
+          key={r}
+          type="button"
+          onClick={() => set('rate', r)}
+          className={`min-w-[32px] px-1.5 py-1.5 text-[12px] font-black cursor-pointer ${settings.rate === r ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-white/10'}`}
+          title={r === 0 ? '일시정지' : `${r}배속`}
+        >
+          {r === 0 ? '❚❚' : `${r}x`}
+        </button>
+      ))}
+    </div>
+  );
+  const settingsButton = (
+    <button type="button" onClick={() => setPanelOpen((v) => !v)} className="px-2.5 py-1.5 rounded-md text-[12px] font-black bg-black/60 border border-white/15 text-slate-100 hover:bg-white/10 cursor-pointer" data-testid="live3d-settings-toggle">
+      화면 설정
+    </button>
+  );
+
   return (
     <div ref={stageRef} className="relative w-full h-full bg-black select-none overflow-hidden" data-testid="live3d-stage">
       <PlaybackContext.Provider value={pbRef}>
@@ -955,7 +982,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
 
       {/* ── 방송 그래픽: 스코어 버그 ── */}
       {tv ? (
-        <BroadcastGraphics snapshot={viewSnap} data={tv} batted={bb} playing={busy} pitchInfo={pitchInfo} />
+        <BroadcastGraphics snapshot={viewSnap} data={tv} batted={bb} playing={busy} pitchInfo={pitchInfo} bar={bar} />
       ) : (
       <div className="absolute left-2 top-2 pointer-events-none" data-testid="live3d-scorebug">
         <div className="flex items-stretch rounded-md overflow-hidden shadow-xl border border-white/15 text-white text-[12px] font-black bg-black/70 backdrop-blur-sm">
@@ -1012,22 +1039,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
               {fps} FPS
             </span>
           )}
-          <div className="inline-flex rounded-md overflow-hidden border border-white/15 bg-black/60" data-testid="live3d-rate">
-            {([0, 1, 2, 4, 8] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => set('rate', r)}
-                className={`min-w-[32px] px-1.5 py-1.5 text-[12px] font-black cursor-pointer ${settings.rate === r ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-white/10'}`}
-                title={r === 0 ? '일시정지' : `${r}배속`}
-              >
-                {r === 0 ? '❚❚' : `${r}x`}
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => setPanelOpen((v) => !v)} className="px-2.5 py-1.5 rounded-md text-[12px] font-black bg-black/60 border border-white/15 text-slate-100 hover:bg-white/10 cursor-pointer" data-testid="live3d-settings-toggle">
-            화면 설정
-          </button>
+          {rateSlot ? createPortal(rateControl, rateSlot) : rateControl}
+          {settingsSlot ? createPortal(settingsButton, settingsSlot) : settingsButton}
         </div>
         {lastPitchScene && !busy && !snapshot.isFinal && (
           <button

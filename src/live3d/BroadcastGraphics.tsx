@@ -69,6 +69,8 @@ interface Props {
   batted: LiveBattedBall | null;
   /** 스크립트 재생 중 (타구 등) */
   playing?: boolean;
+  /** 하단 투수·타자 바 (화면 밖 정보 줄이 같은 내용을 보여 주면 끔) */
+  bar?: boolean;
 }
 
 const CSS = `
@@ -387,7 +389,7 @@ const Fade: React.FC<{ show: boolean; className?: string; children: React.ReactN
 
 const KIND: Record<LiveBattedBall['kind'], string> = { ground: '땅볼', line: '라인드라이브', fly: '뜬공', popup: '내야 뜬공', bunt: '번트' };
 
-export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batted, pitchInfo }) => {
+export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batted, pitchInfo, bar = true }) => {
   const awayBat = s.half === 'top';
   const offense = awayBat ? s.away : s.home;
   const defense = awayBat ? s.home : s.away;
@@ -459,7 +461,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
   }, [pcard]);
 
   // 득점·이닝 교대 때 아래에서 올라오던 전체 폭 스코어 화면은 사용자 요청으로 제거 (스코어는 왼쪽 위 점수판으로 표시)
-  const showBar = !matchup;
+  const showBar = !matchup && bar;
 
   return (
     <>
@@ -489,7 +491,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
       </Fade>
 
       {!batted && !matchup && s.lastPitch && (
-        <div className="sm:hidden absolute inset-x-0 bottom-[56px] flex justify-center pointer-events-none">
+        <div className={`absolute inset-x-0 flex justify-center pointer-events-none ${bar ? 'sm:hidden bottom-[56px]' : 'bottom-2'}`}>
           <span className="px-3 py-1.5 rounded bg-[#061022]/90">
             <PitchChip s={s} info={pitchInfo} />
           </span>
@@ -497,7 +499,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
       )}
 
       {batted && !matchup && (
-        <div className="absolute inset-x-0 bottom-[58px] sm:bottom-[66px] flex justify-center pointer-events-none" data-testid="live3d-batted">
+        <div className={`absolute inset-x-0 flex justify-center pointer-events-none ${bar ? 'bottom-[58px] sm:bottom-[66px]' : 'bottom-2'}`} data-testid="live3d-batted">
           <div className="tv-edge flex items-stretch overflow-hidden rounded-[4px] border border-white/15 animate-[tvUp_.3s_ease-out] text-white">
             <span className="px-3 flex items-center text-[13px] font-black bg-[#1d4ed8]">{KIND[batted.kind]}</span>
             {(
