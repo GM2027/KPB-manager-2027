@@ -172,9 +172,12 @@ export function setShellEnvironment(tex: THREE.Texture | null): void {
 
 const lamps = new Set<THREE.MeshStandardMaterial>();
 let lampsOn = false;
+/** 밤 정도 (외벽 창 불빛이 함께 씀) */
+export const shellNight = { value: 0 };
 /** 조명탑 등: 밤에만 빛남 */
 export function setShellNight(night: boolean): void {
   lampsOn = night;
+  shellNight.value = night ? 1 : 0;
   lamps.forEach((m) => (m.emissiveIntensity = night ? 1.6 : 0));
 }
 
@@ -208,6 +211,8 @@ export function convertShellMaterials(model: THREE.Object3D, keep: ReadonlySet<s
         roughness: 0.85,
         metalness: 0,
       });
+      // 구장 밖 원본 잔디 사진은 형광빛이 강해 그라운드 잔디 톤으로 낮춤
+      if (/^grass/i.test(src.name)) m.color.multiply(new THREE.Color(0.62, 0.56, 0.6));
       if (lamp) {
         m.emissive.set('#fff3d6');
         m.emissiveMap = p.map;

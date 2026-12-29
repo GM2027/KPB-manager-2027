@@ -27,6 +27,8 @@ import { disposeRigCaches } from './scene/rig';
 import { drawBigboard, drawSajikBoard, drawScoreboard, Stadium } from './scene/Stadium';
 import { Fireworks } from './scene/Fireworks';
 import { StadiumShell, isBigboardShell, isNativeShell, isSajikBoardShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
+import { Exterior } from './scene/Exterior';
+import { ScreenFx } from './scene/ScreenFx';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_BASE, LIVE3D_ASSET_CREDITS } from './assetRegistry';
@@ -246,6 +248,8 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     scene.fog = new THREE.Fog(bg, fogNear, fogFar);
     setFieldWet(!dome && weather === '소나기' ? 0.7 : 0);
     setShellNight(night);
+    // 돔 안에는 하늘이 비치지 않음 (직전 구장의 하늘이 남아 외벽이 파랗게 물들던 문제)
+    if (dome) setShellEnvironment(null);
     if (!sky || dome) return;
     let alive = true;
     loadSky(sky)
@@ -926,6 +930,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
               shellNative={Boolean(shell?.native)}
             />
             {shell && <StadiumShell shell={shell} />}
+            <Exterior shellKey={shellKey} stadiumName={snapshot.stadium.name} tier={settings.quality} night={night ? (sky === 'sunset' ? 0.4 : 1) : 0} />
+            {/* 후처리: 접촉 음영은 최고, 빛 번짐은 높음 이상의 밤 경기에서만 */}
+            {(settings.quality === 'ultra' || (settings.quality === 'high' && night)) && <ScreenFx ao={settings.quality === 'ultra'} bloom={night ? 0.22 : 0} />}
             {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} detailCount={q.crowdDetail} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} awayTeamId={snapshot.away.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;

@@ -21,6 +21,7 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import { fieldMaterial } from './fieldMaterial';
+import { dressExterior, markProps } from './shellFacade';
 import { applySurface, convertShellMaterials } from './shellPbr';
 import { GRASS_TEXTURE_URLS, LIVE3D_ASSET_BASE } from '../assetRegistry';
 import { boundaryRadius, FIRST_BASE, isJamsilAltParkSeason, MOUND_DISTANCE_M, SECOND_BASE, THIRD_BASE, type FieldDimensions } from '../fieldGeometry';
@@ -747,6 +748,7 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
           (model) => {
             // 원본 재질(Phong) → PBR. 배경 사진·전광판은 그대로 둠
             convertShellMaterials(model, new Set([...(o.cutoutMaterials ?? []), ...(o.ledMaterial ? [o.ledMaterial] : [])]));
+            dressExterior(model, o.dir);
             const hide = new Set(o.hideMaterials);
             let meshes = 0;
             let bones = 0;
@@ -861,8 +863,9 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
                 }
               });
             }
-            if (o.invisibleMaterials?.length) {
-              const inv = o.invisibleMaterials;
+            {
+              // 원본 모델의 배경 판(사진·검은 산 그림자)은 모든 구장에서 표시하지 않음 → 3D 외부 경관(Exterior)이 대신함. 파일은 그대로
+              const inv = [...(o.invisibleMaterials ?? []), 'skyline_day'];
               model.traverse((c) => {
                 const cm = c as THREE.Mesh;
                 if (cm.isMesh && (Array.isArray(cm.material) ? cm.material : [cm.material]).every((x) => inv.includes(x.name))) cm.visible = false;
@@ -929,6 +932,8 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
             }
             // 반드시 좌석 배치 뒤에: 여기서 구장 회전이 행렬에 반영되므로, 먼저 부르면 좌석에 회전이 두 번 들어감
             dropBuriedPlates(root);
+            markProps(root);
+            dropOuterGround(root, o.dir === 'sajik_original' ? 4.6 : 1.2);
             const clips = (model as THREE.Object3D & { animations?: THREE.AnimationClip[] }).animations ?? [];
             console.info('[live3d] 원본 구장 모델 로드 성공', {
               path: objUrl,
@@ -1385,6 +1390,44 @@ function dropBuriedPlates(root: THREE.Object3D): void {
       if (!buried) keep.push(...tri);
     }
     if (keep.length < n) {
+      m.geometry = m.geometry.clone();
+      m.geometry.setIndex(keep);
+    }
+  });
+}
+
+/** 원본 모델의 바깥 바닥 재질: 주차장·도로·보도블록·잔디·흙 */
+const OUTER_GROUND = /^(parkinglot|road\d|asphalt_new|blacktop|floormasonry|polishedconcrete|grass|dirt)/i;
+/**
+ * 구장 밖에 깔린 원본 바닥 판(검은 주차장, 갈색·베이지 사각형 등)을 표시에서 뺌 → 그 자리는 외부 경관의 광장이 보임.
+ * 지면 높이의 평평한 면만 대상이고 원본 파일은 그대로. top = 바닥 판의 가장 높은 곳 (사직은 4.3m 단 위에 있음)
+ */
+function dropOuterGround(root: THREE.Object3D, top: number): void {
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const n = new THREE.Vector3();
+  const far = (v: THREE.Vector3) => Math.hypot(v.x, v.z + 40);
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material)) return;
+    const ground = OUTER_GROUND.test(m.material.name);
+    const P = m.geometry.getAttribute('position');
+    const ix = m.geometry.index;
+    const count = ix ? ix.count : P.count;
+    const keep: number[] = [];
+    for (let t = 0; t < count; t += 3) {
+      const tri = [0, 1, 2].map((k) => (ix ? ix.getX(t + k) : t + k));
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(P, tri[k]).applyMatrix4(m.matrixWorld));
+      n.crossVectors(b.clone().sub(a), c.clone().sub(a)).normalize();
+      const flat = Math.abs(n.y) > 0.98 && Math.max(a.y, b.y, c.y) < top;
+      const mid = Math.hypot((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3 + 40);
+      // 바닥 재질이 구장 바깥으로 넓게 뻗은 면은 높이·기울기와 상관없이 뺌 (외야석 잔디는 안쪽이라 남음)
+      const reach = Math.max(far(a), far(b), far(c));
+      const apron = ground && Math.abs(n.y) > 0.7 && reach > 118 && (mid > 84 || reach > 135);
+      if (apron) continue;
+      if (!flat || !(ground ? mid > 80 : mid > 105 && Math.max(far(a), far(b), far(c)) > 125)) keep.push(...tri);
+    }
+    if (!keep.length) m.visible = false;
+    else if (keep.length < count) {
       m.geometry = m.geometry.clone();
       m.geometry.setIndex(keep);
     }
