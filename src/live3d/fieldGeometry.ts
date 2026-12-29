@@ -33,6 +33,11 @@ export interface FieldDimensions {
   grassContrast?: number;
   /** 잔디 전체를 밝은 연두빛으로 살짝 밝게 (0~1) */
   grassLift?: number;
+  /**
+   * 3D 구장 모델에서 직접 잰 담장 안쪽 면까지 거리 (spray -44° ~ +44°, 4° 간격 23개).
+   * 있으면 담장 거리 계산은 5점 보간 대신 이 값을 쓴다 → 외야수·공이 모델 담장을 뚫지 않고, 경고 트랙도 담장 앞에 놓임. 표시 전용.
+   */
+  wallM?: readonly number[];
   /** 홈플레이트 주변 흙 원 반경 (기본 3.96m) — 표시 전용 */
   homeDirtRadiusM?: number;
 }
@@ -56,6 +61,7 @@ export const HANWHA_BALLPARK_DIMENSIONS: FieldDimensions = {
  * 좌우 99.5m · 중앙 122.5m · 담장 3.2m 는 공식 수치, 좌우중간 107m 는 추정치.
  */
 export const SAMSUNG_LIONS_PARK_DIMENSIONS: FieldDimensions = {
+  wallM: [101.9, 101.7, 101.7, 102, 102.7, 104.1, 105.7, 108.2, 111.7, 114.4, 113.6, 113.3, 113.3, 113.7, 112.5, 108.6, 105.8, 103.5, 102, 100.8, 100.2, 100.1, 100.1],
   leftM: 99.5,
   leftCenterM: 107,
   centerM: 122.5,
@@ -69,6 +75,7 @@ export const SAMSUNG_LIONS_PARK_DIMENSIONS: FieldDimensions = {
  * 수원 소서러스 스타디움(Suwon Baseball Stadium 원본 OBJ 실측 규격 · 좌 98.5 · 좌중 114.5 · 중앙 119.5 · 우중 110.5 · 우 91.5 · 담장 2.44m) — 표시 전용
  */
 export const KT_WIZ_PARK_DIMENSIONS: FieldDimensions = {
+  wallM: [98.9, 101.7, 105, 107.8, 110.9, 113, 115.3, 116.7, 118.1, 118.9, 119.3, 119.1, 118.3, 117.2, 115.6, 113.7, 111.3, 108.7, 105.5, 102.2, 98.8, 95.1, 91.8],
   leftM: 98.5,
   leftCenterM: 114.5,
   centerM: 119.5,
@@ -83,6 +90,7 @@ export const KT_WIZ_PARK_DIMENSIONS: FieldDimensions = {
  * 광주 팬서스 스타디움(광주-기아 챔피언스 필드 원본 OBJ 실측 규격 · 좌 98.5 · 좌중 111 · 중앙 115 · 우중 109.5 · 우 96.7 · 담장 2.74m) — 표시 전용
  */
 export const KIA_CHAMPIONS_FIELD_DIMENSIONS: FieldDimensions = {
+  wallM: [99.3, 101.2, 103.8, 105.8, 108.2, 109.8, 111.3, 112.5, 113.5, 114.3, 114.5, 114.5, 114.3, 113.5, 112.7, 111.2, 110, 108.1, 106.4, 103.6, 101.4, 98.9, 96.4],
   leftM: 98.5,
   leftCenterM: 111,
   centerM: 115,
@@ -95,6 +103,7 @@ export const KIA_CHAMPIONS_FIELD_DIMENSIONS: FieldDimensions = {
  * 서울 잠실야구장(서울 듀오스·그리즐리스 원본 OBJ 실측 규격 · 좌 99.8 · 좌중 111.8 · 중앙 116.8 · 우중 107.2 · 우 93.2 · 담장 2.44m) — 표시 전용
  */
 export const JAMSIL_DIMENSIONS: FieldDimensions = {
+  wallM: [100.2, 101.7, 104.6, 107.4, 109.7, 111.5, 113.4, 114.7, 115.6, 116.4, 116.7, 116.3, 115.7, 114.6, 113.6, 111.5, 109.9, 107.4, 104.8, 101.8, 99.1, 95.5, 93.5],
   leftM: 99.8,
   leftCenterM: 111.8,
   centerM: 116.8,
@@ -120,6 +129,7 @@ export const JAMSIL_ALT_2027_DIMENSIONS: FieldDimensions = {
  * 인천 익스플로러스 스타디움(Munhak Baseball Stadium 원본 OBJ 실측 규격 · 좌 99.0 · 좌중 111.5 · 중앙 118.0 · 우중 111.0 · 우 98.0 · 담장 2.44m) — 표시 전용
  */
 export const SSG_LANDERS_FIELD_DIMENSIONS: FieldDimensions = {
+  wallM: [99.4, 101.6, 104.4, 106.8, 109.2, 111.4, 113.1, 114.5, 115.8, 116.6, 117.3, 117.5, 117.1, 116.4, 115.4, 114, 112.5, 110.7, 108.3, 105.9, 103.4, 100.5, 98.3],
   leftM: 99.0,
   leftCenterM: 111.5,
   centerM: 118.0,
@@ -133,6 +143,7 @@ export const SSG_LANDERS_FIELD_DIMENSIONS: FieldDimensions = {
  * 좌 100.6 · 좌중간 114.7 · 중앙 121.0 · 우중간 113.5 · 우 98.9m · 담장 4.3m (모델 측정값 — 2022 리모델링 전 형태)
  */
 export const SAJIK_STADIUM_DIMENSIONS: FieldDimensions = {
+  wallM: [101, 103.2, 106.8, 109, 111.3, 114.2, 115.6, 117.2, 119.1, 119.5, 120.5, 120.3, 120.3, 119.3, 118.1, 117, 114.7, 113, 110.5, 107.5, 105.5, 102, 99.3],
   leftM: 100.6,
   leftCenterM: 114.7,
   centerM: 121,
@@ -148,6 +159,7 @@ export const SAJIK_STADIUM_DIMENSIONS: FieldDimensions = {
 
 /** 대전 호크스 스타디움(한밭야구장 원본 모델 실측 규격 · 좌 99.5 · 좌중 114 · 중앙 119.5 · 우중 113.5 · 우 101 · 담장 3.21m) */
 export const HANBAT_STADIUM_DIMENSIONS: FieldDimensions = {
+  wallM: [99.3, 100, 102.2, 104.9, 107.8, 110.5, 112.9, 115, 116.8, 118.1, 118.8, 119.2, 118.9, 118, 116.9, 115.4, 113.5, 113, 112, 110.3, 108.1, 105.2, 102],
   leftM: 99.5,
   leftCenterM: 114,
   centerM: 119.5,
@@ -158,12 +170,24 @@ export const HANBAT_STADIUM_DIMENSIONS: FieldDimensions = {
 
 /** 서울 가디언즈 스타디움(고척 스카이돔 원본 모델 실측 규격 · 좌우 99 · 좌우중 116 · 중앙 122.9 · 담장 3.66m) */
 export const GOCHEOK_SKYDOME_DIMENSIONS: FieldDimensions = {
+  wallM: [98.5, 101.5, 105.6, 108.8, 111.7, 114.2, 116.9, 118.6, 120.4, 121.5, 122.3, 122.7, 122.3, 121.4, 120.4, 118.6, 116.9, 114.1, 111.6, 108.7, 105.5, 101.4, 97.4],
   leftM: 99,
   leftCenterM: 116,
   centerM: 122.9,
   rightCenterM: 116,
   rightM: 99,
   fenceHeightM: 3.66,
+};
+
+/** 창원 랩터스 스타디움(Changwon NC Park 원본 OBJ 실측 규격 · 좌 97.8 · 좌중 103.8 · 중앙 119 · 우중 106 · 우 98.4 · 담장 2.44m) — 표시 전용 */
+export const CHANGWON_PARK_DIMENSIONS: FieldDimensions = {
+  wallM: [97.8, 97.9, 98.4, 99.5, 101.2, 103, 105.6, 109.3, 113.5, 118.2, 119.4, 119, 119, 119.2, 116.5, 112, 108, 105.1, 102.7, 100.7, 99.4, 98.7, 98.4],
+  leftM: 97.8,
+  leftCenterM: 103.8,
+  centerM: 119,
+  rightCenterM: 106,
+  rightM: 98.4,
+  fenceHeightM: 2.44,
 };
 
 /** 잠실 돔구장 공사 기간(2027~2031 시즌): LG·두산은 잠실 올림픽주경기장 대체 구장 사용 (보도 기준, 돔 개장 2032 목표) */
@@ -200,6 +224,12 @@ export function resolveFieldDimensions(fenceProfile?: string | null, explicit?: 
 /** spray 각도의 담장까지 거리 (좌·좌중·중·우중·우 5점 보간) */
 export function fenceDistanceAt(dims: FieldDimensions, sprayDeg: number): number {
   const d = Math.max(-45, Math.min(45, sprayDeg));
+  if (dims.wallM && dims.wallM.length > 1) {
+    const w = dims.wallM;
+    const u = Math.max(0, Math.min(w.length - 1, (d + 44) / 4));
+    const i = Math.min(w.length - 2, Math.floor(u));
+    return w[i] + (w[i + 1] - w[i]) * (u - i);
+  }
   const pts: [number, number][] = [
     [-45, dims.leftM],
     [-22.5, dims.leftCenterM],
@@ -311,6 +341,6 @@ export function boundaryRadius(dims: FieldDimensions, phiDeg: number, foulWidthM
   if (a <= 45) return fenceDistanceAt(dims, phiDeg);
   const sinTerm = Math.sin(((a - 45) * Math.PI) / 180);
   const wall = sinTerm > 1e-3 ? foulWidthM / sinTerm : Infinity;
-  const fenceEdge = phiDeg > 0 ? dims.rightM : dims.leftM;
+  const fenceEdge = fenceDistanceAt(dims, phiDeg > 0 ? 45 : -45);
   return Math.min(fenceEdge, wall);
 }

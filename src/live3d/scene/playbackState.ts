@@ -19,6 +19,18 @@ export interface PlaybackState {
   actorPos: Map<string, Vec3>;
   /** 투수 손 위치 (공 쥐기용): 글러브 주머니 · 던지는 손 손가락 쪽 — 3D 모델 선수만 갱신 */
   handPos?: Map<string, { glove: Vec3; throw: Vec3; t: number }>;
+  /** 직전 프레임에 재생 시각이 나아간 양 (초) — 동작·공이 같은 시계를 쓰도록 모션도 이 값만큼 진행 */
+  step: number;
+  /** 이번 투구의 실제 비행 경로 (릴리스 순간의 손 위치에서 다시 계산) */
+  flight?: { key: string; path: BallKey[] } | null;
+}
+
+/** 재생 속도 배율: 리플레이는 천천히, 투구가 날아가는 동안은 슬로모션 */
+export function playSpeed(st: PlaybackState): number {
+  if (!st.replay) return 1;
+  const f = st.script.pitchFlight;
+  if (f && st.t > f.tRelease - 0.12 && st.t < (f.tMitt ?? f.tPlate + 0.06) + 0.02) return 0.2;
+  return 0.6;
 }
 
 export const PlaybackContext = createContext<MutableRefObject<PlaybackState> | null>(null);

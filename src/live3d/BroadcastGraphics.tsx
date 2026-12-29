@@ -62,6 +62,8 @@ export interface BroadcastData {
 }
 
 interface Props {
+  /** 직전 투구의 회전수·위치 */
+  pitchInfo?: PitchReadout | null;
   snapshot: Live3DSnapshot;
   data: BroadcastData;
   batted: LiveBattedBall | null;
@@ -230,13 +232,25 @@ const Bases: React.FC<{ bases: Live3DSnapshot['bases']; away: string; home: stri
   </svg>
 );
 
-/** 직전 투구 (구종 · 구속) */
-const PitchChip: React.FC<{ s: Live3DSnapshot }> = ({ s }) =>
+/** 직전 투구의 회전수 · 위치 (3D 재생이 계산한 값) */
+export interface PitchReadout {
+  id: string | number;
+  rpm: number;
+  zone: string;
+}
+
+/** 직전 투구 (구종 · 구속 · 회전수 · 위치) */
+const PitchChip: React.FC<{ s: Live3DSnapshot; info?: PitchReadout | null }> = ({ s, info }) =>
   s.lastPitch ? (
     <span key={s.lastPitch.id} className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-white animate-[tvCard_.3s_ease-out]" data-testid="live3d-last-pitch">
       <span className="text-[12px] font-bold text-slate-200">{s.lastPitch.pitchType}</span>
       <span className="text-[18px] font-black leading-none tabular-nums">{s.lastPitch.velocityKmh}</span>
       <span className="text-[11px] font-bold text-slate-300">km/h</span>
+      {info?.id === s.lastPitch.id && (
+        <span className="text-[11px] font-bold tabular-nums text-slate-300">
+          {info.rpm.toLocaleString()} RPM · {info.zone}
+        </span>
+      )}
     </span>
   ) : null;
 
@@ -257,7 +271,7 @@ const PersonBlock: React.FC<{ photo?: string; role: string; name: string; sub: s
 );
 
 /** ④ 하단 투수·타자 바 — 점수·볼카운트는 왼쪽 위 점수판에만 표시 */
-const MatchupBar: React.FC<{ s: Live3DSnapshot; d: BroadcastData; offense: Live3DTeamLook; defense: Live3DTeamLook }> = ({ s, d, offense, defense }) => {
+const MatchupBar: React.FC<{ s: Live3DSnapshot; d: BroadcastData; offense: Live3DTeamLook; defense: Live3DTeamLook; pitchInfo?: PitchReadout | null }> = ({ s, d, offense, defense, pitchInfo }) => {
   const batterPhoto = d.batter ? [...d.lineups.away, ...d.lineups.home].find((e) => e.id === d.batter!.id)?.photo : undefined;
   return (
     <div className="absolute inset-x-0 bottom-0 pointer-events-none animate-[tvUp_.3s_ease-out]" data-testid="live3d-scorebug">
@@ -265,7 +279,7 @@ const MatchupBar: React.FC<{ s: Live3DSnapshot; d: BroadcastData; offense: Live3
         <PersonBlock photo={d.pitcher.photo} role="투수" name={d.pitcher.name} sub={`투구 수 ${s.pitcherPitchCount}, ERA ${d.pitcher.era}`} color={defense.primary} />
         {s.lastPitch && (
           <div className="hidden sm:flex items-center px-5 bg-[#061022]">
-            <PitchChip s={s} />
+            <PitchChip s={s} info={pitchInfo} />
           </div>
         )}
         <PersonBlock photo={batterPhoto} role={d.batter?.order ? `${d.batter.order}번` : '타자'} name={d.batter?.name ?? '-'} sub={d.batter ? `타율 ${d.batter.avg}` : ''} color={offense.primary} right />
@@ -373,7 +387,7 @@ const Fade: React.FC<{ show: boolean; className?: string; children: React.ReactN
 
 const KIND: Record<LiveBattedBall['kind'], string> = { ground: '땅볼', line: '라인드라이브', fly: '뜬공', popup: '내야 뜬공', bunt: '번트' };
 
-export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batted }) => {
+export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batted, pitchInfo }) => {
   const awayBat = s.half === 'top';
   const offense = awayBat ? s.away : s.home;
   const defense = awayBat ? s.home : s.away;
@@ -477,7 +491,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
       {!batted && !matchup && s.lastPitch && (
         <div className="sm:hidden absolute inset-x-0 bottom-[56px] flex justify-center pointer-events-none">
           <span className="px-3 py-1.5 rounded bg-[#061022]/90">
-            <PitchChip s={s} />
+            <PitchChip s={s} info={pitchInfo} />
           </span>
         </div>
       )}
@@ -503,7 +517,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
       )}
 
       <Fade show={showBar}>
-        <MatchupBar s={s} d={d} offense={offense} defense={defense} />
+        <MatchupBar s={s} d={d} offense={offense} defense={defense} pitchInfo={pitchInfo} />
       </Fade>
     </>
   );

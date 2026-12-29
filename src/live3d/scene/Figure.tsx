@@ -115,7 +115,8 @@ export const Figure: React.FC<FigureProps> = ({ member, team, isHome, shadows })
       const s = state.current;
       if (!s.pos) s.pos = _target.clone();
       const fresh = performance.now() - st.switchedAtMs < 650;
-      const lambda = fresh ? 7 : 28;
+      const quick = Math.max(1, st.step / Math.max(1e-3, dt));
+      const lambda = (fresh ? 7 : 28) * quick;
       s.pos.lerp(_target, 1 - Math.exp(-lambda * dt));
       if (s.pos.distanceTo(_target) > 25) s.pos.copy(_target);
       root.position.copy(s.pos);
@@ -147,7 +148,7 @@ export const Figure: React.FC<FigureProps> = ({ member, team, isHome, shadows })
       const prev = s.clip ? actions.get(s.clip) : null;
       if (next) {
         next.reset();
-        next.time = Math.max(0, Math.min(next.getClip().duration, t - c.since));
+        next.time = Math.min(next.getClip().duration, t - c.since - st.step);
         next.setEffectiveWeight(1);
         if (prev && prev !== next) {
           next.crossFadeFrom(prev, 0.18, false);
@@ -158,7 +159,7 @@ export const Figure: React.FC<FigureProps> = ({ member, team, isHome, shadows })
       s.since = c.since;
       built.bat.visible = BAT_CLIPS.has(c.clip);
     }
-    mixer.update(dt * st.rate);
+    mixer.update(st.step);
   });
 
   return <primitive object={built.root} />;

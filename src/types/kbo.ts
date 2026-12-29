@@ -1362,7 +1362,9 @@ export type PitchTypeName =
   | '스플리터'
   | '싱커'
   | '너클커브'
-  | '서클체인지업';
+  | '서클체인지업'
+  | '슬러브'
+  | '너클볼';
 
 export interface PitchGrade {
   name: PitchTypeName;

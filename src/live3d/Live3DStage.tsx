@@ -6,18 +6,18 @@
  * - 재생이 끝나면 onPlaybackState(false) 로 알려, 자동 중계가 다음 진행을 요청하도록 한다.
  */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BroadcastGraphics, type BroadcastData } from './BroadcastGraphics';
+import { BroadcastGraphics, type BroadcastData, type PitchReadout } from './BroadcastGraphics';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { planIdle, planPlayback } from './playbackPlanner';
-import { CameraDirector, Ball } from './scene/BallAndCamera';
+import { CameraDirector, Ball, PitchPath } from './scene/BallAndCamera';
 import { Crowd } from './scene/Crowd';
 import { Figure } from './scene/Figure';
 import { GlbFigure } from './scene/GlbFigure';
 import { disposeUniformTextures } from './scene/uniformMaterial';
 import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbAssets';
-import { PlaybackContext, type PlaybackState } from './scene/playbackState';
+import { PlaybackContext, playSpeed, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
 import { drawBigboard, drawSajikBoard, drawScoreboard, Stadium } from './scene/Stadium';
 import { Fireworks } from './scene/Fireworks';
@@ -103,6 +103,8 @@ interface Settings {
   lighting: Lighting;
   replay: boolean;
   showFps: boolean;
+  /** 투구 궤적 선 표시 */
+  pitchPath: boolean;
   /** 선수 모델: 3D 모델(GLB) / 간이 모델(절차적) */
   model: 'glb' | 'simple';
 }
@@ -118,6 +120,7 @@ function loadSettings(): Settings {
     lighting: 'auto',
     replay: true,
     showFps: false,
+    pitchPath: true,
     model: 'glb',
   };
   try {
@@ -375,6 +378,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     switchedAtMs: performance.now(),
     ballPos: null,
     actorPos: new Map(),
+    step: 0,
   });
   const [castKey, setCastKey] = useState(pbRef.current.script.key);
   // 화면 표시 상태(스코어 바·볼카운트·전광판·선수 이름): 재생 장면이 결과 순간(script.revealT)에 도달한 뒤에만 새 상태를 보여 줌
@@ -386,6 +390,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const revealedRef = useRef(false);
   /** 홈플레이트에 도착한 투구 id — 구속·투구 수 표시용 */
   const [arrivedPitchId, setArrivedPitchId] = useState<string | number | null>(null);
+  /** 도착한 투구의 회전수·위치 (표시용) */
+  const [pitchInfo, setPitchInfo] = useState<PitchReadout | null>(null);
+  /** '투구 다시보기'로 재생할 직전 투구 장면 */
+  const [lastPitchScene, setLastPitchScene] = useState<PlaybackScript | null>(null);
   const boardSnap = shown.snapshot;
   const hud = shown.hud;
   const revealBoard = useCallback(() => {
@@ -428,6 +436,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       const st = pbRef.current;
       st.script = script;
       st.t = 0;
+      st.step = 0;
       st.replay = Boolean(opts?.replay);
       st.switchedAtMs = performance.now();
       cursor.current = { sound: 0, caption: 0 };
@@ -539,8 +548,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     (st: PlaybackState, dt: number) => {
       const sc = st.script;
       st.excite = Math.max(0, st.excite - dt * 0.45);
+      st.step = 0;
       if (st.rate <= 0) return;
-      st.t += dt * st.rate * (st.replay ? 0.6 : 1);
+      st.step = dt * st.rate * playSpeed(st);
+      st.t += st.step;
       const c = cursor.current;
       while (c.sound < sc.sounds.length && sc.sounds[c.sound].t <= st.t) {
         const s = sc.sounds[c.sound];
@@ -561,7 +572,15 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       if (sc.battedBall && !st.replay && typeof sc.contactT === 'number' && st.t > sc.contactT + 0.3) {
         setShowBatted((cur) => (cur === sc.battedBall ? cur : sc.battedBall));
       }
-      if (typeof sc.pitchT === 'number' && st.t >= sc.pitchT && sc.pitch) setArrivedPitchId(sc.pitch.id);
+      if (typeof sc.pitchT === 'number' && st.t >= sc.pitchT && sc.pitch) {
+        const id = sc.pitch.id;
+        setArrivedPitchId(id);
+        const f = sc.pitchFlight;
+        if (f) {
+          setPitchInfo((cur) => (cur?.id === id ? cur : { id, rpm: f.rpm, zone: f.zone }));
+          setLastPitchScene((cur) => (cur === sc ? cur : sc));
+        }
+      }
       if (!st.replay && typeof sc.revealT === 'number' && st.t >= sc.revealT) revealBoard();
       if (busyRef.current && st.t >= sc.duration) {
         revealBoard();
@@ -898,6 +917,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
                 <Figure key={`${m.actorId}:${m.person?.id ?? ''}`} member={m} team={team} isHome={isHome} shadows={q.shadows} />
               );
             })}
+            {settings.pitchPath && <PitchPath />}
             <Ball trail={q.trail} shadows={q.shadows} model={glb?.ball ?? null} />
             <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} />
             <CameraDirector enabled={settings.camera !== 'free'} />
@@ -909,7 +929,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
 
       {/* ── 방송 그래픽: 스코어 버그 ── */}
       {tv ? (
-        <BroadcastGraphics snapshot={viewSnap} data={tv} batted={bb} playing={busy} />
+        <BroadcastGraphics snapshot={viewSnap} data={tv} batted={bb} playing={busy} pitchInfo={pitchInfo} />
       ) : (
       <div className="absolute left-2 top-2 pointer-events-none" data-testid="live3d-scorebug">
         <div className="flex items-stretch rounded-md overflow-hidden shadow-xl border border-white/15 text-white text-[12px] font-black bg-black/70 backdrop-blur-sm">
@@ -983,6 +1003,19 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             화면 설정
           </button>
         </div>
+        {lastPitchScene && !busy && !snapshot.isFinal && (
+          <button
+            type="button"
+            onClick={() => {
+              resumeScene();
+              start(lastPitchScene, { replay: true });
+            }}
+            className="px-2.5 py-1.5 rounded-md text-[12px] font-black bg-black/60 border border-white/15 text-slate-100 hover:bg-white/10 cursor-pointer"
+            data-testid="live3d-pitch-replay"
+          >
+            투구 다시보기
+          </button>
+        )}
         {panelOpen && (
           <div className="w-64 rounded-lg bg-[#0b1b36]/95 border border-white/15 p-3 space-y-2.5 text-[13px] text-slate-100 backdrop-blur">
             <label className="flex items-center justify-between gap-2">
@@ -1027,6 +1060,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={settings.replay} onChange={(e) => set('replay', e.target.checked)} className="accent-amber-400" /> 홈런·결정적 장면 리플레이
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" checked={settings.pitchPath} onChange={(e) => set('pitchPath', e.target.checked)} className="accent-amber-400" data-testid="live3d-pitch-path" /> 투구 궤적 표시
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={settings.showFps} onChange={(e) => set('showFps', e.target.checked)} className="accent-amber-400" /> FPS 표시
@@ -1083,7 +1119,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             </div>
           ) : lp ? (
             <div className="bg-black/70 rounded-md px-2 py-1 text-[11px] font-bold text-white" data-testid="live3d-pitchinfo">
-              {lp.pitchType} <span className="text-amber-300 text-[13px] font-black">{lp.velocityKmh}</span>km/h · {lp.label}
+              {lp.pitchType} <span className="text-amber-300 text-[13px] font-black">{lp.velocityKmh}</span>km/h{pitchInfo?.id === lp.id ? ` · ${pitchInfo.rpm.toLocaleString()} RPM · ${pitchInfo.zone}` : ''} · {lp.label}
             </div>
           ) : null}
           {hud.lastLog && <div className="max-w-full bg-black/55 rounded px-2 py-0.5 text-[10.5px] text-slate-100 truncate">{hud.lastLog}</div>}

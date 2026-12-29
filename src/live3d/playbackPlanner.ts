@@ -24,6 +24,7 @@ import {
   type FieldDimensions,
   type Vec3,
 } from './fieldGeometry';
+import { PLATE_Z, pitchZoneLabel, releasePoint, solvePitch, type PitcherTraits } from './pitchPhysics';
 import type {
   ActorKey,
   BallKey,
@@ -41,6 +42,10 @@ export const FIELD_POSITIONS = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'R
 const OUTFIELD = new Set(['LF', 'CF', 'RF']);
 
 const G = 9.8;
+/** 외야수가 담장 앞에서 멈추는 거리 (몸·뻗은 팔이 담장을 뚫지 않게) */
+const WALL_CLEAR_M = 1.5;
+/** 담장까지 굴러간 공이 멈추는 거리 (외야수가 담장 안쪽에서 집을 수 있게) */
+const WALL_BALL_M = 1.2;
 const RUN_SPEED = 7.4;
 /** 타자 스윙 시작 ~ 임팩트 (준비·앞발 디딤 포함) */
 const SWING_LEAD = 0.61;
@@ -101,6 +106,7 @@ class Timeline {
   end = 0;
   /** 투수가 공을 쥐고 있는 구간 (투구 동작 중 손·글러브를 따라감) */
   pitchHold: PlaybackScript['pitchHold'] = null;
+  pitchFlight: PlaybackScript['pitchFlight'] = null;
 
   key(id: string, k: ActorKey): void {
     const arr = this.actors.get(id) ?? [];
@@ -205,55 +211,56 @@ function runBases(
 
 // ─────────────────────────── Pitch ───────────────────────────
 
-const BREAK: Record<string, { h: number; v: number }> = {
-  포심: { h: -0.12, v: 0.18 },
-  투심: { h: -0.32, v: -0.05 },
-  싱커: { h: -0.34, v: -0.14 },
-  커터: { h: 0.22, v: 0.02 },
-  슬라이더: { h: 0.5, v: -0.22 },
-  스위퍼: { h: 0.85, v: -0.12 },
-  커브: { h: 0.32, v: -0.95 },
-  너클커브: { h: 0.2, v: -0.85 },
-  체인지업: { h: -0.36, v: -0.4 },
-  서클체인지업: { h: -0.46, v: -0.44 },
-  포크볼: { h: -0.08, v: -0.75 },
-  스플리터: { h: -0.12, v: -0.62 },
-};
-
 export function pitchPlateTarget(p: LivePitch): Vec3 {
-  // 엔진 x 는 중견수 카메라 기준(화면 오른쪽 = 3루 쪽 = -X)
-  return [-p.x * 0.24, 0.78 + p.y * 0.31, -0.1];
+  // 엔진 x: - 가 우타자 몸쪽 (문자중계와 같은 기준) = 3루 쪽 = -X
+  return [p.x * 0.24, 0.78 + p.y * 0.31, PLATE_Z];
 }
 
-export function pitchReleasePoint(throws: Hand): Vec3 {
-  return [throws === 'R' ? -0.62 : 0.62, 1.88, -MOUND_DISTANCE_M + 1.55];
+/** 포수가 공을 받는 면 (홈플레이트 뒤) */
+const MITT_Z = 1.0;
+
+function traitsOf(pitcher: Live3DPerson | null | undefined, throws: Hand, fatigue: number | undefined): PitcherTraits {
+  return { throws, armSlot: pitcher?.armSlot, grades: pitcher?.pitching?.grades, movement: pitcher?.pitching?.movement, control: pitcher?.pitching?.control, fatigue };
 }
 
-export function pitchFlightTime(veloKmh: number): number {
-  const v = (clamp(veloKmh, 70, 170) / 3.6) * 0.92;
-  return (MOUND_DISTANCE_M - 1.55) / v;
+/** 투구 비행: 릴리스(tR) → 홈플레이트(tA) → 포수 미트. 반환: 홈플레이트 도착 시각 */
+function pushPitchPath(tl: Timeline, p: LivePitch, traits: PitcherTraits, tR: number, batSide: Hand): number {
+  const R = releasePoint(traits);
+  const target = pitchPlateTarget(p);
+  const f = solvePitch({ pitchType: p.pitchType, velocityKmh: p.velocityKmh, from: R, target, traits, id: p.id });
+  const tA = tR + f.duration;
+  tl.pitchHold = { actorId: 'F:P', t0: 0, tRelease: tR };
+  tl.ballHold(R, 0, tR - 0.02);
+  for (const k of f.path) tl.ball.push({ t: tR + k.t, pos: k.pos });
+  const cm = (m: number) => Math.round(m * 100);
+  tl.pitchFlight = {
+    tRelease: tR,
+    tPlate: tA,
+    tMitt: null,
+    mitt: null,
+    contact: false,
+    release: R,
+    target,
+    traits,
+    rpm: f.spin.rpm,
+    spinAxis: f.spin.axis,
+    zone: pitchZoneLabel(p.x, p.y, batSide),
+    horizontalCm: cm(f.horizontal),
+    inducedCm: cm(f.induced),
+    dropCm: cm(f.drop),
+  };
+  return tA;
 }
 
-/** 투구 궤적 (2차 베지어 · 구종별 무브먼트). release → plate */
-function pushPitchPath(tl: Timeline, p: LivePitch, throws: Hand, tR: number, tA: number): void {
-  const R = pitchReleasePoint(throws);
-  const P = pitchPlateTarget(p);
-  const br = BREAK[p.pitchType] ?? { h: 0, v: 0 };
-  // 좌투는 좌우 무브먼트 방향 반대 (글러브 쪽 = 우투 기준 +X)
-  const hSign = throws === 'R' ? 1 : -1;
-  const mid = lerp3(R, P, 0.5);
-  const C: Vec3 = [mid[0] - br.h * hSign * 0.9, mid[1] - br.v * 0.9 + 0.12, mid[2]];
-  const n = 14;
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    const a = (1 - u) * (1 - u);
-    const b = 2 * u * (1 - u);
-    const c = u * u;
-    tl.ball.push({
-      t: tR + (tA - tR) * u,
-      pos: [a * R[0] + b * C[0] + c * P[0], a * R[1] + b * C[1] + c * P[1], a * R[2] + b * C[2] + c * P[2]],
-    });
-  }
+/** 홈플레이트를 지난 공이 그대로 날아가 미트에 들어가는 지점·시각 */
+function mittPoint(tl: Timeline, tA: number): { pos: Vec3; t: number } {
+  const n = tl.ball.length;
+  const b = tl.ball[n - 1];
+  const a = tl.ball[Math.max(0, n - 3)];
+  const dt = Math.max(1e-3, b.t - a.t);
+  const v: Vec3 = [(b.pos[0] - a.pos[0]) / dt, (b.pos[1] - a.pos[1]) / dt, (b.pos[2] - a.pos[2]) / dt];
+  const T = (MITT_Z - b.pos[2]) / Math.max(15, v[2]);
+  return { pos: [b.pos[0] + v[0] * T, Math.max(0.16, b.pos[1] + v[1] * T - (G * T * T) / 2), MITT_Z], t: tA + T };
 }
 
 // ─────────────────────────── Cast / idle layout ───────────────────────────
@@ -344,6 +351,7 @@ function finalize(
     sounds: [...tl.sounds].sort((a, b) => a.t - b.t),
     caption: tl.caption,
     pitchHold: tl.pitchHold,
+    pitchFlight: tl.pitchFlight,
     ...extras,
     // 결과 공개는 늦어도 장면이 끝나기 전에
     revealT: typeof extras.revealT === 'number' ? Math.min(extras.revealT, duration - 0.1) : null,
@@ -615,11 +623,8 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   if (newPitch) {
     tl.key('F:P', { t: 0, clip: runnersOnBefore ? 'pitch_stretch' : 'pitch_windup' });
     tl.key('F:P', { t: tR + 0.05, clip: 'pitch_follow' });
-    tA = tR + pitchFlightTime(newPitch.velocityKmh);
     // 릴리스 전: 공이 투수 글러브 → 던지는 손을 따라감 (pitchHold · 손 위치를 모르면 릴리스까지 숨김)
-    tl.ballHold(pitchReleasePoint(pitcherThrows), 0, tR - 0.02);
-    tl.pitchHold = { actorId: 'F:P', t0: 0, tRelease: tR };
-    pushPitchPath(tl, newPitch, pitcherThrows, tR, tA);
+    tA = pushPitchPath(tl, newPitch, traitsOf(pitcher, pitcherThrows, prev.pitcherFatigue ?? next.pitcherFatigue), tR, batSide);
   } else {
     tR = 0.2;
     tA = 0.4;
@@ -714,6 +719,7 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   if (batterId) {
     const swingClip: ClipName = isBuntSwing ? 'bunt' : 'swing';
     tl.key(batterId, { t: isBuntSwing ? 0.4 : Math.max(0, tC - SWING_LEAD), clip: swingClip });
+    if (tl.pitchFlight) tl.pitchFlight.contact = !isBuntSwing;
   }
   tl.sound(tC, 'bat', bb.outcome === 'hr' ? 1.15 : isBuntSwing ? 0.35 : 0.9);
   // 타격 지점 = 투구가 도착한 지점 (공이 순간이동하지 않게 · 투구가 없는 플레이는 기본 지점)
@@ -814,6 +820,8 @@ export function planPlayback({ prev, next }: PlanInput): PlaybackScript | null {
   }, Math.min(endT, result.settleT + 14));
 }
 
+const OFFSPEED = new Set<string>(['체인지업', '서클체인지업', '포크볼', '스플리터', '커브', '너클커브', '슬러브', '너클볼']);
+
 function finishPitchOnly(
   tl: Timeline,
   ctx: Ctx,
@@ -823,16 +831,17 @@ function finishPitchOnly(
   rand: () => number,
   terminal = false
 ): void {
-  const mitt: Vec3 = [pitchPlateTarget(p)[0], pitchPlateTarget(p)[1], 1.0];
   const res = p.result;
   if (batterId) {
-    if (res === 'swinging_strike') tl.key(batterId, { t: Math.max(0, tA - SWING_LEAD), clip: 'swing_miss' });
+    // 느린 공에 헛스윙: 타이밍이 조금 빨라 배트가 먼저 지나감
+    if (res === 'swinging_strike') tl.key(batterId, { t: Math.max(0, tA - SWING_LEAD - (OFFSPEED.has(p.pitchType) ? 0.07 : 0)), clip: 'swing_miss' });
     else if (res === 'foul') tl.key(batterId, { t: Math.max(0, tA - SWING_LEAD), clip: 'swing' });
     else if (res === 'bunt_foul') tl.key(batterId, { t: 0.5, clip: 'bunt' });
     else if (res === 'ball' && rand() < 0.25) tl.key(batterId, { t: tA - 0.12, clip: 'check_swing' });
     tl.key(batterId, { t: tA + 0.9, clip: 'bat_stance' });
   }
   if (res === 'foul' || res === 'bunt_foul') {
+    if (tl.pitchFlight) tl.pitchFlight.contact = res === 'foul';
     tl.sound(tA, 'bat', res === 'foul' ? 0.55 : 0.3);
     if (res === 'foul') tl.sound(tA + 0.35, 'ooh', 0.7); // 관중 '오~'
     const left = rand() < 0.5;
@@ -858,9 +867,11 @@ function finishPitchOnly(
     return;
   }
   // 포수 미트
-  tl.ballLine(pitchPlateTarget(p), mitt, tA, tA + 0.03);
-  tl.ballHold(mitt, tA + 0.03, tA + 0.6);
-  tl.sound(tA, 'mitt', res === 'ball' ? 0.6 : 0.9);
+  const mitt = mittPoint(tl, tA);
+  tl.ballLine(pitchPlateTarget(p), mitt.pos, tA, mitt.t);
+  tl.ballHold(mitt.pos, mitt.t, tA + 0.6);
+  if (tl.pitchFlight) Object.assign(tl.pitchFlight, { tMitt: mitt.t, mitt: mitt.pos });
+  tl.sound(mitt.t, 'mitt', res === 'ball' ? 0.6 : 0.9);
   if (res === 'called_strike' || (terminal && res === 'swinging_strike')) {
     tl.key('U:HP', { t: tA + 0.25, clip: 'umpire_call' });
     tl.key('U:HP', { t: tA + 1.3, clip: 'umpire_stance' });
@@ -915,7 +926,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     // 외야수: 담장까지 따라갔다가 포기
     const of = OUTFIELD.has(primary) ? primary : nearestOutfielder(spray);
     const ofHome = fielderHome(of, ctx.prev.alignment, dims);
-    const wall = polarToField(spray, fence - 1.2);
+    const wall = polarToField(spray, fence - WALL_CLEAR_M);
     tl.move(`F:${of}`, ofHome, wall, tC + 0.25, tC + T - 0.4, 'run', 'idle', land);
     res.flightT = T;
     res.overFence = true;
@@ -1094,7 +1105,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     //  — 내야 바로 뒤에 공이 멈춰 내야수 옆에서 외야수를 기다리는 장면 방지
     const ofDepth = Math.hypot(ofHome[0], ofHome[2]);
     //  (장타는 담장 앞까지 · 어떤 경우에도 뒤로 굴러가지 않게)
-    const stopD = bb.outcome === 'hit2' || bb.outcome === 'hit3' ? Math.max(landD, fenceH - 1.0) : Math.max(landD + 0.5, Math.min(fenceH - 6, Math.max(landD + 4, landD + (ofDepth - landD) * 0.5)));
+    const stopD = bb.outcome === 'hit2' || bb.outcome === 'hit3' ? Math.max(landD, fenceH - WALL_BALL_M) : Math.max(landD + 0.5, Math.min(fenceH - 6, Math.max(landD + 4, landD + (ofDepth - landD) * 0.5)));
     ballStop = polarToField(hitSpray, stopD, 0.12);
     rollT = clamp((stopD - landD) / 7, 0.4, 3.2);
     pushGroundPath(tl, land, ballStop, tC + T, rollT, 1, 0.15);
@@ -1128,7 +1139,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     // 바운드 후 굴러감 (장타는 담장까지)
     const rollTo =
       bb.outcome === 'hit2' || bb.outcome === 'hit3'
-        ? polarToField(hitSpray, fenceH - 1.0, 0.12)
+        ? polarToField(hitSpray, fenceH - WALL_BALL_M, 0.12)
         : polarToField(hitSpray, landD + 6, 0.12);
     rollT = clamp(dist2D(land, rollTo) / 9, 0.5, 2.6);
     pushGroundPath(tl, land, rollTo, tC + T, rollT, 2, 1.1);
@@ -1138,7 +1149,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   const ballStopT = tC + T + rollT;
   // 외야수: 공이 멈춘 뒤 도착 (공중 포구 불가)
   const ofArrive = Math.max(ballStopT + (bb.outcome === 'hit3' ? 0.9 : 0.35), tC + 0.3 + dist2D(ofHome, ballStop) / 8.2);
-  tl.move(ofId, ofHome, add(ballStop, [0, 0, 0.6]), tC + 0.25, ofArrive, 'run', 'catch_ground', ballStop);
+  tl.move(ofId, ofHome, polarToField(hitSpray, Math.hypot(ballStop[0], ballStop[2]) - 0.65), tC + 0.25, ofArrive, 'run', 'catch_ground', ballStop);
   tl.ballHold(withY(ballStop, 0.15), ballStopT, ofArrive);
   tl.cam(tC + 0.1, landD < 45 && bb.kind === 'ground' ? 'infield' : 'outfield', 'ball');
   // 내야로 송구 (타자의 진루 베이스 다음)
@@ -1193,7 +1204,7 @@ function moveRunnersByDiff(tl: Timeline, prev: Live3DSnapshot, next: Live3DSnaps
       const cover = coverForBase(target, 'C');
       const bp = target === 4 ? ([0, 0, 0.5] as Vec3) : basePosition(target);
       tl.move(`F:${cover}`, fielderHome(cover, prev.alignment, prev.stadium.dims), bp, t0 + 0.25, arr - 0.3, 'run', 'tag');
-      if (throwFromPitch) tl.ballLine(pitchReleasePoint(pitcherThrows), [0, 1, 0.9], t0 + 0.85, t0 + 1.3);
+      if (throwFromPitch) tl.ballLine(releasePoint({ throws: pitcherThrows }), [0, 1, 0.9], t0 + 0.85, t0 + 1.3);
       throwBall(tl, 'F:C', [0, 0, 1.2], `F:${cover}`, bp, Math.max(t0 + 1.4, arr - 0.55), 34);
       endT = Math.max(endT, arr + 0.6);
     } else {

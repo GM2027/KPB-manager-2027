@@ -11,6 +11,7 @@ import { getPlayerSeasonBatterStats, getPlayerSeasonPitcherStats } from '../engi
 import type { Player } from '../types/kbo';
 import { getActiveExpansionProfile } from '../utils/expansionClubRegistry';
 import {
+  CHANGWON_PARK_DIMENSIONS,
   GOCHEOK_SKYDOME_DIMENSIONS,
   HANBAT_STADIUM_DIMENSIONS,
   JAMSIL_DIMENSIONS,
@@ -60,6 +61,20 @@ export function foreignBody(p: Player): Live3DBody | undefined {
   return 'foreign_b';
 }
 
+/** 투구 궤적에 쓰는 구종 능력·무브먼트·제구 (읽기 전용) */
+function pitchingTraits(p: Player): Live3DPerson['pitching'] {
+  const o = p.ootpRatings?.pitching;
+  const grades: Record<string, number> = {};
+  for (const x of p.pitchRepertoire?.pitches ?? []) if (Number.isFinite(x.grade)) grades[x.name] = x.grade;
+  for (const x of o?.pitches ?? []) if (Number.isFinite(x.cur)) grades[x.name] = x.cur;
+  return { grades, movement: o?.movement?.cur ?? p.pitchRepertoire?.breakingSharpness, control: o?.control?.cur ?? p.pitchRepertoire?.command };
+}
+
+/** 투수 피로 0~1 — 엔진의 구속 저하와 같은 기준(선발 85구·불펜 22구부터 70구에 걸쳐) */
+export function pitcherFatigue(pitchCount: number, isStarter: boolean): number {
+  return Math.min(1, Math.max(0, pitchCount - (isStarter ? 85 : 22)) / 70);
+}
+
 export function toPerson(p: Player | null | undefined): Live3DPerson | null {
   if (!p) return null;
   return {
@@ -70,6 +85,7 @@ export function toPerson(p: Player | null | undefined): Live3DPerson | null {
     bats: batsHand(p),
     armSlot: p.role === '투수' ? getPitcherArmSlot(p) || undefined : undefined,
     body: foreignBody(p),
+    pitching: p.role === '투수' ? pitchingTraits(p) : undefined,
   };
 }
 
@@ -134,6 +150,7 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   const landersField = !isDome && (n.includes('랜더스필드') || n.includes('문학') || n.includes('인천'));
   const sajik = !isDome && (n.includes('사직야구장') || n.includes('사직'));
   const gocheok = n.includes('고척');
+  const changwon = !isDome && (n.includes('창원NC') || n.includes('창원엔씨') || n.includes('창원랩터스'));
   // 에디터·구장관리에서 구장명을 자유 수정해도 제2구장·중립 구장이 아니면 StadiumShell과 동일한 홈 구단 3D 실측 규격 유지
   const isSecondaryOrNeutral = /(제2|포항|울산|청주|군산|중립|올스타)/.test(n);
   const fallbackByTeam = !isSecondaryOrNeutral
@@ -153,7 +170,9 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
                   ? KT_WIZ_PARK_DIMENSIONS
                   : !isDome && g.homeTeam === 'KIA'
                     ? KIA_CHAMPIONS_FIELD_DIMENSIONS
-                    : null
+                    : !isDome && g.homeTeam === 'NC'
+                      ? CHANGWON_PARK_DIMENSIONS
+                      : null
     : null;
   const dims = gocheok
     ? GOCHEOK_SKYDOME_DIMENSIONS
@@ -171,7 +190,9 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
         ? KT_WIZ_PARK_DIMENSIONS
         : championsField
           ? KIA_CHAMPIONS_FIELD_DIMENSIONS
-          : fallbackByTeam ?? resolveFieldDimensions(fenceProfile);
+          : changwon
+            ? CHANGWON_PARK_DIMENSIONS
+            : fallbackByTeam ?? resolveFieldDimensions(fenceProfile);
   const value = { name: stadiumName, isDome, capacity, occupancy, dims, season };
   stadiumCache = { key, value };
   return value;
@@ -240,6 +261,7 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
     batter: g.phase === 'HALF_END' || g.isFinal ? null : toPerson(g.currentBatterSlot?.player),
     bases: [runner(g.base1), runner(g.base2), runner(g.base3)],
     pitcherPitchCount: g.currentPitcher?.line?.PC ?? 0,
+    pitcherFatigue: pitcherFatigue(g.currentPitcher?.line?.PC ?? 0, g.currentPitcher?.line?.GS === 1),
     boardInfo: {
       pitcher,
       batterLine: batterLine(batterPlayer, Boolean(g.input.isPostseason)),

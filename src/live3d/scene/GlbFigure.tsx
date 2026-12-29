@@ -111,6 +111,8 @@ const _dir = new THREE.Vector3();
 
 /** 달리기 모션 1주기(0.63s)가 실제 속도 약 6m/s 에 해당 — 이동 속도에 맞춰 재생 속도 조절(발 미끄러짐 감소) */
 const RUN_REF_SPEED = 6;
+/** 임팩트 앞뒤로 배트를 공에 맞추는 시간 (초) */
+const CONTACT_WINDOW = 0.1;
 const BOTTOM_GRIP_Y = -0.4; // 배트 고정 공간: 윗손 손바닥 -0.31, 아랫손 손바닥 -0.40 (m)
 
 /**
@@ -236,8 +238,14 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     const role = member.role;
     const isCatcher = member.side === 'defense' && role === 'C';
     const isPlateUmp = member.side === 'umpire' && member.actorId === 'U:HP';
-    const helmet = member.side === 'offense' ? attach(assets.helmet, 'Head', [0.006, 1.625, -0.035], mirrored, 'helmet') : null;
-    // 모자는 수비·심판, 헬멧은 공격 (둘 다 머리 뼈에 고정). 헬멧을 못 불러오면 모자를 그대로 씀
+    // 포수는 챙을 뒤로 돌린 헬멧 위에 마스크를 쓴다 (타자·주자는 챙이 앞)
+    const helmet =
+      member.side === 'offense'
+        ? attach(assets.helmet, 'Head', [0.006, 1.625, -0.035], mirrored, 'helmet')
+        : isCatcher
+          ? attach(assets.helmet, 'Head', [0.002, 1.632, -0.098], false, 'helmet', Math.PI, 0.22)
+          : null;
+    // 모자는 야수·심판, 헬멧은 공격·포수 (둘 다 머리 뼈에 고정). 헬멧을 못 불러오면 모자를 그대로 씀
     if (modular) {
       const cap = model.getObjectByName('Cap');
       const scalp = model.getObjectByName('Scalp');
@@ -249,8 +257,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       for (const g of [
         attach(assets.catcherMask, 'Head', [0.004, 1.59, 0.045], false, 'mask'),
         attach(assets.chestProtector, 'Spine1', [0, 1.13, 0.045], false, 'chest'),
-        isCatcher ? attach(assets.legGuard, 'LeftLeg', [0.18, 0.33, 0.035], false, 'legL') : null,
-        isCatcher ? attach(assets.legGuard, 'RightLeg', [-0.175, 0.33, 0.035], true, 'legR') : null,
+        isCatcher ? attach(assets.legGuard?.left ?? null, 'LeftLeg', [0.18, 0.33, 0.035], false, 'legL') : null,
+        isCatcher ? attach(assets.legGuard?.right ?? null, 'RightLeg', [-0.175, 0.33, 0.035], false, 'legR') : null,
       ])
         if (g) gear.push(g);
     }
@@ -410,20 +418,22 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       _target.set(p[0], p[1], p[2]);
       if (!s.pos) s.pos = _target.clone();
       const fresh = performance.now() - st.switchedAtMs < 650;
-      s.pos.lerp(_target, 1 - Math.exp(-(fresh ? 7 : 28) * dt));
+      // 빠른 배속에서는 그만큼 빨리 따라붙어 공과 어긋나지 않게
+      const quick = Math.max(1, st.step / Math.max(1e-3, dt));
+      s.pos.lerp(_target, 1 - Math.exp(-(fresh ? 7 : 28) * quick * dt));
       if (s.pos.distanceTo(_target) > 25) s.pos.copy(_target);
       root.position.copy(s.pos);
       st.actorPos.set(member.actorId, [s.pos.x, s.pos.y, s.pos.z]);
       let desiredYaw = s.yaw;
       const lookAt = sampleLook(track.keys, t);
       const moving = s.lastTarget ? _target.distanceTo(s.lastTarget) / Math.max(1e-3, dt) : 0;
-      s.speed += (moving / Math.max(0.25, st.rate) - s.speed) * (1 - Math.exp(-6 * dt));
+      s.speed += (moving / Math.max(0.15, st.step / Math.max(1e-3, dt)) - s.speed) * (1 - Math.exp(-6 * dt));
       if (moving > 1.2 && s.lastTarget) desiredYaw = Math.atan2(_target.x - s.lastTarget.x, _target.z - s.lastTarget.z);
       else if (lookAt) desiredYaw = Math.atan2(lookAt[0] - _target.x, lookAt[2] - _target.z);
       let dy = desiredYaw - s.yaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
-      s.yaw += dy * (1 - Math.exp(-10 * dt));
+      s.yaw += dy * (1 - Math.exp(-10 * quick * dt));
       root.rotation.y = s.yaw;
       s.lastTarget = s.lastTarget ? s.lastTarget.copy(_target) : _target.clone();
     }
@@ -438,7 +448,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       if (next && !keepPlaying) {
         const prev = s.action;
         next.action.reset();
-        next.action.time = Math.max(0, Math.min(next.action.getClip().duration, next.offset + (t - c.since) * next.action.timeScale));
+        // (바로 아래 mixer.update 가 이번 프레임 몫을 더하므로 그만큼 뺀 시각에서 시작)
+        next.action.time = Math.min(next.action.getClip().duration, next.offset + (t - c.since - st.step) * next.action.timeScale);
         next.action.setEffectiveWeight(1);
         if (prev && prev !== next.action) next.action.crossFadeFrom(prev, 0.26, false);
         next.action.play();
@@ -455,7 +466,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     if (s.action && cm?.motion === 'run') {
       s.action.timeScale = THREE.MathUtils.clamp(s.speed / RUN_REF_SPEED, 0.55, 1.45);
     }
-    mixer.update(dt * st.rate);
+    mixer.update(st.step);
 
     // 서 있는 자세(idle)에서는 손목을 곧게 폄 (자연스럽게 0.4초에 걸쳐)
     s.wrist = THREE.MathUtils.clamp(s.wrist + (s.clip === 'idle' ? dt : -dt) / 0.4, 0, 1);
@@ -506,6 +517,24 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
         _Q.premultiply(_q1);
         _P.copy(_a).addScaledVector(_b, half);
       }
+      // 맞히는 스윙: 임팩트 앞뒤 짧은 순간 배트를 공이 지나가는 지점으로 살짝 맞춤
+      const pf = st.script.pitchFlight;
+      if (pf?.contact && t > pf.tPlate - CONTACT_WINDOW && t < pf.tPlate + CONTACT_WINDOW) {
+        let w = 1 - Math.abs(t - pf.tPlate) / CONTACT_WINDOW;
+        _dir.copy(_Y).applyQuaternion(_Q);
+        const half = 0.31 * _Sc.y;
+        _a.copy(_P).addScaledVector(_dir, -half);
+        _b.set(pf.target[0], pf.target[1], pf.target[2]).sub(_a).normalize();
+        const ang = _dir.angleTo(_b);
+        // 이미 크게 돌아간 뒤에는 억지로 끌어오지 않음
+        w *= 1 - THREE.MathUtils.smoothstep(ang, 1, 1.9);
+        if (w > 0) {
+          _q1.setFromUnitVectors(_dir, _b);
+          _Q.premultiply(_q2.identity().slerp(_q1, w * w * (3 - 2 * w)));
+          _dir.copy(_Y).applyQuaternion(_Q);
+          _P.copy(_a).addScaledVector(_dir, half);
+        }
+      }
       _M.compose(_P, _Q, _Sc);
       built.bat.matrix.copy(_Mi.copy(th.matrixWorld).invert().multiply(_M));
       built.bat.matrixWorldNeedsUpdate = true;
@@ -523,6 +552,23 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       hand.getWorldPosition(_W);
       target.sub(_W.clone().sub(_E).normalize().multiplyScalar(0.06));
       solveArmIK(arm, fore, hand, target, s.grip);
+    }
+
+    // 포수: 공이 들어오는 자리로 미트를 뻗어 받음
+    const pf = st.script.pitchFlight;
+    if (pf && pf.tMitt !== null && pf.mitt && member.role === 'C' && member.side === 'defense' && built.glove && arm && fore && hand) {
+      const reach = THREE.MathUtils.smoothstep(t, pf.tPlate - 0.3, pf.tMitt) * (1 - THREE.MathUtils.smoothstep(t, pf.tMitt + 0.45, pf.tMitt + 0.8));
+      if (reach > 0.01) {
+        // 팔이 돌면 글러브 방향도 바뀌므로 두 번 맞춤
+        for (let i = 0; i < 2; i++) {
+          root.updateMatrixWorld(true);
+          built.glove.getWorldPosition(_P);
+          hand.getWorldPosition(_W);
+          const to = new THREE.Vector3(pf.mitt[0], pf.mitt[1], pf.mitt[2]).sub(_P).add(_W);
+          solveArmIK(arm, fore, hand, to, i ? 1 : reach);
+          if (reach < 0.999) break;
+        }
+      }
     }
   });
 

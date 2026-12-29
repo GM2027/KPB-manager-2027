@@ -5,6 +5,7 @@
  */
 import type { LiveBanner, LiveBattedBall, LiveHalf, LivePhase, LivePickoff, LivePitch, LivePlayFlash } from '../engine/liveGameEngine';
 import type { FieldDimensions, Vec3 } from './fieldGeometry';
+import type { PitcherTraits } from './pitchPhysics';
 
 export type Hand = 'L' | 'R';
 
@@ -18,6 +19,8 @@ export interface Live3DPerson {
   armSlot?: string;
   /** 3D 체형 모델 (외국인 선수 전용 모델 · 없으면 기본 선수 모델) */
   body?: Live3DBody;
+  /** 투구 궤적용 능력치 (투수만 · 표시 전용) */
+  pitching?: { grades: Record<string, number>; movement?: number; control?: number };
 }
 
 /** 전광판 타순 한 줄 (표시 전용) */
@@ -60,6 +63,8 @@ export interface Live3DSnapshot {
   /** 1·2·3루 주자 (없으면 null) */
   bases: [Live3DPerson | null, Live3DPerson | null, Live3DPerson | null];
   pitcherPitchCount: number;
+  /** 투수 피로 0(싱싱함) ~ 1(지침) — 투구 궤적 표시용 */
+  pitcherFatigue?: number;
   /** 전광판(빅보드) 표시용 선수 정보 — 시즌 성적 문자열 (읽기 전용 · 없으면 표시 생략) */
   boardInfo?: {
     pitcher: Live3DPerson | null;
@@ -173,6 +178,29 @@ export interface CastMember {
   role: string;
 }
 
+export interface PitchFlightInfo {
+  tRelease: number;
+  tPlate: number;
+  /** 포수 미트에 들어가는 시각 (타격이면 null) */
+  tMitt: number | null;
+  /** 미트가 공을 받는 위치 */
+  mitt: Vec3 | null;
+  /** 배트에 맞는 투구 (배트를 공에 맞춤) */
+  contact: boolean;
+  release: Vec3;
+  target: Vec3;
+  traits: PitcherTraits;
+  rpm: number;
+  /** 회전축 (단위 벡터) */
+  spinAxis: Vec3;
+  /** '몸쪽 낮게' */
+  zone: string;
+  /** 회전이 만든 변화 (cm) · 던지는 팔 쪽 +, 위 + */
+  horizontalCm: number;
+  inducedCm: number;
+  dropCm: number;
+}
+
 export interface PlaybackScript {
   key: string;
   duration: number;
@@ -204,4 +232,6 @@ export interface PlaybackScript {
   revealT?: number | null;
   /** 투구 전 공을 투수가 쥐고 있는 구간 (글러브 → 던지는 손 → 릴리스) — 없으면 공 궤적 키 그대로 */
   pitchHold?: { actorId: string; t0: number; tRelease: number } | null;
+  /** 투구 비행 정보 (궤적 선·회전수 표시 · 실제 손 위치에서 다시 계산할 때 사용) */
+  pitchFlight?: PitchFlightInfo | null;
 }

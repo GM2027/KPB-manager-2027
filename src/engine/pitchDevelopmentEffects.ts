@@ -17,6 +17,8 @@ export const PITCH_VELO_OFFSET: Record<PitchTypeName, number> = {
   서클체인지업: -15,
   포크볼: -11,
   스플리터: -9,
+  슬러브: -17,
+  너클볼: -32,
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

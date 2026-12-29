@@ -204,6 +204,9 @@ const PITCH_SPEC: Record<PitchTypeName, { slot: Partial<Record<ArmSlot, number>>
   서클체인지업: { slot: { 쓰리쿼터: 5, 사이드암: 6, 언더핸드: 6 }, velo: 0, control: 0.8, ease: -3, similar: ['체인지업', '싱커'] },
   포크볼: { slot: { 오버핸드: 10, 쓰리쿼터: 2, 사이드암: -14, 언더핸드: -20 }, velo: 0.5, control: 0.3, ease: -2, similar: ['스플리터', '체인지업'] },
   스플리터: { slot: { 오버핸드: 8, 쓰리쿼터: 4, 사이드암: -12, 언더핸드: -18 }, velo: 0.8, control: 0.4, ease: -4, similar: ['포크볼'] },
+  // 에디터에서만 지정 (개발 목록 ALL_DEV_PITCHES 에는 넣지 않음)
+  슬러브: { slot: { 쓰리쿼터: 4, 사이드암: 6 }, velo: 0.1, control: 0.3, ease: 0, similar: ['슬라이더', '커브'] },
+  너클볼: { slot: {}, velo: 0, control: 0.8, ease: -20, similar: [] },
 };
 
 export interface DevAssessment {

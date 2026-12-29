@@ -90,7 +90,8 @@ export interface GlbAssets {
   helmet: THREE.Object3D | null;
   catcherMask: THREE.Object3D | null;
   chestProtector: THREE.Object3D | null;
-  legGuard: THREE.Object3D | null;
+  /** 다리 보호대 (왼다리 · 오른다리 1개씩) */
+  legGuard: { left: THREE.Object3D; right: THREE.Object3D } | null;
   /** 그라운드 — 베이스·홈플레이트·투수판 (실측 크기, 윗면 y=0 기준) */
   field: { base: THREE.Object3D | null; homePlate: THREE.Object3D | null; rubber: THREE.Object3D | null };
 }
@@ -362,6 +363,42 @@ function computeBatGrip(template: THREE.Object3D, idleClip: THREE.AnimationClip 
 }
 
 /** 장비 GLB 를 지정 크기(긴 축)로 맞춘 그룹으로 감싼다. 배트는 굵은 쪽(배럴)이 +Y 가 되게 맞춤 */
+/** 좌우 한 쌍이 한 메시로 된 보호대에서 한쪽만 떼어 냄 (side: +1 = 입은 사람 왼다리, -1 = 오른다리) */
+function sideOfPair(scene: THREE.Object3D, side: 1 | -1): THREE.Object3D {
+  const half = scene.clone(true);
+  half.updateMatrixWorld(true);
+  half.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const src = m.geometry.index ? m.geometry : m.geometry.clone();
+    const pos = src.getAttribute('position');
+    const n = src.index ? src.index.count : pos.count;
+    const at = (i: number) => (src.index ? src.index.getX(i) : i);
+    const mid = (src.boundingBox ?? (src.computeBoundingBox(), src.boundingBox!)).getCenter(new THREE.Vector3()).x;
+    // 쓰는 정점만 추려 새 메시로 (잘려 나간 쪽은 남기지 않음)
+    const remap = new Map<number, number>();
+    const idx: number[] = [];
+    for (let t = 0; t < n; t += 3) {
+      const v = [at(t), at(t + 1), at(t + 2)];
+      if (((pos.getX(v[0]) + pos.getX(v[1]) + pos.getX(v[2])) / 3 - mid) * side <= 0) continue;
+      for (const i of v) {
+        if (!remap.has(i)) remap.set(i, remap.size);
+        idx.push(remap.get(i)!);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    for (const name of Object.keys(src.attributes)) {
+      const a = src.getAttribute(name);
+      const out = new Float32Array(remap.size * a.itemSize);
+      for (const [from, to] of remap) for (let k = 0; k < a.itemSize; k++) out[to * a.itemSize + k] = a.getComponent(from, k);
+      g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+    }
+    g.setIndex(idx);
+    m.geometry = g;
+  });
+  return normalizeEquipment(half, 0.5, 'gear');
+}
+
 function normalizeEquipment(scene: THREE.Object3D, size: number, kind: 'bat' | 'glove' | 'ball' | 'gear'): THREE.Object3D {
   const box = new THREE.Box3().setFromObject(scene);
   const dim = box.getSize(new THREE.Vector3());
@@ -532,7 +569,7 @@ export function loadGlbAssets(): Promise<GlbAssets> {
       helmet: helmet ? normalizeEquipment(helmet.scene, 0.3, 'gear') : null,
       catcherMask: mask ? normalizeEquipment(mask.scene, 0.29, 'gear') : null,
       chestProtector: chest ? normalizeEquipment(chest.scene, 0.5, 'gear') : null,
-      legGuard: legGuard ? normalizeEquipment(legGuard.scene, 0.5, 'gear') : null,
+      legGuard: legGuard ? { left: sideOfPair(legGuard.scene, 1), right: sideOfPair(legGuard.scene, -1) } : null,
       field: {
         base: base ? groundPiece(base.scene, 0.381, 0.09) : null,
         homePlate: homePlate ? groundPiece(homePlate.scene, 0.432, 0.035) : null,
