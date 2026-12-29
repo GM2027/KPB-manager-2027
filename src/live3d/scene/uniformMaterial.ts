@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import type { UniformKit } from '../uniformKit';
-import { makeBackDecal } from './glbAssets';
+import { backLettering, disposeLettering, loadLetterAtlas, paintNumber } from './lettering';
 
 /** 옷감 바탕 (R = 신발 영역, G = 속티·벨트·신발 어두운 부분, B = 신발 명암) */
 const CLOTH_URL = '/live3d/uniforms/athlete_cloth.jpg';
@@ -121,14 +121,8 @@ function makeChestDecal(word: NonNullable<UniformKit['design']['word']>, num: nu
       g.restore();
     }
     if (num != null) {
-      g.textAlign = 'center';
-      g.font = `900 96px ${BLOCK_FONT}`;
-      g.lineWidth = 13;
-      g.strokeStyle = ink.stroke;
-      // 입은 사람 왼쪽 배 (화면 오른쪽)
-      g.strokeText(String(num), W * 0.76, H * 0.77);
-      g.fillStyle = ink.fill;
-      g.fillText(String(num), W * 0.76, H * 0.77);
+      // 입은 사람 왼쪽 배 (화면 오른쪽) — 등번호와 같은 자수 숫자
+      paintNumber(g, num, W * 0.76, H * 0.77, 88, ink.fill, ink.stroke);
     }
   });
 }
@@ -187,6 +181,7 @@ function logoTexture(urls: string[]): Promise<THREE.Texture | null> {
 }
 
 export function disposeUniformTextures(): void {
+  disposeLettering();
   for (const p of logoCache.values()) p.then((t) => t?.dispose()).catch(() => undefined);
   logoCache.clear();
   for (const t of capCache.values()) t?.dispose();
@@ -200,16 +195,19 @@ export function disposeUniformTextures(): void {
 const f = (n: number) => n.toFixed(4);
 const FRAG_PARS = /* glsl */ `#include <common>
 uniform float uPart, uPin, uCuff, uPiping, uPantStripe;
-uniform vec3 uShirt, uSleeve, uPants, uPinC, uTrim, uTrim2, uUnder, uBelt, uShoe, uCap, uBill;
+uniform vec3 uShirt, uSleeve, uPants, uPinC, uTrim, uTrim2, uUnder, uBelt, uShoe, uCap, uBill, uInk, uInkEdge;
 uniform sampler2D uBack, uChest, uCapMark, uLogo;
 varying vec3 vRestPos;
 varying vec3 vRestN;
 varying vec2 vRawUv;
 // 부드러운 가장자리의 띠: |d| < w 이면 1
+// 자수 글자: xy = 표면 기울기, z = 덮음, w = 테두리 실
+vec4 gLetter = vec4(0.0);
 float band(float d, float w) { float a = max(fwidth(d), 0.0003); return 1.0 - smoothstep(w - a, w + a, abs(d)); }
 vec4 decal(sampler2D t, vec2 uv) { return all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? texture2D(t, uv) : vec4(0.0); }
 `;
 const FRAG_MAP = /* glsl */ `
+gLetter = vec4(0.0);
 {
   vec3 p = vRestPos;
   vec3 n = normalize(vRestN);
@@ -273,7 +271,8 @@ const FRAG_MAP = /* glsl */ `
       // 등 이름·번호
       if (n.z < -0.25) {
         vec4 t = decal(uBack, vec2((${f(BACK.x)} - p.x) / ${f(2 * BACK.x)}, (p.y - ${f(BACK.y0)}) / ${f(BACK.y1 - BACK.y0)}));
-        c = mix(c, t.rgb, t.a);
+        c = mix(c, mix(uInk, uInkEdge, t.r), t.a);
+        gLetter = vec4((t.gb * 2.0 - 1.0) * t.a, t.a, t.r);
       }
       // 양 소매 구단 로고
       if (dot(vec2(n.x * side, n.y), vec2(${f(-SLEEVE.dy)}, ${f(SLEEVE.dx)})) > 0.4 && ax > 0.17) {
@@ -327,6 +326,20 @@ const FRAG_MAP = /* glsl */ `
 }
 `;
 
+/** 글자 표면의 굴곡 (몸에 붙은 좌표계 → 동작 중에도 옷과 함께 돎) */
+const FRAG_NORMAL = /* glsl */ `#include <normal_fragment_maps>
+#ifdef USE_NORMALMAP_TANGENTSPACE
+{
+  mat3 lt = getTangentFrame(-vViewPosition, normal, vec2(-vRestPos.x, vRestPos.y));
+  if (gLetter.z > 0.0) normal = normalize(normal + (lt[0] * gLetter.x + lt[1] * gLetter.y) * 0.85);
+}
+#endif
+`;
+/** 실 광택: 테두리 실은 천보다 조금 매끈함 */
+const FRAG_ROUGH = /* glsl */ `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, mix(0.78, 0.56, gLetter.w), gLetter.z);
+`;
+
 export interface ModularUniform {
   jersey: THREE.MeshStandardMaterial;
   pants: THREE.MeshStandardMaterial;
@@ -337,8 +350,8 @@ export interface ModularUniform {
 /** 선수 1명분 유니폼 재질 (셰이더 프로그램은 모든 선수가 공유하고 색·글자 값만 다름) */
 export function modularUniform(kit: UniformKit, normalMap: THREE.Texture | null): ModularUniform {
   const d = kit.design;
-  const back = kit.back ? makeBackDecal(kit.back.name, kit.back.number, d.number.fill, d.number.stroke) : null;
-  const chest = d.word ? makeChestDecal(d.word, kit.back?.number ?? null, d.number) : null;
+  const back = kit.back ? backLettering(kit.back.name, kit.back.number) : null;
+  let chest: THREE.Texture | null = null;
   const col = (c: string) => ({ value: new THREE.Color(c) });
   const tex = (t: THREE.Texture | null) => ({ value: t ?? blankTexture() });
   const shared = {
@@ -357,12 +370,20 @@ export function modularUniform(kit: UniformKit, normalMap: THREE.Texture | null)
     uShoe: col(d.shoe),
     uCap: col(d.cap),
     uBill: col(d.bill),
-    uBack: tex(back),
-    uChest: tex(chest),
+    uBack: tex(null),
+    uInk: col(d.number.fill),
+    uInkEdge: col(d.number.stroke),
+    uChest: tex(null),
     uCapMark: tex(kit.customLogo ? null : capMarkTexture(d.capMark)),
     uLogo: tex(null),
   };
   let alive = true;
+  back?.ready.then((t) => alive && (shared.uBack.value = t)).catch(() => undefined);
+  if (d.word)
+    loadLetterAtlas().then(() => {
+      if (alive) chest = makeChestDecal(d.word!, kit.back?.number ?? null, d.number);
+      if (chest) shared.uChest.value = chest;
+    });
   if (kit.logoUrls.length)
     logoTexture(kit.logoUrls).then((t) => {
       if (!alive || !t) return;
@@ -378,7 +399,11 @@ export function modularUniform(kit: UniformKit, normalMap: THREE.Texture | null)
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vRestPos;\nvarying vec3 vRestN;\nvarying vec2 vRawUv;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRestPos = position;\nvRestN = normal;\nvRawUv = uv;');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAG_PARS).replace('#include <map_fragment>', FRAG_MAP);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', FRAG_PARS)
+        .replace('#include <map_fragment>', FRAG_MAP)
+        .replace('#include <roughnessmap_fragment>', FRAG_ROUGH)
+        .replace('#include <normal_fragment_maps>', FRAG_NORMAL);
     };
     mat.customProgramCacheKey = () => 'kpb-modular-uniform';
     return mat;
@@ -391,7 +416,7 @@ export function modularUniform(kit: UniformKit, normalMap: THREE.Texture | null)
     dispose() {
       alive = false;
       mats.forEach((m) => m.dispose());
-      back?.dispose();
+      back?.release();
       chest?.dispose();
     },
   };

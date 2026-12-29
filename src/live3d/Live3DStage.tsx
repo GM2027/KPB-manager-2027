@@ -16,6 +16,7 @@ import { Crowd } from './scene/Crowd';
 import { Figure } from './scene/Figure';
 import { GlbFigure } from './scene/GlbFigure';
 import { disposeUniformTextures } from './scene/uniformMaterial';
+import { setLetteringQuality } from './scene/lettering';
 import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbAssets';
 import { PlaybackContext, playSpeed, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
@@ -350,6 +351,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const [showBatted, setShowBatted] = useState<PlaybackScript['battedBall']>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const q = QUALITY[settings.quality];
+  setLetteringQuality(settings.quality);
 
   useEffect(() => {
     try {
