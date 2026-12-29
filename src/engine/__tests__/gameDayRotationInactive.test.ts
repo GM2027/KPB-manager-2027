@@ -5,6 +5,7 @@ import {
   normalizeGameDayActiveInPlace,
 } from '../expansionRules';
 import { buildRealisticPitchingPlan } from '../pitchingUsageEngine';
+import { applyManagerPreGameRecommendation } from '../franchiseSystems';
 import { simulateNextRegularGame } from '../simulator';
 import { autoRebalanceUserClubRoster, callUpPlayer, updateRosterPlacement } from '../transactions';
 
@@ -160,6 +161,37 @@ function run() {
     Object.values(shortRot.players).filter((p) => p.teamId === 'LG' && p.rosterTier === '1군' && p.gameDayActive).length <= 28,
     '당일 예정 선발 복귀 후에도 28명 상한 유지'
   );
+
+  // 6. 감독 추천 적용·1군 등록·경기 사이 정리에서도 불펜 대신 휴식 선발이 미출장
+  const restOut = (c: typeof career, tag: string) => {
+    const t = c.teams.LG;
+    const { scheduledStarterId } = getScheduledAndRestingRotationStarters(c, 'LG');
+    const penOut = t.bullpenOrder.filter((id) => !c.players[id].injury && !c.players[id].gameDayActive);
+    assert.equal(penOut.length, 0, `${tag}: 불펜이 제외되면 안 됨`);
+    assert.equal(t.rotationOrder.filter((id) => !c.players[id].gameDayActive).length, 2, `${tag}: 휴식 선발 2명 미출장`);
+    assert.equal(c.players[scheduledStarterId!].gameDayActive, true, `${tag}: 당일 선발 출장`);
+  };
+  const season = structuredClone(legacy);
+  season.phase = 'REGULAR_SEASON';
+  for (const mode of ['lineup', 'rotation', 'both'] as const) {
+    restOut(applyManagerPreGameRecommendation(season, mode), `추천 적용 ${mode}`);
+  }
+  const between = structuredClone(season);
+  normalizeGameDayActiveInPlace(between, 'LG');
+  restOut(between, '경기 사이 정리');
+
+  let promoted = createNewCareer({ teamId: 'LG', gmName: '직접등록', seed: 202705 });
+  for (const rp of farmRelievers) promoted = updateRosterPlacement(promoted, rp.id, { rosterTier: '1군' });
+  restOut(promoted, '직접 1군 등록');
+
+  // 단장이 직접 제외한 불펜과 포스트시즌 제출 명단은 그대로
+  const kept = structuredClone(manualExCareer);
+  normalizeGameDayActiveInPlace(kept, 'LG');
+  assert.equal(kept.players[manualExcludedBpId].gameDayActive, false);
+  const post = structuredClone(legacy);
+  post.phase = 'POSTSEASON';
+  normalizeGameDayActiveInPlace(post, 'LG');
+  for (const id of forcedOutBp) assert.equal(post.players[id].gameDayActive, false);
 
   console.log('gameDayRotationInactive tests passed');
 }

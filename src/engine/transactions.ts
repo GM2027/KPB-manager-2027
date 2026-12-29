@@ -5280,6 +5280,8 @@ export function updateRosterPlacement(
           next.teams[next.playerTeamId].bullpenOrder.push(playerId);
         }
       }
+      // 정원이 차 있으면 새로 올린 선수 대신 당일 등판하지 않는 휴식 선발을 출장 제외로 전환
+      if (action.gameDayActive === undefined) normalizeGameDayActiveInPlace(next, next.playerTeamId);
     }
   }
 

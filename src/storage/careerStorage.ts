@@ -10,6 +10,7 @@ import { ensureVirtualForeignPortraitsInPlace } from '../data/virtualForeignPort
 import { ensureVirtualDraftedRookiePortraitsInPlace } from '../data/virtualRookiePortraits';
 import { ensureBenchCoachesInPlace } from '../data/coachesData';
 import { ensureAmateurAndOverseasStateInPlace } from '../engine/amateurOverseasEngine';
+import { normalizeGameDayActiveInPlace } from '../engine/expansionRules';
 import { ensureClubFinancesInPlace } from '../engine/clubFinancesEngine';
 import { ensureDeepFranchiseState } from '../engine/deepFranchise';
 import { sanitizeDepartedPlayersInPlace } from '../engine/departedPlayerCleanup';
@@ -1693,6 +1694,8 @@ export function loadCareerById(careerId: string): CareerSave | null {
   ensureVirtualDraftedRookiePortraitsInPlace(migrated);
   sanitizeDepartedPlayersInPlace(migrated);
   ensureClubFinancesInPlace(migrated);
+  // 휴식 선발이 출장 자리를 차지해 불펜이 제외된 저장 상태를 불러올 때 바로잡음
+  if (migrated.phase === 'REGULAR_SEASON') normalizeGameDayActiveInPlace(migrated, migrated.playerTeamId);
   syncExpansionClubIdentity(migrated.expansion?.profile ?? null);
   setActiveCustomTeamNames(migrated.customTeamNames);
   return migrated;

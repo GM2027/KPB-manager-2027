@@ -57,6 +57,9 @@ export interface OptimizeLineupOptions {
   tacticalStyleOverride?: CoachTacticalStyle;
 }
 
+/** 타순별 타자 기량 가중치 (3·4번 > 2번 > 5번 > 1번 > 하위 타선) */
+const HITTER_QUALITY_SLOT_WEIGHT = [0.55, 0.85, 1.15, 1.15, 0.8, 0.35, 0.15, 0.05, 0];
+
 interface BatterTraitVector {
   obp: number;         // 출루율 종합 (0..100)
   eye: number;         // 선구안 (0..100)
@@ -656,6 +659,14 @@ export function optimizeOrderForFixedNineStarters(
       ? [1.42, 1.38, 1.46, 1.48, 1.26, 1.04, 0.88, 0.76, 0.84]
       : [1.36, 1.38, 1.48, 1.52, 1.28, 1.04, 0.88, 0.76, 0.80];
 
+  // 적합도 합계만 보면 어느 타순에서나 잘 치는 최고 타자가 한 타순에만 맞는 선수에게 밀려 5~6번으로 내려간다.
+  // 타격이 좋은 타자일수록 상위·중심 타선에 서도록 기량 가치를 함께 더한다.
+  const hitterQuality = starters.map((s, i) => traitsList[i].overallBat * 0.55 + s.player.ability * 0.45);
+  const slotValue = (slotIdx: number, i: number): number =>
+    scoreBatterForSlot(slotIdx + 1, traitsList[i], tacticalStyle, starters[i].assignedPos) *
+      (slotImportanceWeight[slotIdx] ?? 1.0) +
+    hitterQuality[i] * (HITTER_QUALITY_SLOT_WEIGHT[slotIdx] ?? 0);
+
   // Exact Bitmask DP for optimal 1-to-1 assignment across slots 1..n
   const maskCount = 1 << n;
   const dp = new Float64Array(maskCount).fill(-1e12);
@@ -672,16 +683,11 @@ export function optimizeOrderForFixedNineStarters(
     }
     if (slotIdx >= n) continue;
 
-    const slotOrder = slotIdx + 1;
-    const w = slotImportanceWeight[slotIdx] ?? 1.0;
-
     for (let i = 0; i < n; i++) {
       if ((mask & (1 << i)) !== 0) continue;
       if (slotPin.has(slotIdx) ? slotPin.get(slotIdx) !== i : playerPin.has(i)) continue;
       const nextMask = mask | (1 << i);
-      const val =
-        dp[mask] +
-        scoreBatterForSlot(slotOrder, traitsList[i], tacticalStyle, starters[i].assignedPos) * w;
+      const val = dp[mask] + slotValue(slotIdx, i);
       if (val > dp[nextMask]) {
         dp[nextMask] = val;
         parentPlayer[nextMask] = i;
@@ -706,9 +712,7 @@ export function optimizeOrderForFixedNineStarters(
       const idx = orderIdxs[s];
       const tr = traitsList[idx];
       orderedTraits.push(tr);
-      base +=
-        scoreBatterForSlot(s + 1, tr, tacticalStyle, starters[idx].assignedPos) *
-        (slotImportanceWeight[s] ?? 1.0);
+      base += slotValue(s, idx);
     }
     return base + computeHandednessSynergyScore(orderedTraits);
   };

@@ -24,7 +24,11 @@ import {
 import { cloneCareerState } from './cloneCareerState';
 import { getActiveLineupPins } from './lineupPinEngine';
 import { applyYoungPitcherRolesInPlace } from './youngPitcherRoles';
-import { getKboFirstTeamLimits } from './expansionRules';
+import {
+  getKboFirstTeamLimits,
+  getScheduledAndRestingRotationStarters,
+  normalizeGameDayActiveInPlace,
+} from './expansionRules';
 import { applyVerifiedPitcherVelocityInPlace } from '../data/kboVerifiedVelocity';
 import { revisePitchMixInPlace } from '../data/pitchMixRevision';
 import { getCurrentManagerRecord } from './managerTenureEngine';
@@ -2198,7 +2202,7 @@ export function generatePostSeriesCoachFeedbackAndReports(
  */
 /**
  * 1군 경기 엔트리(gameDayActive !== false) 상한(평시 28명 / 9월 확대 32명 / 포스트시즌 30명) 초과분을
- * 라인업·로테이션·보호 대상을 제외하고 능력치/컨디션 하위순으로 비활성(gameDayActive=false) 처리합니다.
+ * 당일 등판하지 않는 휴식 선발 → 라인업·로테이션·보호 대상이 아닌 능력치/컨디션 하위순으로 비활성(gameDayActive=false) 처리합니다.
  */
 function enforceTeamGameDayActiveCapInPlace(
   career: CareerSave,
@@ -2217,9 +2221,19 @@ function enforceTeamGameDayActiveCapInPlace(
   );
   if (activeFirst.length <= maxActive) return;
   const overflow = activeFirst.length - maxActive;
-  const demoteCands = activeFirst
-    .filter((p) => !protectedSet.has(p.id))
-    .sort((a, b) => a.ability - b.ability || a.form - b.form);
+  const explicitIds = new Set<string>(protectedIds ?? []);
+  const restingStarters =
+    career.phase === 'POSTSEASON'
+      ? []
+      : getScheduledAndRestingRotationStarters(career, teamId).restingStarters.filter(
+          (p) => p.gameDayActive !== false && !explicitIds.has(p.id)
+        );
+  const demoteCands = [
+    ...restingStarters,
+    ...activeFirst
+      .filter((p) => !protectedSet.has(p.id))
+      .sort((a, b) => a.ability - b.ability || a.form - b.form),
+  ];
   for (const dp of demoteCands.slice(0, overflow)) {
     dp.gameDayActive = false;
   }
@@ -10654,6 +10668,7 @@ export function applyManagerPreGameRecommendation(
   }
 
   enforceTeamGameDayActiveCapInPlace(next, myTeam);
+  normalizeGameDayActiveInPlace(next, myTeam);
 
   next.updatedAt = new Date().toISOString();
   return next;

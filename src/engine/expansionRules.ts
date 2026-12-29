@@ -166,7 +166,8 @@ export function getScheduledAndRestingRotationStarters(
  * - 초과: 부상 → 비등판 휴식 선발(직전 등판/다음 등판까지 가장 먼 순) → 비필승 불펜/벤치 최하위 순으로 출장 제외
  *   (선발 타순·당일 예정 선발·마무리·셋업맨·상위 포수 2명 보호 · 실제 KBO처럼 불펜 대신 휴식 선발을 우선 미출장 지정)
  * - fill: 정원이 남으면 건강한 등록 선수(불펜·야수 우선, 휴식 선발 후순위)로 채움 (단장이 직접 제외한 선수는 유지)
- *   이미 정원이 찼더라도 비등판 휴식 선발이 출장 자리를 차지해 건강한 불펜/벤치가 제외돼 있으면 자동 교대
+ * - 정원이 찼더라도 비등판 휴식 선발이 출장 자리를 차지해 건강한 불펜/벤치가 제외돼 있으면 자동 교대
+ *   (fill 여부와 무관하게 사용자 구단에도 적용 · 포스트시즌 제출 명단은 fill이 아니면 건드리지 않음)
  */
 export function normalizeGameDayActiveInPlace(
   career: CareerSave,
@@ -182,12 +183,18 @@ export function normalizeGameDayActiveInPlace(
   if (!team) return;
   const limit = getKboFirstTeamLimits(career, opts.dateIso).maxGameDayActive;
   const first = Object.values(career.players).filter((p) => p.teamId === teamId && p.rosterTier === '1군');
-  const unavailable = (p: Player) => Boolean(p.injury) || Boolean(opts.isUnavailable?.(p));
+  const onNationalDuty = (p: Player) =>
+    career.phase !== 'POSTSEASON' &&
+    p.nationalTeamDuty != null &&
+    career.gamesPlayed >= p.nationalTeamDuty.startRound &&
+    career.gamesPlayed < p.nationalTeamDuty.endRound;
+  const unavailable = (p: Player) =>
+    Boolean(p.injury) || onNationalDuty(p) || Boolean(opts.isUnavailable?.(p));
   if (opts.fill) for (const p of first) if (p.gameDayActive && unavailable(p)) p.gameDayActive = false;
 
   const { scheduledStarterId, restingStarters } = getScheduledAndRestingRotationStarters(career, teamId, {
     todayStarterId: opts.todayStarterId,
-    isUnavailable: opts.isUnavailable,
+    isUnavailable: unavailable,
   });
   const restingRank = new Map<string, number>();
   restingStarters.forEach((p, idx) => restingRank.set(p.id, idx));
@@ -228,7 +235,7 @@ export function normalizeGameDayActiveInPlace(
     outP.gameDayActive = false;
   }
 
-  if (!opts.fill) return;
+  if (!opts.fill && career.phase === 'POSTSEASON') return;
 
   // 당일(또는 다음) 예정 선발이 제외 상태이면 우선 복귀 (필요 시 휴식 선발 → 비주전 순으로 교대)
   if (scheduledStarterId) {
@@ -273,6 +280,8 @@ export function normalizeGameDayActiveInPlace(
     activeRestingSp.gameDayActive = false;
     waitingNonResting.gameDayActive = true;
   }
+
+  if (!opts.fill) return;
 
   while (active().length < limit) {
     const preferRole = pitcherCount() < targetPitchers ? '투수' : '타자';

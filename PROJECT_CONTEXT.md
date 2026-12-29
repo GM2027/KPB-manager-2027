@@ -518,6 +518,12 @@
 - 작은 패치(30장 이하)의 사진이 세이브에 저장된 뒤에는 새 패치 사진이 무시되던 문제 수정(`getOwnPatchPortraitPathKey`).
 - 테스트: `patchPhotoLinker20261229.test.ts`, `sameNamePortrait20261228.test.ts`.
 
+### 2026-12-29 · 패치 2026.12.29-3 · 추천 타순·당일 출장 명단
+
+- 추천 타순(`lineupOptimizer.ts`): 타순 적합도에 타자 기량 가치(`HITTER_QUALITY_SLOT_WEIGHT`)를 더해 팀 최고 타자가 5번 이하로 밀리지 않게 함. 직접 고정한 타순은 그대로 우선.
+- 당일 출장 28명: 감독 추천 적용(`enforceTeamGameDayActiveCapInPlace`)·직접 1군 등록·경기 사이 정리·세이브 불러오기에서 불펜 대신 당일 등판하지 않는 휴식 선발을 먼저 제외. 단장이 직접 제외한 선수와 포스트시즌 제출 명단은 유지.
+- 테스트: `lineupStarOrder20261229.test.ts`, `gameDayRotationInactive.test.ts` 6번.
+
 ## 16. 프로젝트 인수인계 지시
 
 이 문서는 프로젝트의 개발 방향과 요구사항을 정의한다.
