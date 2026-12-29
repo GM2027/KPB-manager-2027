@@ -1089,7 +1089,7 @@ function finishPitchOnly(
 }
 
 /** 홈런: 담장을 넘은 뒤 축포를 보여 주는 시간 (초) */
-const HR_SHOW_S = 3.9;
+const HR_SHOW_S = 6.3;
 interface BattedResult {
   /** 홈런: 베이스를 돌기 시작하는 시각 */
   trotT?: number;
@@ -1137,6 +1137,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
     tl.sound(tC + 0.35, 'ooh', 0.9);
     tl.sound(overT, 'homerun');
     tl.sound(overT, 'fireworks'); // 화면 축포는 이 신호에 발사
+    tl.sound(overT + 2.3, 'fireworks'); // 두 번째 묶음
     tl.sound(res.trotT, 'chant');
     tl.sound(tC + T, 'cheer', 1.2);
     tl.mark(tC, 'contact', { detail: 'hr', pos: land });

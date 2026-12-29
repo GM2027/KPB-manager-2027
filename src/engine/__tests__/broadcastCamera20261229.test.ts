@@ -114,7 +114,7 @@ assert.equal(directingTier({ rate: 1, autoCut: false, special: true }), 0);
 // 4) 카메라 위치: 유한값 · 지면 위 · 경기장 안 · 타구가 화면 안
 {
   const dims = plays[0].prev.stadium.dims;
-  const all: CameraShot[] = ['broadcast', 'catcher', 'batter', 'pitcher', 'catcher_close', 'mound', 'duel', 'dolly', 'infield', 'relay', 'outfield', 'landing', 'homerun', 'fireworks', 'foul', 'fielder', 'runner', 'base', 'plate', 'first', 'third', 'dugout', 'crowd', 'celebration', 'path', 'aerial'];
+  const all: CameraShot[] = ['broadcast', 'catcher', 'batter', 'pitcher', 'catcher_close', 'mound', 'duel', 'dolly', 'infield', 'relay', 'outfield', 'landing', 'homerun', 'fireworks', 'foul', 'fielder', 'runner', 'base', 'plate', 'first', 'third', 'dugout', 'crowd', 'celebration', 'path', 'aerial', 'ceremony', 'ceremony_side', 'ceremony_crane', 'trophy'];
   for (const park of [null, ...Object.keys(PARK_CAMERAS)])
     for (const shot of all)
       for (const aspect of [0.6, 1.6])

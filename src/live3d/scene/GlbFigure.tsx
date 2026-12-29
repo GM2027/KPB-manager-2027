@@ -21,6 +21,8 @@ import { modularUniform } from './uniformMaterial';
 import { gloveMatrix, thumbSide, wearGlove, type WornGlove } from './gloveFit';
 import { BAT_CLIPS } from './Figure';
 import { dressBat } from './batWood';
+import { LIFTERS, CEREMONY, trophyAt, trophyGrip } from '../broadcast/ceremonyPlan';
+import { BOTTLE_TIP, disposeTree, makeBottle, makeMedal } from './ceremonyProps';
 import { PlaybackContext, sampleClip, sampleLook, samplePos, sampleVisible } from './playbackState';
 
 interface Props {
@@ -203,6 +205,9 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     // 다리: 발목이 땅 아래로 내려가면 무릎을 굽혀 올림 (Foot IK)
     const legs = (['Left', 'Right'] as const).map((k) => ({ up: extra(k + 'UpLeg'), low: extra(k + 'Leg'), foot: extra(k + 'Foot'), rest: bones.get(k + 'Foot')?.getWorldPosition(new THREE.Vector3()).y ?? 0.1 }));
     const extras = [spine, neck, head, gloveFore, ...legs.flatMap((l) => [l.up, l.low, l.foot])].filter((b): b is ExtraBone => b !== null);
+    const armOf = (k: 'Left' | 'Right') => ({ arm: bones.get(k + 'Arm') ?? null, fore: bones.get(k + 'ForeArm') ?? null, hand: bones.get(k + 'Hand') ?? null });
+    const arms = { left: armOf('Left'), right: armOf('Right') };
+    const chest = bones.get('Spine2') ?? null;
     const topArm = { hand: (mirrored ? leftHand : rightHand) as THREE.Object3D | null };
     // 손목 기본(바인드) 회전 — 서 있는 자세에서 손목을 곧게 펴는 데 사용
     const wristRest = (['LeftHand', 'RightHand'] as const)
@@ -238,6 +243,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     // 보호 장비 — 기본 자세(모델 공간)의 목표 위치를 뼈 기준 변환으로 고정 (모션을 따라 움직임)
     root.updateMatrixWorld(true);
     const gearMats: THREE.MeshStandardMaterial[] = [];
+    const chestBone = bones.get('Spine2');
+    const chestRest = chestBone ? new THREE.Matrix4().copy(chestBone.matrixWorld).invert().multiply(model.matrixWorld) : null;
     const attach = (src: THREE.Object3D | null, boneName: string, pos: [number, number, number], flipX = false, kind = '', yaw = 0, pitch = 0): THREE.Object3D | null => {
       const bone = bones.get(boneName);
       if (!src || !bone) return null;
@@ -297,7 +304,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     // 공 쥐는 위치: 던지는 손(우투 = 오른손) 손목 뼈에서 손가락 쪽으로 약 8cm (손 뼈 좌표는 cm 단위 · 글러브와 같은 방식)
     const ballInHand = new THREE.Vector3(0, 8, 0);
     if (body) ballInHand.applyQuaternion(body.handCorr[mirrored ? 'Left' : 'Right']);
-    return { root, mirror, model, bat, glove, worn: worn as WornGlove | null, gloveHand, bottomArm, topArm, ballInHand, wristRest, grip: grip ? grip.clone() : null, helmet, gear, gearMats, fingers, spine, neck, head, gloveFore, legs, extras, feet: { p: new Float32Array(6), speed: 0, visible: false, at: -1 } };
+    return { arms, chest, chestRest, root, mirror, model, bat, glove, worn: worn as WornGlove | null, gloveHand, bottomArm, topArm, ballInHand, wristRest, grip: grip ? grip.clone() : null, helmet, gear, gearMats, fingers, spine, neck, head, gloveFore, legs, extras, feet: { p: new Float32Array(6), speed: 0, visible: false, at: -1 } };
   }, [assets, body, modular, mirrored, member.side, member.role, member.actorId]);
 
   // 장비 색: 헬멧 = 공격팀 대표색 (광택), 포수 장비 = 수비팀 대표색을 어둡게, 심판 = 검정
@@ -349,6 +356,40 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       suit?.dispose();
     };
   }, [built, body, bodyKey, bodyUrl, modular, team?.teamId, team?.primary, team?.secondary, team?.shortName, isHome, member.side, member.person?.id, member.person?.name, member.person?.number, shadows, assets.normalMap]);
+
+  // 우승 세레머니 소품: 메달 · 샴페인 병
+  const props = useRef<{ bottle: THREE.Object3D | null }>({ bottle: null });
+  const prop = member.prop;
+  useEffect(() => {
+    if (!prop) return;
+    const { root, chest } = built;
+    const made: THREE.Object3D[] = [];
+    if (chest) {
+      // 기본 자세의 가슴 앞에 두고 가슴 뼈를 따라 움직임
+      const medal = makeMedal(team?.primary ?? '#1d4ed8');
+      const holder = new THREE.Group();
+      holder.matrixAutoUpdate = false;
+      const rest = built.chestRest;
+      if (rest) holder.matrix.copy(rest).multiply(new THREE.Matrix4().makeTranslation(0, 1.2, 0.125));
+      holder.add(medal);
+      chest.add(holder);
+      made.push(holder);
+    }
+    if (prop === 'bottle') {
+      const b = makeBottle();
+      b.visible = false;
+      root.add(b);
+      made.push(b);
+      props.current.bottle = b;
+    }
+    return () => {
+      for (const o of made) {
+        o.removeFromParent();
+        disposeTree(o);
+      }
+      props.current.bottle = null;
+    };
+  }, [built, prop, member.actorId, team?.teamId, team?.primary, team?.shortName]);
 
   /** 손가락: 배트를 쥔 두 손 · 공을 쥔 손 · 힘을 뺀 손 */
   const setFingers = (hold: 'grip' | 'ball' | 'relax') => {
@@ -577,7 +618,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       s.since = c.since;
       s.settled = false;
       if (built.bat) built.bat.visible = member.side === 'offense' && BAT_CLIPS.has(c.clip);
-      setFingers(built.bat?.visible || (member.side === 'offense' && (c.clip === 'run' || c.clip === 'jog')) || c.clip === 'umpire_call' || c.clip === 'umpire_out' || c.clip === 'umpire_punch' ? 'grip' : member.side === 'defense' ? 'ball' : 'relax');
+      setFingers(built.bat?.visible || (member.side === 'offense' && (c.clip === 'run' || c.clip === 'jog')) || (member.prop && member.prop !== 'medal') || c.clip === 'cheer' || c.clip === 'umpire_call' || c.clip === 'umpire_out' || c.clip === 'umpire_punch' ? 'grip' : member.side === 'defense' ? 'ball' : 'relax');
     }
     // 달리기 재생 속도 = 실제 이동 속도
     const cm = s.clip ? CLIP_MOTION_MAP[s.clip] : undefined;
@@ -683,6 +724,44 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       if (l.foot) _target.setFromMatrixPosition(l.foot.bone.matrixWorld);
       feet.p.set([_target.x, _target.y, _target.z], i * 3);
     });
+
+    // 우승 세레머니: 트로피는 손이 물건을 따라가고, 샴페인 병은 손을 따라감
+    if (prop && st.script.ceremony && root.visible) {
+      const { left, right } = built.arms;
+      const reach = (a: typeof left, x: number, y: number, z: number, w: number) => {
+        if (w > 0.01 && a.arm && a.fore && a.hand) solveArmIK(a.arm, a.fore, a.hand, new THREE.Vector3(x, y, z), w);
+      };
+      root.updateMatrixWorld(true);
+      if (prop === 'trophy') {
+        const o = trophyAt(t);
+        const n = LIFTERS.indexOf(member.actorId as (typeof LIFTERS)[number]);
+        const w = n === 0 ? 1 : THREE.MathUtils.smoothstep(t, CEREMONY.lift0 - 0.35, CEREMONY.lift0 + 0.15);
+        for (const side of n === 0 ? ([1, -1] as const) : ([n === 1 ? 1 : -1] as const)) {
+          const g = trophyGrip(side, n !== 0);
+          // 가운데 선수는 양손, 옆 선수는 트로피에 가까운 손
+          reach(n === 0 ? (side === 1 ? left : right) : n === 1 ? right : left, o[0] + g[0], o[1] + g[1], o[2] + g[2], w);
+        }
+      } else if (prop === 'bottle' && props.current.bottle && built.topArm.hand) {
+        const b = props.current.bottle;
+        b.visible = s.clip === 'spray';
+        if (!st.nozzles) st.nozzles = new Map();
+        if (!b.visible) st.nozzles.delete(member.actorId);
+        else {
+          const x = root.position.x;
+          _dir.set(-Math.sign(x || 1) * Math.min(0.75, Math.abs(x) * 0.16) + Math.sin(t * 13 + s.phase) * 0.16, 1, 0.3 + Math.sin(t * 9 + s.phase * 2) * 0.12).normalize();
+          _a.copy(built.ballInHand);
+          built.topArm.hand.localToWorld(_a);
+          let z = st.nozzles.get(member.actorId);
+          if (!z) st.nozzles.set(member.actorId, (z = { p: new THREE.Vector3(), d: new THREE.Vector3(), k: 0 }));
+          z.p.copy(_a).addScaledVector(_dir, BOTTLE_TIP);
+          z.d.copy(_dir);
+          // 흔들어 뿜는 세기
+          z.k = 0.7 + 0.3 * Math.sin(t * 5 + s.phase * 3);
+          b.position.copy(root.worldToLocal(_a));
+          b.quaternion.copy(root.quaternion).invert().multiply(_q1.setFromUnitVectors(_Y, _dir));
+        }
+      }
+    }
 
     // 투구 전 공 쥐기: 이 선수가 공을 쥔 투수면 글러브 주머니·던지는 손 위치를 매 프레임 기록 (Ball 이 따라감)
     const hold = st.script.pitchHold;

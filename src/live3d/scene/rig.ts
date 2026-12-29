@@ -498,6 +498,16 @@ const CELEBRATE_A: Pose = {
 };
 const CELEBRATE_B: Pose = { ...CELEBRATE_A, hipsY: 1.05, thighL: [-0.3, 0, 0], kneeL: [0.6, 0, 0] };
 
+// ── 우승 세레머니 ──
+const clap = (o: number): Pose => ({ ...STAND, neck: [-0.08, 0, 0], shoulderL: [-0.95, 0, -0.12 + o * 0.3], shoulderR: [-0.95, 0, 0.12 - o * 0.3], elbowL: [-1.15, 0, 0], elbowR: [-1.15, 0, 0] });
+const CHEER_UP: Pose = { ...STAND, spine: [-0.06, 0.1, 0], neck: [-0.15, 0, 0], shoulderR: [-2.75, 0, -0.2], elbowR: [-0.25, 0, 0], shoulderL: [-0.35, 0, 0.25], elbowL: [-1.3, 0, 0] };
+const CHEER_DOWN: Pose = { ...CHEER_UP, hipsY: 0.95, spine: [0.08, 0, 0], neck: [-0.05, 0, 0], shoulderR: [-2.1, 0, -0.3], elbowR: [-1.5, 0, 0], thighL: [-0.24, 0, 0.05], thighR: [-0.24, 0, -0.05], kneeL: [0.45, 0, 0], kneeR: [0.45, 0, 0], footL: [-0.21, 0, 0], footR: [-0.21, 0, 0] };
+const SPRAY_A: Pose = { ...STAND, spine: [-0.1, 0, 0], neck: [-0.1, 0, 0], shoulderR: [-2.2, 0, 0.05], elbowR: [-0.65, 0, 0], shoulderL: [-2.35, 0, 0.3], elbowL: [-0.5, 0, 0] };
+const SPRAY_B: Pose = { ...SPRAY_A, hipsY: 0.96, shoulderR: [-2.45, 0, 0.05], elbowR: [-0.35, 0, 0], shoulderL: [-2.1, 0, 0.35], elbowL: [-0.8, 0, 0], thighL: [-0.2, 0, 0.06], thighR: [-0.2, 0, -0.06], kneeL: [0.38, 0, 0], kneeR: [0.38, 0, 0], footL: [-0.18, 0, 0], footR: [-0.18, 0, 0] };
+const WIDE_LEGS: Pose = { ...STAND, hipsY: 0.95, thighL: [-0.1, 0, 0.2], thighR: [-0.1, 0, -0.2], kneeL: [0.2, 0, 0], kneeR: [0.2, 0, 0], footL: [-0.1, 0, -0.2], footR: [-0.1, 0, 0.2] };
+const TROPHY_HOLD: Pose = { ...STAND, spine: [-0.05, 0, 0], neck: [0.12, 0, 0], shoulderL: [-0.55, 0, 0.12], shoulderR: [-0.55, 0, -0.12], elbowL: [-1.2, 0, 0], elbowR: [-1.2, 0, 0] };
+const TROPHY_UP: Pose = { ...WIDE_LEGS, hipsY: 0.97, spine: [-0.1, 0, 0], neck: [-0.35, 0, 0], shoulderL: [-2.8, 0, 0.1], shoulderR: [-2.8, 0, -0.1], elbowL: [-0.4, 0, 0], elbowR: [-0.4, 0, 0] };
+
 const UMP_CALL: Pose = {
   ...STAND,
   spine: [0.05, 0.5, 0],
@@ -639,6 +649,11 @@ const CLIP_DEFS: Record<ClipName, ClipDef> = {
   catch_fly: { frames: [[0, STAND], [0.14, FLY_WAIT], [0.4, FLY_CATCH], [0.52, FLY_CATCH], [0.85, FLY_GATHER], [1.2, FLY_GATHER]], loop: false },
   throw: { frames: [[0, READY], [0.12, THROW_BACK], [0.3, THROW_RELEASE], [0.7, { ...THROW_RELEASE, spine: [0.3, -0.3, 0] }]], loop: false },
   tag: { frames: [[0, READY], [0.2, TAG], [0.9, TAG]], loop: false },
+  clap: { frames: [[0, clap(1)], [0.17, clap(0)], [0.44, clap(1)]], loop: true },
+  cheer: { frames: [[0, CHEER_DOWN], [0.26, CHEER_UP], [0.42, CHEER_UP], [0.78, CHEER_DOWN]], loop: true },
+  spray: { frames: [[0, SPRAY_A], [0.22, SPRAY_B], [0.44, SPRAY_A]], loop: true },
+  trophy_hold: { frames: [[0, TROPHY_HOLD], [0.9, { ...TROPHY_HOLD, spine: [-0.02, 0, 0] }], [1.8, TROPHY_HOLD]], loop: true },
+  trophy_lift: { frames: [[0, TROPHY_UP], [0.36, { ...TROPHY_UP, hipsY: 0.94, kneeL: [0.32, 0, 0], kneeR: [0.32, 0, 0], thighL: [-0.16, 0, 0.2], thighR: [-0.16, 0, -0.2] }], [0.72, TROPHY_UP]], loop: true },
   celebrate: { frames: [[0, CELEBRATE_A], [0.25, CELEBRATE_B], [0.5, CELEBRATE_A]], loop: true },
 };
 

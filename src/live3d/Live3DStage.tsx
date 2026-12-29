@@ -9,6 +9,9 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import { InningSlate, slateHoldMs } from './InningSlate';
+import { FinalSlate, finalSlateMs } from './FinalSlate';
+import { ChampionTitle, championTitleMs } from './ChampionTitle';
+import type { ChampionCaption } from './types';
 import { BroadcastGraphics, type BroadcastData, type PitchReadout } from './BroadcastGraphics';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
@@ -18,7 +21,7 @@ import { Ball, PitchPath } from './scene/BallAndCamera';
 import { BroadcastCamera } from './scene/BroadcastCamera';
 import { isTense, situationOf } from './broadcast/director';
 import { replayPlan, type ReplayPlan } from './broadcast/replay';
-import { atBatScene, finalScene, halfStartScene, introScene, pitchingChangeScene } from './broadcast/scenes';
+import { atBatScene, championScene, finalScene, halfStartScene, introScene, pitchingChangeScene } from './broadcast/scenes';
 import { Crowd } from './scene/Crowd';
 import type { CrowdLodSettings } from './scene/crowdField';
 import { Figure } from './scene/Figure';
@@ -38,6 +41,8 @@ import { StadiumShell, isBigboardShell, isNativeShell, isSajikBoardShell, setCro
 import { Exterior } from './scene/Exterior';
 import { finishLook, ScreenFx } from './scene/ScreenFx';
 import { Weather } from './scene/Weather';
+import { fireworkColors } from './teamPalette';
+import { Ceremony, preloadCeremony } from './scene/Ceremony';
 import { FieldFx } from './scene/FieldFx';
 import { audioManager, type SpatialSound } from '../audio/audioManager';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
@@ -238,6 +243,8 @@ interface CaptionState {
   sub?: string;
   tone: 'normal' | 'big' | 'gold';
   inning?: { inning: number; half: 'top' | 'bottom' };
+  champion?: ChampionCaption;
+  final?: boolean;
 }
 
 // ─────────────────────────── Scene internals ───────────────────────────
@@ -545,6 +552,17 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     [setBusy, revealBoard]
   );
 
+  /** 경기 종료 → (한국시리즈 우승 확정이면) 트로피 세레머니 */
+  const playFinal = useCallback(
+    (s: Live3DSnapshot) => {
+      const award = championScene(s);
+      if (award) preloadCeremony();
+      queueRef.current = award ? [award] : [];
+      start(finalScene(s));
+    },
+    [start]
+  );
+
   /** 여러 장면을 차례로 재생 */
   const playAll = useCallback(
     (list: PlaybackScript[]) => {
@@ -597,7 +615,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     }
     if (prev.version === snapshot.version) {
       // 교체·수비 위치 변경 등 진행 없는 변화: 재생 중이 아니면 교체 장면 또는 정지 장면
-      if (busyRef.current) return;
+      if (busyRef.current || pbRef.current.script.ceremony) return;
       situationRef.current = situationOf(snapshot);
       if (scenes.length) playAll(scenes);
       else start(planIdle(snapshot), { idle: true });
@@ -618,7 +636,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         start(planIdle(snapshot), { idle: true });
         if (pendingFinalRef.current) {
           pendingFinalRef.current = false;
-          start(finalScene(snapshot));
+          playFinal(snapshot);
         }
       } else {
         start(script);
@@ -627,7 +645,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     }
     if (pendingFinalRef.current) {
       pendingFinalRef.current = false;
-      start(finalScene(snapshot));
+      playFinal(snapshot);
       return;
     }
     situationRef.current = situationOf(snapshot);
@@ -699,7 +717,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         const cap = sc.caption[c.caption];
         if (!st.replay) {
           captionSeq.current += 1;
-          setCaption({ id: captionSeq.current, text: cap.text, sub: cap.sub, tone: cap.tone, inning: cap.inning });
+          setCaption({ id: captionSeq.current, text: cap.text, sub: cap.sub, tone: cap.tone, inning: cap.inning, champion: cap.champion, final: cap.final });
         }
         c.caption += 1;
       }
@@ -736,6 +754,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             return;
           }
         }
+        // 세레머니가 끝나면 무대를 그대로 둠 (빈 경기장으로 돌아가지 않음)
+        if (sc.ceremony) {
+          setBusy(false);
+          return;
+        }
         const more = queueRef.current.shift();
         if (more) {
           start(more);
@@ -744,7 +767,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         const snap = snapRef.current;
         if (pendingFinalRef.current) {
           pendingFinalRef.current = false;
-          start(finalScene(snap));
+          playFinal(snap);
           return;
         }
         start(planIdle(snap), { idle: true });
@@ -766,7 +789,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   // 자막 자동 숨김
   useEffect(() => {
     if (!caption) return;
-    const t = setTimeout(() => setCaption((c) => (c?.id === caption.id ? null : c)), caption.inning ? slateHoldMs(settingsRef.current.rate) : caption.tone === 'normal' ? 1900 : 2600);
+    const t = setTimeout(() => setCaption((c) => (c?.id === caption.id ? null : c)), caption.inning ? slateHoldMs(settingsRef.current.rate) : caption.final ? finalSlateMs(settingsRef.current.rate) : caption.champion ? championTitleMs(caption.champion.kind, settingsRef.current.rate) : caption.tone === 'normal' ? 1900 : 2600);
     return () => clearTimeout(t);
   }, [caption]);
 
@@ -1126,7 +1149,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             {settings.pitchPath && <PitchPath />}
             <FieldFx tier={settings.quality} dims={snapshot.stadium.dims} turf={Boolean(grassPreset.turf)} wet={!dome && weather === '소나기'} night={night} dirt={grassPreset.dirt} grass={grassPreset.color} onFoley={onFoley} />
             <Ball trail={q.trail && settings.ballTrail} shadows={q.shadows} model={glb?.ball ?? null} />
-            <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} indoor={snapshot.stadium.isDome} />
+            {script.ceremony && <Ceremony team={script.ceremony.team} tier={settings.quality} night={night} />}
+            <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 90 : settings.quality === 'medium' ? 200 : 320} colors={fireworkColors(offenseTeam)} indoor={snapshot.stadium.isDome} />
             <BroadcastCamera enabled={settings.camera !== 'free'} dome={snapshot.stadium.isDome} dims={snapshot.stadium.dims} park={shellKey} homeTeamId={snapshot.home.teamId} options={cameraOptions} situation={situationRef} />
             {settings.camera === 'free' && <OrbitControls makeDefault target={[0, 0, -25]} maxPolarAngle={Math.PI * 0.49} minDistance={5} maxDistance={260} />}
             <Driver onTick={onTick} onFps={onFps} halfRateShadows={q.shadows && settings.quality !== 'ultra'} />
@@ -1283,8 +1307,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       {/* ── 자막 연출 ── */}
       <AnimatePresence>
         {caption?.inning && !replayOn && <InningSlate key={caption.id} inning={caption.inning.inning} half={caption.inning.half} s={viewSnap} data={tv} />}
+        {caption?.champion && <ChampionTitle key={caption.id} c={caption.champion} />}
+        {caption?.final && <FinalSlate key={caption.id} s={viewSnap} />}
       </AnimatePresence>
-      {caption && !caption.inning && (
+      {caption && !caption.inning && !caption.champion && !caption.final && (
         <div key={caption.id} className="absolute inset-x-0 top-[30%] flex justify-center pointer-events-none" data-testid="live3d-caption">
           <div
             className={`relative overflow-hidden pl-7 pr-6 py-2.5 rounded-[6px] text-center shadow-[0_8px_28px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.25)] border animate-[live3dpop_0.35s_ease-out] ${

@@ -4,6 +4,7 @@
  */
 import { stadiumNameForShellMatch } from './stadiumAlias';
 import { expectedOccupancy } from './attendance';
+import { PLAYER_COUNT } from './broadcast/ceremonyPlan';
 import { KBO_TEAMS } from '../data/kboTeams';
 import type { LiveBaseballGame } from '../engine/liveGameEngine';
 import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
@@ -117,6 +118,47 @@ export function defaultIsNight(dateStr: string | undefined, isDome: boolean): bo
   // 3~5월·9월 이후 일요일은 낮 경기(14:00) 비중이 높음
   if (dow === 0 && (month <= 5 || month >= 9)) return false;
   return true;
+}
+
+/** 이 팀이 지금 경기를 이기면 한국시리즈 우승인지 (저장된 시리즈 승수만 읽음) */
+export function clinchesKoreanSeries(career: LiveBaseballGame['input']['career'] | undefined, winner: string): boolean {
+  const s = career?.postseason?.currentSeries;
+  if (!s || s.round !== 'KOREAN_SERIES' || s.winnerTeam) return false;
+  if (s.higherSeedTeam === winner) return s.higherWins + 1 >= s.winsRequiredHigher;
+  if (s.lowerSeedTeam === winner) return s.lowerWins + 1 >= s.winsRequiredLower;
+  return false;
+}
+
+/** 단상에 설 선수: 주장 → 오늘 뛴 선수 → 나머지 1군 */
+function championOf(g: LiveBaseballGame): Live3DSnapshot['champion'] {
+  if (!g.isFinal || g.awayRuns === g.homeRuns || !g.input.isPostseason) return undefined;
+  const side = g.homeRuns > g.awayRuns ? g.home : g.away;
+  const career = g.input.career;
+  if (!clinchesKoreanSeries(career, side.teamId)) return undefined;
+  const lead = career.teams?.[side.teamId]?.leadership;
+  const club = Object.values(career.players).filter((p) => p.teamId === side.teamId && p.rosterTier === '1군' && !p.injury);
+  const captain = club.find((p) => p.id === (lead?.actingCaptainPlayerId ?? lead?.captainPlayerId));
+  const list = [captain, ...side.activeLineup.map((x) => x.player), ...side.pitchers.map((x) => x.player), ...club];
+  const seen = new Set<string>();
+  const players: Live3DPerson[] = [];
+  for (const p of list) {
+    const person = p && !seen.has(p.id) ? toPerson(p) : null;
+    if (!person) continue;
+    seen.add(person.id);
+    players.push(person);
+    if (players.length >= PLAYER_COUNT) break;
+  }
+  // 저장된 승수는 이 경기 전까지이므로 이번 승리를 더함
+  const s = career.postseason.currentSeries!;
+  const high = s.higherSeedTeam === side.teamId;
+  return {
+    team: teamLook(side.teamId),
+    season: career.season,
+    players,
+    wins: (high ? s.higherWins : s.lowerWins) + 1,
+    losses: high ? s.lowerWins : s.higherWins,
+    captain: captain?.name,
+  };
 }
 
 interface StadiumInfoCache {
@@ -287,6 +329,7 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
     isNightDefault: defaultIsNight(ctx.date, stadium.isDome),
     weather: g.input.weather?.condition,
     isPostseason: Boolean(g.input.isPostseason),
+    champion: championOf(g),
     month: Number(/^\d{4}-(\d{2})/.exec(ctx.date ?? '')?.[1]) || undefined,
   };
 }

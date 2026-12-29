@@ -95,8 +95,8 @@ t('홈런: 담장 통과 → 축포 화면 → 베이스 일주', () => {
     const over = s.events.find((e) => e.type === 'over_fence')!;
     const trot = s.events.find((e) => e.type === 'trot')!;
     const boom = s.sounds.filter((x) => x.cue === 'fireworks');
-    assert.ok(boom.length === 1 && Math.abs(boom[0].t - over.t) < 1e-6, s.key);
-    assert.ok(trot.t - over.t > 3 && trot.t - over.t < 5, s.key);
+    assert.ok(boom.length === 2 && Math.abs(boom[0].t - over.t) < 1e-6 && boom[1].t < trot.t - 2, s.key);
+    assert.ok(trot.t - over.t > 5 && trot.t - over.t < 7, s.key);
     // 축포가 끝나기 전에는 아무도 베이스를 돌지 않음
     for (const a of s.actors) if (a.actorId.startsWith('O:')) assert.ok(!a.keys.some((k) => k.clip === 'run' && k.t < trot.t - 1e-6), s.key);
     const score = s.events.filter((e) => e.type === 'score');

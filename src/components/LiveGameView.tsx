@@ -53,6 +53,7 @@ import { LiveFinalHero, LiveGameIntro, pickGameMvp, type IntroSide } from './Liv
 import { getNextHalf, INNING_CARD_ENTER_MS, INNING_CARD_HOLD_MS, INNING_STADIUM_IMAGE, InningTransition } from './InningTransition';
 import { resolvePlayerPortraitSync } from '../engine/playerPortraitEngine';
 import { buildLive3DSnapshot } from '../live3d/snapshot';
+import { LiveBadge } from './LiveBadge';
 import { isWebGLAvailable } from '../live3d/webgl';
 import type { Live3DHud, Live3DMode } from '../live3d/Live3DStage';
 import type { SoundCue } from '../live3d/types';
@@ -2116,11 +2117,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       {!theater && (
         <div className="relative z-30 shrink-0 border-b border-white/10 px-2 sm:px-3 py-1 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            {!view3D && (
-              <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-600 text-[11px] font-black">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> LIVE
-              </span>
-            )}
+            {!view3D && <LiveBadge ended={g.isFinal} />}
             <span className="text-[12px] text-slate-300 font-semibold truncate">
               {season} {isPost ? '포스트시즌' : '정규시즌'} · {prepared.ctx.stadiumName} · {prepared.ctx.weather.condition} {prepared.ctx.weather.tempC}°C
               {prepared.ctx.rivalryName ? ` · ${prepared.ctx.rivalryName}` : ''}

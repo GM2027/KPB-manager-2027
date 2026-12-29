@@ -98,6 +98,8 @@ export interface Live3DSnapshot {
   /** 경기 날씨 (맑음·흐림·강풍·안개·소나기·돔구장) — 3D 하늘·조명 표시 전용 */
   weather?: string;
   isPostseason: boolean;
+  /** 이 경기로 한국시리즈 우승이 확정됐을 때만: 우승팀과 단상에 설 선수 (첫 번째 = 주장 · 표시 전용) */
+  champion?: { team: Live3DTeamLook; season: number; players: Live3DPerson[]; wins: number; losses: number; captain?: string };
   /** 경기 달 (1~12) — 여름 낮 아지랑이 표시용 */
   month?: number;
 }
@@ -140,7 +142,12 @@ export type ClipName =
   | 'throw'
   | 'tag'
   | 'celebrate'
-  | 'walk';
+  | 'walk'
+  | 'clap'
+  | 'cheer'
+  | 'spray'
+  | 'trophy_hold'
+  | 'trophy_lift';
 
 export interface ActorKey {
   /** 재생 시작 기준 초 (1배속) */
@@ -191,7 +198,22 @@ export type CameraShot =
   | 'dugout'
   | 'crowd'
   | 'celebration'
+  | 'ceremony'
+  | 'ceremony_side'
+  | 'ceremony_crane'
+  | 'trophy'
   | 'path';
+
+/** 시상식·우승 그래픽(ChampionTitle)에 쓰는 내용 — wins·losses = 우승팀 기준 시리즈 전적 */
+export interface ChampionCaption {
+  kind: 'award' | 'win';
+  team: Live3DTeamLook;
+  season: number;
+  wins: number;
+  losses: number;
+  opponent: string;
+  captain?: string;
+}
 
 /** 방송 카메라가 읽는 경기 이벤트 (재생 장면 안에서 실제로 일어나는 순간) */
 export type BroadcastEventType =
@@ -217,7 +239,8 @@ export type BroadcastEventType =
   | 'pitching_change'
   | 'pinch_hit'
   | 'at_bat'
-  | 'final';
+  | 'final'
+  | 'ceremony';
 
 export interface BroadcastEvent {
   t: number;
@@ -240,6 +263,8 @@ export interface CastMember {
   side: 'offense' | 'defense' | 'umpire';
   /** 수비 위치 또는 'B'(타자)·'R'(주자)·'U'·'T'(덕아웃 앞 동료) */
   role: string;
+  /** 우승 세레머니 소품 (trophy = 트로피를 함께 드는 선수 · 모두 메달을 검) */
+  prop?: 'medal' | 'bottle' | 'trophy';
 }
 
 export interface PitchFlightInfo {
@@ -277,7 +302,7 @@ export interface PlaybackScript {
   sounds: { t: number; cue: SoundCue; volume?: number }[];
   /** 화면 중앙 연출 문구 */
   /** inning: 작은 자막 대신 이닝 시작 그래픽(InningSlate)으로 표시 */
-  caption: { t: number; text: string; sub?: string; tone: 'normal' | 'big' | 'gold'; inning?: { inning: number; half: 'top' | 'bottom' } }[];
+  caption: { t: number; text: string; sub?: string; tone: 'normal' | 'big' | 'gold'; inning?: { inning: number; half: 'top' | 'bottom' }; champion?: ChampionCaption; final?: boolean }[];
   /** 'highlight' 이면 주요 장면 모드에서도 재생 */
   highlight: boolean;
   /** 결과 검증용 요약 (테스트·디버그) */
@@ -301,6 +326,8 @@ export interface PlaybackScript {
   throwHolds?: { actorId: string; tGot: number; tMove: number; tRelease: number }[];
   /** 송구를 받은 선수가 글러브에 공을 쥐고 있는 구간 */
   receives?: { actorId: string; t: number; until: number }[];
+  /** 한국시리즈 우승 세레머니 장면 (무대·트로피·색종이를 그림) */
+  ceremony?: { team: Live3DTeamLook; season: number };
   /** 투구 비행 정보 (궤적 선·회전수 표시 · 실제 손 위치에서 다시 계산할 때 사용) */
   pitchFlight?: PitchFlightInfo | null;
 }

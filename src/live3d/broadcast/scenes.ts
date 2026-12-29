@@ -4,6 +4,7 @@
  */
 import { fielderHome, HOME_PLATE, PITCHER_RUBBER, type Vec3 } from '../fieldGeometry';
 import { baseCast, batterBoxPosition, battingSide, dugoutFront, FIELD_POSITIONS, finalize, offenseDefense, placeIdle, teammates, Timeline } from '../playbackPlanner';
+import { CEREMONY, hasBottle, PLAYER_COUNT, playerSpot, STAGE } from './ceremonyPlan';
 import type { CastMember, Live3DPerson, Live3DSnapshot, PlaybackScript } from '../types';
 
 function scene(s: Live3DSnapshot, name: string, duration: number, build: (tl: Timeline, cast: CastMember[]) => void, batter: Live3DPerson | null = s.phase === 'HALF_END' || s.isFinal ? null : s.batter): PlaybackScript {
@@ -130,8 +131,70 @@ export function finalScene(s: Live3DSnapshot): PlaybackScript {
       });
     }
     tl.mark(0, 'final', { pos: c });
-    tl.caption.push({ t: 0.4, text: '경기 종료', sub: `${s.away.shortName} ${s.awayRuns} : ${s.homeRuns} ${s.home.shortName}`, tone: 'big' });
-    if (s.awayHits === 0 && s.awayRuns === 0) tl.caption.push({ t: 2.9, text: '노히트노런!', sub: `${s.home.shortName} 투수진`, tone: 'gold' });
-    else if (s.homeHits === 0 && s.homeRuns === 0) tl.caption.push({ t: 2.9, text: '노히트노런!', sub: `${s.away.shortName} 투수진`, tone: 'gold' });
+    tl.caption.push({ t: 0.4, text: '경기 종료', sub: `${s.away.shortName} ${s.awayRuns} : ${s.homeRuns} ${s.home.shortName}`, tone: 'big', final: true });
   });
+}
+
+/**
+ * 한국시리즈 우승 트로피 세레머니: 단상에 모임 → 하나·둘·셋 → 주장이 트로피를 들어 올림
+ * → 불꽃 기둥·색종이·축포 → 샴페인 → 경기장 전경. 경기 기록과는 관계없는 표시 전용 장면.
+ */
+export function championScene(s: Live3DSnapshot): PlaybackScript | null {
+  const c = s.champion;
+  if (!c) return null;
+  const tl = new Timeline();
+  const cast: CastMember[] = [];
+  const look = (p: Vec3): Vec3 => [p[0] * 0.55, 0, 6];
+  for (let i = 0; i < PLAYER_COUNT; i++) {
+    const id = `T:${i}`;
+    const { pos, row } = playerSpot(i);
+    const bottle = hasBottle(i);
+    cast.push({ actorId: id, person: c.players[i] ?? null, side: 'offense', role: 'T', prop: i < 3 ? 'trophy' : bottle ? 'bottle' : 'medal' });
+    // 박수·환호가 한 몸처럼 맞지 않게 시작 시각을 조금씩 다르게
+    const off = -((i * 0.37) % 0.9);
+    if (i === 0) {
+      tl.key(id, { t: 0, pos, clip: 'trophy_hold', look: [0, 0, 6] });
+      tl.key(id, { t: CEREMONY.lift0, pos, clip: 'trophy_lift', look: [0, 0, 6] });
+      continue;
+    }
+    if (row === 'grass') {
+      // 단상 옆에 있다가 트로피가 오르면 연단 앞으로 뛰어옴
+      const from: Vec3 = [Math.sign(pos[0]) * (9.6 + (i % 2)), 0, pos[2] - 1];
+      tl.key(id, { t: off, pos: from, clip: 'clap', look: [0, 0, -23] });
+      tl.move(id, from, pos, CEREMONY.lift1 + 0.15 + (i - 22) * 0.12, CEREMONY.spray0 + 0.9 + (i - 22) * 0.12, 'jog', 'spray', [0, 0, -23]);
+    } else {
+      tl.key(id, { t: off, pos, clip: 'clap', look: look(pos) });
+      tl.key(id, { t: CEREMONY.lift0 - 0.25 + ((i * 0.13) % 0.35), pos, clip: i < 3 ? 'cheer' : 'celebrate', look: i < 3 ? [0, 0, 6] : look(pos) });
+      if (bottle) tl.key(id, { t: CEREMONY.spray0 + ((i * 0.29) % 1.2), pos, clip: 'spray', look: look(pos) });
+      else if (i >= 3 && i % 4 === 0) tl.key(id, { t: 9 + ((i * 0.31) % 1), pos, clip: 'cheer', look: look(pos) });
+    }
+    if (bottle) tl.key(id, { t: CEREMONY.spray1 + ((i * 0.23) % 0.8), pos, clip: i % 2 ? 'cheer' : 'celebrate', look: look(pos) });
+  }
+  const at: Vec3 = [0, 0, (STAGE.podium.z0 + STAGE.podium.z1) / 2];
+  const cut = (t: number, shot: string, base?: number) => tl.mark(t, 'ceremony', { detail: shot, base, pos: at });
+  cut(0, 'ceremony', 1);
+  cut(3.1, 'trophy', 1);
+  cut(5, 'ceremony', 2);
+  cut(9.6, 'ceremony_side');
+  cut(12.4, 'trophy', 2);
+  cut(15, 'ceremony_crane');
+  tl.sounds.push(
+    { t: 0.15, cue: 'cheer', volume: 0.8 },
+    { t: CEREMONY.lift1, cue: 'homerun', volume: 1.2 },
+    // 축포: 들어 올린 뒤 이어서, 마지막 전경에서는 끝까지
+    ...[CEREMONY.lift1 + 0.1, 8.4, 14.4, 16.7, 19, 21.3].map((t) => ({ t, cue: 'fireworks' as const })),
+    { t: 9.4, cue: 'cheer', volume: 1.1 },
+    { t: 15.1, cue: 'homerun', volume: 1 }
+  );
+  const { players: _players, ...info } = c;
+  const title = { ...info, opponent: (c.team.teamId === s.home.teamId ? s.away : s.home).shortName };
+  tl.caption.push({ t: 0.5, text: `${c.season} 한국시리즈 시상식`, sub: c.team.shortName, tone: 'normal', champion: { kind: 'award', ...title } });
+  tl.caption.push({ t: 16.2, text: `${c.season} 한국시리즈 우승`, sub: c.team.shortName, tone: 'gold', champion: { kind: 'win', ...title } });
+  const script = finalize(tl, `champion:${s.version}`, cast, { offenseTeamId: c.team.teamId, defenseTeamId: c.team.teamId === s.home.teamId ? s.away.teamId : s.home.teamId }, {
+    highlight: true,
+    summary: { outcome: 'scene:champion', ballCaughtInAir: false, ballOverFence: false, batterEndBase: null },
+    battedBall: null,
+    pitch: null,
+  }, CEREMONY.end - 0.35);
+  return { ...script, ceremony: { team: c.team, season: c.season } };
 }

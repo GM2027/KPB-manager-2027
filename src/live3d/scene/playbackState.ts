@@ -1,5 +1,5 @@
 import { createContext, type MutableRefObject } from 'react';
-import type { Object3D } from 'three';
+import type { Object3D, Vector3 } from 'three';
 import type { Vec3 } from '../fieldGeometry';
 import { segmentSpeed, type ReplayPlan } from '../broadcast/replay';
 import type { ActorKey, BallKey, CameraShot, ClipName, PlaybackScript } from '../types';
@@ -36,6 +36,8 @@ export interface PlaybackState {
   receive?: { key: string; t: number; t0: number; t1: number; pos: Vec3 } | null;
   throwHold?: { key: string; t: number; t0: number; t1: number; pos: Vec3 } | null;
   handPos?: Map<string, { glove: Vec3; throw: Vec3; t: number }>;
+  /** 샴페인 병 입구 (위치·방향·세기) — 우승 세레머니 */
+  nozzles?: Map<string, { p: Vector3; d: Vector3; k: number }>;
   /** 화면 번호 (같은 프레임에 갱신된 값인지 구분) */
   frame?: number;
   /** 두 발의 위치 (왼발 xyz · 오른발 xyz) — 접촉 그림자·흙먼지·발소리용 */

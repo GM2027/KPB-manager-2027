@@ -208,6 +208,28 @@ export function computeShot(shot: CameraShot, ctx: RigContext): ShotSpec {
       const pos: Vec3 = [c[0] + Math.sin(a) * 13, 3.4, c[2] + Math.cos(a) * 13];
       return { pos, target: [c[0], 1.15, c[2]], fov: fovFor(5.8 * wide, 13), focus: 13, blur: 0.4 };
     }
+    case 'ceremony': {
+      // 무대 전체가 좌우로 다 들어오게 (화면 비율에 맞춰 화각 조절)
+      const u = ease(since / 5);
+      const lift = ctx.base === 2;
+      const pos: Vec3 = [0, lift ? 2.6 - 0.5 * u : 4.4 - 0.8 * u, lift ? -3 - 1.2 * u : 1 - 3 * u];
+      const target: Vec3 = [0, lift ? 3.9 + 0.5 * u : 3, -27];
+      const d = dist(pos, target);
+      return { pos, target, fov: Math.min(62, Math.max(lift ? 29 : 23, (2 * Math.atan((lift ? 8.6 : 10.6) / d / aspect)) / D2R)) };
+    }
+    case 'ceremony_side': {
+      const x = -8.4 + since * 0.55;
+      return { pos: [x, 1.45, -14.6], target: [0.4, 2.1, -25], fov: fovFor(6.4 * wide, 13.4), focus: 11.5, blur: 0.25 };
+    }
+    case 'trophy':
+      // 1 = 들기 전 (가슴 앞) · 2 = 든 뒤 (낮은 곳에서 올려다봄)
+      if (ctx.base === 1) return close([2.1, 1.75, -16.6], [0, 1.75, -23], 2.5, 0.8);
+      return close([-1.9 + since * 0.25, 1.55, -16.4], [0, 2.2, -23.1], 2.9, 0.8);
+    case 'ceremony_crane': {
+      const u = ease(since / 5.5);
+      if (ctx.dome) return { pos: [-4 * u, 5 + 7 * u, 1 + 3 * u], target: [0, 3 + 1.5 * u, -36], fov: 48 * Math.min(1.25, wide) };
+      return { pos: [-6 * u, 5 + 9 * u, 2 + 8 * u], target: [0, 4 + 2.5 * u, -48], fov: mix(46, 58, u) * Math.min(1.2, wide) };
+    }
     case 'path': {
       const u = ease(since / PATH_SEC);
       return { pos: bezier(PATH_POS, u), target: bezier(PATH_LOOK, u), fov: mix(52, 40, u) };

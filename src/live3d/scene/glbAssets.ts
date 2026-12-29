@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
-import { ATHLETE_BODY_URLS, ATHLETE_MODEL_URL, EQUIPMENT_URLS, FOREIGN_BODY_URLS, MOTIONS_URL, PLAYER_MODEL_URL, type MotionKey } from '../assetRegistry';
+import { ATHLETE_BODY_URLS, ATHLETE_MODEL_URL, TROPHY_MODEL_URL, EQUIPMENT_URLS, FOREIGN_BODY_URLS, MOTIONS_URL, PLAYER_MODEL_URL, type MotionKey } from '../assetRegistry';
 import type { ClipName, Live3DBody } from '../types';
 import {
   bindPosesFromSkeleton,
@@ -489,6 +489,27 @@ function groundPiece(scene: THREE.Object3D, widthM: number, top: number): THREE.
   wrap.add(inner);
   wrap.userData.depth = dim.z * k;
   return wrap;
+}
+
+let trophy: Promise<THREE.Object3D | null> | null = null;
+/** 우승 트로피 모델: 원점 = 받침 바닥 한가운데 · 높이 TROPHY_HEIGHT (한 번만 불러옴) */
+export const TROPHY_HEIGHT = 0.78;
+export function loadTrophy(): Promise<THREE.Object3D | null> {
+  trophy ??= loadGltf(TROPHY_MODEL_URL).then(({ scene }) => {
+    const box = new THREE.Box3().setFromObject(scene);
+    const k = TROPHY_HEIGHT / (box.max.y - box.min.y);
+    scene.scale.setScalar(k);
+    scene.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k);
+    scene.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = true) : null));
+    const g = new THREE.Group();
+    g.name = 'ChampionTrophy';
+    g.add(scene);
+    return g;
+  }).catch(() => {
+    trophy = null;
+    return null;
+  });
+  return trophy;
 }
 
 export function loadGlbAssets(): Promise<GlbAssets> {

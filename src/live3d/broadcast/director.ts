@@ -211,6 +211,10 @@ export function direct(s: PlaybackScript, g: GameSituation, o: DirectorOptions):
         add({ t: e.t, shot: 'batter', state: 'CUTAWAY', priority: 40, min: 1.2 });
         if (tense) add({ t: e.t + 1.35, shot: g.loaded && g.outs === 2 ? 'dolly' : 'duel', state: 'SPECIAL', priority: 41, min: 1.4 });
         break;
+      // 우승 세레머니: 시간표대로 (배속과 관계없이 무대를 비춤)
+      case 'ceremony':
+        add({ t: e.t, shot: e.detail as CameraShot, state: 'SPECIAL', priority: 90, min: 0.4, base: e.base, pos: e.pos });
+        break;
       case 'final':
         add({ t: e.t, shot: 'celebration', state: 'SPECIAL', priority: 60, min: 2.4, pos: e.pos });
         if (special) add({ t: e.t + 3, shot: 'crowd', state: 'SPECIAL', priority: 60, min: 1.5 });

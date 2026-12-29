@@ -15,6 +15,7 @@ import type { TeamId } from '../types/kbo';
 import type { Live3DSnapshot, Live3DTeamLook } from './types';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import { LIVE3D_ASSET_BASE } from './assetRegistry';
+import { LiveBadge } from '../components/LiveBadge';
 
 /** 타순 화면 팀별 배경 이미지 (public/live3d/lineup) — 없는 구단(신생 등)은 팀 색 단색 */
 const LINEUP_BG: Partial<Record<TeamId, string>> = {
@@ -468,10 +469,7 @@ export const BroadcastGraphics: React.FC<Props> = ({ snapshot: s, data: d, batte
       <style>{CSS}</style>
       {/* 좌상단 LIVE 표시 */}
       <div className="absolute left-2 top-2 pointer-events-none flex items-center gap-1" data-testid="live3d-live-bug">
-        <span className="px-1.5 rounded-sm bg-yellow-400 text-slate-950 text-[10px] font-black italic tracking-wide flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-[tvPulse_1.2s_infinite]" />
-          {s.isFinal ? 'END' : 'LIVE'}
-        </span>
+        <LiveBadge ended={s.isFinal} />
         <span className="hidden sm:inline text-[12px] font-black italic text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.8)] tracking-tight">KPB GM 2027</span>
       </div>
       <Fade show={!matchup && !order && !orderQueued}>

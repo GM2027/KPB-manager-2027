@@ -41,6 +41,9 @@ export const EQUIPMENT_URLS = {
   rubber: `${LIVE3D_ASSET_BASE}/models/rubber.glb`,
 } as const;
 
+/** 한국시리즈 우승 트로피 (사용자 제공 · 웹용으로 가볍게 변환) — 우승이 정해진 뒤에만 불러옴 */
+export const TROPHY_MODEL_URL = `${LIVE3D_ASSET_BASE}/models/trophy.glb`;
+
 /** 외국인 선수 전용 모델 (사용자 제공 · 엉덩이 높이를 기본 모델에 맞춰 변환) — 현재 NC 유니폼만 제공 */
 export const FOREIGN_BODY_URLS = {
   foreign_w: `${LIVE3D_ASSET_BASE}/models/player_foreign_w.glb`,
