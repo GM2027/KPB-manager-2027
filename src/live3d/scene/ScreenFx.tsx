@@ -132,7 +132,7 @@ function createFx() {
     if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) return true;
     if (!m.isMesh) return false;
     // 외부 경관과 수만 개의 좌석·관중은 음영을 다시 계산하지 않음 (다시 그리는 비용이 큼)
-    if (/^Ext_/.test(o.name) || ((m as THREE.InstancedMesh).isInstancedMesh && (m as THREE.InstancedMesh).count > 300)) return true;
+    if (/^Ext_/.test(o.name) || o.userData.crowd || ((m as THREE.InstancedMesh).isInstancedMesh && (m as THREE.InstancedMesh).count > 300)) return true;
     const mat = Array.isArray(m.material) ? m.material[0] : m.material;
     return mat.transparent || mat.alphaTest > 0 || !mat.depthWrite;
   };

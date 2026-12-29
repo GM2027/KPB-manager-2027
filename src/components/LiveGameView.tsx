@@ -1027,7 +1027,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
 
   // 3D 중계용 읽기 전용 스냅샷 (엔진 상태를 바꾸지 않음)
   const snapshot3d = useMemo(
-    () => (view3D ? buildLive3DSnapshot(g, { stadiumName: prepared.ctx.stadiumName, date: prepared.ctx.date }) : null),
+    () => (view3D ? buildLive3DSnapshot(g, { stadiumName: prepared.ctx.stadiumName, date: prepared.ctx.date, round: prepared.ctx.round }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tick, view3D, g]
   );

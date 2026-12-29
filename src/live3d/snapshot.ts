@@ -3,6 +3,7 @@
  * LiveBaseballGame 의 공개 상태만 읽어 순수 데이터로 복사한다 (엔진 메서드 호출로 상태를 바꾸지 않음).
  */
 import { stadiumNameForShellMatch } from './stadiumAlias';
+import { expectedOccupancy } from './attendance';
 import { KBO_TEAMS } from '../data/kboTeams';
 import type { LiveBaseballGame } from '../engine/liveGameEngine';
 import { getEffectiveTeamStadium } from '../engine/stadiumCustomEngine';
@@ -124,9 +125,9 @@ interface StadiumInfoCache {
 }
 let stadiumCache: StadiumInfoCache | null = null;
 
-function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['stadium'] {
+function stadiumInfo(g: LiveBaseballGame, stadiumName: string, date?: string, round?: number): Live3DSnapshot['stadium'] {
   const season = typeof g.input.career?.season === 'number' ? g.input.career.season : undefined;
-  const key = `${g.homeTeam}|${stadiumName}|${season ?? ''}`;
+  const key = `${g.homeTeam}|${g.awayTeam}|${stadiumName}|${season ?? ''}|${date ?? ''}|${round ?? ''}|${g.input.isPostseason ? 1 : 0}`;
   if (stadiumCache?.key === key) return stadiumCache.value;
   let isDome = Boolean(g.input.isDome);
   let capacity = 20000;
@@ -139,8 +140,8 @@ function stadiumInfo(g: LiveBaseballGame, stadiumName: string): Live3DSnapshot['
   } catch {
     // 구장 정보를 읽지 못해도 3D 중계는 표준 규격으로 진행
   }
-  // 3D 관중 표시 밀도 (표시 전용 · 관중 수입·기록과 무관): 사용자 요청으로 정규시즌도 거의 만원 관중, 포스트시즌 만원
-  const occupancy = g.input.isPostseason ? 1 : 0.95;
+  // 3D 관중석 점유율: 경기 관중 수 계산과 같은 식 (인기·라이벌전·요일·순위·날씨·포스트시즌 · 읽기 전용)
+  const occupancy = expectedOccupancy(g.input.career, { homeTeam: g.homeTeam, awayTeam: g.awayTeam, date, round, isPostseason: Boolean(g.input.isPostseason), weather: g.input.weather });
   const n = stadiumNameForShellMatch(stadiumName);
   const realBallpark = !isDome && (n.includes('한화생명볼파크') || (n.includes('대전') && n.includes('볼파크')));
   const lionsPark = !isDome && (n.includes('라이온즈파크') || n.includes('대구'));
@@ -228,7 +229,7 @@ function pitcherLine(p: Player | null | undefined, post: boolean): string | unde
   return `평균자책점 ${(((s.ER ?? 0) * 27) / s.outs).toFixed(2)}`;
 }
 
-export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: string; date?: string }): Live3DSnapshot {
+export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: string; date?: string; round?: number }): Live3DSnapshot {
   const def = g.fieldingSide;
   const fielders: Record<string, Live3DPerson> = {};
   for (const slot of def.activeLineup) {
@@ -239,7 +240,7 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
   const pitcher = toPerson(g.currentPitcher?.player);
   if (pitcher) fielders.P = pitcher;
   const runner = (r: { batterId: string } | null) => (r ? toPerson(g.lookupPlayer(r.batterId)) : null);
-  const stadium = stadiumInfo(g, ctx.stadiumName);
+  const stadium = stadiumInfo(g, ctx.stadiumName, ctx.date, ctx.round);
   const batterPlayer = g.phase === 'HALF_END' || g.isFinal ? null : g.currentBatterSlot?.player ?? null;
   return {
     version: g.version,

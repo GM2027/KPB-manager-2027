@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { planIdle, planPlayback } from './playbackPlanner';
 import { CameraDirector, Ball, PitchPath } from './scene/BallAndCamera';
 import { Crowd } from './scene/Crowd';
+import type { CrowdLodSettings } from './scene/crowdField';
 import { Figure } from './scene/Figure';
 import { GlbFigure } from './scene/GlbFigure';
 import { disposeUniformTextures } from './scene/uniformMaterial';
@@ -158,11 +159,11 @@ const SHOW_CROWD = true;
 /** 화질별 최대 렌더 픽셀 수 (CSS 크기 × 배율²) */
 const MAX_RENDER_PIXELS: Record<Live3DQuality, number> = { low: 0.9e6, medium: 1.6e6, high: 2.2e6, ultra: 2.8e6 };
 
-const QUALITY: Record<Live3DQuality, { dpr: number; crowd: number; crowdDetail: number; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
-  low: { dpr: 0.85, crowd: 5000, crowdDetail: 250, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
-  medium: { dpr: 1.25, crowd: 10000, crowdDetail: 600, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
-  high: { dpr: 1.75, crowd: 20000, crowdDetail: 1200, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
-  ultra: { dpr: 2, crowd: 32000, crowdDetail: 2000, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
+const QUALITY: Record<Live3DQuality, { dpr: number; /** 관중 상한 · 거리별 단계 */ crowd: number; crowdLod: CrowdLodSettings; shadowMap: number; shadows: boolean; trail: boolean; aa: boolean; label: string }> = {
+  low: { dpr: 0.85, crowd: 9000, crowdLod: { nearPx: 90, midPx: 34, nearMax: 160, pbr: false }, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
+  medium: { dpr: 1.25, crowd: 16000, crowdLod: { nearPx: 64, midPx: 26, nearMax: 420, pbr: false }, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
+  high: { dpr: 1.75, crowd: 26000, crowdLod: { nearPx: 52, midPx: 20, nearMax: 900, pbr: true }, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
+  ultra: { dpr: 2, crowd: 40000, crowdLod: { nearPx: 44, midPx: 16, nearMax: 1600, pbr: true }, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
 };
 
 const CAMERA_LABEL: Record<Live3DCamera, string> = {
@@ -964,7 +965,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             <Exterior shellKey={shellKey} stadiumName={snapshot.stadium.name} tier={settings.quality} night={night ? (sky === 'sunset' ? 0.4 : 1) : 0} />
             {/* 후처리: 접촉 음영은 최고, 빛 번짐은 높음 이상의 밤 경기에서만 */}
             {(settings.quality === 'ultra' || (settings.quality === 'high' && night)) && <ScreenFx ao={settings.quality === 'ultra'} bloom={night ? 0.22 : 0} />}
-            {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} detailCount={q.crowdDetail} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} awayTeamId={snapshot.away.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
+            {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} lod={q.crowdLod} isPostseason={snapshot.isPostseason} winner={!snapshot.isFinal || snapshot.homeRuns === snapshot.awayRuns ? null : snapshot.homeRuns > snapshot.awayRuns ? 'home' : 'away'} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} awayTeamId={snapshot.away.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
               const isHome = (m.side === 'offense' ? offenseTeam : defenseTeam).teamId === snapshot.home.teamId;
