@@ -1,10 +1,11 @@
 /**
  * 3D 중계 — 절차적 야구장 (규격: 베이스 간 27.43m, 마운드 18.44m, 구장별 담장 거리·높이)
  */
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { resolvePublicAssetUrl } from '../../utils/assetUrl';
-import { GRASS_TEXTURE_URLS } from '../assetRegistry';
+import type { GrassPreset } from '../grassPresets';
+import { fieldMaterial, setFieldMask, setFieldPreset } from './fieldMaterial';
+import { applySurface } from './shellPbr';
 import {
   BASE_DISTANCE_M,
   boundaryRadius,
@@ -45,99 +46,16 @@ function wallHeightAt(dims: FieldDimensions, phi: number): number {
   return Math.abs(phi) <= 45 ? dims.fenceHeightM : 1.4;
 }
 
-function stripeTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d')!;
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#3f8a3a' : '#357a31';
-    ctx.fillRect(0, i * 32, 256, 32);
-  }
-  // 잔디 결 노이즈
-  const img = ctx.getImageData(0, 0, 256, 256);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 14;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n * 0.5;
-  }
-  ctx.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(14, 14);
-  t.rotation = Math.PI / 4;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 /**
- * 그라운드 전체 위에서 본 텍스처 (지면 좌표 1:1 매핑)
- *  · 외야·내야 잔디: 중견수 방향 줄무늬 / 파울 지역: 파울라인과 나란한 줄무늬
- *  · 내야 흙 호(투수판 중심 28.96m) · 주로 · 베이스 주변 잔디 컷아웃 · 홈 원 · 마운드 원
- *  · 경고 트랙 · 코치스 박스
+ * 위에서 본 그라운드 구역 마스크 (지면 좌표 1:1). 색이 아니라 구역만 담는다: R 내야 흙 · G 경고 트랙 · B 흰 선.
+ * 잔디·흙의 결과 예초 무늬는 fieldMaterial 셰이더가 그린다.
  */
-/** 잔디 사진 텍스처 (사용자 제공: 진한 잔디 · 밝은 잔디 → 줄무늬 두 색) */
-export interface GrassImages {
-  light: HTMLImageElement;
-  dark: HTMLImageElement;
-  /** 흙 사진 (사용자 제공) — 내야 흙·주로·홈/마운드 원·경고 트랙 */
-  dirt?: HTMLImageElement;
-}
-/** 흙 사진 한 장이 덮는 실제 크기 (m) */
-const DIRT_TILE_M = 3;
-/** 사진 한 장이 덮는 실제 크기 (m) */
-const GRASS_TILE_M = 2.4;
-let grassImagesPromise: Promise<GrassImages> | null = null;
-function loadGrassImages(): Promise<GrassImages> {
-  if (!grassImagesPromise) {
-    const one = (url: string) =>
-      new Promise<HTMLImageElement>((res, rej) => {
-        const img = new Image();
-        img.onload = () => res(img);
-        img.onerror = rej;
-        img.src = resolvePublicAssetUrl(url);
-      });
-    grassImagesPromise = Promise.all([
-      one(GRASS_TEXTURE_URLS.light),
-      one(GRASS_TEXTURE_URLS.dark),
-      one(GRASS_TEXTURE_URLS.dirt).catch(() => undefined),
-    ]).then(([light, dark, dirt]) => ({ light, dark, dirt }));
-    grassImagesPromise.catch(() => {
-      grassImagesPromise = null;
-    });
-  }
-  return grassImagesPromise;
-}
-
-export interface FieldTextureResult {
-  map: THREE.CanvasTexture;
-  bump: THREE.CanvasTexture;
-}
-
-function noiseCanvas(size: number, amp: number, seed: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d')!;
-  const img = ctx.createImageData(size, size);
-  let s = seed;
-  for (let i = 0; i < img.data.length; i += 4) {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    const v = 128 + ((s / 4294967296) - 0.5) * amp;
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-    img.data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  return c;
-}
-
-function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages | null): FieldTextureResult {
-  const pts = boundaryPoints(dims, 1);
+function fieldMask(dims: FieldDimensions, maxPx: number): { tex: THREE.CanvasTexture; box: [number, number, number, number] } {
   let minX = 0;
   let maxX = 0;
   let minZ = 0;
   let maxZ = 0;
-  for (const p of pts) {
+  for (const p of boundaryPoints(dims, 1)) {
     const rad = (p.phi * Math.PI) / 180;
     const x = Math.sin(rad) * p.r;
     const z = -Math.cos(rad) * p.r;
@@ -152,82 +70,22 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
   maxZ += 2;
   const W = maxX - minX;
   const H = maxZ - minZ;
-  const s = Math.min(maxPx / W, maxPx / H);
+  const s = maxPx / Math.max(W, H);
   const c = document.createElement('canvas');
   c.width = Math.ceil(W * s);
   c.height = Math.ceil(H * s);
   const ctx = c.getContext('2d')!;
+  const GRASS = '#000000';
+  const DIRT = '#ff0000';
+  ctx.fillStyle = GRASS;
+  ctx.fillRect(0, 0, c.width, c.height);
   // 캔버스 좌표 = 지면 (x, z) — 1 단위 = 1m
-  ctx.setTransform(s, 0, 0, s, -minX * s, -minZ * s);
+  ctx.setTransform(c.width / W, 0, 0, c.height / H, (-minX * c.width) / W, (-minZ * c.height) / H);
 
-  const LIGHT = '#5a9c41';
-  const DARK = '#4a8935';
-  const DIRT = '#b6713f';
-  const TRACK = '#a5643a';
-  const STRIPE = dims.grassStripeM ?? 5;
-  const BIG = 400;
-
-  // 사진 잔디가 있으면 줄무늬를 사진 패턴으로 칠함 (1 단위 = 1m 좌표계 기준 크기)
-  const pattern = (img: HTMLImageElement | undefined, fallback: string, tileM = GRASS_TILE_M): string | CanvasPattern => {
-    if (!img) return fallback;
-    const p = ctx.createPattern(img, 'repeat');
-    if (!p) return fallback;
-    p.setTransform(new DOMMatrix().scale(tileM / img.width, tileM / img.height));
-    return p;
-  };
-  const lightFill = pattern(grass?.light, LIGHT);
-  const darkFill = pattern(grass?.dark, DARK);
-  const dirtFill = pattern(grass?.dirt, DIRT, DIRT_TILE_M);
-  const stripes = (rot: number) => {
-    ctx.save();
-    ctx.rotate(rot);
-    for (let k = -BIG / STRIPE; k < BIG / STRIPE; k++) {
-      ctx.fillStyle = k % 2 === 0 ? lightFill : darkFill;
-      if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
-      else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
-      if (k % 2 !== 0 && dims.grassContrast) {
-        // 구장별 줄무늬 대비: 진한 줄을 더 어둡게
-        ctx.fillStyle = `rgba(10,40,5,${dims.grassContrast})`;
-        if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
-        else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
-      }
-      if (dims.grassLift) {
-        // 구장별 잔디 밝기: 밝은 연두빛을 얇게 덧칠
-        ctx.fillStyle = `rgba(170,225,120,${dims.grassLift})`;
-        if (rot === 0) ctx.fillRect(k * STRIPE, -BIG, STRIPE, BIG * 2);
-        else ctx.fillRect(-BIG, k * STRIPE, BIG * 2, STRIPE);
-      }
-    }
-    ctx.restore();
-  };
-  const wedge = () => {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-BIG, -BIG);
-    ctx.lineTo(BIG, -BIG);
-    ctx.closePath();
-  };
-
-  // 1) 파울 지역 (파울라인과 나란한 줄무늬) — 왼쪽 / 오른쪽
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(side < 0 ? -BIG : 0, -BIG, BIG, BIG * 2);
-    ctx.clip();
-    stripes(dims.grassPattern === 'straight' ? 0 : side < 0 ? Math.PI / 4 : -Math.PI / 4);
-    ctx.restore();
-  }
-  // 2) 페어 지역 (중견수 방향 줄무늬)
-  ctx.save();
-  wedge();
-  ctx.clip();
-  stripes(0);
-  ctx.restore();
-
-  // 3) 경고 트랙
+  // 1) 경고 트랙
   ctx.beginPath();
   for (let phi = -52; phi <= 52; phi += 1) {
-    const p = polarToField(phi, boundaryRadius(dims, phi) + 0.5);
+    const p = polarToField(phi, boundaryRadius(dims, phi) + 2);
     if (phi === -52) ctx.moveTo(p[0], p[2]);
     else ctx.lineTo(p[0], p[2]);
   }
@@ -236,48 +94,32 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
     ctx.lineTo(p[0], p[2]);
   }
   ctx.closePath();
-  ctx.fillStyle = grass?.dirt ? dirtFill : TRACK;
+  ctx.fillStyle = '#00ff00';
   ctx.fill();
-  if (grass?.dirt) {
-    // 경고 트랙은 내야 흙보다 약간 어둡게
-    ctx.fillStyle = 'rgba(40,20,8,0.12)';
-    ctx.fill();
-  }
-  if (dims.trackTint) {
-    // 구장 고유 트랙 색 (KT 위즈 파크: 붉은 워닝트랙)
-    ctx.fillStyle = dims.trackTint;
-    ctx.fill();
-  }
 
-  // 4) 내야 흙 (투수판 중심 반경 28.96m 호, 파울라인과 만나는 지점까지)
+  // 2) 내야 흙 (투수판 중심 반경 28.96m 호, 파울라인과 만나는 지점까지)
   const R = 28.96;
   const M = MOUND_DISTANCE_M;
   const tLine = M * Math.SQRT1_2 + Math.sqrt(M * M * 0.5 - (M * M - R * R));
   const aL = Math.atan2(-tLine * Math.SQRT1_2 + M, -tLine * Math.SQRT1_2); // 3루쪽 끝 (캔버스 각도, 중심 = 마운드)
   const aR = Math.atan2(-tLine * Math.SQRT1_2 + M, tLine * Math.SQRT1_2);
+  ctx.fillStyle = DIRT;
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(-tLine * Math.SQRT1_2, -tLine * Math.SQRT1_2);
   ctx.arc(0, -M, R, aL, aR, false);
   ctx.closePath();
-  ctx.fillStyle = dirtFill;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(70,40,18,0.35)';
-  ctx.lineWidth = 0.14;
-  ctx.beginPath();
-  ctx.arc(0, -M, R, aL, aR, false);
-  ctx.stroke();
 
-  // 5) 주로 (홈 ~ 내야 흙 끝, 파울라인 중심 폭 1.83m)
+  // 3) 주로 (홈 ~ 내야 흙 끝, 파울라인 중심 폭 1.83m)
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.rotate(side < 0 ? (-3 * Math.PI) / 4 : -Math.PI / 4);
-    ctx.fillStyle = dirtFill;
     ctx.fillRect(-1, -0.92, tLine + 1, 1.84);
     ctx.restore();
   }
 
-  // 6) 내야 잔디 (베이스 라인에서 0.91m 안쪽 사각형) + 베이스 컷아웃
+  // 4) 내야 잔디 (베이스 라인에서 0.91m 안쪽 사각형) + 베이스 컷아웃
   const half = BASE_DISTANCE_M * Math.SQRT1_2;
   const k = half - 0.91 * Math.SQRT2;
   const cz = -half;
@@ -289,26 +131,18 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
   ctx.lineTo(-k, cz);
   ctx.closePath();
   ctx.clip();
-  stripes(0);
-  ctx.fillStyle = dirtFill;
+  ctx.fillStyle = GRASS;
+  ctx.fillRect(-k, cz - k, 2 * k, 2 * k);
+  ctx.fillStyle = DIRT;
   for (const b of [FIRST_BASE, SECOND_BASE, THIRD_BASE]) {
     ctx.beginPath();
     ctx.arc(b[0], b[2], 4.0, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
-  ctx.strokeStyle = 'rgba(70,40,18,0.3)';
-  ctx.lineWidth = 0.12;
-  ctx.beginPath();
-  ctx.moveTo(0, cz + k);
-  ctx.lineTo(k, cz);
-  ctx.lineTo(0, cz - k);
-  ctx.lineTo(-k, cz);
-  ctx.closePath();
-  ctx.stroke();
 
-  // 7) 홈 원 · 마운드 원
-  ctx.fillStyle = dirtFill;
+  // 5) 홈 원 · 마운드 원
+  ctx.fillStyle = DIRT;
   ctx.beginPath();
   ctx.arc(0, -0.3, dims.homeDirtRadiusM ?? 3.96, 0, Math.PI * 2);
   ctx.fill();
@@ -316,8 +150,8 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
   ctx.arc(0, -M, 2.74, 0, Math.PI * 2);
   ctx.fill();
 
-  // 8) 코치스 박스 (1·3루 파울 지역, 파울라인에서 4.57m · 길이 6.1m · 꺾임 3.05m)
-  ctx.strokeStyle = '#f4f4ee';
+  // 6) 코치스 박스 (1·3루 파울 지역, 파울라인에서 4.57m · 길이 6.1m · 꺾임 3.05m)
+  ctx.strokeStyle = '#0000ff';
   ctx.lineWidth = 0.1;
   for (const side of [-1, 1]) {
     ctx.save();
@@ -334,52 +168,9 @@ function fieldTexture(dims: FieldDimensions, maxPx: number, grass?: GrassImages 
     ctx.restore();
   }
 
-  // 9) 잔디·흙 결 노이즈
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const pat = ctx.createPattern(noiseCanvas(256, 70, 7), 'repeat');
-  if (pat) {
-    ctx.globalAlpha = grass ? 0.18 : 0.45;
-    ctx.globalCompositeOperation = 'soft-light';
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-  }
-
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
-  // ShapeGeometry UV = (x, -z) [m] → 캔버스 (x - minX, z - minZ)
-  map.repeat.set(1 / W, 1 / H);
-  map.offset.set(-minX / W, maxZ / H);
-  map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
-
-  const bump = new THREE.CanvasTexture(noiseCanvas(256, 255, 3));
-  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-  bump.repeat.set(0.7, 0.7);
-  return { map, bump };
-}
-
-function dirtTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#a86a3d';
-  ctx.fillRect(0, 0, 128, 128);
-  const img = ctx.getImageData(0, 0, 128, 128);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 26;
-    img.data[i] += n;
-    img.data[i + 1] += n * 0.8;
-    img.data[i + 2] += n * 0.6;
-  }
-  ctx.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(20, 20);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 8;
+  return { tex, box: [minX, minZ, W, H] };
 }
 
 function seatTexture(primary: string, secondary: string): THREE.CanvasTexture {
@@ -404,6 +195,8 @@ function seatTexture(primary: string, secondary: string): THREE.CanvasTexture {
 
 export interface StadiumProps {
   dims: FieldDimensions;
+  /** 구장별 잔디 색·예초 무늬 */
+  grass: GrassPreset;
   isDome: boolean;
   night: boolean;
   homePrimary: string;
@@ -416,7 +209,7 @@ export interface StadiumProps {
   shellLoaded?: boolean;
   /** 실제 크기 구장 모델: 담장·폴·백스크린·전광판·더그아웃·불펜을 모델 것으로 (절차 것 숨김) */
   shellNative?: boolean;
-  /** 그라운드 텍스처 최대 해상도 (화질 설정) */
+  /** 그라운드 구역 마스크 해상도 (화질 설정) */
   fieldTexSize?: number;
 }
 
@@ -434,9 +227,19 @@ export function isStandPhi(phi: number): boolean {
   return Math.abs(phi) > STAND_GAP_DEG;
 }
 
-export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows, fieldModels, shellLoaded, shellNative = false, fieldTexSize = 4096 }) => {
+export const Stadium: React.FC<StadiumProps> = ({ dims, grass, isDome, night, homePrimary, homeSecondary, scoreboardTexture, shadows, fieldModels, shellLoaded, shellNative = false, fieldTexSize = 2048 }) => {
   const pieces = useMemo(() => {
     if (!fieldModels) return null;
+    // 베이스·홈플레이트·투수판: 고무 질감 (모델 재질은 공용이라 한 번만)
+    for (const o of [fieldModels.base, fieldModels.homePlate, fieldModels.rubber]) {
+      o?.traverse((c) => {
+        const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m?.isMeshStandardMaterial || m.userData.rubber) return;
+        m.userData.rubber = true;
+        applySurface(m, 'rubber');
+        m.needsUpdate = true;
+      });
+    }
     const bases = [FIRST_BASE, SECOND_BASE, THIRD_BASE].map((b) => {
       if (!fieldModels.base) return null;
       const o = fieldModels.base.clone(true);
@@ -459,30 +262,28 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
   }, [fieldModels]);
   const res = useMemo(() => {
     const disposables: { dispose: () => void }[] = [];
-    const grassTex = stripeTexture();
-    const dirtTex = dirtTexture();
     const seatTex = seatTexture(homePrimary, homeSecondary);
-    const ground = fieldTexture(dims, fieldTexSize);
-    disposables.push(grassTex, dirtTex, seatTex, ground.map, ground.bump);
+    disposables.push(seatTex);
 
-    const grassMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 });
-    const groundMat = new THREE.MeshStandardMaterial({ map: ground.map, bumpMap: ground.bump, bumpScale: 0.9, roughness: 0.96 });
+    const groundMat = fieldMaterial('field');
     disposables.push(groundMat);
-    const dirtMat = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 1 });
+    const dirtMat = fieldMaterial('dirt');
     const chalk = new THREE.MeshStandardMaterial({ color: '#f5f5f0', roughness: 0.6 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(homeSecondary).lerp(new THREE.Color('#0d3b2a'), 0.6), roughness: 0.8, side: THREE.DoubleSide });
-    const seatMat = new THREE.MeshStandardMaterial({ map: seatTex, roughness: 0.9, side: THREE.DoubleSide });
-    const concrete = new THREE.MeshStandardMaterial({ color: '#6b7280', roughness: 0.9, side: THREE.DoubleSide });
-    const yellow = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.5, emissive: new THREE.Color('#5a4500') });
+    const wallMat = applySurface(new THREE.MeshStandardMaterial({ color: new THREE.Color(homeSecondary).lerp(new THREE.Color('#0d3b2a'), 0.6), side: THREE.DoubleSide }), 'padding');
+    const seatMat = applySurface(new THREE.MeshStandardMaterial({ map: seatTex, side: THREE.DoubleSide }), 'plastic');
+    const concrete = applySurface(new THREE.MeshStandardMaterial({ color: '#6b7280', side: THREE.DoubleSide }), 'concrete');
+    const yellow = applySurface(new THREE.MeshStandardMaterial({ color: '#e8bd1c', emissive: new THREE.Color('#2c2200') }), 'pole');
     const dark = new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.8 });
-    disposables.push(grassMat, dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark);
+    disposables.push(dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark);
 
     const pts = boundaryPoints(dims);
     // 필드 전체 (잔디)
     const fieldShape = new THREE.Shape();
     pts.forEach((p, i) => {
       const rad = (p.phi * Math.PI) / 180;
-      const v = sp(Math.sin(rad) * p.r, -Math.cos(rad) * p.r);
+      // 담장 밑동과 지면 사이 틈으로 바깥이 비치지 않게 담장 아래로 조금 더 넣음
+      const r = p.r + (Math.abs(p.phi) <= 48 ? 1.4 : 0);
+      const v = sp(Math.sin(rad) * r, -Math.cos(rad) * r);
       if (i === 0) fieldShape.moveTo(v.x, v.y);
       else fieldShape.lineTo(v.x, v.y);
     });
@@ -781,7 +582,7 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
     const linesMerged = lines;
     return {
       disposables,
-      mats: { grassMat, groundMat, dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark },
+      mats: { groundMat, dirtMat, chalk, wallMat, seatMat, concrete, yellow, dark },
       fieldGeo,
       dirtGeo,
       infieldGrassGeo,
@@ -807,43 +608,17 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, isDome, night, homePrima
       towers,
       cfR,
     };
-  }, [dims, homePrimary, homeSecondary, fieldTexSize]);
+  }, [dims, homePrimary, homeSecondary]);
 
   useEffect(() => () => res.disposables.forEach((d) => d.dispose()), [res]);
 
-  // 잔디 사진을 불러오면 그라운드 텍스처를 사진 잔디로 다시 그림 (실패 시 기존 단색 줄무늬 유지)
-  useEffect(() => {
-    let alive = true;
-    let made: THREE.Texture | null = null;
-    let madeDirt: THREE.Texture | null = null;
-    loadGrassImages()
-      .then((grass) => {
-        if (!alive) return;
-        const next = fieldTexture(dims, fieldTexSize, grass);
-        next.bump.dispose();
-        made = next.map;
-        res.mats.groundMat.map = next.map;
-        res.mats.groundMat.needsUpdate = true;
-        // 마운드·불펜 흙도 사진으로
-        if (grass.dirt) {
-          const dt = new THREE.Texture(grass.dirt);
-          dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
-          dt.repeat.set(2, 2);
-          dt.colorSpace = THREE.SRGBColorSpace;
-          dt.anisotropy = 8;
-          dt.needsUpdate = true;
-          madeDirt = dt;
-          res.mats.dirtMat.map = dt;
-          res.mats.dirtMat.needsUpdate = true;
-        }
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-      made?.dispose();
-      madeDirt?.dispose();
-    };
-  }, [res, dims, fieldTexSize]);
+  // 구역 마스크와 구장별 잔디 설정을 그라운드 재질에 연결 (장면이 그려지기 전에)
+  const mask = useMemo(() => fieldMask(dims, fieldTexSize), [dims, fieldTexSize]);
+  useLayoutEffect(() => {
+    setFieldMask(mask.tex, mask.box);
+    return () => mask.tex.dispose();
+  }, [mask]);
+  useLayoutEffect(() => setFieldPreset(grass), [grass]);
 
   const panelMat = useMemo(
     () =>

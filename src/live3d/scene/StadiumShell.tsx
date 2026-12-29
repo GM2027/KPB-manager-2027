@@ -20,8 +20,10 @@ import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
+import { fieldMaterial } from './fieldMaterial';
+import { applySurface, convertShellMaterials } from './shellPbr';
 import { GRASS_TEXTURE_URLS, LIVE3D_ASSET_BASE } from '../assetRegistry';
-import { boundaryRadius, isJamsilAltParkSeason, type FieldDimensions } from '../fieldGeometry';
+import { boundaryRadius, FIRST_BASE, isJamsilAltParkSeason, MOUND_DISTANCE_M, SECOND_BASE, THIRD_BASE, type FieldDimensions } from '../fieldGeometry';
 
 interface ShellConfig {
   file: string;
@@ -743,6 +745,8 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
         obj.load(
           objUrl,
           (model) => {
+            // 원본 재질(Phong) → PBR. 배경 사진·전광판은 그대로 둠
+            convertShellMaterials(model, new Set([...(o.cutoutMaterials ?? []), ...(o.ledMaterial ? [o.ledMaterial] : [])]));
             const hide = new Set(o.hideMaterials);
             let meshes = 0;
             let bones = 0;
@@ -763,16 +767,13 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
               const P = g.getAttribute('position');
               for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) P.setY(i, 0);
               P.needsUpdate = true;
-              // 게임 그라운드 밖으로 보이는 원본 잔디·흙은 게임 그라운드와 같은 사진·같은 크기로 (색 맞춤)
+              // 게임 그라운드 밖으로 보이는 원본 잔디·흙은 게임 그라운드와 같은 재질로 (색·예초 무늬가 이어짐)
               const groundTex = GROUND_MATCH[m.material.name];
               if (groundTex) {
-                const uv = new Float32Array(P.count * 2);
-                for (let i = 0; i < P.count; i++) {
-                  uv[i * 2] = P.getX(i) / groundTex.tileM;
-                  uv[i * 2 + 1] = P.getZ(i) / groundTex.tileM;
-                }
-                g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-                m.material = new THREE.MeshStandardMaterial({ name: m.material.name, map: groundTexture(groundTex.url), roughness: 0.96 });
+                const fm = fieldMaterial(groundTex.url === GRASS_TEXTURE_URLS.dirt ? 'dirt' : 'grass');
+                fm.name = m.material.name;
+                m.material = fm;
+                g.computeVertexNormals();
               }
               g.computeBoundingBox();
               g.computeBoundingSphere();
@@ -926,6 +927,8 @@ function loadOriginalObj(o: NonNullable<ShellConfig['originalObj']>): Promise<TH
               if (seats) model.add(seats);
               console.info('[live3d] 원본 구장 관중석 좌석 배치', { dir: o.dir, seats: seats?.count ?? 0 });
             }
+            // 반드시 좌석 배치 뒤에: 여기서 구장 회전이 행렬에 반영되므로, 먼저 부르면 좌석에 회전이 두 번 들어감
+            dropBuriedPlates(root);
             const clips = (model as THREE.Object3D & { animations?: THREE.AnimationClip[] }).animations ?? [];
             console.info('[live3d] 원본 구장 모델 로드 성공', {
               path: objUrl,
@@ -972,6 +975,41 @@ function dugoutBannerTexture(text: string): THREE.CanvasTexture {
 }
 
 /**
+ * 원래 광고 판은 담장에 뚫린 자리를 메우고 있어서, 숨기기만 하면 새 광고 아래로 담장 뒤 흰 바닥이 비친다.
+ * 담장 높이에 있는 부분만 담장과 같은 쿠션 재질로 다시 그려 막는다 (원래 광고 그림은 계속 숨김).
+ */
+function fillWallHoles(model: THREE.Object3D, hidden: THREE.Mesh[], wall: THREE.Mesh, rMin: number, rMax: number): void {
+  if (Array.isArray(wall.material)) return;
+  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+  for (const m of hidden) {
+    const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    const P = g.getAttribute('position');
+    const ix = g.index;
+    const n = ix ? ix.count : P.count;
+    const keep: number[] = [];
+    for (let t = 0; t < n; t += 3) {
+      const tri = [0, 1, 2].map((k) => (ix ? ix.getX(t + k) : t + k));
+      if (tri.every((i) => P.getY(i) < 5 && Math.hypot(P.getX(i), P.getZ(i)) > rMin && Math.hypot(P.getX(i), P.getZ(i)) < rMax)) keep.push(...tri);
+    }
+    if (!keep.length) {
+      g.dispose();
+      continue;
+    }
+    g.clearGroups();
+    g.setIndex(keep);
+    // 새 광고판을 가리지 않게 담장 뒤쪽으로 35cm 물림
+    for (const i of new Set(keep)) {
+      const k = 1 + 0.35 / Math.hypot(P.getX(i), P.getZ(i));
+      P.setXYZ(i, P.getX(i) * k, P.getY(i), P.getZ(i) * k);
+    }
+    const fill = new THREE.Mesh(g, wall.material);
+    fill.name = 'Wall_Filler';
+    fill.receiveShadow = true;
+    model.add(fill);
+  }
+}
+
+/**
  * 외야 담장 광고판: 담장 메시(wallMaterial)에 홈에서 0.5°마다 광선을 쏴 담장 안쪽 면을 찾고,
  * 그 곡선을 따라 4.3m 높이 광고 띠(광고 사진 · 로고판 번갈아)를 담장 앞 6cm에 덧댐. 원래 담장 위 광고 판(hideMaterials)은 숨김.
  */
@@ -989,14 +1027,19 @@ function buildFenceAds(
 ): THREE.Group | null {
   model.updateMatrixWorld(true);
   const walls: THREE.Mesh[] = [];
+  const hidden: THREE.Mesh[] = [];
   model.traverse((c) => {
     const m = c as THREE.Mesh;
     if (!m.isMesh) return;
     const names = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x.name);
     if (names.includes(wallMaterial)) walls.push(m);
-    if (names.some((n) => cfg.hideMaterials.includes(n))) m.visible = false;
+    if (names.some((n) => cfg.hideMaterials.includes(n))) {
+      m.visible = false;
+      hidden.push(m);
+    }
   });
   if (!walls.length) return null;
+  if (withLogos) fillWallHoles(model, hidden, walls[0], rMin, rMax);
   const sides = walls.map((w) => (w.material as THREE.Material).side);
   walls.forEach((w) => ((w.material as THREE.Material).side = THREE.DoubleSide));
   const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
@@ -1112,7 +1155,7 @@ function buildFenceAds(
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: sg.tex, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    const mesh = new THREE.Mesh(g, applySurface(new THREE.MeshStandardMaterial({ map: sg.tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 'print'));
     mesh.name = sg.logo ? 'Fence_Logo' : 'Fence_Ad';
     group.add(mesh);
   });
@@ -1309,24 +1352,43 @@ function buildScoreboardCrown(model: THREE.Object3D, led: THREE.Mesh, text: stri
   return group;
 }
 
-/** 원본 그라운드 재질 → 게임 그라운드와 같은 잔디·흙 사진 (사진 한 장이 덮는 실제 크기 = 게임 그라운드와 동일) */
+/** 원본 그라운드 재질 → 잔디인지 흙인지 (게임 그라운드와 같은 재질을 입힘) */
 const GROUND_MATCH: Record<string, { url: string; tileM: number }> = {
   Baseball_grass: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
   artificialturf1: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
   artificialturf3: { url: GRASS_TEXTURE_URLS.dark, tileM: 2.4 },
   Groundcover_Sand_Smooth1: { url: GRASS_TEXTURE_URLS.dirt, tileM: 3 },
 };
-const groundTexCache = new Map<string, THREE.Texture>();
-function groundTexture(url: string): THREE.Texture {
-  let t = groundTexCache.get(url);
-  if (!t) {
-    t = new THREE.TextureLoader().load(resolvePublicAssetUrl(url));
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
-    groundTexCache.set(url, t);
-  }
-  return t;
+/**
+ * 원본 모델의 베이스·투수판 밑판(이름 없는 재질)은 게임 지면과 같은 높이라 흰 판이 겹쳐 깜박인다.
+ * 게임 베이스·투수판이 따로 있으므로 그 자리의 낮은 삼각형만 표시에서 뺀다 (원본 파일·다른 곳의 같은 재질은 그대로).
+ */
+function dropBuriedPlates(root: THREE.Object3D): void {
+  const spots = [FIRST_BASE, SECOND_BASE, THIRD_BASE, [0, 0, -MOUND_DISTANCE_M]];
+  root.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material) || m.material.name !== 'Default_Material') return;
+    const P = m.geometry.getAttribute('position');
+    const ix = m.geometry.index;
+    const n = ix ? ix.count : P.count;
+    const keep: number[] = [];
+    for (let t = 0; t < n; t += 3) {
+      const tri = [0, 1, 2].map((k) => (ix ? ix.getX(t + k) : t + k));
+      const buried = spots.some(([x, , z]) =>
+        tri.every((i) => {
+          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+          return v.y < 0.4 && Math.hypot(v.x - x, v.z - z) < 1.5;
+        })
+      );
+      if (!buried) keep.push(...tri);
+    }
+    if (keep.length < n) {
+      m.geometry = m.geometry.clone();
+      m.geometry.setIndex(keep);
+    }
+  });
 }
 
 /** 좌석 1개 (앞 = +Z · 원점 = 앉는 면 · 아래로 받침대 0.45m) */
@@ -1390,7 +1452,7 @@ function buildSeatRows(
     const name = m.material.name;
     const isSlope = slope.has(name);
     if (!isSlope && !flat.has(name)) return;
-    const mat = m.material as THREE.MeshPhongMaterial;
+    const mat = applySurface(m.material as THREE.MeshStandardMaterial, 'concrete');
     mat.map = null;
     mat.color.set(0x9c9d98);
     mat.needsUpdate = true;
@@ -1448,7 +1510,7 @@ function buildSeatRows(
     }
   });
   if (!pts.length) return null;
-  const inst = new THREE.InstancedMesh(seatGeometry(), new THREE.MeshLambertMaterial({ color: 0xffffff }), pts.length);
+  const inst = new THREE.InstancedMesh(seatGeometry(), applySurface(new THREE.MeshStandardMaterial({ color: 0xffffff }), 'plastic'), pts.length);
   inst.name = 'Seats_Rows';
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3(1, 1, 1);

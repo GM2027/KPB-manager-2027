@@ -17,6 +17,10 @@ import { Figure } from './scene/Figure';
 import { GlbFigure } from './scene/GlbFigure';
 import { disposeUniformTextures } from './scene/uniformMaterial';
 import { setLetteringQuality } from './scene/lettering';
+import { grassPresetFor } from './grassPresets';
+import { setFieldWet } from './scene/fieldMaterial';
+import { setPbrTier } from './scene/pbrTextures';
+import { setShellEnvironment, setShellNight } from './scene/shellPbr';
 import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbAssets';
 import { PlaybackContext, playSpeed, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
@@ -240,12 +244,15 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     const fogNear = dome ? 220 : weather === '소나기' ? 380 : 480;
     const fogFar = weather === '소나기' ? 1200 : 1500;
     scene.fog = new THREE.Fog(bg, fogNear, fogFar);
+    setFieldWet(!dome && weather === '소나기' ? 0.7 : 0);
+    setShellNight(night);
     if (!sky || dome) return;
     let alive = true;
     loadSky(sky)
       .then((t) => {
         if (!alive) return;
         scene.background = t;
+        setShellEnvironment(t);
         scene.backgroundIntensity = look!.intensity;
         // 파노라마의 해 방향(u≈0.75 = +Z, 홈플레이트 뒤)이 주 조명 방향과 비슷하도록 회전 없음
         scene.backgroundRotation.set(0, 0, 0);
@@ -272,11 +279,14 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     cam.updateProjectionMatrix();
     l.shadow.bias = -0.0004;
     l.shadow.normalBias = 0.04;
+    // 그림자 가장자리: 해상도가 높을수록 조금 더 번지게 해 계단 모양을 없앰
+    l.shadow.radius = shadowMap >= 2048 ? 2.2 : 1.4;
   }, [shadowMap]);
-  const sunPos: [number, number, number] = night || dome ? [35, 120, 45] : [-70, 110, 40];
   // 흐림·비 오는 낮: 햇빛 약하게, 하늘빛(환경광) 회색으로
   const grey = !night && !dome && (sky === 'overcast' || sky === 'rain');
   const dusk = !dome && sky === 'sunset';
+  // 노을: 해가 낮아 그림자가 길고 빛이 따뜻함 · 밤: 조명탑 쪽 높은 빛
+  const sunPos: [number, number, number] = dusk ? [-115, 72, 45] : night || dome ? [35, 120, 45] : [-70, 110, 40];
   return (
     <>
       <hemisphereLight
@@ -290,7 +300,7 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
         ref={sun}
         position={sunPos}
         intensity={night ? 2.3 : dome ? 1.8 : grey ? (sky === 'rain' ? 1.2 : 1.5) : 2.7}
-        color={night ? (dusk ? '#ffe2c4' : '#fff4dc') : grey ? '#eef2f7' : '#fffaf0'}
+        color={night ? (dusk ? '#ffd2a6' : '#fff4dc') : grey ? '#eef2f7' : '#fffaf0'}
         castShadow={shadows}
         shadow-mapSize-width={shadowMap}
         shadow-mapSize-height={shadowMap}
@@ -352,6 +362,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const [panelOpen, setPanelOpen] = useState(false);
   const q = QUALITY[settings.quality];
   setLetteringQuality(settings.quality);
+  setPbrTier(settings.quality);
 
   useEffect(() => {
     try {
@@ -683,6 +694,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   // 구장 3D 모델 (3D 선수 모델 모드 · 그래픽 '낮음' 제외) — 실패·미지원 구장은 절차 관중석
   //  실제 크기 모델(대전 한화생명 볼파크)은 화질별 LOD: 높음·최상 = LOD0, 보통 = LOD1, 낮음 = LOD2
   const shellKey0 = settings.model === 'glb' ? stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId, snapshot.stadium.season) : null;
+  // 잔디: 구장 ID 로 예초 무늬·색을 고름 (구장 모델을 안 쓰는 화질에서도 같은 무늬)
+  const grassPreset = useMemo(
+    () => grassPresetFor(stadiumShellKey(snapshot.stadium.name, snapshot.home.teamId, snapshot.stadium.season), snapshot.stadium.name, snapshot.stadium.isDome),
+    [snapshot.stadium.name, snapshot.home.teamId, snapshot.stadium.season, snapshot.stadium.isDome]
+  );
   const shellKey = shellKey0 && (settings.quality !== 'low' || isNativeShell(shellKey0)) ? shellKey0 : null;
   const shellLod = settings.quality === 'low' ? 2 : settings.quality === 'medium' ? 1 : 0;
   const shell = useStadiumShell(shellKey, snapshot.stadium.dims, shellLod);
@@ -896,7 +912,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             />
             <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} sky={sky} weather={snapshot.weather} />
             <Stadium
-              fieldTexSize={settings.quality === 'low' ? 2048 : 4096}
+              fieldTexSize={settings.quality === 'low' ? 1024 : settings.quality === 'medium' ? 2048 : 3072}
+              grass={grassPreset}
               dims={snapshot.stadium.dims}
               isDome={snapshot.stadium.isDome}
               night={night}

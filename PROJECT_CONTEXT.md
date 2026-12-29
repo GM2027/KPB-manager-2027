@@ -553,6 +553,17 @@
 - 텍스처 폭: 낮음 384 · 보통 640 · 높음 1024.
 - 테스트: `uniformLettering20261229.test.ts`.
 
+### 2026-12-29 · 패치 2026.12.29-7 · 3D 경기장 잔디·PBR 재질
+- `src/live3d/grassPresets.ts`: 구장 ID(`stadiumShellKey`)별 예초 무늬·방향·폭·명암·잔디/흙/트랙 색. 공개된 구장 사진을 보고 정한 값이며, 사진에서 무늬를 분명히 확인하지 못한 광주·창원은 서로 겹치지 않게 고른 값. `jamsil_alt_*` 는 `jamsil_*` 와 같음. 전용 값이 없는 구장은 이름으로 고정 선택.
+- `src/live3d/scene/fieldMaterial.ts`: 구역 마스크(R 내야 흙 · G 트랙 · B 흰 선) + 반복 PBR 텍스처 + 수식 예초 무늬. 모든 그라운드 재질이 uniform 을 함께 씀. 화질 단계(`FIELD_TIER`)마다 읽는 맵 수가 다름. 갈림길 안에서 텍스처를 읽으므로 `textureGrad` 필수.
+- `src/live3d/scene/pbrTextures.ts`: 공용 PBR 맵(`public/live3d/textures/pbr`, 색·법선·ORM, 512/1024/2048). 모두 직접 생성한 텍스처.
+- `src/live3d/scene/shellPbr.ts`: 구장 OBJ 의 재질 이름으로 소재를 정해 Phong → 표준 재질로 바꿈. 결은 실제 크기로 투영. 원래 색·광고 그림·투명 처리는 유지, 배경 사진·전광판은 제외. 금속·유리는 하늘 사진을 반사, 조명탑 등은 밤에만 발광.
+- 원본 모델의 베이스·투수판 밑판이 지면과 겹쳐 깜박이던 것을 표시에서 뺌(`dropBuriedPlates`, 원본 파일은 그대로).
+- 숨긴 원본 광고 판 자리의 담장 구멍으로 뒤쪽 흰 바닥이 비치던 것을 담장 재질로 막음(`fillWallHoles`).
+- 노을 때 해를 낮추고 따뜻한 빛, 그림자 가장자리 부드럽게(`Live3DStage` Lights).
+- 그라운드 셰이더는 화면 대부분을 덮으므로 맵을 더 읽게 바꾸면 프레임 시간을 꼭 다시 잴 것.
+- 테스트: `stadiumPbr20261229.test.ts`. 작업 전 버전: 태그 `backup-before-stadium-pbr`(로컬).
+
 ## 16. 프로젝트 인수인계 지시
 
 이 문서는 프로젝트의 개발 방향과 요구사항을 정의한다.
