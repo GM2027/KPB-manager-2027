@@ -72,11 +72,11 @@ t('로더: OBJLoader·MTLLoader 직접 로드 · 최신 롯데 로고 · 관중�
   assert.ok(src.includes('대체 모델을 만들지 않음'));
 });
 
-t('안개 날씨도 경기장 안은 뿌옇지 않음 (화면 안개 시작 ≥ 380m)', () => {
+t('안개 날씨도 경기장 안은 뿌옇지 않음 (안개는 담장 너머 150m 부터, 그 밖의 날씨 ≥ 380m)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/live3d/Live3DStage.tsx'), 'utf8');
-  const m = src.match(/const fogNear = dome \? 220 : weather === '소나기' \? (\d+) : (\d+);/);
+  const m = src.match(/const fogNear = dome \? 220 : mist \? (\d+) : weather === '소나기' \? (\d+) : (\d+);/);
   assert.ok(m, 'fogNear');
-  assert.ok(Number(m![1]) >= 380 && Number(m![2]) >= 380);
+  assert.ok(Number(m![1]) >= 150 && Number(m![2]) >= 380 && Number(m![3]) >= 380);
   assert.ok(!/weather === '안개' \? 120/.test(src));
 });
 

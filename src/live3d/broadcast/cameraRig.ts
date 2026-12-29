@@ -83,9 +83,9 @@ export function computeShot(shot: CameraShot, ctx: RigContext): ShotSpec {
   switch (shot) {
     case 'broadcast': {
       // 중견수 뒤 망원 중계 카메라 — 투수가 화면 왼쪽 앞, 타자·포수·심판이 오른쪽, 그 뒤 백스톱 광고판까지
-      const viewH = Math.max(9.6, 7.4 / aspect); // 홈 플레이트 위치에서 보이는 세로 높이(m)
+      const viewH = Math.max(6.9, 6.6 / aspect); // 홈 플레이트 위치에서 보이는 세로 높이(m)
       // 세로 화면은 시선을 낮춰 관중석 대신 투수·타자가 가운데 오게
-      return { pos: [-7.5, 4.8, -52], target: [0.6, aspect < 1 ? 0.7 : 2.3, -2.5], fov: fovFor(viewH, 49.5) };
+      return { pos: [-7.5, 4.8, -52], target: [1.6, aspect < 1 ? 0 : 0.35, -2.5], fov: fovFor(viewH, 49.5) };
     }
     case 'catcher':
       return { pos: [0, 1.85, 5.2], target: [0, 1.3, -18.4], fov: 27 };
@@ -145,6 +145,12 @@ export function computeShot(shot: CameraShot, ctx: RigContext): ShotSpec {
       const t: Vec3 = ball ?? ctx.pos ?? [0, 20, -100];
       const pos: Vec3 = [t[0] * 0.08, 8 + t[1] * 0.2, 10];
       return { pos, target: t, fov: Math.min(36, Math.max(16, fovFor(34, dist(pos, t)))) * wide };
+    }
+    case 'fireworks': {
+      // 외야 담장·관중석 위로 축포가 터지는 넓은 화면 (천천히 올려다봄)
+      const u = ease(since / 3.2);
+      if (ctx.dome) return { pos: [0, 8, 6], target: [0, 13 + 3 * u, -100], fov: 40 };
+      return { pos: [0, 10, 8], target: [0, 46 + 8 * u, -150], fov: 45 };
     }
     case 'foul': {
       const t: Vec3 = ball ?? [0, 3, -4];

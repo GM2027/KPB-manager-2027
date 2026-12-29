@@ -88,7 +88,7 @@ assert.equal(directingTier({ rate: 1, autoCut: false, special: true }), 0);
   assert.equal(plan.reason, 'homerun');
   assert.equal(JSON.stringify(p.s), before);
   const order = a.filter((r) => r.state === 'SPECIAL' || r.force).map((r) => r.shot);
-  assert.deepEqual(order.filter((x, i) => ['homerun', 'landing', 'runner', 'dugout', 'plate'].includes(x) && order.indexOf(x) === i), ['homerun', 'landing', 'runner', 'dugout', 'plate'], '비행 → 담장 → 주루 → 덕아웃 → 홈');
+  assert.deepEqual(order.filter((x, i) => ['homerun', 'landing', 'fireworks', 'runner', 'dugout', 'plate'].includes(x) && order.indexOf(x) === i), ['homerun', 'landing', 'fireworks', 'runner', 'dugout', 'plate'], '비행 → 담장 → 축포 → 주루 → 덕아웃 → 홈');
   ok('결정적 연출 · 홈런 순서');
 }
 
@@ -114,7 +114,7 @@ assert.equal(directingTier({ rate: 1, autoCut: false, special: true }), 0);
 // 4) 카메라 위치: 유한값 · 지면 위 · 경기장 안 · 타구가 화면 안
 {
   const dims = plays[0].prev.stadium.dims;
-  const all: CameraShot[] = ['broadcast', 'catcher', 'batter', 'pitcher', 'catcher_close', 'mound', 'duel', 'dolly', 'infield', 'relay', 'outfield', 'landing', 'homerun', 'foul', 'fielder', 'runner', 'base', 'plate', 'first', 'third', 'dugout', 'crowd', 'celebration', 'path', 'aerial'];
+  const all: CameraShot[] = ['broadcast', 'catcher', 'batter', 'pitcher', 'catcher_close', 'mound', 'duel', 'dolly', 'infield', 'relay', 'outfield', 'landing', 'homerun', 'fireworks', 'foul', 'fielder', 'runner', 'base', 'plate', 'first', 'third', 'dugout', 'crowd', 'celebration', 'path', 'aerial'];
   for (const park of [null, ...Object.keys(PARK_CAMERAS)])
     for (const shot of all)
       for (const aspect of [0.6, 1.6])
@@ -222,7 +222,7 @@ assert.equal(directingTier({ rate: 1, autoCut: false, special: true }), 0);
     assert.ok(d > 0.6 && d < 1.5, `베이스 앞에서 멈춤 ${d}`);
     assert.ok(s.events.some((e) => e.type === 'steal' && e.base === 2));
   }
-  assert.deepEqual([...styles].sort(), ['slide', 'slide_head']);
-  ok('도루 슬라이딩 두 가지');
+  assert.deepEqual([...styles], ['slide_head'], '슬라이딩은 사용자 제공 헤드퍼스트 동작');
+  ok('도루 헤드퍼스트 슬라이딩');
 }
 console.log('broadcastCamera20261229: PASSED');

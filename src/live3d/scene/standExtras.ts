@@ -63,7 +63,7 @@ export function buildLightTowers(list: LightTower[]): THREE.Group {
   };
   mesh(steel, 'Tower_Steel', applySurface(new THREE.MeshStandardMaterial({ name: 'Tower_Steel', color: '#d5d8d9' }), 'pole'));
   const lm = new THREE.MeshStandardMaterial({ name: 'Tower_Lamps', color: '#eef1f3', emissive: '#fff8e6', roughness: 0.4 });
-  nightLamp(lm, 0, 2.6);
+  nightLamp(lm, 0, 1.4);
   mesh(lamp, 'Tower_Lamps', lm);
   return g;
 }

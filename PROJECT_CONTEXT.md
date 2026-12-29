@@ -564,6 +564,21 @@
 - 그라운드 셰이더는 화면 대부분을 덮으므로 맵을 더 읽게 바꾸면 프레임 시간을 꼭 다시 잴 것.
 - 테스트: `stadiumPbr20261229.test.ts`. 작업 전 버전: 태그 `backup-before-stadium-pbr`(로컬).
 
+### 2026-12-29 · 패치 2026.12.29-14 · 3D 중계 그래픽·날씨·동작·심판 고도화
+
+- **날씨·하늘**(`scene/Weather.tsx` · `air.ts`): 비·물 튀김·빛줄기·깃발. 바람·구름 시각은 `air` 의 공용 값 하나만 씀. 젖은 그라운드는 `fieldMaterial.ts`(하늘색 반사로 화면 공간 반사를 대신함). 조명은 잔잔하게(사용자 요청).
+- **효과**(`FieldFx.tsx`): 발밑 그림자, 흙먼지·잔디 입자(재사용 풀), 발소리·바운드 신호. 소리는 카메라 기준 방향·거리와 돔 잔향(`audioManager.ts`).
+- **이닝 그래픽**(`InningSlate.tsx`): 예전의 작은 이닝 자막 상자를 대신함. 배속에 따라 3.0/1.9/1.1초.
+- **배트·궤적**: `batWood.ts` 나무 8종(선수마다 고정), `ballRibbon.ts` 흰 띠 — 빛 번짐 없음(사용자 요청).
+- **동작 이음새**(`GlbFigure.tsx` `blendTo`): three 의 crossFade 대신 지금 보이는 비율에서 이어 섞음. 절차 동작은 `rig.ts smoothFrames` 가 초당 30장으로 채워 자세마다 멈추지 않음. 이동은 `playbackState.ts easeMove` 가 출발·정지만 부드럽게(도착 시각·자리는 그대로).
+- **송구**(`throwHolds` · `receives`): 릴리스 시각에 맞춰 동작 시작(`ActorKey.lead`), 공은 잡은 순간부터 릴리스까지 손에, 도착한 공은 받은 선수의 실제 글러브 위치로. 잡고 던지기까지의 화면 시간만 0.15초 늘었고 판정은 그대로.
+- **심판**(`umpireSignal` · `umpiresInPlay`): 스트라이크·삼진·아웃·세이프·파울·페어·볼넷·홈런. 이미 정해진 결과를 표시할 뿐 판정하지 않음.
+- **홈런**: 담장을 넘는 순간 축포(`fireworks` 신호·카메라) → 3.9초 뒤(`HR_SHOW_S`) 베이스 일주. 그동안 타자는 타구를 보며 걸어 나감.
+- **볼넷·사구·퇴장**: `jog`·`walk` 걸음을 새로 만듦(이동 빠르기에 맞춤). 사구는 공이 몸으로 날아오고 `hit_by_pitch` 반응 뒤 1루로.
+- 슬라이딩은 모두 사용자 제공 헤드퍼스트 동작(`slideMotion.ts`). `slide` 클립은 남아 있으나 쓰지 않음.
+- 넣지 않은 것: 화면 공간 반사, 천 시뮬레이션(셰이더 주름으로 대신), 눈 깜빡임·표정(모델에 눈꺼풀이 없음), 오클루전 컬링, KTX2 압축.
+- 테스트: `broadcastGraphics20261229` 추가. 작업 전 버전: 태그 `backup-before-broadcast-graphics`(로컬).
+
 ### 2026-12-29 · 패치 2026.12.29-13 · 방송 카메라 시스템
 - **세 모듈**(`src/live3d/broadcast/`): `director.ts`(경기 사건 → 필요한 화면과 우선순위), `stateMachine.ts`(BASE/FOLLOW/CUTAWAY/SPECIAL/REPLAY 상태 · 최소 유지 · 전환 간격 0.6초 · 복귀), 사건은 `playbackPlanner` 가 `script.events` 로 남김. 타이머·난수로 화면을 바꾸지 말 것.
 - `cameraRig.ts`: 화면 25종의 위치·대상·화각·초점, SmoothDamp·Bezier·관통 방지(`guardPose`). 구장별 값은 `PARK_CAMERAS`(관중석 카메라). 화각은 최대 46도.

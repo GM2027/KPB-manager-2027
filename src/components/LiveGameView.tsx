@@ -26,7 +26,7 @@ import {
   Tv,
   SlidersHorizontal,
 } from 'lucide-react';
-import { audioManager, SoundEventId } from '../audio/audioManager';
+import { audioManager, SoundEventId, type SpatialSound } from '../audio/audioManager';
 import { bgmManager } from '../audio/bgmManager';
 import { KBO_TEAMS } from '../data/kboTeams';
 import { RealisticGameSimResult } from '../engine/gamePlayEngine';
@@ -90,7 +90,7 @@ function loadBroadcastView(): BroadcastView {
 const SOUND_FOR_CUE: Record<SoundCue, SoundEventId> = {
   bat: 'live_bat_crack',
   mitt: 'live_mitt_pop',
-  glove: 'live_mitt_pop',
+  glove: 'live_glove_pop',
   cheer: 'live_crowd_cheer',
   homerun: 'live_homerun',
   strikeout: 'live_strikeout',
@@ -98,6 +98,10 @@ const SOUND_FOR_CUE: Record<SoundCue, SoundEventId> = {
   ooh: 'live_crowd_ooh',
   fireworks: 'live_fireworks',
   chant: 'live_cheer_drum',
+  step: 'live_step',
+  throw: 'live_throw',
+  slide: 'live_slide',
+  bounce: 'live_bounce',
 };
 
 /** 3D 렌더링 오류가 경기 진행·기록에 영향을 주지 않도록 격리 */
@@ -782,17 +786,17 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   }, []);
 
   const play = useCallback(
-    (id: SoundEventId, volumeScale?: number) => {
+    (id: SoundEventId, volumeScale?: number, spatial?: SpatialSound) => {
       if (!soundOn) return;
-      audioManager.play(id, volumeScale ? { volumeScale } : undefined);
+      audioManager.play(id, volumeScale || spatial ? { volumeScale, spatial } : undefined);
     },
     [soundOn]
   );
 
   // 3D 중계: 효과음은 화면 속 타격·포구 순간에 맞춰 재생
   const on3DSound = useCallback(
-    (cue: SoundCue, volume?: number) => {
-      play(SOUND_FOR_CUE[cue], volume);
+    (cue: SoundCue, volume?: number, spatial?: SpatialSound) => {
+      play(SOUND_FOR_CUE[cue], volume, spatial);
     },
     [play]
   );

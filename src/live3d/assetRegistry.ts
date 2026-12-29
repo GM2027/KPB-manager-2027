@@ -169,9 +169,11 @@ export const CLIP_MOTION_MAP: Partial<Record<ClipName, { motion: MotionKey | 'pi
   pitch_stretch: { motion: 'pitch', sync: 1.05 },
   // 릴리스 직후 '마무리' 클립은 투구 모션을 끊지 않고 이어서 재생
   pitch_follow: { motion: 'pitch', continueFrom: ['pitch_windup', 'pitch_stretch'] },
+  // 송구: 같은 모션의 앞발을 내딛고 던지는 구간만 사용 (다리를 드는 앞부분은 건너뜀)
+  throw: { motion: 'pitch', sync: 0.42 },
   catcher_squat: { motion: 'catcher' },
   run: { motion: 'run' },
-  jog: { motion: 'run', timeScale: 0.72 },
+  // jog · walk 는 전력 질주를 느리게 튼 것이 아니라 따로 만든 걸음 (rig.ts)
 };
 
 export const LIVE3D_ASSET_STATUS = {

@@ -154,9 +154,11 @@ export function direct(s: PlaybackScript, g: GameSituation, o: DirectorOptions):
         if (tier >= 1 && s.summary.outcome !== 'hr') add({ t: e.t - 1.1, shot: 'plate', state: 'FOLLOW', priority: 78, min: 1.8, base: 4, follow: e.actorId });
         break;
 
-      // ── 홈런: 비행 → 담장 통과 → 베이스 일주 → 덕아웃 → 홈 ──
+      // ── 홈런: 비행 → 담장 통과 → 축포 → 베이스 일주 → 덕아웃 → 홈 ──
       case 'over_fence':
         if (tier >= 1) add({ t: e.t, shot: 'landing', state: 'SPECIAL', priority: 82, min: 0.9, follow: 'ball', pos: e.pos, cut: false });
+        // 솟아오른 축포가 터지기 시작할 때부터 끝날 때까지 (베이스 일주는 그다음)
+        if (tier >= 1) add({ t: e.t + 1, shot: 'fireworks', state: 'SPECIAL', priority: 83, min: 1, pos: e.pos });
         break;
       case 'trot': {
         if (tier < 1) break;

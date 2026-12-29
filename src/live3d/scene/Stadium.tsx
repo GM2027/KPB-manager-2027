@@ -625,7 +625,7 @@ export const Stadium: React.FC<StadiumProps> = ({ dims, grass, isDome, night, ho
       new THREE.MeshStandardMaterial({
         color: night ? '#fffbe8' : '#d1d5db',
         emissive: new THREE.Color(night ? '#fff6d0' : '#000000'),
-        emissiveIntensity: night ? 2.2 : 0,
+        emissiveIntensity: night ? 1.3 : 0,
       }),
     [night]
   );

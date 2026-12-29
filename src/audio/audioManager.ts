@@ -35,6 +35,11 @@ export type SoundEventId =
   | 'live_crowd_ooh'
   | 'live_fireworks'
   | 'live_cheer_drum'
+  | 'live_glove_pop'
+  | 'live_throw'
+  | 'live_step'
+  | 'live_slide'
+  | 'live_bounce'
   // 스프링캠프 시네마틱 전용 장면 효과음 — 설정 화면 미리 듣기 목록에는 포함하지 않음
   | 'cine_whoosh'
   | 'cine_jet_takeoff'
@@ -185,7 +190,19 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   crowdEnabled: true,
 };
 
+/** 소리가 나는 자리 (보는 카메라 기준: 오른쪽 +x · 위 +y · 뒤 +z, m) 와 울림 */
+export interface SpatialSound {
+  at: [number, number, number];
+  dome: boolean;
+}
+
+/** 작은 현장음: 함성·타격음을 밀어내지 않도록 따로 셈 */
+const FOLEY = new Set<SoundEventId>(['live_throw', 'live_step', 'live_slide', 'live_bounce']);
+const MAX_FOLEY_VOICES = 5;
+
 export interface PlaySoundOptions {
+  /** 입체 음향 (없으면 가운데에서 그대로) */
+  spatial?: SpatialSound;
   /** 미리 듣기 등 시뮬레이션 억제를 무시하고 재생할 때 true */
   force?: boolean;
   /** 음량 배수 (0.1..1.5) */
@@ -564,14 +581,21 @@ export class AudioManager {
     }
   }
 
+  private countVoices(foley: boolean): number {
+    let n = 0;
+    for (const v of this.activeVoices.values()) if (FOLEY.has(v.eventId) === foley) n += 1;
+    return n;
+  }
+
   private enforceConcurrencyLimit(eventId: SoundEventId): void {
+    if (FOLEY.has(eventId)) return;
     // Same non-click event: replace previous instance cleanly so it never stacks
     if (eventId !== 'button_click') {
       this.stopEvent(eventId);
     }
     // Cap total simultaneous active voices
-    while (this.activeVoices.size >= MAX_CONCURRENT_VOICES) {
-      const oldestKey = this.activeVoices.keys().next().value as string | undefined;
+    while (this.countVoices(false) >= MAX_CONCURRENT_VOICES) {
+      const oldestKey = [...this.activeVoices.values()].find((v) => !FOLEY.has(v.eventId))?.id;
       if (!oldestKey) break;
       this.disposeVoice(oldestKey);
     }
@@ -613,10 +637,13 @@ export class AudioManager {
     // 3. Cooldown guard against duplicate rapid triggers
     const nowMs = Date.now();
     // 응원 북·축포는 여러 주자 득점 등으로 겹쳐 울리지 않게 길게
-    const cooldownMs = eventId === 'button_click' ? 55 : eventId === 'live_cheer_drum' || eventId === 'live_fireworks' ? 2200 : 180;
+    const cooldownMs = eventId === 'button_click' ? 55 : eventId === 'live_cheer_drum' || eventId === 'live_fireworks' ? 2200 : eventId === 'live_step' ? 70 : 180;
     const prevMs = this.lastPlayedAt.get(eventId) ?? 0;
     if (!force && nowMs - prevMs < cooldownMs) {
       return { played: false, eventId, source: 'skipped', reason: 'cooldown' };
+    }
+    if (FOLEY.has(eventId) && this.countVoices(true) >= MAX_FOLEY_VOICES) {
+      return { played: false, eventId, source: 'skipped', reason: 'foley_busy' };
     }
     this.lastPlayedAt.set(eventId, nowMs);
     if (eventId !== 'button_click') {
@@ -647,7 +674,7 @@ export class AudioManager {
 
     // 7. Procedural Web Audio API synthesis
     try {
-      const ok = this.playSynthesizedEvent(ctx, eventId, volumeScale);
+      const ok = this.playSynthesizedEvent(ctx, eventId, volumeScale, options.spatial);
       return ok
         ? { played: true, eventId, source: 'synth' }
         : { played: false, eventId, source: 'skipped', reason: 'synth_error' };
@@ -742,8 +769,67 @@ export class AudioManager {
     }
   }
 
+  private halls = new Map<boolean, ConvolverNode>();
+  /** 구장 울림: 돔은 길고 진하게, 열린 구장은 관중석에 부딪혀 돌아오는 짧은 메아리 */
+  private hall(ctx: AudioContext, dome: boolean): ConvolverNode {
+    let c = this.halls.get(dome);
+    if (c && c.context === ctx) return c;
+    const sec = dome ? 2.4 : 0.85;
+    const len = Math.floor(ctx.sampleRate * sec);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let low = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / ctx.sampleRate;
+        low += ((Math.random() * 2 - 1) - low) * (dome ? 0.35 : 0.5);
+        const early = dome ? 1 : t < 0.09 ? 0.12 : 1;
+        d[i] = low * early * Math.pow(1 - i / len, dome ? 2.4 : 3.2);
+      }
+    }
+    c = ctx.createConvolver();
+    c.buffer = buf;
+    c.connect(this.sfxGain!);
+    this.halls.set(dome, c);
+    return c;
+  }
+
+  /** 자리에 놓인 소리의 통로: 거리에 따른 음량·공기 흡수(먼 소리는 둔하게)·좌우 위치 + 구장 울림 */
+  private placeSound(ctx: AudioContext, s: SpatialSound, bus: GainNode, nodes: AudioNode[]): AudioNode {
+    const d = Math.hypot(...s.at);
+    const input = ctx.createBiquadFilter();
+    input.type = 'lowpass';
+    input.frequency.value = Math.max(2200, 17000 / (1 + d / 70));
+    const pan = ctx.createPanner();
+    pan.panningModel = 'HRTF';
+    pan.distanceModel = 'inverse';
+    // 중계 마이크처럼 멀어도 사라지지 않게 완만히 줄어듦
+    pan.refDistance = 26;
+    pan.rolloffFactor = 0.65;
+    pan.positionX.value = s.at[0];
+    pan.positionY.value = s.at[1];
+    pan.positionZ.value = s.at[2];
+    const send = ctx.createGain();
+    send.gain.value = (s.dome ? 0.2 : 0.07) * Math.min(1.6, 0.6 + d / 80);
+    input.connect(pan);
+    pan.connect(bus);
+    input.connect(send);
+    send.connect(this.hall(ctx, s.dome));
+    nodes.push(input, pan, send);
+    return input;
+  }
+
+  /** 카메라가 관중석에 가까울수록 웅성임이 커지고, 가까운 쪽에서 들림 */
+  public tuneStadiumAmbience(level: number, side: number, dome: boolean): void {
+    const a = this.ambience;
+    if (!a || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    a.gain.gain.setTargetAtTime(0.05 * a.level * Math.max(0.3, Math.min(2, level)) * (dome ? 1.25 : 1), t, 0.5);
+    a.pan?.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, side)), t, 0.5);
+  }
+
   /** 3D 중계 중 깔리는 경기장 관중 웅성임 (지속음 · 관중 소리 설정을 따름) */
-  private ambience: { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[] } | null = null;
+  private ambience: { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; pan: StereoPannerNode | null; level: number } | null = null;
 
   public startStadiumAmbience(level = 1): void {
     if (!this.settings.masterEnabled || !this.unlocked) return;
@@ -751,6 +837,7 @@ export class AudioManager {
     if (!ctx || !this.crowdGain) return;
     const target = 0.05 * Math.max(0, Math.min(1.5, level));
     if (this.ambience) {
+      this.ambience.level = Math.max(0, Math.min(1.5, level));
       this.ambience.gain.gain.setTargetAtTime(target, ctx.currentTime, 0.6);
       return;
     }
@@ -774,10 +861,14 @@ export class AudioManager {
     gain.gain.setTargetAtTime(target, ctx.currentTime, 0.8);
     src.connect(low);
     low.connect(gain);
-    gain.connect(this.crowdGain);
+    const pan = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    if (pan) {
+      gain.connect(pan);
+      pan.connect(this.crowdGain);
+    } else gain.connect(this.crowdGain);
     src.start();
     lfo.start();
-    this.ambience = { src, gain, nodes: [low, lfo, lfoAmt, gain] };
+    this.ambience = { src, gain, nodes: [low, lfo, lfoAmt, gain, ...(pan ? [pan] : [])], pan, level: Math.max(0, Math.min(1.5, level)) };
   }
 
   public stopStadiumAmbience(): void {
@@ -823,7 +914,8 @@ export class AudioManager {
   private playSynthesizedEvent(
     ctx: AudioContext,
     eventId: SoundEventId,
-    volumeScale: number
+    volumeScale: number,
+    spatial?: SpatialSound
   ): boolean {
     const now = ctx.currentTime + 0.005;
     const nodes: AudioNode[] = [];
@@ -834,9 +926,9 @@ export class AudioManager {
     sfxEnv.gain.setValueAtTime(volumeScale, now);
     bgmEnv.gain.setValueAtTime(volumeScale, now);
     crowdEnv.gain.setValueAtTime(volumeScale, now);
-    sfxEnv.connect(this.sfxGain!);
+    sfxEnv.connect(spatial ? this.placeSound(ctx, spatial, this.sfxGain!, nodes) : this.sfxGain!);
     bgmEnv.connect(this.bgmGain!);
-    crowdEnv.connect(this.crowdGain!);
+    crowdEnv.connect(spatial && !FOLEY.has(eventId) ? this.placeSound(ctx, spatial, this.crowdGain!, nodes) : this.crowdGain!);
     nodes.push(sfxEnv, bgmEnv, crowdEnv);
 
     const scheduleTone = (params: {
@@ -1311,6 +1403,46 @@ export class AudioManager {
         break;
       }
 
+      case 'live_glove_pop': {
+        totalDurationMs = 130;
+        // 야수 글러브: 포수 미트보다 가볍고 높은 '탁'
+        scheduleNoise({ start: 0, dur: 0.045, gain: 0.22, bandHz: 1700, q: 1.3, attack: 0.001 });
+        scheduleTone({ freq: 330, endFreq: 170, start: 0, dur: 0.06, type: 'sine', gain: 0.15, attack: 0.002 });
+        break;
+      }
+
+      case 'live_throw': {
+        totalDurationMs = 260;
+        // 송구: 팔이 바람을 가르는 소리
+        scheduleNoise({ start: 0, dur: 0.22, gain: 0.09, bandHz: 1300, q: 0.9, attack: 0.07 });
+        break;
+      }
+
+      case 'live_step': {
+        totalDurationMs = 110;
+        // 스파이크가 흙·잔디를 디디는 소리
+        scheduleNoise({ start: 0, dur: 0.06, gain: 0.1, bandHz: 620, q: 0.8, attack: 0.003 });
+        scheduleNoise({ start: 0.008, dur: 0.03, gain: 0.04, bandHz: 3200, q: 1.4, attack: 0.002 });
+        break;
+      }
+
+      case 'live_slide': {
+        totalDurationMs = 760;
+        // 슬라이딩: 흙을 길게 쓸고 지나감
+        scheduleNoise({ start: 0, dur: 0.7, gain: 0.24, bandHz: 900, q: 0.6, attack: 0.05 });
+        scheduleNoise({ start: 0.02, dur: 0.5, gain: 0.1, bandHz: 2600, q: 0.8, attack: 0.05 });
+        scheduleTone({ freq: 120, endFreq: 60, start: 0, dur: 0.12, type: 'sine', gain: 0.18, attack: 0.004 });
+        break;
+      }
+
+      case 'live_bounce': {
+        totalDurationMs = 120;
+        // 공이 땅에 튀는 소리
+        scheduleTone({ freq: 210, endFreq: 95, start: 0, dur: 0.07, type: 'sine', gain: 0.2, attack: 0.002 });
+        scheduleNoise({ start: 0, dur: 0.04, gain: 0.1, bandHz: 800, q: 0.9, attack: 0.002 });
+        break;
+      }
+
       case 'live_bat_crack': {
         totalDurationMs = 260;
         // 배트에 맞는 날카로운 '딱' 타구음
@@ -1394,10 +1526,10 @@ export class AudioManager {
         totalDurationMs = 5200;
         // 홈런 축포: 쉬익 올라가는 소리 → 펑 터짐(저음 쿵 + 넓은 잡음) → 타닥타닥 불꽃 (화면 축포와 같은 박자)
         for (let i = 0; i < 5; i++) {
-          const s = i * 0.35;
-          scheduleTone({ freq: 700, endFreq: 2100, start: s, dur: 1.3, type: 'sine', gain: 0.025, attack: 0.2 });
-          scheduleNoise({ start: s, dur: 1.3, gain: 0.03, bandHz: 3200, q: 1.5, attack: 0.3 });
-          const b = s + 1.45;
+          const s = i * 0.3;
+          scheduleTone({ freq: 700, endFreq: 2100, start: s, dur: 0.95, type: 'sine', gain: 0.025, attack: 0.2 });
+          scheduleNoise({ start: s, dur: 0.95, gain: 0.03, bandHz: 3200, q: 1.5, attack: 0.3 });
+          const b = s + 1.05;
           scheduleTone({ freq: 110, endFreq: 38, start: b, dur: 0.55, type: 'sine', gain: 0.34, attack: 0.004 });
           scheduleNoise({ start: b, dur: 0.6, gain: 0.26, bandHz: 500, q: 0.5, filterType: 'lowpass', attack: 0.004 });
           for (let k = 0; k < 7; k++) {

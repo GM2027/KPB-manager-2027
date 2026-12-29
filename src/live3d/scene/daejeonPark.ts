@@ -750,7 +750,7 @@ export function buildDaejeonPark(o: DaejeonOptions): THREE.Group {
     mound: () => std('mound', '#b4522a', 'rubber'),
     chalk: () => std('chalk', '#f2f1ec', 'plastic'),
     net: () => new THREE.MeshBasicMaterial({ name: 'net', map: netTexture(), transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
-    lamp: () => lit('lamp', '#e9ecef', '#fff6df', 0, 2.4),
+    lamp: () => lit('lamp', '#e9ecef', '#fff6df', 0, 1.4),
     interior: () => lit('interior', '#ffffff', '#ffd9a0', 0.04, 0.5, roomTexture()),
     shop: () => lit('shop', '#ffffff', '#ffd9a0', 0.05, 0.55, shopTexture()),
     ribbon: () => lit('ribbon', '#ffffff', '#ffffff', 0.45, 0.8, ribbonTexture(o.clubName)),

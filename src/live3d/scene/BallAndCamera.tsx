@@ -7,9 +7,9 @@ import * as THREE from 'three';
 import type { Vec3 } from '../fieldGeometry';
 import { solvePitch } from '../pitchPhysics';
 import type { BallKey, CameraShot } from '../types';
+import { createRibbon, smoothAt } from './ballRibbon';
 import { PlaybackContext, sampleBall, type PlaybackState } from './playbackState';
 
-const TRAIL = 18;
 /** 궤적 선이 도착 뒤 남아 있는 시간 (재생 시각 기준 초) */
 const PATH_HOLD = 1.1;
 
@@ -28,75 +28,35 @@ function flightPath(st: PlaybackState, hand: Vec3 | null): BallKey[] {
   return [...s.path.map((q) => ({ t: f.tRelease + q.t * k, pos: q.pos })), ...planned.filter((q) => q.t > f.tPlate + 1e-4)];
 }
 
+/** 계획된 송구 시작점 */
+const relPos = (st: PlaybackState, t: number): Vec3 => sampleBall(st.script.ball, t) ?? [0, 0, 0];
+
 /** 궤적 선을 보여 주는 카메라 (클로즈업·타구 추적에서는 몸을 가로지르는 선이 되므로 숨김) */
 const PATH_SHOTS = new Set<CameraShot>(['broadcast', 'catcher', 'first', 'third', 'aerial']);
-const RIBBON = 56;
-/** 투구 궤적 선(구종과 관계없이 흰색 · 사용자 요청): 릴리스부터 공까지 이어지는 얇은 띠 (카메라를 향함 · 그리기 1회) */
+const PATH_STYLE = { size: 0.0034, max: 0.06, tail: 0.14 };
+const TRAIL_STYLE = { size: 0.0032, max: 0.12, tail: 0 };
+
+/** 투구 궤적(구종과 관계없이 흰색 · 사용자 요청): 릴리스부터 공까지 이어지는 부드러운 띠 */
 export const PitchPath: React.FC = () => {
   const pb = useContext(PlaybackContext);
   const { camera } = useThree();
-  const mesh = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RIBBON * 6), 3));
-    const col = new Float32Array(RIBBON * 8);
-    const idx: number[] = [];
-    for (let i = 0; i < RIBBON; i++) {
-      for (let k = 0; k < 2; k++) col.set([1, 1, 1, 0.1 + 0.8 * (i / (RIBBON - 1))], (i * 2 + k) * 4);
-      if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 4));
-    g.setIndex(idx);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
-    m.frustumCulled = false;
-    m.visible = false;
-    m.renderOrder = 5;
-    return m;
-  }, []);
-  useEffect(
-    () => () => {
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    },
-    [mesh]
-  );
-  const v = useMemo(() => ({ dir: new THREE.Vector3(), eye: new THREE.Vector3(), side: new THREE.Vector3() }), []);
+  const ribbon = useMemo(() => createRibbon(96), []);
+  useEffect(() => () => ribbon.dispose(), [ribbon]);
   useFrame(() => {
     const st = pb?.current;
     const f = st?.script.pitchFlight;
     const path = st?.flight?.path;
-    if (!st || !f || !path || path.length < 2 || st.t < f.tRelease || (st.shot && !PATH_SHOTS.has(st.shot))) {
-      mesh.visible = false;
-      return;
-    }
+    ribbon.mesh.visible = false;
+    if (!st || !f || !path || path.length < 2 || st.t < f.tRelease || (st.shot && !PATH_SHOTS.has(st.shot))) return;
     const end = path[path.length - 1].t;
-    const left = end + PATH_HOLD - st.t;
-    if (left <= 0) {
-      mesh.visible = false;
-      return;
-    }
-    mesh.visible = true;
-    mesh.material.opacity = Math.min(1, left / 0.4);
+    const gone = (st.t - end) / PATH_HOLD;
+    if (gone >= 1) return;
     const head = Math.min(end, st.t);
-    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const at = (i: number) => sampleBall(path, f.tRelease + ((head - f.tRelease) * i) / (RIBBON - 1)) ?? path[0].pos;
-    let a = at(0);
-    for (let i = 0; i < RIBBON; i++) {
-      const p = at(i);
-      const b = at(Math.min(RIBBON - 1, i + 1));
-      v.dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      v.eye.copy(camera.position).sub(v.side.set(p[0], p[1], p[2]));
-      const dist = v.eye.length();
-      v.side.crossVectors(v.dir, v.eye);
-      if (v.side.lengthSq() < 1e-12) v.side.set(1, 0, 0);
-      // 가까운 카메라에서는 가늘게, 먼 중계 카메라에서도 보이게
-      v.side.setLength(Math.min(0.045, 0.008 + dist * 0.0008));
-      pos.setXYZ(i * 2, p[0] - v.side.x, p[1] - v.side.y, p[2] - v.side.z);
-      pos.setXYZ(i * 2 + 1, p[0] + v.side.x, p[1] + v.side.y, p[2] + v.side.z);
-      a = p;
-    }
-    pos.needsUpdate = true;
+    const at = (u: number) => sampleBall(path, f.tRelease + (head - f.tRelease) * u) ?? path[0].pos;
+    // 도착하고 잠깐 그대로 두었다가 던진 쪽부터 지움
+    ribbon.update(at, camera as THREE.PerspectiveCamera, PATH_STYLE, 1, Math.max(0, (gone - 0.35) / 0.65));
   });
-  return <primitive object={mesh} />;
+  return <primitive object={ribbon.mesh} />;
 };
 
 export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Object3D | null }> = ({ trail, shadows, model }) => {
@@ -104,21 +64,10 @@ export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Ob
   const pb = useContext(PlaybackContext);
   const ball = useRef<THREE.Mesh>(null);
   const blob = useRef<THREE.Mesh>(null);
-  const trailGeo = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(TRAIL * 3), 3));
-    return g;
-  }, []);
-  const trailMat = useMemo(() => new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45 }), []);
-  const trailLine = useMemo(() => new THREE.Line(trailGeo, trailMat), [trailGeo, trailMat]);
-  const hist = useRef<Vec3[]>([]);
-  useEffect(
-    () => () => {
-      trailGeo.dispose();
-      trailMat.dispose();
-    },
-    [trailGeo, trailMat]
-  );
+  const { camera } = useThree();
+  const ribbon = useMemo(() => createRibbon(48), []);
+  const hist = useRef<{ p: Vec3; t: number }[]>([]);
+  useEffect(() => () => ribbon.dispose(), [ribbon]);
 
   // 투구 전 공 쥐기 상태 (스크립트마다 새로): 글러브 → (두 손이 모였다 떨어지면) 던지는 손 → 릴리스 후 궤적으로 자연스럽게 이어짐
   const hold = useRef<{ scene: number; together: boolean; inHand: boolean; last: Vec3 | null; lastT: number }>({ scene: 0, together: false, inHand: false, last: null, lastT: 0 });
@@ -172,14 +121,46 @@ export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Ob
         p = [l[0] + (p[0] - l[0]) * u, l[1] + (p[1] - l[1]) * u, l[2] + (p[2] - l[2]) * u];
       }
     }
+    // 뜬공을 잡은 뒤: 던지기 전까지 공은 글러브 안에 (마지막에 던지는 자리로 이어짐)
+    const gh = st.gloveHold;
+    if (p && gh && gh.key === st.script.key && st.t >= gh.t0 && st.t < gh.t1 && Math.abs(gh.t - st.t) < 0.25) {
+      const u = Math.max(0, 1 - (gh.t1 - st.t) / 0.14);
+      p = [gh.pos[0] + (p[0] - gh.pos[0]) * u, gh.pos[1] + (p[1] - gh.pos[1]) * u, gh.pos[2] + (p[2] - gh.pos[2]) * u];
+      hist.current = [];
+    }
+    // 송구 받기: 마지막 0.28초 동안 궤적이 실제 글러브 위치로 모이고, 받은 뒤에는 글러브 안에
+    const rc = st.receive;
+    if (p && rc && rc.key === st.script.key && st.t <= rc.t1 && st.t > rc.t0 - 0.28 && Math.abs(rc.t - st.t) < 0.25) {
+      if (st.t >= rc.t0) {
+        p = rc.pos;
+        hist.current = [];
+      } else {
+        const u = 1 - (rc.t0 - st.t) / 0.28;
+        const k = u * u * (3 - 2 * u);
+        const e = relPos(st, rc.t0);
+        p = [p[0] + (rc.pos[0] - e[0]) * k, p[1] + (rc.pos[1] - e[1]) * k, p[2] + (rc.pos[2] - e[2]) * k];
+      }
+    }
+    // 야수 송구: 쥐고 있는 동안은 손을 따라가고, 놓은 뒤 0.2초 동안 손 위치에서 송구 궤적으로 이어짐
+    const hd = st.throwHold;
+    if (p && hd && hd.key === st.script.key && st.t >= hd.t0 && st.t < hd.t1 + 0.2 && (st.t <= hd.t1 ? Math.abs(hd.t - st.t) : hd.t1 - hd.t) < 0.25) {
+      const u = st.t <= hd.t1 ? 0 : (st.t - hd.t1) / 0.2;
+      const k = 1 - u * u * (3 - 2 * u);
+      p = [p[0] + (hd.pos[0] - relPos(st, hd.t1)[0]) * k, p[1] + (hd.pos[1] - relPos(st, hd.t1)[1]) * k, p[2] + (hd.pos[2] - relPos(st, hd.t1)[2]) * k];
+      if (st.t <= hd.t1) {
+        p = hd.pos;
+        hist.current = [];
+      }
+    }
     st.ballPos = p;
     const m = ball.current;
     const b = blob.current;
     if (!m || !b) return;
+    st.ballMesh = m;
     if (!p) {
       m.visible = false;
       b.visible = false;
-      trailLine.visible = false;
+      ribbon.mesh.visible = false;
       hist.current = [];
       return;
     }
@@ -199,20 +180,20 @@ export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Ob
     const bs = 0.6 + Math.min(1.4, p[1] * 0.04);
     b.scale.set(bs, bs, bs);
     ((b.material as THREE.MeshBasicMaterial).opacity = Math.max(0.08, 0.45 - p[1] * 0.012));
-    if (trail) {
-      hist.current.push(p);
-      if (hist.current.length > TRAIL) hist.current.shift();
-      const arr = trailGeo.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < TRAIL; i++) {
-        const q = hist.current[Math.max(0, hist.current.length - TRAIL + i)] ?? p;
-        arr.setXYZ(i, q[0], q[1], q[2]);
-      }
-      arr.needsUpdate = true;
-      trailGeo.computeBoundingSphere();
-      trailLine.visible = hist.current.length > 2;
-    } else {
-      trailLine.visible = false;
-    }
+    const H = hist.current;
+    const prev = H[H.length - 1];
+    if (prev && (st.t < prev.t || Math.hypot(p[0] - prev.p[0], p[1] - prev.p[1], p[2] - prev.p[2]) > 12)) H.length = 0;
+    if (trail && (!prev || st.t > prev.t)) H.push({ p, t: st.t });
+    // 재생 시각 0.32초 분량. 빠른 배속에서는 장면이 성기므로 조금 더 길게
+    const keep = 0.32 * Math.max(1, st.rate * 0.6);
+    while (H.length && st.t - H[0].t > keep) H.shift();
+    const len = H.length > 2 ? Math.hypot(p[0] - H[0].p[0], p[1] - H[0].p[1], p[2] - H[0].p[2]) : 0;
+    // 투구 궤적이 보이는 동안에는 겹쳐 그리지 않음. 굴러가는 느린 공은 잔상 없음
+    const pitched = pf && st.t >= pf.tRelease && st.t <= pf.tPlate && (!st.shot || PATH_SHOTS.has(st.shot));
+    if (trail && !pitched && len > 1.2) {
+      const pts = H.map((h) => h.p);
+      ribbon.update((u) => smoothAt(pts, u), camera as THREE.PerspectiveCamera, TRAIL_STYLE, 0.75 * Math.min(1, (len - 1.2) / 3), 0);
+    } else ribbon.mesh.visible = false;
   });
 
   return (
@@ -226,7 +207,7 @@ export const Ball: React.FC<{ trail: boolean; shadows: boolean; model?: THREE.Ob
         <circleGeometry args={[0.16, 16]} />
         <meshBasicMaterial color="#000000" transparent opacity={0.35} depthWrite={false} />
       </mesh>
-      <primitive object={trailLine} />
+      <primitive object={ribbon.mesh} />
     </group>
   );
 };

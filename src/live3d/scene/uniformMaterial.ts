@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import type { UniformKit } from '../uniformKit';
+import { air } from './air';
 import { backLettering, disposeLettering, loadLetterAtlas, paintNumber } from './lettering';
 
 /** 옷감 바탕 (R = 신발 영역, G = 속티·벨트·신발 어두운 부분, B = 신발 명암) */
@@ -340,7 +341,20 @@ const FRAG_ROUGH = /* glsl */ `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, mix(0.78, 0.56, gLetter.w), gLetter.z);
 `;
 
+/** 옷자락: 몸판·소매 끝·바짓단이 움직임과 바람에 따라 잔물결침 (뼈대 변형 전에 적용 → 동작과 함께 움직임) */
+const CLOTH = /* glsl */ `#include <begin_vertex>
+vRestPos = position;
+vRestN = normal;
+vRawUv = uv;
+if (uPart < 1.5) {
+  float t = uTime * (7.0 + 5.0 * uFlap);
+  float ripple = sin(position.y * 46.0 + position.x * 21.0 - t) + 0.6 * sin(position.x * 38.0 - position.z * 27.0 + t * 0.7);
+  transformed += normal * ripple * (0.0007 + 0.0032 * uFlap);
+}`;
+
 export interface ModularUniform {
+  /** 옷 펄럭임 0~1 (달리는 속도와 바람) */
+  flap: { value: number };
   jersey: THREE.MeshStandardMaterial;
   pants: THREE.MeshStandardMaterial;
   cap: THREE.MeshStandardMaterial;
@@ -376,6 +390,8 @@ export function modularUniform(kit: UniformKit, normalMap: THREE.Texture | null)
     uChest: tex(null),
     uCapMark: tex(kit.customLogo ? null : capMarkTexture(d.capMark)),
     uLogo: tex(null),
+    uTime: air.uTime,
+    uFlap: { value: 0 },
   };
   let alive = true;
   back?.ready.then((t) => alive && (shared.uBack.value = t)).catch(() => undefined);
@@ -397,8 +413,8 @@ export function modularUniform(kit: UniformKit, normalMap: THREE.Texture | null)
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, shared, { uPart: { value: part } });
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vRestPos;\nvarying vec3 vRestN;\nvarying vec2 vRawUv;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRestPos = position;\nvRestN = normal;\nvRawUv = uv;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRestPos;\nvarying vec3 vRestN;\nvarying vec2 vRawUv;\nuniform float uTime, uFlap;\nuniform float uPart;')
+        .replace('#include <begin_vertex>', CLOTH);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', FRAG_PARS)
         .replace('#include <map_fragment>', FRAG_MAP)
@@ -410,6 +426,7 @@ export function modularUniform(kit: UniformKit, normalMap: THREE.Texture | null)
   };
   const mats = [build(0), build(1), build(2)];
   return {
+    flap: shared.uFlap,
     jersey: mats[0],
     pants: mats[1],
     cap: mats[2],

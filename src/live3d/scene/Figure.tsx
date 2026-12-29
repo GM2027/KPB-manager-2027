@@ -9,7 +9,7 @@ import { buildFigure, getRigClips, isLoopingClip, type FigureLook } from './rig'
 import { PlaybackContext, sampleClip, sampleLook, samplePos, sampleVisible } from './playbackState';
 
 const SKIN_TONES = ['#e8b996', '#d9a07a', '#c68a62', '#f0c8a4', '#a8714c', '#7d5236'];
-export const BAT_CLIPS = new Set<ClipName>(['bat_stance', 'swing', 'swing_miss', 'check_swing', 'bunt']);
+export const BAT_CLIPS = new Set<ClipName>(['bat_stance', 'swing', 'swing_miss', 'check_swing', 'bunt', 'hit_by_pitch']);
 
 function hash(s: string): number {
   let h = 0;
@@ -143,7 +143,7 @@ export const Figure: React.FC<FigureProps> = ({ member, team, isHome, shadows })
     // 새 장면이 앞 장면과 같은 동작·같은 시작 시각이어도 한 번짜리 동작(투구 등)은 처음부터 다시
     const newScene = s.sceneAt !== st.switchedAtMs;
     s.sceneAt = st.switchedAtMs;
-    if (c && (c.clip !== s.clip || c.since !== s.since || (newScene && !isLoopingClip(c.clip)))) {
+    if (c && (c.clip !== s.clip || c.since !== s.since || (newScene && !isLoopingClip(c.clip))) && !(c.clip === s.clip && isLoopingClip(c.clip))) {
       const next = actions.get(c.clip);
       const prev = s.clip ? actions.get(s.clip) : null;
       if (next) {

@@ -403,13 +403,43 @@ const GROUND_CATCH: Pose = {
   elbowR: [-0.25, 0, 0],
 };
 
+// 뜬공: 글러브 낀 팔만 이마 앞으로 올리고 던지는 손은 가슴 앞에서 바로 옮겨 쥘 준비 · 던지는 쪽 발을 반 걸음 뒤에
+const FLY_STANCE: Pose = {
+  hipsY: 0.94,
+  thighL: [-0.4, 0, 0.12],
+  kneeL: [0.42, 0, 0],
+  footL: [-0.05, 0, 0],
+  thighR: [0.1, 0, -0.16],
+  kneeR: [0.38, 0, 0],
+  footR: [-0.1, 0, 0],
+};
+const FLY_WAIT: Pose = {
+  ...FLY_STANCE,
+  spine: [-0.02, 0, 0],
+  neck: [-0.35, 0, 0],
+  shoulderL: [-1.0, 0, 0.18],
+  elbowL: [-1.35, 0, 0],
+  shoulderR: [-0.5, 0, -0.15],
+  elbowR: [-1.35, 0, 0],
+};
 const FLY_CATCH: Pose = {
-  spine: [-0.15, 0, 0],
-  neck: [0.45, 0, 0],
-  shoulderL: [-2.75, 0, 0.25],
-  shoulderR: [-2.3, 0, -0.35],
-  elbowL: [-0.35, 0, 0],
-  elbowR: [-0.7, 0, 0],
+  ...FLY_STANCE,
+  spine: [-0.08, 0, 0],
+  neck: [-0.45, 0, 0],
+  shoulderL: [-1.95, 0, 0.12],
+  elbowL: [-0.85, 0, 0],
+  shoulderR: [-0.7, 0, -0.08],
+  elbowR: [-1.5, 0, 0],
+};
+/** 잡은 뒤 글러브를 가슴으로 당겨 공을 옮겨 쥠 */
+const FLY_GATHER: Pose = {
+  ...FLY_STANCE,
+  spine: [0.05, -0.15, 0],
+  neck: [-0.05, 0.1, 0],
+  shoulderL: [-0.75, 0, 0],
+  elbowL: [-1.6, 0, 0],
+  shoulderR: [-0.6, 0, 0.02],
+  elbowR: [-1.65, 0, 0],
 };
 
 const THROW_BACK: Pose = {
@@ -439,6 +469,24 @@ const THROW_RELEASE: Pose = {
   elbowR: [-0.3, 0, 0],
 };
 
+// 송구 받기: 받을 쪽으로 한 발 내딛고 글러브를 가슴 앞으로 뻗음 → 받은 뒤 품으로 당김
+const RECEIVE: Pose = {
+  hipsY: 0.86,
+  spine: [0.18, -0.2, 0],
+  neck: [-0.15, 0.2, 0],
+  thighL: [-0.75, 0, 0.1],
+  kneeL: [0.7, 0, 0],
+  footL: [0.05, 0, 0],
+  thighR: [0.4, 0, -0.14],
+  kneeR: [0.35, 0, 0],
+  footR: [-0.3, 0, 0],
+  shoulderL: [-1.45, 0, 0.05],
+  elbowL: [-0.3, 0, 0],
+  shoulderR: [-0.55, 0, -0.2],
+  elbowR: [-1.2, 0, 0],
+};
+const RECEIVE_IN: Pose = { ...RECEIVE, hipsY: 0.9, spine: [0.1, -0.1, 0], thighL: [-0.55, 0, 0.1], kneeL: [0.55, 0, 0], thighR: [0.2, 0, -0.14], shoulderL: [-0.9, 0, 0.02], elbowL: [-1.35, 0, 0], shoulderR: [-0.7, 0, -0.05], elbowR: [-1.5, 0, 0] };
+
 const TAG: Pose = { ...GROUND_CATCH, shoulderL: [-1.25, 0, 0.1], spine: [0.9, 0.3, 0] };
 
 const CELEBRATE_A: Pose = {
@@ -459,6 +507,58 @@ const UMP_CALL: Pose = {
   shoulderL: [-0.3, 0, 0.2],
   elbowL: [-1.2, 0, 0],
 };
+
+// ── 걷기·가벼운 뛰기: 왼발 디딤 → 체중 싣기 → 오른발 지나감, 나머지 반 바퀴는 좌우 반전
+const WALK_HIT: Pose = { hipsY: 0.955, spine: [0.04, 0.1, 0], neck: [0, -0.08, 0], thighL: [-0.42, 0, 0.03], kneeL: [0.06, 0, 0], footL: [0.16, 0, 0], thighR: [0.32, 0, -0.03], kneeR: [0.32, 0, 0], footR: [-0.22, 0, 0], shoulderL: [0.32, 0, 0.1], elbowL: [-0.22, 0, 0], shoulderR: [-0.34, 0, -0.08], elbowR: [-0.42, 0, 0] };
+const WALK_LOAD: Pose = { ...WALK_HIT, hipsY: 0.955, spine: [0.05, 0.07, 0], thighL: [-0.3, 0, 0.03], kneeL: [0.24, 0, 0], footL: [0.06, 0, 0], thighR: [0.18, 0, -0.03], kneeR: [0.75, 0, 0], footR: [0.1, 0, 0], shoulderL: [0.24, 0, 0.1], shoulderR: [-0.24, 0, -0.08] };
+const WALK_PASS: Pose = { hipsY: 0.985, spine: [0.03, 0, 0], neck: [0, 0, 0], thighL: [0.0, 0, 0.03], kneeL: [0.06, 0, 0], footL: [-0.06, 0, 0], thighR: [-0.3, 0, -0.03], kneeR: [0.86, 0, 0], footR: [-0.1, 0, 0], shoulderL: [0.0, 0, 0.1], elbowL: [-0.3, 0, 0], shoulderR: [0.0, 0, -0.1], elbowR: [-0.3, 0, 0] };
+const JOG_HIT: Pose = { hipsY: 0.92, spine: [0.13, 0.16, 0], neck: [-0.08, -0.12, 0], thighL: [-0.58, 0, 0.03], kneeL: [0.38, 0, 0], footL: [0.12, 0, 0], thighR: [0.22, 0, -0.03], kneeR: [1.05, 0, 0], footR: [0.3, 0, 0], shoulderL: [0.5, 0, 0.14], elbowL: [-1.45, 0, 0], shoulderR: [-0.45, 0, -0.1], elbowR: [-1.6, 0, 0] };
+const JOG_MID: Pose = { hipsY: 0.9, spine: [0.16, 0.02, 0], neck: [-0.1, 0, 0], thighL: [-0.22, 0, 0.03], kneeL: [0.6, 0, 0], footL: [-0.36, 0, 0], thighR: [-0.12, 0, -0.03], kneeR: [1.5, 0, 0], footR: [0.35, 0, 0], shoulderL: [0.1, 0, 0.14], elbowL: [-1.5, 0, 0], shoulderR: [0.0, 0, -0.12], elbowR: [-1.5, 0, 0] };
+const JOG_OFF: Pose = { hipsY: 0.97, spine: [0.13, -0.15, 0], neck: [-0.08, 0.12, 0], thighL: [0.4, 0, 0.03], kneeL: [0.22, 0, 0], footL: [0.4, 0, 0], thighR: [-0.72, 0, -0.03], kneeR: [1.0, 0, 0], footR: [0.1, 0, 0], shoulderL: [-0.42, 0, 0.1], elbowL: [-1.6, 0, 0], shoulderR: [0.48, 0, -0.14], elbowR: [-1.45, 0, 0] };
+/** 반 바퀴 자세 목록 → 한 바퀴 */
+function gait(T: number, half: [number, Pose][]): [number, Pose][] {
+  return [...half.map(([u, p]): [number, Pose] => [u * T, p]), ...half.map(([u, p]): [number, Pose] => [(u + 0.5) * T, mirrorPose(p)]), [T, half[0][1]]];
+}
+
+// ── 몸에 맞는 공: 포수 쪽으로 돌아서며 웅크림 → 맞은 팔을 감싸고 숙임 → 몸을 폄
+const HBP_TURN: Pose = { ...BAT_STANCE, hipsY: 0.88, spine: [0.42, -0.55, 0], chest: [0.1, -0.35, 0], neck: [0.25, -0.2, 0], thighL: [-0.65, 0, 0.05], kneeL: [0.95, 0, 0], footL: [-0.1, 0, 0], kneeR: [0.6, 0, 0], shoulderL: [-0.9, 0, -0.35], elbowL: [-1.7, 0, 0], shoulderR: [-0.8, 0, -0.25], elbowR: [-1.8, 0, 0] };
+const HBP_HURT: Pose = { ...STAND, hipsY: 0.89, spine: [0.5, -0.2, 0], neck: [0.2, 0, 0], thighL: [-0.4, 0, 0.12], kneeL: [0.6, 0, 0], footL: [-0.2, 0, 0], thighR: [-0.35, 0, -0.14], kneeR: [0.6, 0, 0], footR: [-0.25, 0, 0], shoulderL: [-0.35, 0, 0.1], elbowL: [-1.25, 0, 0], shoulderR: [-0.75, 0, 0.35], elbowR: [-1.75, 0, 0] };
+
+// ── 심판 판정 (맨팔 = 오른팔)
+/** 루심 준비: 다리를 벌리고 두 손을 무릎에 */
+const UMP_READY: Pose = {
+  hipsY: 0.86,
+  spine: [0.62, 0, 0],
+  neck: [-0.5, 0, 0],
+  thighL: [-0.62, 0, 0.2],
+  thighR: [-0.62, 0, -0.2],
+  kneeL: [0.8, 0, 0],
+  kneeR: [0.8, 0, 0],
+  footL: [-0.18, 0, 0],
+  footR: [-0.18, 0, 0],
+  shoulderL: [-0.78, 0, 0.16],
+  shoulderR: [-0.78, 0, -0.16],
+  elbowL: [-0.32, 0, 0],
+  elbowR: [-0.32, 0, 0],
+};
+const LEGS_WIDE: Pose = { hipsY: 0.95, thighL: [-0.12, 0, 0.18], thighR: [-0.12, 0, -0.18], kneeL: [0.22, 0, 0], kneeR: [0.22, 0, 0], footL: [-0.1, 0, 0], footR: [-0.1, 0, 0] };
+/** 아웃: 주먹을 귀 옆까지 들었다가 앞으로 내려침 */
+const OUT_UP: Pose = { ...LEGS_WIDE, spine: [-0.05, -0.25, 0], neck: [0, 0.2, 0], shoulderR: [-1.7, 0, -0.75], elbowR: [-1.75, 0, 0], shoulderL: [-0.25, 0, 0.2], elbowL: [-0.9, 0, 0] };
+const OUT_DOWN: Pose = { ...LEGS_WIDE, hipsY: 0.92, spine: [0.22, 0.2, 0], neck: [-0.15, -0.15, 0], shoulderR: [-1.25, 0, -0.15], elbowR: [-1.35, 0, 0], shoulderL: [-0.2, 0, 0.22], elbowL: [-1, 0, 0] };
+/** 삼진: 옆으로 비켜서며 팔을 당겨 끝까지 휘두름 */
+const PUNCH_BACK: Pose = { ...LEGS_WIDE, hipsY: 0.9, spine: [0.1, 0.35, 0], neck: [0, -0.3, 0], shoulderR: [-1.4, 0, 0.1], elbowR: [-0.5, 0, 0], shoulderL: [-0.3, 0, 0.2], elbowL: [-1.1, 0, 0] };
+const PUNCH_PULL: Pose = { ...LEGS_WIDE, hipsY: 0.88, spine: [0.12, -0.6, 0], neck: [-0.05, 0.5, 0], shoulderR: [-0.6, 0, -0.95], elbowR: [-2, 0, 0], shoulderL: [-0.7, 0, 0.1], elbowL: [-1.3, 0, 0] };
+/** 세이프: 가슴 앞에서 두 팔을 모았다가 양옆으로 쭉 */
+const SAFE_IN: Pose = { ...LEGS_WIDE, hipsY: 0.9, spine: [0.3, 0, 0], neck: [-0.25, 0, 0], shoulderL: [-1.35, 0, -0.25], shoulderR: [-1.35, 0, 0.25], elbowL: [-0.9, 0, 0], elbowR: [-0.9, 0, 0] };
+const SAFE_OUT: Pose = { ...LEGS_WIDE, hipsY: 0.9, spine: [0.22, 0, 0], neck: [-0.2, 0, 0], shoulderL: [-0.12, 0, 1.45], shoulderR: [-0.12, 0, -1.45], elbowL: [-0.06, 0, 0], elbowR: [-0.06, 0, 0] };
+/** 파울·타임: 두 팔을 머리 위로 */
+const ARMS_UP: Pose = { ...STAND, spine: [-0.04, 0, 0], neck: [0.05, 0, 0], shoulderL: [-0.25, 0, 2.55], shoulderR: [-0.25, 0, -2.55], elbowL: [-0.2, 0, 0], elbowR: [-0.2, 0, 0] };
+/** 페어: 페어 지역을 팔로 가리킴 */
+const FAIR_POINT: Pose = { ...LEGS_WIDE, spine: [0.15, 0.15, 0], shoulderR: [-1.4, 0, -0.1], elbowR: [-0.08, 0, 0], shoulderL: [-0.1, 0, 0.18], elbowL: [-0.4, 0, 0] };
+/** 볼넷: 1루 쪽을 가리킴 (주심의 오른쪽) */
+const WALK_POINT: Pose = { ...STAND, spine: [0.04, -0.15, 0], neck: [0, -0.25, 0], shoulderR: [-0.35, 0, -1.4], elbowR: [-0.1, 0, 0] };
+/** 홈런: 오른팔을 들어 손을 크게 돌림 */
+const homerSwirl = (a: number): Pose => ({ ...STAND, neck: [-0.15, 0, 0], shoulderR: [-2.75 + 0.2 * Math.sin(a), 0, -0.3 - 0.2 * Math.cos(a)], elbowR: [-0.4 + 0.18 * Math.sin(a), 0, 0] });
 
 function mirrorPose(p: Pose): Pose {
   const out: Pose = {};
@@ -486,6 +586,15 @@ const CLIP_DEFS: Record<ClipName, ClipDef> = {
   field_ready: { frames: [[0, READY], [0.8, { ...READY, hipsY: 0.82 }], [1.6, READY]], loop: true },
   catcher_squat: { frames: [[0, SQUAT], [1.5, { ...SQUAT, hipsY: 0.52 }], [3, SQUAT]], loop: true },
   umpire_stance: { frames: [[0, UMP], [2, { ...UMP, hipsY: 0.81 }], [4, UMP]], loop: true },
+  hit_by_pitch: { frames: [[0, BAT_STANCE], [0.22, HBP_TURN], [0.4, HBP_TURN], [0.85, HBP_HURT], [1.35, HBP_HURT], [1.9, STAND]], loop: false },
+  umpire_ready: { frames: [[0, UMP_READY], [2, { ...UMP_READY, hipsY: 0.87 }], [4, UMP_READY]], loop: true },
+  umpire_punch: { frames: [[0, UMP], [0.24, PUNCH_BACK], [0.46, PUNCH_PULL], [0.85, PUNCH_PULL], [1.3, STAND]], loop: false },
+  umpire_out: { frames: [[0, STAND], [0.24, OUT_UP], [0.4, OUT_DOWN], [0.8, OUT_DOWN], [1.25, STAND]], loop: false },
+  umpire_safe: { frames: [[0, STAND], [0.2, SAFE_IN], [0.4, SAFE_OUT], [0.95, SAFE_OUT], [1.4, STAND]], loop: false },
+  umpire_foul: { frames: [[0, STAND], [0.32, ARMS_UP], [0.95, ARMS_UP], [1.4, STAND]], loop: false },
+  umpire_fair: { frames: [[0, STAND], [0.26, FAIR_POINT], [0.9, FAIR_POINT], [1.35, STAND]], loop: false },
+  umpire_walk: { frames: [[0, STAND], [0.35, WALK_POINT], [0.9, WALK_POINT], [1.4, STAND]], loop: false },
+  umpire_homer: { frames: [[0, STAND], ...Array.from({ length: 13 }, (_, i): [number, Pose] => [0.35 + i * 0.13, homerSwirl((i * Math.PI) / 2)]), [2.4, STAND]], loop: false },
   umpire_call: { frames: [[0, UMP], [0.25, STAND], [0.45, UMP_CALL], [1.0, UMP_CALL]], loop: false },
   pitch_set: { frames: [[0, P_SET], [1.5, { ...P_SET, neck: [0, -0.55, 0] }], [3, P_SET]], loop: true },
   pitch_windup: {
@@ -520,13 +629,14 @@ const CLIP_DEFS: Record<ClipName, ClipDef> = {
   check_swing: { frames: [[0, BAT_STANCE], [0.15, { ...SWING_CONTACT, spine: [0.22, -0.25, 0], chest: [0, -0.2, 0] }], [0.45, BAT_STANCE]], loop: false },
   bunt: { frames: [[0, BAT_STANCE], [0.35, BUNT], [1.6, BUNT]], loop: false },
   run: { frames: [[0, RUN_A], [0.17, RUN_B], [0.34, RUN_A]], loop: true },
-  jog: { frames: [[0, JOG_A], [0.24, JOG_B], [0.48, JOG_A]], loop: true },
-  walk: { frames: [[0, WALK_A], [0.5, WALK_B], [1.0, WALK_A]], loop: true },
+  jog: { frames: gait(0.74, [[0, JOG_HIT], [0.16, JOG_MID], [0.36, JOG_OFF]]), loop: true },
+  walk: { frames: gait(1.04, [[0, WALK_HIT], [0.12, WALK_LOAD], [0.27, WALK_PASS]]), loop: true },
   slide: { frames: [[0, RUN_A], [0.14, SLIDE_IN], [0.34, SLIDE], [0.95, SLIDE], [1.35, SLIDE_UP], [1.8, STAND]], loop: false },
   slide_head: { frames: [[0, RUN_A], [0.16, HEAD_IN], [0.36, HEAD], [0.95, HEAD], [1.3, HEAD_UP], [1.6, SLIDE_UP], [1.95, STAND]], loop: false },
   lead: { frames: [[0, LEAD], [0.9, { ...LEAD, hipsY: 0.84 }], [1.8, LEAD]], loop: true },
   catch_ground: { frames: [[0, READY], [0.18, GROUND_CATCH], [0.7, GROUND_CATCH]], loop: false },
-  catch_fly: { frames: [[0, STAND], [0.25, FLY_CATCH], [1.2, FLY_CATCH]], loop: false },
+  catch_throw: { frames: [[0, READY], [0.34, RECEIVE], [0.46, RECEIVE], [0.75, RECEIVE_IN], [1.3, { ...STAND, elbowL: [-0.9, 0, 0], shoulderL: [-0.3, 0, 0.1] }]], loop: false },
+  catch_fly: { frames: [[0, STAND], [0.14, FLY_WAIT], [0.4, FLY_CATCH], [0.52, FLY_CATCH], [0.85, FLY_GATHER], [1.2, FLY_GATHER]], loop: false },
   throw: { frames: [[0, READY], [0.12, THROW_BACK], [0.3, THROW_RELEASE], [0.7, { ...THROW_RELEASE, spine: [0.3, -0.3, 0] }]], loop: false },
   tag: { frames: [[0, READY], [0.2, TAG], [0.9, TAG]], loop: false },
   celebrate: { frames: [[0, CELEBRATE_A], [0.25, CELEBRATE_B], [0.5, CELEBRATE_A]], loop: true },
@@ -539,6 +649,40 @@ export function isLoopingClip(name: ClipName): boolean {
 const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
 
+/**
+ * 자세 사이를 초당 30장으로 채움: 중간 자세에서 멈췄다 가지 않고 속도가 이어지며, 자세를 지나쳐 흔들리지도 않음 (단조 3차 보간).
+ * 반복 동작은 끝과 처음의 속도도 맞춤.
+ */
+export function smoothFrames(def: { frames: [number, Pose][]; loop: boolean }): [number, Pose][] {
+  const F = def.frames;
+  const n = F.length;
+  if (n < 2) return F;
+  const end = F[n - 1][0];
+  const times = [...new Set([...F.map((f) => f[0]), ...Array.from({ length: Math.floor(end * 30) + 1 }, (_, i) => i / 30)])].filter((t) => t <= end).sort((a, b) => a - b);
+  const curve = (v: number[]) => {
+    const d = v.slice(1).map((x, i) => (x - v[i]) / (F[i + 1][0] - F[i][0]));
+    const slope = (a: number, b: number) => (a * b <= 0 ? 0 : (2 * a * b) / (a + b));
+    const m = v.map((_, i) => (i > 0 && i < n - 1 ? slope(d[i - 1], d[i]) : def.loop ? slope(d[n - 2], d[0]) : 0));
+    return (t: number) => {
+      let i = 0;
+      while (i < n - 2 && t > F[i + 1][0]) i++;
+      const h = F[i + 1][0] - F[i][0];
+      const u = (t - F[i][0]) / h;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * v[i] + (u3 - 2 * u2 + u) * h * m[i] + (3 * u2 - 2 * u3) * v[i + 1] + (u3 - u2) * h * m[i + 1];
+    };
+  };
+  const joints = JOINTS.filter((j) => F.some(([, p]) => p[j]));
+  const rot = joints.map((j) => ([0, 1, 2] as const).map((k) => curve(F.map(([, p]) => p[j]?.[k] ?? 0))));
+  const hips = curve(F.map(([, p]) => p.hipsY ?? HIPS_Y));
+  return times.map((t) => {
+    const pose: Pose = { hipsY: hips(t) };
+    joints.forEach((j, a) => (pose[j] = [rot[a][0](t), rot[a][1](t), rot[a][2](t)]));
+    return [t, pose];
+  });
+}
+
 let cachedClips: Map<ClipName, THREE.AnimationClip> | null = null;
 
 /** 모든 관절을 포함하는 AnimationClip 생성 (crossFade 시 관절이 튀지 않도록) */
@@ -546,11 +690,12 @@ export function getRigClips(): Map<ClipName, THREE.AnimationClip> {
   if (cachedClips) return cachedClips;
   const out = new Map<ClipName, THREE.AnimationClip>();
   for (const [name, def] of Object.entries(CLIP_DEFS) as [ClipName, ClipDef][]) {
-    const times = def.frames.map((f) => f[0]);
+    const frames = smoothFrames(def);
+    const times = frames.map((f) => f[0]);
     const tracks: THREE.KeyframeTrack[] = [];
     for (const j of JOINTS) {
       const values: number[] = [];
-      for (const [, pose] of def.frames) {
+      for (const [, pose] of frames) {
         const e = pose[j] ?? [0, 0, 0];
         _e.set(e[0], e[1], e[2], 'YXZ');
         _q.setFromEuler(_e);
@@ -559,7 +704,7 @@ export function getRigClips(): Map<ClipName, THREE.AnimationClip> {
       tracks.push(new THREE.QuaternionKeyframeTrack(`${j}.quaternion`, times, values));
     }
     const hy: number[] = [];
-    for (const [, pose] of def.frames) hy.push(0, pose.hipsY ?? HIPS_Y, 0);
+    for (const [, pose] of frames) hy.push(0, pose.hipsY ?? HIPS_Y, 0);
     tracks.push(new THREE.VectorKeyframeTrack('hips.position', times, hy));
     out.set(name, new THREE.AnimationClip(name, times[times.length - 1], tracks));
   }

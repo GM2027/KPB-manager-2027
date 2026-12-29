@@ -7,6 +7,8 @@
  */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence } from 'motion/react';
+import { InningSlate, slateHoldMs } from './InningSlate';
 import { BroadcastGraphics, type BroadcastData, type PitchReadout } from './BroadcastGraphics';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
@@ -34,8 +36,12 @@ import { drawBigboard, drawSajikBoard, drawScoreboard, Stadium } from './scene/S
 import { Fireworks } from './scene/Fireworks';
 import { StadiumShell, isBigboardShell, isNativeShell, isSajikBoardShell, setCrowdOccupancy, setFacadeLights, stadiumShellKey, useStadiumShell } from './scene/StadiumShell';
 import { Exterior } from './scene/Exterior';
-import { ScreenFx } from './scene/ScreenFx';
+import { finishLook, ScreenFx } from './scene/ScreenFx';
+import { Weather } from './scene/Weather';
+import { FieldFx } from './scene/FieldFx';
+import { audioManager, type SpatialSound } from '../audio/audioManager';
 import type { CameraShot, Live3DSnapshot, PlaybackScript, SoundCue } from './types';
+import type { Vec3 } from './fieldGeometry';
 import { defaultLive3DQuality, type Live3DQuality } from './webgl';
 import { LIVE3D_ASSET_BASE, LIVE3D_ASSET_CREDITS } from './assetRegistry';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
@@ -63,12 +69,33 @@ function loadSky(k: SkyKind): Promise<THREE.Texture> {
     p = new THREE.TextureLoader().loadAsync(resolvePublicAssetUrl(SKY_URL(k))).then((t) => {
       t.mapping = THREE.EquirectangularReflectionMapping;
       t.colorSpace = THREE.SRGBColorSpace;
+      if (k === 'clear_day' || k === 'sunset') t.userData.sun = brightestOf(t.image as CanvasImageSource);
       return t;
     });
     p.catch(() => skyCache.delete(k));
     skyCache.set(k, p);
   }
   return p;
+}
+/** 하늘 사진에서 가장 밝은 곳 = 해의 방향 (렌즈 플레어·햇살 위치) */
+function brightestOf(img: CanvasImageSource): THREE.Vector3 | null {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) return null;
+  g.drawImage(img, 0, 0, 128, 64);
+  const d = g.getImageData(0, 0, 128, 64).data;
+  let top = 0;
+  for (let i = 0; i < 128 * 32; i++) top = Math.max(top, d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]);
+  const sum = new THREE.Vector3();
+  for (let i = 0; i < 128 * 32; i++) {
+    if (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < top - 12) continue;
+    const a = (((i % 128) + 0.5) / 128 - 0.5) * Math.PI * 2;
+    const e = (0.5 - (Math.floor(i / 128) + 0.5) / 64) * Math.PI;
+    sum.add(new THREE.Vector3(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)));
+  }
+  return top > 600 && sum.lengthSq() > 0 ? sum.normalize() : null;
 }
 /** 경기 날씨·시간대 → 하늘 종류. 야간 경기 1~2회는 해 질 녘(노을) 하늘 */
 function pickSky(weather: string | undefined, phase: 'day' | 'dusk' | 'night'): SkyKind {
@@ -99,7 +126,7 @@ export interface Live3DStageProps {
   onPlaybackState: (busy: boolean) => void;
   /** 재생 장면이 결과 순간에 도달 — 이때부터 점수·문자중계 등 결과를 표시해도 됨 */
   onReveal?: () => void;
-  onSound: (cue: SoundCue, volume?: number) => void;
+  onSound: (cue: SoundCue, volume?: number, spatial?: SpatialSound) => void;
   onFatal: (message: string) => void;
   /** 자동 중계 켜짐 — 켜는 순간 장면 일시정지를 풂 */
   autoPlaying?: boolean;
@@ -127,11 +154,22 @@ interface Settings {
   showFps: boolean;
   /** 투구 궤적 선 표시 */
   pitchPath: boolean;
+  /** 날아가는 공 뒤의 잔상 */
+  ballTrail: boolean;
+  /** 화면이 느려지면 효과·해상도를 자동으로 낮추고, 여유가 생기면 되돌림 */
+  autoQuality: boolean;
   /** 선수 모델: 3D 모델(GLB) / 간이 모델(절차적) */
   model: 'glb' | 'simple';
 }
 
 const SETTINGS_KEY = 'kbo-live3d-settings-v1';
+
+/**
+ * 자동 화질 조절 단계 [해상도 배율, 효과 단계]. 느린 PC 에서는 화소 수가 비용의 대부분이라 해상도를 먼저 조금 낮추고 효과는 되도록 남김.
+ * 한 번 맞춘 단계는 다음 경기 화면에서도 이어 씀 (새로고침하면 처음부터)
+ */
+const AUTO_STEPS: readonly (readonly [number, 0 | 1 | 2])[] = [[1, 2], [0.88, 2], [0.76, 2], [0.76, 1], [0.66, 1], [0.66, 0]];
+let lastAutoLevel = 0;
 
 function loadSettings(): Settings {
   const def: Settings = {
@@ -145,6 +183,8 @@ function loadSettings(): Settings {
     special: true,
     showFps: false,
     pitchPath: true,
+    ballTrail: true,
+    autoQuality: true,
     model: 'glb',
   };
   try {
@@ -173,7 +213,7 @@ const QUALITY: Record<Live3DQuality, { dpr: number; /** 관중 상한 · 거리�
   low: { dpr: 0.85, crowd: 9000, crowdLod: { nearPx: 90, midPx: 34, nearMax: 160, pbr: false }, shadowMap: 1024, shadows: false, trail: false, aa: false, label: '낮음' },
   medium: { dpr: 1.25, crowd: 16000, crowdLod: { nearPx: 64, midPx: 26, nearMax: 420, pbr: false }, shadowMap: 2048, shadows: true, trail: false, aa: true, label: '보통' },
   high: { dpr: 1.75, crowd: 26000, crowdLod: { nearPx: 52, midPx: 20, nearMax: 900, pbr: true }, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '높음' },
-  ultra: { dpr: 2, crowd: 40000, crowdLod: { nearPx: 44, midPx: 16, nearMax: 1600, pbr: true }, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '최고' },
+  ultra: { dpr: 2, crowd: 40000, crowdLod: { nearPx: 44, midPx: 16, nearMax: 1600, pbr: true }, shadowMap: 4096, shadows: true, trail: true, aa: true, label: '울트라' },
 };
 
 const CAMERA_LABEL: Partial<Record<Live3DCamera, string>> = {
@@ -197,6 +237,7 @@ interface CaptionState {
   text: string;
   sub?: string;
   tone: 'normal' | 'big' | 'gold';
+  inning?: { inning: number; half: 'top' | 'bottom' };
 }
 
 // ─────────────────────────── Scene internals ───────────────────────────
@@ -237,13 +278,14 @@ const Driver: React.FC<DriverProps> = ({ onTick, onFps, halfRateShadows }) => {
   return null;
 };
 
-const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadowMap: number; sky: SkyKind | null; weather?: string }> = ({
+const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadowMap: number; sky: SkyKind | null; weather?: string; inning: number }> = ({
   night,
   dome,
   shadows,
   shadowMap,
   sky,
   weather,
+  inning,
 }) => {
   const { scene } = useThree();
   const sun = useRef<THREE.DirectionalLight>(null);
@@ -253,10 +295,14 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     scene.background = new THREE.Color(bg);
     // [패치 2026.12.17-2] 경기장 안 뿌연 안개 제거: '안개' 날씨도 화면 안개를 넣지 않고, 먼 원경(구장 바깥 배경)만 하늘색으로 자연스럽게 섞음
     //  (항공·원거리 중계 카메라에서도 그라운드가 뿌옇지 않도록 시작 거리를 넓힘 · 날씨 값 자체와 경기 결과는 그대로)
-    const fogNear = dome ? 220 : weather === '소나기' ? 380 : 480;
-    const fogFar = weather === '소나기' ? 1200 : 1500;
-    scene.fog = new THREE.Fog(bg, fogNear, fogFar);
-    setFieldWet(!dome && weather === '소나기' ? 0.7 : 0);
+    //  '안개' 는 그라운드가 아니라 외야 너머부터 옅게 덮임
+    const mist = !dome && weather === '안개';
+    const fogNear = dome ? 220 : mist ? 150 : weather === '소나기' ? 380 : 480;
+    const fogFar = mist ? 900 : weather === '소나기' ? 1100 : 1500;
+    // 밤안개는 도시 불빛을 받아 하늘보다 밝음
+    scene.fog = new THREE.Fog(mist && night ? '#2b3442' : bg, fogNear, fogFar);
+    setFieldWet(!dome && weather === '소나기' ? 0.85 : 0, night ? '#39424f' : '#8d9aab');
+    scene.userData.sun = null;
     setShellNight(night);
     // 돔 안에는 하늘이 비치지 않음 (직전 구장의 하늘이 남아 외벽이 파랗게 물들던 문제)
     if (dome) setShellEnvironment(null);
@@ -266,6 +312,7 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
       .then((t) => {
         if (!alive) return;
         scene.background = t;
+        scene.userData.sun = dome ? null : t.userData.sun ?? null;
         if (!dome) setShellEnvironment(t);
         scene.backgroundIntensity = look!.intensity;
         // 파노라마의 해 방향(u≈0.75 = +Z, 홈플레이트 뒤)이 주 조명 방향과 비슷하도록 회전 없음
@@ -294,32 +341,36 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
     l.shadow.bias = -0.0004;
     l.shadow.normalBias = 0.04;
     // 그림자 가장자리: 해상도가 높을수록 조금 더 번지게 해 계단 모양을 없앰
-    l.shadow.radius = shadowMap >= 2048 ? 2.2 : 1.4;
+    l.shadow.radius = shadowMap >= 2048 ? 4 : 2.2;
   }, [shadowMap]);
   // 흐림·비 오는 낮: 햇빛 약하게, 하늘빛(환경광) 회색으로
   const grey = !night && !dome && (sky === 'overcast' || sky === 'rain');
   const dusk = !dome && sky === 'sunset';
   // 노을: 해가 낮아 그림자가 길고 빛이 따뜻함 · 밤: 조명탑 쪽 높은 빛
-  const sunPos: [number, number, number] = dusk ? [-115, 72, 45] : night || dome ? [35, 120, 45] : [-70, 110, 40];
+  // 낮 경기는 회가 갈수록 해가 기울고 빛이 조금씩 따뜻해짐
+  const late = night || dome || dusk ? 0 : Math.min(1, Math.max(0, inning - 1) / 8);
+  const sunPos: [number, number, number] = dusk ? [-115, 72, 45] : night || dome ? [35, 120, 45] : [-70 - 38 * late, 110 - 34 * late, 40 + 8 * late];
+  const dayColor = useMemo(() => new THREE.Color('#fffaf0').lerp(new THREE.Color('#ffe6bf'), late * 0.8), [late]);
   return (
     <>
       <hemisphereLight
         args={[
-          night ? (dusk ? '#c7b2c8' : '#9fb4ff') : grey ? '#c9d1db' : '#dbeafe',
-          night ? '#1b2a1b' : '#4d6b3a',
-          night ? (dusk ? 0.6 : 0.45) : dome ? 0.8 : grey ? 1.15 : 0.95,
+          night ? (dusk ? '#cdbccb' : '#c3cbe6') : grey ? '#c9d1db' : '#dbeafe',
+          night ? '#3a4636' : '#66785a',
+          // 잔잔한 빛: 직사광을 낮추고 사방에서 오는 빛을 늘려 명암 차이를 줄임
+          night ? (dusk ? 1 : 0.95) : dome ? 1.15 : grey ? 1.35 : 1.35,
         ]}
       />
       <directionalLight
         ref={sun}
         position={sunPos}
-        intensity={night ? 2.3 : dome ? 1.8 : grey ? (sky === 'rain' ? 1.2 : 1.5) : 2.7}
-        color={night ? (dusk ? '#ffd2a6' : '#fff4dc') : grey ? '#eef2f7' : '#fffaf0'}
+        intensity={night ? 1.6 : dome ? 1.35 : grey ? (sky === 'rain' ? 1 : 1.2) : 2.05}
+        color={night ? (dusk ? '#ffdcb8' : '#fff1da') : grey ? '#eef2f7' : dayColor}
         castShadow={shadows}
         shadow-mapSize-width={shadowMap}
         shadow-mapSize-height={shadowMap}
       />
-      <directionalLight position={[-50, 70, -110]} intensity={night ? 0.9 : 0.5} color={night ? '#dfe7ff' : '#ffffff'} />
+      <directionalLight position={[-50, 70, -110]} intensity={night ? 0.7 : 0.5} color={night ? '#f1efe8' : '#ffffff'} />
       {!night && !dome ? null : <ambientLight intensity={0.25} />}
     </>
   );
@@ -331,7 +382,11 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const [dprScale, setDprScale] = useState(1);
+  /** 자동 품질 효과 단계: 2 = 모든 효과, 1 = 무거운 효과(음영·잔상) 끔, 0 = 후처리 끔 */
+  const [autoLevel, setAutoLevel] = useState(lastAutoLevel);
+  const stepAuto = (d: 1 | -1) => setAutoLevel((v) => (lastAutoLevel = Math.max(0, Math.min(AUTO_STEPS.length - 1, v + d))));
+  const [dprScale, fxLevel] = AUTO_STEPS[autoLevel];
+  const cameraRef = useRef<THREE.Camera | null>(null);
   // 중계 화면(CSS) 크기 — 렌더 픽셀 수 상한 계산용
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageArea, setStageArea] = useState(0);
@@ -587,11 +642,46 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     start(planIdle(snapshot), { idle: true });
   }, [snapshot, start, playAll, resumeScene]);
 
+  /** 소리가 나는 자리를 지금 카메라에서 본 위치로 */
+  const hear = useCallback((cue: SoundCue, volume: number | undefined, at: Vec3 | null) => {
+    const cam = cameraRef.current;
+    if (!cam) return cbRef.current.onSound(cue, volume);
+    const s = snapRef.current;
+    const offenseHome = pbRef.current.script.offenseTeamId === s.home.teamId;
+    // 함성·응원은 공격 팀 응원석(1루 홈 · 3루 원정), 축포는 외야 뒤, 판정은 홈플레이트
+    const spot: Vec3 =
+      cue === 'cheer' || cue === 'homerun' || cue === 'chant'
+        ? [offenseHome ? 44 : -44, 9, 8]
+        : cue === 'ooh'
+          ? [0, 10, 34]
+          : cue === 'fireworks'
+            ? [0, 35, -s.stadium.dims.centerM - 20]
+            : cue === 'umpire' || cue === 'strikeout'
+              ? [0, 1.6, 1]
+              : at ?? [0, 1, 0];
+    const v = new THREE.Vector3(...spot).applyMatrix4(cam.matrixWorldInverse);
+    cbRef.current.onSound(cue, volume, { at: [v.x, v.y, v.z], dome: s.stadium.isDome });
+  }, []);
+  const onFoley = useCallback((cue: SoundCue, at: Vec3, volume: number) => {
+    if (pbRef.current.rate <= 2) hear(cue, volume, at);
+  }, [hear]);
+  const ambienceAt = useRef(0);
+
   // 매 프레임: 재생 시각 진행 · 효과음 · 자막 · 종료 처리
   const onTick = useCallback(
     (st: PlaybackState, dt: number) => {
       const sc = st.script;
+      st.frame = (st.frame ?? 0) + 1;
       st.excite = Math.max(0, st.excite - dt * 0.45);
+      // 관중 소리: 카메라가 관중석에 가까울수록 크게, 가까운 쪽에서
+      ambienceAt.current -= dt;
+      const eye = cameraRef.current?.position;
+      if (eye && ambienceAt.current <= 0) {
+        ambienceAt.current = 0.3;
+        const near = Math.min(1, Math.max(0, (Math.hypot(eye.x, eye.z + 40) - 20) / 60));
+        const side = new THREE.Vector3(1, 0, 0).applyQuaternion(cameraRef.current!.quaternion);
+        audioManager.tuneStadiumAmbience(0.7 + near * 0.6 + st.excite * 0.7, ((side.x * eye.x + side.z * (eye.z + 40)) / 90) * 0.8, snapRef.current.stadium.isDome);
+      }
       st.step = 0;
       if (st.rate <= 0) return;
       st.step = dt * st.rate * playSpeed(st);
@@ -601,15 +691,15 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         const s = sc.sounds[c.sound];
         if (s.cue === 'cheer' || s.cue === 'homerun') st.excite = Math.min(1, st.excite + (s.cue === 'homerun' ? 1 : 0.7));
         // 홈런 축포 (리플레이 제외)
-        if (s.cue === 'homerun' && !st.replay) setFireworks((v) => v + 1);
-        if (!st.replay && st.rate <= 4) cbRef.current.onSound(s.cue, s.volume);
+        if (s.cue === 'fireworks' && !st.replay) setFireworks((v) => v + 1);
+        if (!st.replay && st.rate <= 4) hear(s.cue, s.volume, st.ballPos);
         c.sound += 1;
       }
       while (c.caption < sc.caption.length && sc.caption[c.caption].t <= st.t) {
         const cap = sc.caption[c.caption];
         if (!st.replay) {
           captionSeq.current += 1;
-          setCaption({ id: captionSeq.current, text: cap.text, sub: cap.sub, tone: cap.tone });
+          setCaption({ id: captionSeq.current, text: cap.text, sub: cap.sub, tone: cap.tone, inning: cap.inning });
         }
         c.caption += 1;
       }
@@ -660,7 +750,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         start(planIdle(snap), { idle: true });
       }
     },
-    [start, revealBoard]
+    [start, revealBoard, hear]
   );
 
   const onFps = useCallback((f: number, calls: number, tris: number) => {
@@ -676,7 +766,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   // 자막 자동 숨김
   useEffect(() => {
     if (!caption) return;
-    const t = setTimeout(() => setCaption((c) => (c?.id === caption.id ? null : c)), caption.tone === 'normal' ? 1900 : 2600);
+    const t = setTimeout(() => setCaption((c) => (c?.id === caption.id ? null : c)), caption.inning ? slateHoldMs(settingsRef.current.rate) : caption.tone === 'normal' ? 1900 : 2600);
     return () => clearTimeout(t);
   }, [caption]);
 
@@ -906,6 +996,18 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       tex.dispose();
     };
   }, [shell, ledTex]);
+  // 색감·잔상·플레어 (보통 이상) — 자동 품질이 낮추면 무거운 것부터 끔
+  const fx = settings.autoQuality ? fxLevel : 2;
+  const { weather } = snapshot;
+  const dome = snapshot.stadium.isDome;
+  const look = useMemo(() => {
+    if (settings.quality === 'low' || fx < 1) return null;
+    const grey = sky === 'overcast' || sky === 'rain';
+    const l = finishLook({ night, dome, dusk: sky === 'sunset', grey, hot: (snapshot.month ?? 0) >= 6 && (snapshot.month ?? 0) <= 8 && weather === '맑음', tier: settings.quality });
+    return fx < 2 ? { ...l, motion: 0, shafts: 0 } : l;
+  }, [settings.quality, fx, sky, night, dome, weather, snapshot.month]);
+  const flagColors = useMemo<[string, string]>(() => [snapshot.home.primary, snapshot.home.secondary], [snapshot.home.primary, snapshot.home.secondary]);
+
   // 렌더 해상도: 화면 배율과 무관하게 화질 설정 배율로 슈퍼샘플링 (고해상도 화면은 화면 배율까지, 최대 2배)
   const deviceDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
   const dpr0 = Math.min(2, settings.quality === 'low' ? Math.min(deviceDpr, q.dpr) : Math.max(q.dpr, Math.min(deviceDpr, settings.quality === 'medium' ? 1.5 : 2)));
@@ -914,7 +1016,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   const dprCap = stageArea > 0 ? Math.max(0.75, Math.sqrt(pixelBudget / stageArea)) : dpr0;
   // 성능 자동 조절로 낮추더라도 보통 이상 화질은 화면 실제 해상도(1배) 밑으로 내려가지 않게 (흐릿한 화면 방지)
   const dprFloor = settings.quality === 'low' ? 0.5 : Math.min(1, dpr0);
-  const dpr = Math.max(dprFloor, Math.min(dpr0, dprCap) * dprScale);
+  const dpr = Math.max(dprFloor, Math.min(dpr0, dprCap) * (settings.autoQuality ? dprScale : 1));
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) =>
     setSettings((s) => {
@@ -968,6 +1070,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
           gl={{ antialias: q.aa, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
           camera={{ fov: 13, near: 0.3, far: 1400, position: [1.6, 6.2, -52] }}
           onCreated={({ gl, scene, camera }) => {
+            cameraRef.current = camera;
             if (import.meta.env.DEV) (window as unknown as { __live3dDebug?: unknown }).__live3dDebug = { gl, scene, camera, pb: pbRef };
             const el = gl.domElement;
             el.addEventListener('webglcontextlost', (e) => {
@@ -981,10 +1084,17 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         >
           <PlaybackContext.Provider value={pbRef}>
             <PerformanceMonitor
-              onDecline={() => setDprScale((s) => Math.max(0.7, s - 0.1))}
-              onIncline={() => setDprScale((s) => Math.min(1, s + 0.1))}
+              flipflops={8}
+              onDecline={() => {
+                if (!settingsRef.current.autoQuality) return;
+                stepAuto(1);
+              }}
+              onIncline={() => {
+                if (settingsRef.current.autoQuality) stepAuto(-1);
+              }}
             />
-            <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} sky={sky} weather={snapshot.weather} />
+            <Lights night={night} dome={snapshot.stadium.isDome} shadows={q.shadows} shadowMap={q.shadowMap} sky={sky} weather={snapshot.weather} inning={snapshot.inning} />
+            <Weather weather={weather} dome={dome} night={night && sky !== 'sunset'} tier={settings.quality} shell={shell?.object ?? null} colors={flagColors} />
             <Stadium
               fieldTexSize={settings.quality === 'low' ? 1024 : settings.quality === 'medium' ? 2048 : 3072}
               grass={grassPreset}
@@ -1001,8 +1111,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
             />
             {shell && <StadiumShell shell={shell} />}
             <Exterior shellKey={shellKey} stadiumName={snapshot.stadium.name} tier={settings.quality} night={night ? (sky === 'sunset' ? 0.4 : 1) : 0} />
-            {/* 후처리: 접촉 음영은 최고, 빛 번짐은 높음 이상의 밤 경기, 배경 흐림은 높음 이상의 클로즈업에서만 */}
-            {(settings.quality === 'ultra' || settings.quality === 'high') && <ScreenFx ao={settings.quality === 'ultra'} bloom={night ? 0.22 : 0} />}
+            {/* 후처리: 보통 = 음영·색 보정, 높음 이상 = 밤 빛 번짐·클로즈업 배경 흐림·잔상·플레어 */}
+            {settings.quality !== 'low' && fx > 0 && <ScreenFx ao={fx > 1} dof={settings.quality !== 'medium'} bloom={night && settings.quality !== 'medium' ? 0.13 : 0} look={look} />}
             {SHOW_CROWD && (<Crowd dims={snapshot.stadium.dims} maxCount={q.crowd} lod={q.crowdLod} isPostseason={snapshot.isPostseason} winner={!snapshot.isFinal || snapshot.homeRuns === snapshot.awayRuns ? null : snapshot.homeRuns > snapshot.awayRuns ? 'home' : 'away'} occupancy={snapshot.stadium.occupancy} homeColor={snapshot.home.primary} awayColor={snapshot.away.primary} homeTeamId={snapshot.home.teamId} awayTeamId={snapshot.away.teamId} seats={shell?.seats ?? null} seatLift={shell?.seatLift ?? 0} />)}
             {cast.map((m) => {
               const team = m.side === 'offense' ? offenseTeam : m.side === 'defense' ? defenseTeam : null;
@@ -1014,7 +1124,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
               );
             })}
             {settings.pitchPath && <PitchPath />}
-            <Ball trail={q.trail} shadows={q.shadows} model={glb?.ball ?? null} />
+            <FieldFx tier={settings.quality} dims={snapshot.stadium.dims} turf={Boolean(grassPreset.turf)} wet={!dome && weather === '소나기'} night={night} dirt={grassPreset.dirt} grass={grassPreset.color} onFoley={onFoley} />
+            <Ball trail={q.trail && settings.ballTrail} shadows={q.shadows} model={glb?.ball ?? null} />
             <Fireworks trigger={fireworks} centerM={snapshot.stadium.dims.centerM} shells={settings.quality === 'low' ? 4 : 7} sparks={settings.quality === 'low' ? 70 : 140} indoor={snapshot.stadium.isDome} />
             <BroadcastCamera enabled={settings.camera !== 'free'} dome={snapshot.stadium.isDome} dims={snapshot.stadium.dims} park={shellKey} homeTeamId={snapshot.home.teamId} options={cameraOptions} situation={situationRef} />
             {settings.camera === 'free' && <OrbitControls makeDefault target={[0, 0, -25]} maxPolarAngle={Math.PI * 0.49} minDistance={5} maxDistance={260} />}
@@ -1153,6 +1264,12 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
               <input type="checkbox" checked={settings.pitchPath} onChange={(e) => set('pitchPath', e.target.checked)} className="accent-amber-400" data-testid="live3d-pitch-path" /> 투구 궤적 표시
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" checked={settings.ballTrail} onChange={(e) => set('ballTrail', e.target.checked)} className="accent-amber-400" data-testid="live3d-ball-trail" /> 공 잔상 표시 (높음 이상)
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" checked={settings.autoQuality} onChange={(e) => set('autoQuality', e.target.checked)} className="accent-amber-400" data-testid="live3d-auto-quality" /> 느려지면 자동으로 화질 조절
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={settings.showFps} onChange={(e) => set('showFps', e.target.checked)} className="accent-amber-400" /> FPS 표시
             </label>
             <div className="text-[9.5px] text-slate-400 leading-snug pt-1 border-t border-white/10">
@@ -1164,7 +1281,10 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       </div>
 
       {/* ── 자막 연출 ── */}
-      {caption && (
+      <AnimatePresence>
+        {caption?.inning && !replayOn && <InningSlate key={caption.id} inning={caption.inning.inning} half={caption.inning.half} s={viewSnap} data={tv} />}
+      </AnimatePresence>
+      {caption && !caption.inning && (
         <div key={caption.id} className="absolute inset-x-0 top-[30%] flex justify-center pointer-events-none" data-testid="live3d-caption">
           <div
             className={`relative overflow-hidden pl-7 pr-6 py-2.5 rounded-[6px] text-center shadow-[0_8px_28px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.25)] border animate-[live3dpop_0.35s_ease-out] ${

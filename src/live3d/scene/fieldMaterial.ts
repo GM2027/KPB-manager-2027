@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { mowUniform, type GrassPreset } from '../grassPresets';
+import { air } from './air';
 import { onPbrTier, PBR_MEAN, pbrTexture, pbrTier } from './pbrTextures';
 
 const vec = (a: readonly number[]) => `vec3(${a.map((v) => v.toFixed(5)).join(',')})`;
@@ -64,6 +65,10 @@ const shared = {
   uTurf: { value: 0 },
   uDensity: { value: 1 },
   uWet: { value: 0 },
+  uCloud: air.uCloud,
+  uTime: air.uTime,
+  /** 젖은 땅에 비치는 하늘 색 */
+  uSkyC: { value: new THREE.Color('#8d9aab') },
 };
 
 export function setFieldPreset(p: GrassPreset): void {
@@ -84,8 +89,9 @@ export function setFieldMask(tex: THREE.Texture, box: [number, number, number, n
   shared.uMaskBox.value.set(...box);
 }
 /** 젖은 정도 (소나기) */
-export function setFieldWet(v: number): void {
+export function setFieldWet(v: number, sky?: string): void {
   shared.uWet.value = v;
+  if (sky) shared.uSkyC.value.set(sky);
 }
 
 const VERT_PARS = `#include <common>
@@ -108,7 +114,9 @@ uniform sampler2D uGrassO, uDirtO;
 uniform vec4 uMaskBox;
 uniform vec4 uMow[3];
 uniform vec3 uUneven, uGrassTint, uInfieldTint, uDirtTint, uTrackTint;
-uniform float uTurf, uDensity, uWet;
+uniform float uTurf, uDensity, uWet, uTime;
+uniform vec3 uCloud, uSkyC;
+float gShine = 0.0;
 float gRough = 0.95;
 vec3 gTilt = vec3(0.0);
 float fHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -286,7 +294,29 @@ const MAP = /* glsl */ `
 #endif
   float wet = uWet * mix(0.55, 1.0, d);
   c *= 1.0 - 0.32 * wet;
-  gRough -= 0.38 * wet;
+  // 잔디는 덜 번들거리게 (야간 조명에서 전체가 허옇게 뜨지 않도록)
+  gRough -= mix(0.12, 0.38, d) * wet;
+  if (wet > 0.0) {
+    // 물이 고인 자리: 흙의 낮은 곳과 잔디의 큰 얼룩. 비스듬히 볼수록 하늘이 비침
+    float pool = smoothstep(0.56, 0.72, mix(mid, big, 0.45)) * mix(0.35, 1.0, d) * wet;
+    c *= 1.0 - 0.3 * pool;
+    gRough = mix(gRough, 0.12, pool);
+    float graze = 1.0 - clamp(-toP.y / max(length(toP), 0.001), 0.0, 1.0);
+    gShine = (0.05 + 0.55 * pow(graze, 4.0)) * (0.22 * wet + 0.78 * pool);
+    // 고인 물에만 생기는 빗방울 물결: 표면이 살짝 기울어 비친 하늘이 흔들림
+    float near = 1.0 - smoothstep(22.0, 40.0, length(toP));
+    if (pool * near > 0.05) {
+      vec2 q = p / 0.34, cell = floor(q);
+      float at = uTime * 1.6 + fHash(cell) * 9.0, turn = floor(at), life = fract(at);
+      vec2 o = (fract(q) - 0.3 - 0.4 * vec2(fHash(cell + turn), fHash(cell - turn + 7.0))) * 0.34;
+      float dist = length(o), w = (dist - life * 0.13) * 150.0;
+      float ring = sin(w) * exp(-w * w * 0.12) * (1.0 - life) * (1.0 - life) * pool * near;
+      gTilt += vec3(o.x, 0.0, o.y) / max(dist, 0.004) * ring * 0.3;
+      gShine *= 1.0 + 0.35 * ring;
+    }
+  }
+  // 흘러가는 구름의 그림자
+  if (uCloud.z > 0.0) c *= 1.0 - uCloud.z * smoothstep(0.42, 0.72, texture2D(uBlob, (p + uCloud.xy) / 520.0).r);
   diffuseColor.rgb = c;
 }
 `;
@@ -320,7 +350,8 @@ export function fieldMaterial(kind: 'field' | 'grass' | 'dirt'): THREE.MeshStand
       .replace('#include <common>', PARS)
       .replace('#include <map_fragment>', MAP)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
-      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(vFieldN) + gTilt, 0.0)).xyz);');
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(vFieldN) + gTilt, 0.0)).xyz);')
+      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uSkyC * 0.8, clamp(gShine, 0.0, 0.75));\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'kpb-field';
   live.add(m);

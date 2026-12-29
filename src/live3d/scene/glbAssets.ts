@@ -23,6 +23,7 @@ import {
   type TargetBone,
 } from './retarget';
 import { buildJointRig, getRigClips, type JointName } from './rig';
+import { joinGetUp, SLIDE_HOLD_S, slideAir, slideSource, slideWarp } from './slideMotion';
 
 export interface MotionClip {
   clip: THREE.AnimationClip;
@@ -185,19 +186,14 @@ function bakeProcedural(template: THREE.Object3D): Map<ClipName, THREE.Animation
       hips: 'hips',
     };
     resetTargetToBind(tgt);
-    const keys = Array.from(new Set(Array.from(clip.tracks[0]?.times ?? []))).sort((a, b) => a - b);
-    const warp = (t: number) => {
-      for (let i = 0; i < keys.length - 1; i++) {
-        const a = keys[i];
-        const b = keys[i + 1];
-        if (t >= a && t <= b && b > a) {
-          const u = (t - a) / (b - a);
-          return a + (b - a) * u * u * (3 - 2 * u);
-        }
-      }
-      return t;
-    };
-    out.set(name, retargetClip(src, tgt, { name, fps: 30, hipsScale: tgtLeg / srcLeg, plantFeet: true, plantBody: name === 'slide' || name === 'slide_head', inPlace: true, warp }));
+    out.set(name, retargetClip(src, tgt, { name, fps: 30, hipsScale: tgtLeg / srcLeg, plantFeet: true, plantBody: name === 'slide' || name === 'slide_head', inPlace: true }));
+  }
+  // 헤드퍼스트 슬라이딩: 사용자 제공 동작 + 일어서는 부분은 절차 동작
+  const up = out.get('slide_head');
+  if (up) {
+    resetTargetToBind(tgt);
+    const dive = retargetClip(slideSource(), tgt, { name: 'slide_head', fps: 30, start: 0, end: SLIDE_HOLD_S, plantFeet: true, plantBody: true, inPlace: true, warp: slideWarp, air: slideAir });
+    out.set('slide_head', joinGetUp(dive, up, SLIDE_HOLD_S - 0.12, SLIDE_HOLD_S + 0.2));
   }
   return out;
 }

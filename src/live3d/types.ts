@@ -98,6 +98,8 @@ export interface Live3DSnapshot {
   /** 경기 날씨 (맑음·흐림·강풍·안개·소나기·돔구장) — 3D 하늘·조명 표시 전용 */
   weather?: string;
   isPostseason: boolean;
+  /** 경기 달 (1~12) — 여름 낮 아지랑이 표시용 */
+  month?: number;
 }
 
 // ─────────────────────────── Playback script ───────────────────────────
@@ -109,6 +111,14 @@ export type ClipName =
   | 'swing_miss'
   | 'umpire_stance'
   | 'umpire_call'
+  | 'umpire_ready'
+  | 'umpire_punch'
+  | 'umpire_out'
+  | 'umpire_safe'
+  | 'umpire_foul'
+  | 'umpire_fair'
+  | 'umpire_homer'
+  | 'umpire_walk'
   | 'pitch_set'
   | 'pitch_windup'
   | 'pitch_stretch'
@@ -117,6 +127,7 @@ export type ClipName =
   | 'bat_stance'
   | 'swing'
   | 'check_swing'
+  | 'hit_by_pitch'
   | 'bunt'
   | 'run'
   | 'jog'
@@ -124,6 +135,7 @@ export type ClipName =
   | 'slide_head'
   | 'lead'
   | 'catch_ground'
+  | 'catch_throw'
   | 'catch_fly'
   | 'throw'
   | 'tag'
@@ -135,6 +147,8 @@ export interface ActorKey {
   t: number;
   pos?: Vec3;
   clip?: ClipName;
+  /** 이 동작을 시작하고 핵심 순간(송구 릴리스)까지 남은 시간 (초) — 없으면 CLIP_MOTION_MAP 의 sync */
+  lead?: number;
   /** 바라볼 지면 좌표 (없으면 이동 방향) */
   look?: Vec3;
   visible?: boolean;
@@ -159,6 +173,7 @@ export type CameraShot =
   | 'outfield'
   | 'aerial'
   | 'homerun'
+  | 'fireworks'
   | 'runner'
   | 'pitcher'
   | 'catcher_close'
@@ -217,7 +232,7 @@ export interface BroadcastEvent {
   detail?: string;
 }
 
-export type SoundCue = 'bat' | 'mitt' | 'glove' | 'cheer' | 'homerun' | 'strikeout' | 'umpire' | 'ooh' | 'fireworks' | 'chant';
+export type SoundCue = 'bat' | 'mitt' | 'glove' | 'cheer' | 'homerun' | 'strikeout' | 'umpire' | 'ooh' | 'fireworks' | 'chant' | 'step' | 'throw' | 'slide' | 'bounce';
 
 export interface CastMember {
   actorId: string;
@@ -261,7 +276,8 @@ export interface PlaybackScript {
   events: BroadcastEvent[];
   sounds: { t: number; cue: SoundCue; volume?: number }[];
   /** 화면 중앙 연출 문구 */
-  caption: { t: number; text: string; sub?: string; tone: 'normal' | 'big' | 'gold' }[];
+  /** inning: 작은 자막 대신 이닝 시작 그래픽(InningSlate)으로 표시 */
+  caption: { t: number; text: string; sub?: string; tone: 'normal' | 'big' | 'gold'; inning?: { inning: number; half: 'top' | 'bottom' } }[];
   /** 'highlight' 이면 주요 장면 모드에서도 재생 */
   highlight: boolean;
   /** 결과 검증용 요약 (테스트·디버그) */
@@ -281,6 +297,10 @@ export interface PlaybackScript {
   revealT?: number | null;
   /** 투구 전 공을 투수가 쥐고 있는 구간 (글러브 → 던지는 손 → 릴리스) — 없으면 공 궤적 키 그대로 */
   pitchHold?: { actorId: string; t0: number; tRelease: number } | null;
+  /** 야수가 공을 쥐고 있다가 던지는 구간: 글러브(tGot~) → 던지는 손(tMove~) → 릴리스 */
+  throwHolds?: { actorId: string; tGot: number; tMove: number; tRelease: number }[];
+  /** 송구를 받은 선수가 글러브에 공을 쥐고 있는 구간 */
+  receives?: { actorId: string; t: number; until: number }[];
   /** 투구 비행 정보 (궤적 선·회전수 표시 · 실제 손 위치에서 다시 계산할 때 사용) */
   pitchFlight?: PitchFlightInfo | null;
 }

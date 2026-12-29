@@ -16,8 +16,8 @@ const t = (name: string, fn: () => void) => {
 const stage = fs.readFileSync(path.join(ROOT, 'src/live3d/Live3DStage.tsx'), 'utf8');
 const fw = fs.readFileSync(path.join(ROOT, 'src/live3d/scene/Fireworks.tsx'), 'utf8');
 
-t('홈런 신호(homerun)에서만 축포 · 리플레이 때는 다시 쏘지 않음', () => {
-  assert.ok(stage.includes("if (s.cue === 'homerun' && !st.replay) setFireworks((v) => v + 1);"));
+t('축포 신호(fireworks · 홈런이 담장을 넘는 순간)에서만 축포 · 리플레이 때는 다시 쏘지 않음', () => {
+  assert.ok(stage.includes("if (s.cue === 'fireworks' && !st.replay) setFireworks((v) => v + 1);"));
   assert.ok(stage.includes('<Fireworks trigger={fireworks}'));
 });
 
@@ -34,7 +34,7 @@ t('경기장 효과음: 파울 관중 "오~" · 홈런 축포음 · 득점 응�
     assert.ok(am.includes(`case '${id}':`), id);
     assert.ok(lv.includes(`'${id}'`), id);
   }
-  assert.ok(pl.includes("tl.sound(tC + 0.05, 'fireworks');") && pl.includes("'ooh', 0.7") && pl.includes("'chant'"));
+  assert.ok(pl.includes("tl.sound(overT, 'fireworks');") && pl.includes("'ooh', 0.7") && pl.includes("'chant'"));
   assert.ok(am.includes('public startStadiumAmbience') && am.includes('public stopStadiumAmbience'));
   assert.ok(lv.includes('audioManager.startStadiumAmbience(') && lv.includes('return () => audioManager.stopStadiumAmbience();'));
 });

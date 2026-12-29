@@ -181,6 +181,8 @@ export function setShellNight(night: boolean): void {
   shellNight.value = night ? 1 : 0;
   lamps.forEach((v, m) => (m.emissiveIntensity = v[night ? 1 : 0]));
 }
+/** 그라운드를 비추는 조명인가 (밤에 특히 밝은 등) */
+export const isFloodlight = (m: THREE.Material): boolean => (lamps.get(m as THREE.MeshStandardMaterial)?.[1] ?? 0) >= 1;
 /** 낮·밤 밝기가 다른 발광 재질 등록 (조명·전광 띠·실내 불빛) */
 export function nightLamp(m: THREE.MeshStandardMaterial, day: number, night: number): void {
   lamps.set(m, [day, night]);
@@ -222,7 +224,7 @@ export function convertShellMaterials(model: THREE.Object3D, keep: ReadonlySet<s
       if (lamp) {
         m.emissive.set('#fff3d6');
         m.emissiveMap = p.map;
-        nightLamp(m, 0, 1.6);
+        nightLamp(m, 0, 1.1);
       } else applySurface(m, kind as SurfaceKind);
       p.dispose();
       out = m;

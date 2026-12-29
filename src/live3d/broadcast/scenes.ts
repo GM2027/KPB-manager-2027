@@ -30,6 +30,7 @@ export function introScene(s: Live3DSnapshot): PlaybackScript {
   return scene(s, 'intro', 6.2, (tl) => {
     tl.mark(0, 'intro');
     tl.mark(3.6, 'starter', { actorId: 'F:P' });
+    tl.caption.push({ t: 2.9, text: `${s.inning}회${s.half === 'top' ? '초' : '말'}`, tone: 'normal', inning: { inning: s.inning, half: s.half } });
     tl.mark(5.6, 'idle');
   });
 }
@@ -53,7 +54,7 @@ export function halfStartScene(s: Live3DSnapshot, full: boolean): PlaybackScript
     tl.mark(0, 'half_start');
     tl.mark(full ? 2.9 : 1.9, 'idle');
     const off = s.half === 'top' ? s.away.shortName : s.home.shortName;
-    tl.caption.push({ t: 0.2, text: `${s.inning}회${s.half === 'top' ? '초' : '말'}`, sub: `${off} 공격`, tone: 'normal' });
+    tl.caption.push({ t: 0.2, text: `${s.inning}회${s.half === 'top' ? '초' : '말'}`, sub: `${off} 공격`, tone: 'normal', inning: { inning: s.inning, half: s.half } });
   });
 }
 

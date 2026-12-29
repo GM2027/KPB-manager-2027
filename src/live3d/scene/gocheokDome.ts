@@ -283,7 +283,7 @@ export function buildGocheokDome(cladding: THREE.Mesh): THREE.Group {
     for (const x of [-8.7, -2.9, 2.9, 8.7]) housing.beam(at(x, 0, -0.1), [at(x, 0, 0)[0], c[1] + 4, at(x, 0, 0)[2]], 0.2);
   }
   const lampMat = new THREE.MeshStandardMaterial({ name: 'Dome_Lamps', color: '#ffffff', emissive: '#f4f8ff', side: THREE.DoubleSide });
-  nightLamp(lampMat, 1.6, 2.4);
+  nightLamp(lampMat, 1.2, 1.5);
   g.add(lampBox.mesh('Dome_Lamps', lampMat));
   g.add(housing.mesh('Dome_LampFrame', new THREE.MeshStandardMaterial({ name: 'Dome_LampFrame', color: '#3a3f44', roughness: 0.8, side: THREE.DoubleSide })));
 
@@ -458,7 +458,7 @@ function buildDomeSkin(rim: Rim, eave: Rim): THREE.Object3D[] {
   out.push(lip.mesh('Dome_Ridge', lipMat));
   out.push(shade.mesh('Dome_RidgeShade', new THREE.MeshStandardMaterial({ name: 'Dome_RidgeShade', color: '#7d8489', roughness: 0.8, side: THREE.DoubleSide })));
   const ledMat = new THREE.MeshStandardMaterial({ name: 'Dome_RidgeLight', color: '#8c9296', emissive: '#cfe0ff', side: THREE.DoubleSide });
-  nightLamp(ledMat, 0, 2.2);
+  nightLamp(ledMat, 0, 1.3);
   out.push(led.mesh('Dome_RidgeLight', ledMat));
 
   // ── 회랑: 유리벽 · 처마 밑면 · 흰 기둥 ──

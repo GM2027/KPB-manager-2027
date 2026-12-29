@@ -1,11 +1,12 @@
 /**
  * 3D 중계 — 홈런 축포 (표시 전용 · 경기 상태와 무관)
- * 홈런 효과음 신호(sounds 'homerun')가 울릴 때 외야 관중석 너머에서 폭죽이 연달아 솟아 터진다.
+ * 축포 신호(sounds 'fireworks' · 공이 담장을 넘는 순간)가 울릴 때 외야 관중석 너머에서 폭죽이 연달아 솟아 터진다.
  * 발사체 = 꼬리 불꽃이 남는 점 · 폭발 = 사방으로 퍼지며 중력으로 처지고 서서히 사라지는 불꽃 (가산 혼합)
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { PlaybackContext } from './playbackState';
 
 const PALETTE = ['#ff4d4d', '#ffd34d', '#4dd2ff', '#7dff7d', '#ff7df0', '#ffffff', '#ff9a3d'];
 const GRAVITY = -9.8;
@@ -49,6 +50,7 @@ export const Fireworks: React.FC<{
   /** 돔구장: 지붕 아래에서 낮고 작게 */
   indoor?: boolean;
 }> = ({ trigger, centerM, shells, sparks, indoor }) => {
+  const pb = useContext(PlaybackContext);
   const MAX = shells * (sparks + 24);
   const tex = useMemo(sparkTexture, []);
   const geo = useMemo(() => {
@@ -106,20 +108,22 @@ export const Fireworks: React.FC<{
     const now = clock.current;
     const R = indoor ? centerM * 0.8 : centerM + 28;
     for (let i = 0; i < shells; i++) {
-      // 좌중간 ~ 우중간 담장 너머, 0.35초 간격으로 차례로 발사
-      const ang = THREE.MathUtils.degToRad(-38 + (76 * (i + 0.5)) / shells + (Math.random() - 0.5) * 8);
+      // 좌중간 ~ 우중간 담장 너머, 0.3초 간격으로 차례로 발사
+      const ang = THREE.MathUtils.degToRad(-38 + (76 * (((i * 3) % shells) + 0.5)) / shells + (Math.random() - 0.5) * 8);
       const from = new THREE.Vector3(Math.sin(ang) * R, 12, -Math.cos(ang) * R);
       if (indoor) from.y = 5;
       const apex = from.clone().multiplyScalar(0.92);
       apex.y = indoor ? 21 + Math.random() * 7 : 58 + Math.random() * 26;
       const c1 = new THREE.Color(PALETTE[(i * 3 + Math.floor(Math.random() * 7)) % PALETTE.length]);
       const c2 = new THREE.Color(PALETTE[(i * 5 + 2) % PALETTE.length]);
-      list.current.push({ t0: now + i * 0.35 + Math.random() * 0.15, from, apex, rise: 1.25 + Math.random() * 0.35, color: c1, color2: c2, burstAt: 0, sparks, start: 0 });
+      list.current.push({ t0: now + i * 0.3 + Math.random() * 0.08, from, apex, rise: 0.95 + Math.random() * 0.15, color: c1, color2: c2, burstAt: 0, sparks, start: 0 });
     }
   }, [trigger, centerM, shells, sparks, indoor]);
 
   useFrame((_, dt) => {
-    clock.current += Math.min(dt, 0.1);
+    // 재생 시간에 맞춰 움직여 배속·끊김에도 축포 화면 안에서 터짐 (장면이 끝난 뒤에는 실제 시간)
+    const step = pb?.current.step ?? 0;
+    clock.current += step > 0 ? step : Math.min(dt, 0.1);
     const now = clock.current;
     const L = list.current;
     if (!L.length) {
@@ -148,17 +152,17 @@ export const Fireworks: React.FC<{
       const t = now - sh.t0;
       if (t < 0) continue;
       if (t < sh.rise) {
-        // 상승: 감속하며 꼭대기로 · 꼬리 불꽃 6개
+        // 상승: 감속하며 꼭대기로 · 이어진 꼬리 불꽃
         const u = t / sh.rise;
         const e = 1 - (1 - u) * (1 - u);
-        for (let k = 0; k < 6; k++) {
-          const uk = Math.max(0, e - k * 0.025);
+        for (let k = 0; k < 20; k++) {
+          const uk = Math.max(0, e - k * 0.007);
           put(
             THREE.MathUtils.lerp(sh.from.x, sh.apex.x, uk),
             THREE.MathUtils.lerp(sh.from.y, sh.apex.y, uk),
             THREE.MathUtils.lerp(sh.from.z, sh.apex.z, uk),
             warm,
-            1 - k * 0.15
+            (1 - k / 20) * 0.8
           );
         }
         continue;

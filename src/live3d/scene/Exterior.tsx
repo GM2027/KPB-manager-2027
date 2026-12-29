@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EXTERIOR_LIMITS, generateExterior, GROUND_Y, terrainRadius, toPolar, type Building, type ExteriorData, type ExteriorTier, type Tree } from '../exterior/generate';
 import { growTree } from '../exterior/lsystem';
+import { air, AIR_PARS, TREE_SWAY } from './air';
 import { hashSeed, makeRng } from '../exterior/noise';
 import { exteriorPresetFor, type Species } from '../exterior/presets';
 import { applySurface } from './shellPbr';
@@ -429,14 +430,18 @@ function getTreeAssets(): TreeAssets {
   const boardMat = new THREE.MeshStandardMaterial({ map: billboardTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 });
   for (const sp of ['pine', 'zelkova', 'ginkgo'] as Species[]) {
     near[sp].leafMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uTime: air.uTime, uWind: air.uWind });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${AIR_PARS}`).replace('#include <begin_vertex>', TREE_SWAY);
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', KEEP_NORMAL);
     };
     near[sp].leafMat.customProgramCacheKey = () => 'kpb-leaf';
   }
   boardMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uTime: air.uTime, uWind: air.uWind });
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', KEEP_NORMAL);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float iKind;')
+      .replace('#include <common>', `#include <common>\nattribute float iKind;\n${AIR_PARS}`)
+      .replace('#include <begin_vertex>', TREE_SWAY)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMapUv.x += iKind / 3.0;');
   };
   boardMat.customProgramCacheKey = () => 'kpb-treeboard';

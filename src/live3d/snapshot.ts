@@ -287,5 +287,6 @@ export function buildLive3DSnapshot(g: LiveBaseballGame, ctx: { stadiumName: str
     isNightDefault: defaultIsNight(ctx.date, stadium.isDome),
     weather: g.input.weather?.condition,
     isPostseason: Boolean(g.input.isPostseason),
+    month: Number(/^\d{4}-(\d{2})/.exec(ctx.date ?? '')?.[1]) || undefined,
   };
 }

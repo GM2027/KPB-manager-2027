@@ -129,6 +129,8 @@ export interface RetargetOptions {
   plantFeet?: boolean;
   /** 발뿐 아니라 무릎·엉덩이도 땅에 닿게 (슬라이딩) */
   plantBody?: boolean;
+  /** 접지 높이에 더할 높이 (몸을 던져 떠 있는 순간 · 화면 시각 기준) */
+  air?: (t: number) => number;
   /** 수평 이동을 시작 위치 기준으로 0 에 맞춤 (기본 true) */
   zeroStart?: boolean;
   /** 수평 이동 제거 (제자리 동작) */
@@ -334,7 +336,7 @@ export function retargetClip(src: RetargetSource, tgt: RetargetTarget, opts: Ret
           if (y !== undefined) lift = Math.max(lift, r - y);
         }
       }
-      wy += lift;
+      wy += lift + (opts.air?.(t) ?? 0);
       setHips();
     }
 
