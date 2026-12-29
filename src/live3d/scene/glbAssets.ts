@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
-import { EQUIPMENT_URLS, FOREIGN_BODY_URLS, MOTIONS_URL, PLAYER_MODEL_URL, type MotionKey } from '../assetRegistry';
+import { ATHLETE_BODY_URLS, ATHLETE_MODEL_URL, EQUIPMENT_URLS, FOREIGN_BODY_URLS, MOTIONS_URL, PLAYER_MODEL_URL, type MotionKey } from '../assetRegistry';
 import type { ClipName, Live3DBody } from '../types';
 import {
   bindPosesFromSkeleton,
@@ -53,8 +53,25 @@ export interface BodyVariant {
   mirror: (c: THREE.AnimationClip) => THREE.AnimationClip;
 }
 
+/** 모듈형 선수 모델의 부품 이름 */
+export const MODULAR_PARTS = ['Jersey', 'Pants', 'Cap', 'Skin', 'Scalp'] as const;
+
+/** 부품이 모두 있고 기본 모델과 뼈 이름이 같은지 확인 (하나라도 빠지면 기존 일체형 모델 사용) */
+export function isModularAthlete(model: THREE.Object3D, base: THREE.Object3D): boolean {
+  if (!MODULAR_PARTS.every((n) => (model.getObjectByName(n) as THREE.Mesh | undefined)?.isMesh)) return false;
+  let ok = true;
+  base.traverse((o) => {
+    if ((o as THREE.Bone).isBone && o.name.startsWith('mixamorig') && !model.getObjectByName(o.name)) ok = false;
+  });
+  return ok;
+}
+
 export interface GlbAssets {
   template: THREE.Object3D;
+  /** 모듈형 선수 모델 (몸 + 상의·하의·모자 분리). 파일이 없으면 null → 일체형 template */
+  athlete: THREE.Object3D | null;
+  /** 외국인 선수용 모듈형 모델 */
+  athleteBodies: Map<Live3DBody, THREE.Object3D>;
   /** 외국인 선수 체형 모델 (파일이 없으면 비어 있음 → 기본 모델) */
   bodies: Map<Live3DBody, BodyVariant>;
   normalMap: THREE.Texture | null;
@@ -383,11 +400,36 @@ function normalizeEquipment(scene: THREE.Object3D, size: number, kind: 'bat' | '
       m.castShadow = kind !== 'ball';
       const mat = m.material as THREE.MeshStandardMaterial;
       if (mat?.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+      if (kind === 'glove' && mat) addLeatherGrain(mat);
     }
   });
   const wrap = new THREE.Group();
   wrap.add(inner);
   return wrap;
+}
+
+/** 글러브 가죽 결: 점마다 입힌 가죽·끈 색 위에 잔주름을 모델 좌표로 그림 (텍스처 없음) */
+function addLeatherGrain(mat: THREE.MeshStandardMaterial): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeather;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeather = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vLeather;
+float lhash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float lnoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(lhash(i), lhash(i + vec3(1,0,0)), f.x), mix(lhash(i + vec3(0,1,0)), lhash(i + vec3(1,1,0)), f.x), f.y), mix(mix(lhash(i + vec3(0,0,1)), lhash(i + vec3(1,0,1)), f.x), mix(lhash(i + vec3(0,1,1)), lhash(i + vec3(1,1,1)), f.x), f.y), f.z); }`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{ float far = clamp(length(fwidth(vLeather)) * 22.0, 0.0, 1.0);
+  float big = lnoise(vLeather * 5.0), fine = lnoise(vLeather * 46.0);
+  diffuseColor.rgb *= 0.86 + 0.24 * big + (0.2 * fine - 0.1) * (1.0 - far); }`
+      );
+  };
+  mat.customProgramCacheKey = () => 'kpb-glove-leather';
 }
 
 /** 그라운드 부품: 가로(x) 폭을 실측에 맞추고 윗면을 y = top 에 둔다 (땅속 고정 말뚝은 그라운드 아래로 숨음) */
@@ -420,8 +462,8 @@ export function loadGlbAssets(): Promise<GlbAssets> {
   if (pending) return pending;
   pending = (async () => {
     const opt = (u: string) => loadGltf(u).catch(() => null);
-    const bodyKeys = Object.keys(FOREIGN_BODY_URLS) as Live3DBody[];
-    const bodyGltfs = Promise.all(bodyKeys.map((k) => opt(FOREIGN_BODY_URLS[k])));
+    const variantKeys = Object.keys(ATHLETE_BODY_URLS) as Live3DBody[];
+    const variantGltfs = Promise.all(variantKeys.map((k) => opt(ATHLETE_BODY_URLS[k])));
     const [helmet, mask, chest, legGuard, base, homePlate, rubber] = await Promise.all([
       opt(EQUIPMENT_URLS.helmet),
       opt(EQUIPMENT_URLS.catcherMask),
@@ -431,8 +473,8 @@ export function loadGlbAssets(): Promise<GlbAssets> {
       opt(EQUIPMENT_URLS.homePlate),
       opt(EQUIPMENT_URLS.rubber),
     ]);
-    const bodyLoaded = await bodyGltfs;
-    const [player, motionsRes, bat, glove, ball] = await Promise.all([
+    const [athlete, player, motionsRes, bat, glove, ball] = await Promise.all([
+      opt(ATHLETE_MODEL_URL),
       loadGltf(PLAYER_MODEL_URL),
       fetch(resolvePublicAssetUrl(MOTIONS_URL)).then((r) => {
         if (!r.ok) throw new Error(`motions ${r.status}`);
@@ -455,6 +497,13 @@ export function loadGlbAssets(): Promise<GlbAssets> {
     const procedural = bakeProcedural(template);
     const mirror = createMirrorer(template);
     const idle = motions.get('hit_idle')?.clip;
+    const athleteBodies = new Map<Live3DBody, THREE.Object3D>();
+    (await variantGltfs).forEach((g, i) => {
+      if (g && isModularAthlete(g.scene, template)) athleteBodies.set(variantKeys[i], g.scene);
+    });
+    // 새 모델을 못 불러온 체형만 예전 일체형 모델을 내려받아 사용
+    const bodyKeys = (Object.keys(FOREIGN_BODY_URLS) as (keyof typeof FOREIGN_BODY_URLS)[]).filter((k) => !athleteBodies.has(k));
+    const bodyLoaded = await Promise.all(bodyKeys.map((k) => opt(FOREIGN_BODY_URLS[k])));
     const bodies = new Map<Live3DBody, BodyVariant>();
     for (const [i, key] of bodyKeys.entries()) {
       const g = bodyLoaded[i];
@@ -468,6 +517,8 @@ export function loadGlbAssets(): Promise<GlbAssets> {
     }
     return {
       template,
+      athlete: athlete && isModularAthlete(athlete.scene, template) ? athlete.scene : null,
+      athleteBodies,
       bodies,
       normalMap,
       motions,

@@ -42,17 +42,21 @@ function batsHand(p: Player): Hand | 'S' {
 
 /**
  * 외국인·아시아쿼터 선수의 3D 체형 모델 (사용자 지정 규칙)
- * - 일본·대만 = 기본 선수 모델 / 미국·호주 = foreign_w / 그 외 국적 = foreign_b
+ * - 한국·일본·대만 = 기본 선수 모델 / 미국·캐나다·호주·유럽 = foreign_w / 쿠바를 뺀 중남미 = foreign_l / 쿠바·그 외 = foreign_b
+ *   (프로필 사진도 쿠바 묶음에 흑인 선수 사진이 들어 있음 → 사진과 같은 기준)
  * - FOREIGN_BODY_OVERRIDES 에 선수 id 를 넣으면 개별 지정이 우선
  */
+const BODY_W = /미국|캐나다|호주|네덜란드|독일|이탈리아|영국|스페인|프랑스|체코|스웨덴|뉴질랜드/;
+const BODY_L = /도미니카|베네수엘라|푸에르토리코|멕시코|파나마|콜롬비아|니카라과|브라질|아르헨티나|온두라스|페루/;
 const FOREIGN_BODY_OVERRIDES: Record<string, Live3DBody | 'default'> = {};
 export function foreignBody(p: Player): Live3DBody | undefined {
   const o = FOREIGN_BODY_OVERRIDES[p.id];
   if (o) return o === 'default' ? undefined : o;
   if (p.category !== '외국인' && p.category !== '아시아쿼터') return undefined;
   const nat = (p.nationality || '').trim();
-  if (nat === '한국' || nat === '일본' || nat === '대만') return undefined;
-  if (nat === '미국' || nat === '호주') return 'foreign_w';
+  if (nat === '한국' || nat === '대한민국' || nat === '일본' || nat === '대만') return undefined;
+  if (BODY_W.test(nat)) return 'foreign_w';
+  if (BODY_L.test(nat)) return 'foreign_l';
   return 'foreign_b';
 }
 

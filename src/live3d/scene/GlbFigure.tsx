@@ -10,14 +10,14 @@ import {
   CLIP_MOTION_MAP,
   PLAYER_MODEL_HEIGHT_M,
   PLAYER_TARGET_HEIGHT_M,
-  UMPIRE_TEXTURE_URL,
   foreignUniformUrl,
   pitchMotionForArmSlot,
-  uniformLettering,
-  uniformTextureUrl,
 } from '../assetRegistry';
 import { cloneSkinned, makeBackDecal, playerUniformMaterial, type GlbAssets } from './glbAssets';
 import { isLoopingClip } from './rig';
+import { resolveUniformKit } from '../uniformKit';
+import { modularUniform } from './uniformMaterial';
+import { gloveMatrix, thumbSide, wearGlove, type WornGlove } from './gloveFit';
 import { BAT_CLIPS } from './Figure';
 import { PlaybackContext, sampleClip, sampleLook, samplePos, sampleVisible } from './playbackState';
 
@@ -94,6 +94,13 @@ function isUnder(mat: THREE.Material, obj: THREE.Object3D): boolean {
   return hit;
 }
 
+/** 손가락 굽힘 각도 (마디 1·2·3, 라디안) */
+const FINGER_POSE = {
+  relax: [0.22, 0.38, 0.22],
+  ball: [0.5, 0.62, 0.35],
+  grip: [1.15, 1.25, 0.7],
+} as const;
+
 const _M = new THREE.Matrix4();
 const _Mi = new THREE.Matrix4();
 const _P = new THREE.Vector3();
@@ -130,24 +137,31 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
   // 좌투·좌타 = 좌우 반전 모션 (모델은 그대로 두어 유니폼 글자·등번호가 정방향)
   const mirrored = member.side === 'offense' ? member.person?.bats === 'L' : member.side === 'defense' && member.person?.throws === 'L';
 
-  // 외국인 선수 체형 모델 (해당 구단 유니폼 텍스처가 있을 때만, 없으면 기본 모델)
+  // 외국인 선수 모델 (백인·흑인·라틴) — 못 불러왔으면 예전 일체형 모델(전용 유니폼이 있는 구단만) → 기본 모델 순
   const bodyKey = member.side !== 'umpire' ? member.person?.body : undefined;
-  const bodyUrl = bodyKey ? foreignUniformUrl(team?.teamId, bodyKey) : null;
+  const variant = (bodyKey && assets.athleteBodies.get(bodyKey)) || null;
+  const bodyUrl = bodyKey && !variant ? foreignUniformUrl(team?.teamId, bodyKey) : null;
   const body = bodyKey && bodyUrl ? assets.bodies?.get(bodyKey) ?? null : null;
+
+  // 모듈형 선수 모델 (몸 + 상의·하의·모자 분리). 뼈대가 기본 모델과 같아 모션·장비 위치는 그대로 쓴다
+  const modular = body ? null : variant ?? assets.athlete;
 
   const built = useMemo(() => {
     const root = new THREE.Group();
     const scaler = new THREE.Group();
     scaler.scale.setScalar(PLAYER_TARGET_HEIGHT_M / PLAYER_MODEL_HEIGHT_M);
     const mirror = new THREE.Group();
-    const model = cloneSkinned(body ? body.template : assets.template);
+    const model = cloneSkinned(body ? body.template : modular ?? assets.template);
     mirror.add(model);
     scaler.add(mirror);
     root.add(scaler);
     let rightHand: THREE.Object3D | null = null;
     let leftHand: THREE.Object3D | null = null;
     const bones = new Map<string, THREE.Object3D>();
+    const fingers: { bone: THREE.Object3D; rest: THREE.Quaternion; axis: THREE.Vector3; joint: number; right: boolean; thumb: boolean }[] = [];
     model.traverse((o) => {
+      const curl = o.userData.curl as number[] | undefined;
+      if (curl) fingers.push({ bone: o, rest: o.quaternion.clone(), axis: new THREE.Vector3(curl[0], curl[1], curl[2]), joint: Number(o.name.slice(-1)) - 1, right: o.name.startsWith('Right'), thumb: o.name.includes('Thumb') });
       if (o.name === 'mixamorigRightHand') rightHand = o;
       if (o.name === 'mixamorigLeftHand') leftHand = o;
       if (o.name.startsWith('mixamorig')) bones.set(o.name.slice(9), o);
@@ -175,20 +189,17 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       bat = holder;
     }
     let glove: THREE.Object3D | null = null;
+    let worn: WornGlove | null = null;
     if (assets.glove && gloveHand) {
       const holder = new THREE.Group();
       holder.add(assets.glove.clone(true));
-      holder.scale.set(mirrored ? -100 : 100, 100, 100);
-      holder.position.set(0, 9, 3);
-      holder.rotation.set(0, mirrored ? -Math.PI / 2 : Math.PI / 2, 0);
-      if (body) {
-        // 다른 체형 리그: 손 뼈 좌표축 차이 보정 (기본 리그에서와 같은 월드 자세가 되도록)
-        const c = body.handCorr[mirrored ? 'Right' : 'Left'];
-        holder.quaternion.premultiply(c);
-        holder.position.applyQuaternion(c);
-      }
+      holder.matrixAutoUpdate = false;
+      const side = mirrored ? 'Right' : 'Left';
+      // 다른 체형 리그는 손 뼈가 비틀린 정도가 달라 실제 손 모양에 맞춤
+      holder.matrix.copy(gloveMatrix(mirrored, member.role === 'C', body ? thumbSide(model, side) : null));
       gloveHand.add(holder);
       glove = holder;
+      worn = wearGlove({ model, glove, side });
     }
     // 보호 장비 — 기본 자세(모델 공간)의 목표 위치를 뼈 기준 변환으로 고정 (모션을 따라 움직임)
     root.updateMatrixWorld(true);
@@ -226,6 +237,13 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     const isCatcher = member.side === 'defense' && role === 'C';
     const isPlateUmp = member.side === 'umpire' && member.actorId === 'U:HP';
     const helmet = member.side === 'offense' ? attach(assets.helmet, 'Head', [0.006, 1.625, -0.035], mirrored, 'helmet') : null;
+    // 모자는 수비·심판, 헬멧은 공격 (둘 다 머리 뼈에 고정). 헬멧을 못 불러오면 모자를 그대로 씀
+    if (modular) {
+      const cap = model.getObjectByName('Cap');
+      const scalp = model.getObjectByName('Scalp');
+      if (cap) cap.visible = !helmet;
+      if (scalp) scalp.visible = Boolean(helmet);
+    }
     const gear: THREE.Object3D[] = [];
     if (isCatcher || isPlateUmp) {
       for (const g of [
@@ -239,45 +257,63 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
     // 공 쥐는 위치: 던지는 손(우투 = 오른손) 손목 뼈에서 손가락 쪽으로 약 8cm (손 뼈 좌표는 cm 단위 · 글러브와 같은 방식)
     const ballInHand = new THREE.Vector3(0, 8, 0);
     if (body) ballInHand.applyQuaternion(body.handCorr[mirrored ? 'Left' : 'Right']);
-    return { root, mirror, model, bat, glove, gloveHand, bottomArm, topArm, ballInHand, wristRest, grip: grip ? grip.clone() : null, helmet, gear, gearMats };
-  }, [assets, body, mirrored, member.side, member.role, member.actorId]);
+    return { root, mirror, model, bat, glove, worn: worn as WornGlove | null, gloveHand, bottomArm, topArm, ballInHand, wristRest, grip: grip ? grip.clone() : null, helmet, gear, gearMats, fingers };
+  }, [assets, body, modular, mirrored, member.side, member.role, member.actorId]);
 
   // 장비 색: 헬멧 = 공격팀 대표색 (광택), 포수 장비 = 수비팀 대표색을 어둡게, 심판 = 검정
   useEffect(() => {
     const umpire = member.side === 'umpire';
     const base = new THREE.Color(umpire ? '#202227' : team?.primary ?? '#1f2937');
+    // 모듈형 유니폼: 헬멧은 그 유니폼의 모자 색
+    const helmetColor = modular && !umpire ? new THREE.Color(resolveUniformKit({ team, isHome, person: null }).design.cap) : base;
     for (const mat of built.gearMats) {
       const isHelmet = built.helmet ? isUnder(mat, built.helmet) : false;
-      mat.color.copy(isHelmet ? base : base.clone().lerp(new THREE.Color('#111318'), 0.45));
+      mat.color.copy(isHelmet ? helmetColor : base.clone().lerp(new THREE.Color('#111318'), 0.45));
       mat.roughness = isHelmet ? 0.32 : 0.6;
       mat.metalness = 0.05;
       mat.needsUpdate = true;
     }
     if (built.helmet) built.helmet.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
     for (const g of built.gear) g.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
-  }, [built, team?.primary, member.side, shadows]);
+  }, [built, modular, team?.teamId, team?.primary, team?.secondary, team?.shortName, isHome, member.side, shadows]);
   useEffect(() => () => built.gearMats.forEach((m) => m.dispose()), [built]);
 
   // 유니폼 재질
   useEffect(() => {
     const umpire = member.side === 'umpire';
-    const url = umpire ? UMPIRE_TEXTURE_URL : bodyUrl ?? uniformTextureUrl(team?.teamId, isHome);
-    // 외국인 모델 유니폼(흰 바탕)은 남색 글자
-    const letter = body ? { fill: '#1d2d5c', stroke: '#c7a86a' } : uniformLettering(team?.teamId, isHome, team?.primary);
-    const decal = umpire || !member.person ? null : makeBackDecal(member.person.name, member.person.number, letter.fill, letter.stroke);
-    const uni = playerUniformMaterial(url, body ? body.normalMap : assets.normalMap, decal);
-    const mat = uni.material;
+    const kit = resolveUniformKit({ team, isHome, person: member.person, umpire, body: body ? bodyKey : null });
+    const suit = modular ? modularUniform(kit, assets.normalMap) : null;
+    const decal = !suit && kit.back ? makeBackDecal(kit.back.name, kit.back.number, kit.lettering.fill, kit.lettering.stroke) : null;
+    const uni = suit ? null : playerUniformMaterial(kit.textureUrl, body ? body.normalMap : assets.normalMap, decal);
     built.model.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
-      if (m.isSkinnedMesh) {
-        m.material = mat;
+      const isCap = modular != null && o.name === 'Cap';
+      if (m.isSkinnedMesh || isCap) {
+        // 모듈형: 옷·모자만 구단 유니폼, 피부는 모델 자체 재질
+        if (uni) m.material = uni.material;
+        else if (suit && o.name === 'Jersey') m.material = suit.jersey;
+        else if (suit && o.name === 'Pants') m.material = suit.pants;
+        else if (suit && isCap) m.material = suit.cap;
         m.castShadow = shadows;
-        cullByBody(m);
+        if (m.isSkinnedMesh) cullByBody(m);
       }
     });
     if (built.bat) built.bat.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = shadows) : null));
-    return () => uni.dispose();
-  }, [built, body, bodyKey, bodyUrl, team?.teamId, team?.primary, isHome, member.side, member.person?.name, member.person?.number, shadows, assets.normalMap]);
+    return () => {
+      uni?.dispose();
+      suit?.dispose();
+    };
+  }, [built, body, bodyKey, bodyUrl, modular, team?.teamId, team?.primary, team?.secondary, team?.shortName, isHome, member.side, member.person?.name, member.person?.number, shadows, assets.normalMap]);
+
+  /** 손가락: 배트를 쥔 두 손 · 공을 쥔 손 · 힘을 뺀 손 */
+  const setFingers = (hold: 'grip' | 'ball' | 'relax') => {
+    const throwRight = !mirrored;
+    for (const f of built.fingers) {
+      const pose = hold === 'grip' ? 'grip' : hold === 'ball' && f.right === throwRight ? 'ball' : 'relax';
+      const k = f.thumb ? 0.45 : 1;
+      f.bone.quaternion.copy(f.rest).multiply(_q1.setFromAxisAngle(f.axis, FINGER_POSE[pose][f.joint] * k));
+    }
+  };
 
   const mixer = useMemo(() => new THREE.AnimationMixer(built.model), [built]);
   const cache = useRef(new Map<string, THREE.AnimationAction>());
@@ -352,7 +388,8 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
   });
 
   useEffect(() => {
-    if (built.glove) built.glove.visible = member.side === 'defense';
+    // 수비 = 글러브 착용(속에 든 손만 가림), 타격·주루·심판 = 글러브 없이 원래 손
+    built.worn?.setWorn(member.side === 'defense');
   }, [built, member.side]);
 
   useFrame((_, dtRaw) => {
@@ -411,6 +448,7 @@ export const GlbFigure: React.FC<Props> = ({ member, team, isHome, shadows, asse
       s.since = c.since;
       s.settled = false;
       if (built.bat) built.bat.visible = member.side === 'offense' && BAT_CLIPS.has(c.clip);
+      setFingers(built.bat?.visible ? 'grip' : member.side === 'defense' ? 'ball' : 'relax');
     }
     // 달리기 재생 속도 = 실제 이동 속도
     const cm = s.clip ? CLIP_MOTION_MAP[s.clip] : undefined;

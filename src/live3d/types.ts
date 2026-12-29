@@ -28,7 +28,7 @@ export interface Live3DBoardLineupRow {
   avg?: string;
 }
 
-export type Live3DBody = 'foreign_w' | 'foreign_b';
+export type Live3DBody = 'foreign_w' | 'foreign_b' | 'foreign_l';
 
 export interface Live3DTeamLook {
   teamId: string;

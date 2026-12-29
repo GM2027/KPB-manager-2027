@@ -16,11 +16,17 @@
  * 원본(수십~100MB)은 저장소에 넣지 않으며, 변환 결과만 public/live3d 아래에 둔다.
  * 파일이 없거나 불러오기에 실패하면 자동으로 절차적 임시 모델(scene/rig.ts)로 표시한다.
  */
-import type { ClipName } from './types';
+import type { ClipName, Live3DBody } from './types';
 
 export const LIVE3D_ASSET_BASE = '/live3d';
 
 export const PLAYER_MODEL_URL = `${LIVE3D_ASSET_BASE}/models/player.glb`;
+/**
+ * 모듈형 선수 모델 (사용자 제공 선수 몸 + 분리된 유니폼). 뼈대는 player.glb 와 같고 손가락 뼈만 추가 → 기존 모션 그대로 사용.
+ * 메시: Jersey(상의)·Pants(하의·신발) = 스켈레톤에 스키닝 / Cap(모자) = 머리 뼈에 고정 / Skin(옷 밖으로 보이는 몸) / Scalp(모자 속 두피).
+ * 옷에 덮이는 몸은 파일에서 제외해 유니폼을 뚫고 나오지 않는다.
+ */
+export const ATHLETE_MODEL_URL = `${LIVE3D_ASSET_BASE}/models/athlete.glb`;
 export const MOTIONS_URL = `${LIVE3D_ASSET_BASE}/anims/motions.json`;
 export const EQUIPMENT_URLS = {
   bat: `${LIVE3D_ASSET_BASE}/models/bat.glb`,
@@ -40,9 +46,16 @@ export const FOREIGN_BODY_URLS = {
   foreign_w: `${LIVE3D_ASSET_BASE}/models/player_foreign_w.glb`,
   foreign_b: `${LIVE3D_ASSET_BASE}/models/player_foreign_b.glb`,
 } as const;
+/** 외국인 선수용 모듈형 모델 (기본 선수 모델과 같은 뼈대 → 구단 유니폼·모션·글러브를 그대로 씀) */
+export const ATHLETE_BODY_URLS: Record<Live3DBody, string> = {
+  foreign_w: `${LIVE3D_ASSET_BASE}/models/athlete_white.glb`,
+  foreign_b: `${LIVE3D_ASSET_BASE}/models/athlete_black.glb`,
+  foreign_l: `${LIVE3D_ASSET_BASE}/models/athlete_latin.glb`,
+};
 const FOREIGN_UNIFORM_TEAMS: Record<string, string> = { NC: 'nc' };
 /** 외국인 모델 유니폼 텍스처 (해당 구단 유니폼이 없으면 null → 기본 선수 모델 사용) */
-export function foreignUniformUrl(teamId: string | null | undefined, body: keyof typeof FOREIGN_BODY_URLS): string | null {
+export function foreignUniformUrl(teamId: string | null | undefined, body: Live3DBody): string | null {
+  if (!(body in FOREIGN_BODY_URLS)) return null;
   const key = teamId ? FOREIGN_UNIFORM_TEAMS[teamId] : undefined;
   if (!key) return null;
   return `${LIVE3D_ASSET_BASE}/uniforms/${key}_${body}.jpg`;

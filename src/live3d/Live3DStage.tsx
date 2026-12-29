@@ -15,6 +15,7 @@ import { CameraDirector, Ball } from './scene/BallAndCamera';
 import { Crowd } from './scene/Crowd';
 import { Figure } from './scene/Figure';
 import { GlbFigure } from './scene/GlbFigure';
+import { disposeUniformTextures } from './scene/uniformMaterial';
 import { disposeGlbMaterials, loadGlbAssets, type GlbAssets } from './scene/glbAssets';
 import { PlaybackContext, type PlaybackState } from './scene/playbackState';
 import { disposeRigCaches } from './scene/rig';
@@ -643,6 +644,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       boardTex.dispose();
       disposeRigCaches();
       disposeGlbMaterials();
+      disposeUniformTextures();
     },
     [boardTex]
   );
