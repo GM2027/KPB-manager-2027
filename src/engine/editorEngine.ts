@@ -860,6 +860,23 @@ function syncPlayerToTeamOrdersInPlace(career: CareerSave, p: Player, prevTeamId
   }
 }
 
+/** 화면에 보관하는 에디터 수정 내역 수 (수정한 내용 자체는 개수 제한 없이 유지) */
+export const EDITOR_HISTORY_LIMIT = 120;
+
+/** 취소하려는 수정 이전에 같은 대상을 고친 적이 있는지. rest = 이 항목을 뺀 나머지 내역(최신순) */
+export function hadEarlierEditorEdit(
+  entry: EditorChangeLogEntry,
+  rest: EditorChangeLogEntry[],
+  types: EditorChangeLogEntry['targetType'][] = [entry.targetType]
+): boolean {
+  if (entry.hadEarlierEdit !== undefined) return entry.hadEarlierEdit;
+  // 예전 기록: 내역이 가득 찼으면 처음 수정이 목록에서 빠졌을 수 있으므로 있었던 것으로 본다
+  return (
+    rest.length >= EDITOR_HISTORY_LIMIT - 1 ||
+    rest.some((h) => types.includes(h.targetType) && h.targetId === entry.targetId)
+  );
+}
+
 export function applyPlayerEditToCareer(
   career: CareerSave,
   draft: PlayerEditorDraft,
@@ -1336,8 +1353,9 @@ export function applyPlayerEditToCareer(
     summary: `${p.name} 수정 (${check.diffs.length}개 항목: ${check.diffs.slice(0, 3).map((d) => d.label).join(', ')}${check.diffs.length > 3 ? ' 외' : ''})`,
     diffs: check.diffs,
     prevSnapshot,
+    hadEarlierEdit: career.editorOriginals?.players?.[p.id] !== undefined,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
 
   return { nextCareer: next, logEntry };
@@ -1560,7 +1578,7 @@ export function createNewPlayerInCareer(
     diffs: check.diffs,
     prevSnapshot: null,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
 
   return { nextCareer: next, createdPlayer: newPlayer, logEntry };
@@ -1719,8 +1737,9 @@ export function applyOverseasEditToCareer(
     summary: `해외 진출 선수 수정: ${target.name} (${diffs.length}개 항목)`,
     diffs,
     prevSnapshot: cloneObj(orig),
+    hadEarlierEdit: Boolean(career.editorOriginals?.overseas?.[orig.permanentId]),
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
 
   return { nextCareer: next, logEntry, updatedOverseas: cloneObj(target) };
@@ -1863,8 +1882,9 @@ export function applyCoachEditToCareer(
     summary: `${patch.teamId === 'FA' ? 'FA 코치' : '코치'} 수정: ${target.name} (${diffs.length}개 항목)`,
     diffs,
     prevSnapshot: cloneObj(orig),
+    hadEarlierEdit: Boolean(career.editorOriginals?.coaches?.[coachId]),
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }
@@ -1968,8 +1988,9 @@ export function applyClubFinancesEditToCareer(
     summary: `${KBO_TEAMS[draft.teamId].shortName} 재정·예산 수정 (${check.diffs.length}개 항목)`,
     diffs: check.diffs,
     prevSnapshot: prevFinances,
+    hadEarlierEdit: Boolean(career.editorOriginals?.finances),
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
 
   return { nextCareer: next, logEntry };
@@ -2028,8 +2049,9 @@ export function applyTeamLogoEditToCareer(
       : `${KBO_TEAMS[teamId].shortName} 구단 로고 기본 복원`,
     diffs,
     prevSnapshot: prevLogo,
+    hadEarlierEdit: career.editorOriginals?.teamLogos?.[teamId] !== undefined,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
 
   return { nextCareer: next, logEntry };
@@ -2206,8 +2228,9 @@ export function applyTeamNameEditToCareer(
         : prev
           ? { ...prev }
           : null,
+    hadEarlierEdit: career.editorOriginals?.teamNames?.[teamId] !== undefined,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }
@@ -2280,9 +2303,7 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     }
     next.players[prevPlayer.id] = prevPlayer;
     syncPlayerToTeamOrdersInPlace(next, prevPlayer, curPlayer?.teamId ?? prevPlayer.teamId);
-    const stillTouched = next.editorHistory.some(
-      (h) => (h.targetType === 'PLAYER' || h.targetType === 'NEW_PLAYER') && h.targetId === latest.targetId
-    );
+    const stillTouched = hadEarlierEditorEdit(latest, next.editorHistory, ['PLAYER', 'NEW_PLAYER']);
     if (!stillTouched && next.editorOriginals?.players) {
       delete next.editorOriginals.players[latest.targetId];
     }
@@ -2293,9 +2314,7 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     );
     if (idx >= 0) next.amateurAndOverseas.overseasPlayers[idx] = prevOv;
     syncMlbExportsWithOverseasInPlace(next);
-    const stillTouched = next.editorHistory.some(
-      (h) => h.targetType === 'OVERSEAS' && h.targetId === latest.targetId
-    );
+    const stillTouched = hadEarlierEditorEdit(latest, next.editorHistory);
     if (!stillTouched && next.editorOriginals?.overseas) {
       delete next.editorOriginals.overseas[latest.targetId];
     }
@@ -2305,7 +2324,7 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     if (next.clubFinances?.[next.playerTeamId] && next.finances.cashBalanceBillion !== null) {
       next.clubFinances[next.playerTeamId]!.cashBalanceBillion = next.finances.cashBalanceBillion;
     }
-    const stillTouched = next.editorHistory.some((h) => h.targetType === 'FINANCES');
+    const stillTouched = hadEarlierEditorEdit(latest, next.editorHistory);
     if (!stillTouched && next.editorOriginals) {
       delete next.editorOriginals.finances;
     }
@@ -2318,9 +2337,7 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
     } else {
       delete next.customTeamLogos[tid];
     }
-    const stillTouched = next.editorHistory.some(
-      (h) => h.targetType === 'TEAM_LOGO' && h.targetId === latest.targetId
-    );
+    const stillTouched = hadEarlierEditorEdit(latest, next.editorHistory);
     if (!stillTouched && next.editorOriginals?.teamLogos) {
       delete next.editorOriginals.teamLogos[tid];
     }
@@ -2335,7 +2352,7 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
       const idx = list ? list.findIndex((c) => c.id === prevCoach.id) : -1;
       if (list && idx >= 0) list[idx] = prevCoach;
     }
-    const stillTouched = next.editorHistory.some((h) => h.targetType === 'COACH' && h.targetId === latest.targetId);
+    const stillTouched = hadEarlierEditorEdit(latest, next.editorHistory);
     if (!stillTouched && next.editorOriginals?.coaches) delete next.editorOriginals.coaches[latest.targetId];
   } else if (latest.targetType === 'TEAM_NAME') {
     const tid = latest.targetId as TeamId;
@@ -2356,9 +2373,7 @@ export function undoLastEditorChangeInCareer(career: CareerSave): {
       next.expansion.profile.shortName = prevName.shortName;
       if (prevName.stadium) next.expansion.profile.stadiumName = prevName.stadium;
     }
-    const stillTouched = next.editorHistory.some(
-      (h) => h.targetType === 'TEAM_NAME' && h.targetId === latest.targetId
-    );
+    const stillTouched = hadEarlierEditorEdit(latest, next.editorHistory);
     if (!stillTouched && next.editorOriginals?.teamNames) {
       delete next.editorOriginals.teamNames[tid];
     }
@@ -2865,7 +2880,7 @@ export function applyBulkTeamActionInCareer(
     ],
     prevSnapshot: prevSnap,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, affectedCount, logEntry };
 }
@@ -2982,7 +2997,7 @@ export function applyStadiumSpecEditInCareer(
     diffs,
     prevSnapshot: prevSnap,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }
@@ -3057,7 +3072,7 @@ export function applyClubStatusEditInCareer(
     diffs,
     prevSnapshot: prevSnap,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }
@@ -3200,7 +3215,7 @@ export function applyPlayerSeasonStatsEditInCareer(
     diffs,
     prevSnapshot: prevSnap,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }
@@ -3271,7 +3286,7 @@ export function applyDraftCandidateEditInCareer(
     diffs: diffs.length > 0 ? diffs : [{ field: 'scout', label: '스카우팅', before: '미확인', after: '정밀 공개' }],
     prevSnapshot: prevDraft,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }
@@ -3302,7 +3317,7 @@ export function applyDraftRevealAllInCareer(
     diffs: [{ field: 'scoutAccuracy', label: '스카우팅 정확도', before: '일부 안개', after: `${revealedCount}명 전원 정밀` }],
     prevSnapshot: prevDraft,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, revealedCount, logEntry };
 }
@@ -3328,7 +3343,7 @@ export function applyDraftOrderEditInCareer(
     diffs: [{ field: 'draftOrder', label: '지명 순서', before: prevLabel, after: nextLabel }],
     prevSnapshot: prevDraft,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }
@@ -3451,7 +3466,7 @@ export function applyRetiredNumberEditorActionInCareer(
     diffs: diffs.length > 0 ? diffs : [{ field: 'retiredNumber', label: '영구결번', before: '-', after: summary }],
     prevSnapshot: prevSnap,
   };
-  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, 120);
+  next.editorHistory = [logEntry, ...(next.editorHistory ?? [])].slice(0, EDITOR_HISTORY_LIMIT);
   next.updatedAt = new Date().toISOString();
   return { nextCareer: next, logEntry };
 }

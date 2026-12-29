@@ -57,6 +57,8 @@ import {
   playerToEditorDraft,
   RetiredNumberEditorAction,
   restoreAllEditorOriginalsInCareer,
+  EDITOR_HISTORY_LIMIT,
+  hadEarlierEditorEdit,
   restoreSinglePlayerOriginalInCareer,
   SeasonBatterStatsPatch,
   SeasonPitcherStatsPatch,
@@ -565,7 +567,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           ...preGameStore,
           updatedAt: new Date().toISOString(),
           clubLogoOverrides: nextLogos,
-          history: [logEntry, ...preGameStore.history].slice(0, 120),
+          history: [logEntry, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
         };
         persistPreGameUpdate(nextCareer, nextStore);
       }
@@ -620,7 +622,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           ...preGameStore,
           updatedAt: new Date().toISOString(),
           clubNameOverrides: nextNames,
-          history: [logEntry, ...preGameStore.history].slice(0, 120),
+          history: [logEntry, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
         };
         persistPreGameUpdate(nextCareer, nextStore);
       }
@@ -702,7 +704,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
               createdPlayers: isCustomCreated
                 ? preGameStore.createdPlayers.map((c) => (c.id === updatedPl.id ? updatedPl : c))
                 : preGameStore.createdPlayers,
-              history: [logEntry, ...preGameStore.history].slice(0, 120),
+              history: [{ ...logEntry, hadEarlierEdit: Boolean(preGameStore.playerPatches[updatedPl.id]) }, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
             };
             persistPreGameUpdate(nextCareer, nextStore);
           }
@@ -743,7 +745,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                 ...preGameStore.overseasPatches,
                 [updatedOverseas.permanentId]: updatedOverseas,
               },
-              history: [logEntry, ...preGameStore.history].slice(0, 120),
+              history: [{ ...logEntry, hadEarlierEdit: Boolean(preGameStore.overseasPatches[updatedOverseas.permanentId]) }, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
             };
             persistPreGameUpdate(nextCareer, nextStore);
           }
@@ -775,7 +777,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
               ...preGameStore,
               updatedAt: new Date().toISOString(),
               coachPatches: { ...(preGameStore.coachPatches ?? {}), [coachId]: patch },
-              history: [logEntry, ...preGameStore.history].slice(0, 120),
+              history: [{ ...logEntry, hadEarlierEdit: Boolean(preGameStore.coachPatches?.[coachId]) }, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
             };
             persistPreGameUpdate(nextCareer, nextStore);
           }
@@ -799,7 +801,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           preGameStore.retiredNumberActions ?? [],
           action
         ),
-        history: [{ ...logEntry, mode: 'PREGAME' as const }, ...preGameStore.history].slice(0, 120),
+        history: [{ ...logEntry, mode: 'PREGAME' as const }, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
       };
       persistPreGameUpdate(nextCareer, nextStore);
       notify(`${logEntry.summary} (새 게임 시작 시 자동 반영)`, 'success');
@@ -832,7 +834,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
               ...preGameStore,
               updatedAt: new Date().toISOString(),
               createdPlayers: [...preGameStore.createdPlayers, createdPlayer],
-              history: [logEntry, ...preGameStore.history].slice(0, 120),
+              history: [logEntry, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
             };
             persistPreGameUpdate(nextCareer, nextStore);
           }
@@ -929,7 +931,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                 ...(preGameStore.clubKrwUnpaidOverrides ?? {}),
                 [financeDraft.teamId]: financeDraft.krwUnpaidBillion,
               },
-              history: [logEntry, ...preGameStore.history].slice(0, 120),
+              history: [{ ...logEntry, hadEarlierEdit: preGameStore.clubCashOverrides[financeDraft.teamId] !== undefined }, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
             };
             persistPreGameUpdate(nextCareer, nextStore);
           }
@@ -985,18 +987,14 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
             nextStore.createdPlayers[createdIdx] = latest.prevSnapshot as Player;
             delete nextStore.playerPatches[latest.targetId];
           } else if (latest.prevSnapshot) {
-            const hasEarlier = nextStore.history.some(
-              (h) => h.targetType === 'PLAYER' && h.targetId === latest.targetId
-            );
+            const hasEarlier = hadEarlierEditorEdit(latest, nextStore.history);
             if (hasEarlier) nextStore.playerPatches[latest.targetId] = latest.prevSnapshot as Player;
             else delete nextStore.playerPatches[latest.targetId];
           } else {
             delete nextStore.playerPatches[latest.targetId];
           }
         } else if (latest.targetType === 'OVERSEAS') {
-          const hasEarlier = nextStore.history.some(
-            (h) => h.targetType === 'OVERSEAS' && h.targetId === latest.targetId
-          );
+          const hasEarlier = hadEarlierEditorEdit(latest, nextStore.history);
           if (hasEarlier && latest.prevSnapshot) {
             nextStore.overseasPatches[latest.targetId] = latest.prevSnapshot as OverseasPlayerRecord;
           } else {
@@ -1004,9 +1002,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           }
         } else if (latest.targetType === 'FINANCES') {
           const tid = latest.targetId as TeamId;
-          const hasEarlier = nextStore.history.some(
-            (h) => h.targetType === 'FINANCES' && h.targetId === latest.targetId
-          );
+          const hasEarlier = hadEarlierEditorEdit(latest, nextStore.history);
           const prevFin = latest.prevSnapshot as
             | {
                 cashBalanceBillion?: number | null;
@@ -1053,7 +1049,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
           if (prevName) nextStore.clubNameOverrides![tid] = prevName;
           else delete nextStore.clubNameOverrides![tid];
         } else if (latest.targetType === 'COACH') {
-          const hasEarlier = nextStore.history.some((h) => h.targetType === 'COACH' && h.targetId === latest.targetId);
+          const hasEarlier = hadEarlierEditorEdit(latest, nextStore.history);
           const prevCoach = latest.prevSnapshot as CoachEditorPatch | undefined;
           if (hasEarlier && prevCoach) {
             nextStore.coachPatches![latest.targetId] = {
@@ -4399,7 +4395,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                           ...preGameStore,
                           updatedAt: new Date().toISOString(),
                           clubLogoOverrides: {},
-                          history: [...addedLogs, ...preGameStore.history].slice(0, 120),
+                          history: [...addedLogs, ...preGameStore.history].slice(0, EDITOR_HISTORY_LIMIT),
                         };
                         if (!tryPersistPreGameUpdate(workingCareer, nextStore)) {
                           setPendingConfirm(null);
@@ -4932,6 +4928,11 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
               <p className="text-[11px] text-slate-500">
                 모든 변경 전후 이력이 기록되며 직전 변경 취소(Undo) 또는 전체 원본 복구가 가능합니다.
               </p>
+              {historyList.length >= EDITOR_HISTORY_LIMIT && (
+                <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  목록에는 최근 {EDITOR_HISTORY_LIMIT}건만 표시됩니다. 목록에서 빠진 이전 수정도 게임에는 그대로 적용되어 있습니다.
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               {mode === 'PREGAME' && (

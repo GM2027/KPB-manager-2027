@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { createNewCareer } from '../../data/newGameTemplate';
 import { ensureBenchCoachesInPlace } from '../../data/coachesData';
 import { exportCareerJson, sanitizeCareerForStorage } from '../../storage/careerStorage';
-import { applyCoachEditToCareer } from '../editorEngine';
+import {
+  applyCoachEditToCareer,
+  EDITOR_HISTORY_LIMIT,
+  hadEarlierEditorEdit,
+  restoreAllEditorOriginalsInCareer,
+  undoLastEditorChangeInCareer,
+} from '../editorEngine';
 import type { CareerSave, Coach, TeamId } from '../../types/kbo';
 
 const base = createNewCareer({ teamId: 'LG', gmName: '테스터', seed: 2027, skipPreGameEditor: true });
@@ -46,6 +52,32 @@ const reload = (c: CareerSave): CareerSave => {
   b = reload(rename(b, club, 'KIA', '다른이름'));
   assert.equal(faOf(b, fa.id)?.name, club.name);
   assert.equal(b.coaches['KIA'][3].name, '다른이름');
+}
+
+// 3. 수정 내역이 한도를 넘어 첫 수정이 목록에서 빠져도, 마지막 수정 취소가 첫 수정과 원본 기록을 지우지 않음
+{
+  const first = base.coaches['LG'][0];
+  const others = base.faCoaches!.slice(0, EDITOR_HISTORY_LIMIT);
+  let c = rename(structuredClone(base), first, 'LG', '첫수정');
+  others.forEach((t, i) => {
+    c = rename(c, t, 'FA', `다음수정${i}`);
+  });
+  assert.equal(c.editorHistory!.length, EDITOR_HISTORY_LIMIT);
+  assert.ok(!c.editorHistory!.some((h) => h.targetId === first.id), '첫 수정은 목록에서 빠짐');
+  assert.equal(c.coaches['LG'][0].name, '첫수정');
+  c = undoLastEditorChangeInCareer(rename(c, first, 'LG', '두번째수정')).nextCareer;
+  assert.equal(c.coaches['LG'][0].name, '첫수정');
+  assert.equal(restoreAllEditorOriginalsInCareer(c).coaches['LG'][0].name, first.name);
+
+  // 예전 기록(표시 없음)도 내역이 가득 찼으면 이전 수정이 있었던 것으로 처리
+  const { hadEarlierEdit: _drop, ...legacy } = c.editorHistory![0];
+  assert.equal(hadEarlierEditorEdit(legacy, Array(EDITOR_HISTORY_LIMIT - 1).fill(legacy)), true);
+  assert.equal(hadEarlierEditorEdit(legacy, []), false);
+
+  // 한 번만 고친 코치는 취소하면 원본 기록도 정리됨
+  const once = undoLastEditorChangeInCareer(rename(structuredClone(base), first, 'LG', '한번')).nextCareer;
+  assert.equal(once.coaches['LG'][0].name, first.name);
+  assert.equal(once.editorOriginals?.coaches?.[first.id], undefined);
 }
 
 console.log('coachEditPersistence20261227: ALL PASSED');

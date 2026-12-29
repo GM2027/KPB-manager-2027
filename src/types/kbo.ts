@@ -4928,6 +4928,8 @@ export interface EditorChangeLogEntry {
   diffs: EditorFieldDiff[];
   /** Undo 복구용 직전 스냅샷 */
   prevSnapshot?: unknown;
+  /** 이 수정 전에 같은 대상을 이미 고친 적이 있는지 (오래된 내역이 목록에서 빠져도 취소가 처음 수정까지 되돌리지 않도록) */
+  hadEarlierEdit?: boolean;
 }
 
 export interface PreGameEditorStore {
