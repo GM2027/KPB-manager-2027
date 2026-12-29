@@ -1,3 +1,4 @@
+import { markEarlierEditorPhotosInPlace } from './editorPhoto';
 import { cloneCareerState } from './cloneCareerState';
 import { isMilitaryServing } from './militaryEngine';
 import { getActiveTeamIds, isExpansionCareer, KBO_TEAMS } from '../data/kboTeams';
@@ -586,6 +587,9 @@ export function migrateAndValidateCareerSave(
     target.finances.cumulativeDeficitBillion = 0;
     migrated = true;
   }
+
+  // 에디터에서 올린 사진이 로스터 패치 사진에 가려지던 세이브: 수정 내역으로 사용자 사진을 표시
+  if (markEarlierEditorPhotosInPlace(target.players, target.editorHistory) > 0) migrated = true;
 
   // 레거시 30인 엔트리 특례 세이브 마이그레이션: 초과 등록 선수를 절대 삭제하지 않고 등록 조정 필요 플래그만 설정
   if (isExpansionCareer(target) && target.phase === 'REGULAR_SEASON') {

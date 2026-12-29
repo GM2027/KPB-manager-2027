@@ -242,8 +242,8 @@ export function resolvePlayerPortraitSync(player: Player): ResolvedPlayerPortrai
   const uniformKey = getPlayerUniformKey(player);
   const fallbackSilhouetteSrc = renderPlayerSilhouetteDataUrl(uniformKey, player.uniformNumber);
 
-  // ZIP 로스터 패치 전용 선수 프로필 사진 우선 확인
-  const patchPortraitUrl = lookupCustomPatchPortraitUrl(player);
+  // 에디터에서 직접 올린 사진 → ZIP 로스터 패치 사진 순서로 확인
+  const patchPortraitUrl = player.editorPhoto && player.licensedPhotoUrl ? null : lookupCustomPatchPortraitUrl(player);
   if (patchPortraitUrl) {
     return {
       src: patchPortraitUrl,

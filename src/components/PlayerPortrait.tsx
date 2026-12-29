@@ -132,6 +132,7 @@ export const PlayerPortrait: React.FC<PlayerPortraitProps> = React.memo(({
   prev.player.rosterTier === next.player.rosterTier &&
   prev.player.uniformNumber === next.player.uniformNumber &&
   prev.player.licensedPhotoUrl === next.player.licensedPhotoUrl &&
+  prev.player.editorPhoto === next.player.editorPhoto &&
   prev.player.virtualTeamPortrait?.url === next.player.virtualTeamPortrait?.url &&
   prev.player.militaryStatus === next.player.militaryStatus
 );

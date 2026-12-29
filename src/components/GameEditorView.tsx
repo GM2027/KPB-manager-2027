@@ -1,3 +1,4 @@
+import { nextEditorPhotoFlag } from '../engine/editorPhoto';
 import { MAX_MLB_POSTINGS_PER_SEASON, normalizeMlbPostingLimit } from '../engine/mlbPostingLimit';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -1773,6 +1774,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                             uniformNumber:
                               playerDraft.uniformNumber === '' ? undefined : Number(playerDraft.uniformNumber),
                             licensedPhotoUrl: playerDraft.licensedPhotoUrl.trim() || undefined,
+                            editorPhoto: nextEditorPhotoFlag(origPl, playerDraft.licensedPhotoUrl),
                           }
                         : activeCareer.players[Object.keys(activeCareer.players)[0]];
                       return (
@@ -1894,6 +1896,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
                             uniformNumber:
                               playerDraft.uniformNumber === '' ? undefined : Number(playerDraft.uniformNumber),
                             licensedPhotoUrl: playerDraft.licensedPhotoUrl.trim() || undefined,
+                            editorPhoto: nextEditorPhotoFlag(origPl, playerDraft.licensedPhotoUrl),
                           }
                         : activeCareer.players[Object.keys(activeCareer.players)[0]];
                       const hasCustomPhoto = playerDraft.licensedPhotoUrl.trim().length > 0;
@@ -4027,6 +4030,7 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
               uniformNumber:
                 newPlayerForm.uniformNumber === '' ? undefined : Number(newPlayerForm.uniformNumber),
               licensedPhotoUrl: (newPlayerForm.licensedPhotoUrl ?? '').trim() || undefined,
+              editorPhoto: nextEditorPhotoFlag(null, newPlayerForm.licensedPhotoUrl),
             };
             const hasNewPhoto = Boolean((newPlayerForm.licensedPhotoUrl ?? '').trim());
             const isNewDataUrl = /^data:image\//i.test((newPlayerForm.licensedPhotoUrl ?? '').trim());

@@ -1,3 +1,4 @@
+import { nextEditorPhotoFlag } from './editorPhoto';
 import { normalizeMlbPostingLimit } from './mlbPostingLimit';
 import { getDefaultTeamName, TEAM_NAME_LIMITS } from '../utils/customTeamNameRegistry';
 import { DEFAULT_INVESTMENTS } from '../data/financesData';
@@ -959,6 +960,7 @@ export function applyPlayerEditToCareer(
   p.uniformNumber = draft.uniformNumber === '' ? undefined : Math.round(Number(draft.uniformNumber));
   const trimmedPhotoUrl = (draft.licensedPhotoUrl ?? '').trim();
   p.licensedPhotoUrl = trimmedPhotoUrl.length > 0 ? trimmedPhotoUrl : undefined;
+  p.editorPhoto = nextEditorPhotoFlag(original, trimmedPhotoUrl);
 
   const manualOvrPotChanged =
     Math.round(draft.ability) !== original.ability ||
@@ -1529,6 +1531,7 @@ export function createNewPlayerInCareer(
     lastEvaluatedAtTeamGames: next.gamesPlayed,
     hiddenTrait: form.hiddenTrait === '' ? undefined : form.hiddenTrait,
     licensedPhotoUrl: (form.licensedPhotoUrl ?? '').trim() || undefined,
+    editorPhoto: nextEditorPhotoFlag(null, form.licensedPhotoUrl),
     stats: form.role === '타자' ? emptyBatterStats(false) : emptyPitcherStats(false),
     postseasonStats: form.role === '타자' ? emptyBatterStats(false) : emptyPitcherStats(false),
     careerTeamHistory: [

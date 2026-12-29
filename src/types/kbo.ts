@@ -921,6 +921,8 @@ export interface Player {
   portraitProfile?: PlayerAppearanceProfile;
   /** 사용 권한이 확보된 실존 KBO 선수 공식 프로필 이미지 URL (선택) */
   licensedPhotoUrl?: string;
+  /** licensedPhotoUrl 이 에디터에서 사용자가 직접 올린 사진 (로스터 패치 사진보다 우선 표시) */
+  editorPhoto?: true;
   /** 구단 합류 가상 외국인·아시아쿼터 구단 유니폼 프로필 배정 (url 빈 문자열 = 해당 구단 국적 사진 소진으로 사진 없음) */
   virtualTeamPortrait?: { teamId: TeamId; url: string };
   overseasInterest?: '없음' | '관심' | '적극희망';

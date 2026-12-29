@@ -2660,7 +2660,7 @@ export function applyRosterPatchToCareerInPlace(
       if (entry.throws) existing.throws = entry.throws;
       if (entry.bats) existing.bats = entry.bats;
       if (entry.militaryStatus) existing.militaryStatus = entry.militaryStatus;
-      if (entry.licensedPhotoUrl) {
+      if (entry.licensedPhotoUrl && !existing.editorPhoto) {
         existing.licensedPhotoUrl = entry.licensedPhotoUrl;
         portraitsLinked += 1;
       }
@@ -2814,7 +2814,7 @@ export function applyRosterPatchToCareerInPlace(
     for (const p of Object.values(career.players)) {
       const hit = lookupPortraitInPatchPackage(patch, p);
       if (hit.matched) {
-        if (shouldEmbedSmallDataUrls && hit.dataUrl) {
+        if (shouldEmbedSmallDataUrls && hit.dataUrl && !p.editorPhoto) {
           p.licensedPhotoUrl = hit.dataUrl;
         }
         portraitsLinked += 1;

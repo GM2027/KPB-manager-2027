@@ -1,3 +1,4 @@
+import { markEarlierEditorPhotosInPlace } from '../engine/editorPhoto';
 import { normalizeMlbPostingLimit } from '../engine/mlbPostingLimit';
 import { PreGameEditorStore } from '../types/kbo';
 
@@ -32,6 +33,7 @@ export function loadPreGameEditorStore(): PreGameEditorStore {
     const raw = window.localStorage.getItem(PREGAME_EDITOR_STORAGE_KEY);
     if (!raw) return createEmptyPreGameEditorStore();
     const parsed = JSON.parse(raw) as Partial<PreGameEditorStore>;
+    markEarlierEditorPhotosInPlace([...Object.values(parsed.playerPatches ?? {}), ...(Array.isArray(parsed.createdPlayers) ? parsed.createdPlayers : [])], Array.isArray(parsed.history) ? parsed.history : []);
     return {
       version: 1,
       updatedAt: parsed.updatedAt ?? new Date().toISOString(),
