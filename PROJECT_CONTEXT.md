@@ -564,6 +564,11 @@
 - 그라운드 셰이더는 화면 대부분을 덮으므로 맵을 더 읽게 바꾸면 프레임 시간을 꼭 다시 잴 것.
 - 테스트: `stadiumPbr20261229.test.ts`. 작업 전 버전: 태그 `backup-before-stadium-pbr`(로컬).
 
+### 2026-12-30 · 패치 2026.12.30-4 · 골든글러브 투수 부문 선발 우선
+
+- 골든글러브 투수 점수는 `computeGoldenGlovePitcherScore` 로 계산. 불펜 시즌은 평가 점수의 80%만 반영해, 선발이 모두 부진하고 마무리가 역대급일 때만 수상할 수 있음. 후보 자격(30세이브·30홀드·타이틀), MVP·개인 타이틀·WAR 계산은 그대로.
+- 시즌 중 예상 순위 2곳(`computeLiveAwardRaces` · 시상식 화면)도 같은 점수를 사용. 진행 중 기록은 시즌 전체로 늘려 잡아 비교.
+
 ### 2026-12-30 · 패치 2026.12.30-3 · 국가대표 소집과 대회 결과 분리, 해외파 표시
 
 - 소집(`executeNationalTeamTournament`)은 명단·결장만 정하고 `NationalTeamEvent.pending` 으로 둠. 성적·FA 등록일수·병역 특례·성장·트로피·뉴스는 `settleFinishedNationalTournamentsInPlace` 에서 한 번에 확정.

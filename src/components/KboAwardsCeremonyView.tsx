@@ -14,6 +14,7 @@ import { getActiveTeamIds, KBO_TEAMS, normalizeChampionHistory } from '../data/k
 import {
   buildSeasonPositionUsage,
   checkGoldenGloveEligibility,
+  computeGoldenGlovePitcherScore,
   getReliablePositionUsage,
   goldenGloveGroupLabel,
   resolveGoldenGloveHitterGroup,
@@ -126,13 +127,20 @@ export const KboAwardsCeremonyView: React.FC<KboAwardsCeremonyViewProps> = ({
       { label: '외야수', posList: ['LF', 'CF', 'RF'], slotType: 'FIELDER' },
       { label: '지명타자', posList: ['DH'], slotType: 'DH' },
     ];
+    const pitcherScored = scored
+      .filter((x) => x.player.role === '투수')
+      .map((x) => ({
+        player: x.player,
+        score: computeGoldenGlovePitcherScore(x.player, career.totalRegularGames, career.gamesPlayed),
+      }))
+      .sort((a, b) => b.score - a.score);
     const usageMap = buildSeasonPositionUsage(career);
     const usedOf = new Set<string>();
     const ggLeaders: { label: string; playerId: string; name: string; teamId: TeamId; score: number; eligText: string }[] = [];
     for (const slot of ggPreviewSlots) {
       const count = slot.label === '외야수' ? 3 : 1;
       for (let i = 0; i < count; i++) {
-        const slotCandidates = scored.filter(
+        const slotCandidates = (slot.slotType === 'P' ? pitcherScored : scored).filter(
           (x) =>
             !usedOf.has(x.player.id) &&
             (slot.slotType === 'P'

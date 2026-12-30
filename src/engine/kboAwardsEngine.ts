@@ -1229,7 +1229,39 @@ export function computeNormalizedBatterScore(player: Player): number {
  * 정규시즌 투수 기록 기반 0~100 정규화 평가점수 (postseasonStats 절대 미사용)
  */
 export function computeNormalizedPitcherScore(player: Player, totalRegularGames = 144): number {
+  return scorePitcherStats(getRegularPitcherStats(player), totalRegularGames);
+}
+
+/** 불펜 투수로 뛴 시즌인지 */
+function isRelieverSeason(ps: PitcherStats): boolean {
+  return (ps.SV ?? 0) >= 12 || (ps.HLD ?? 0) >= 12 || ((ps.GS ?? 0) <= 5 && (ps.outs ?? 0) / 3 < 100);
+}
+
+/** 골든글러브 투표에서 불펜 투수 평가 비중 — 실제 투표처럼 선발 우선, 역대급 시즌일 때만 경쟁 */
+const GG_RELIEVER_WEIGHT = 0.8;
+
+/**
+ * 골든글러브 투수 부문 점수 (MVP·타이틀 평가 점수와 별개).
+ * gamesPlayed 가 시즌 전체보다 적으면 지금까지의 기록을 시즌 끝까지 늘려 잡아 예상 순위에 쓴다.
+ */
+export function computeGoldenGlovePitcherScore(
+  player: Player,
+  totalRegularGames = 144,
+  gamesPlayed = totalRegularGames
+): number {
   const ps = getRegularPitcherStats(player);
+  const pace = Math.max(1, totalRegularGames / Math.max(20, gamesPlayed));
+  const season: PitcherStats =
+    pace === 1
+      ? ps
+      : (Object.fromEntries(
+          Object.entries(ps).map(([k, v]) => [k, typeof v === 'number' ? v * pace : v])
+        ) as unknown as PitcherStats);
+  const score = scorePitcherStats(season, totalRegularGames);
+  return isRelieverSeason(season) ? Number((score * GG_RELIEVER_WEIGHT).toFixed(1)) : score;
+}
+
+function scorePitcherStats(ps: PitcherStats, totalRegularGames: number): number {
   const outs = ps.outs ?? 0;
   if (outs <= 0) return 0;
 
@@ -1243,9 +1275,7 @@ export function computeNormalizedPitcherScore(player: Player, totalRegularGames 
   const hld = ps.HLD ?? 0;
   const so = ps.SO ?? 0;
 
-  const isRelieverDominant = sv >= 12 || hld >= 12 || ((ps.GS ?? 0) <= 5 && ip < 100);
-
-  if (isRelieverDominant) {
+  if (isRelieverSeason(ps)) {
     // 마무리/필승조: 40세이브 1.80 ERA 70IP 85K ≈ 78~85점 (32이닝 미만 소표본 왜곡 방지)
     const relSampleRamp = Math.min(1, ip / 32);
     const relVolume = Math.min(
@@ -1913,7 +1943,7 @@ export function runOfficialSeasonAwardsCeremonyInPlace(
 
     const getSlotScore = (p: Player) =>
       slot.slotType === 'P'
-        ? computeNormalizedPitcherScore(p, seasonRegularGames)
+        ? computeGoldenGlovePitcherScore(p, seasonRegularGames)
         : computeNormalizedBatterScore(p);
 
     const evaluated = posPool.map((p) => {

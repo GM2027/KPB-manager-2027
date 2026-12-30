@@ -9,6 +9,7 @@ import { getLiveCareerStats } from '../data/playerMetadata';
 import { calculateKoreanFullAge, parseIsoDate, syncAllAgesToDateInPlace } from './ageEngine';
 import {
   buildSeasonPositionUsage,
+  computeGoldenGlovePitcherScore,
   computeLiveMvpRace,
   computeLiveRookieRace,
   getReliablePositionUsage,
@@ -1401,7 +1402,14 @@ export function computeLiveAwardRaces(career: CareerSave): LiveAwardRaces {
   const goldenGloveByPos = ggGroups.map((grp) => {
     const pool =
       grp.label === '투수'
-        ? evaluated.filter((item) => grp.positions.includes(item.player.position))
+        ? evaluated
+            .filter((item) => grp.positions.includes(item.player.position))
+            // 시상식과 같은 기준 (선발 우선)
+            .map((item) =>
+              item.qualified
+                ? { ...item, score: computeGoldenGlovePitcherScore(item.player, career.totalRegularGames, career.gamesPlayed) }
+                : item
+            )
         : hitterEvaluated.filter((item) => item.ggLabel !== null && grp.label.startsWith(item.ggLabel));
     const candidates = [...pool]
       .sort(sortLiveCandidates)
