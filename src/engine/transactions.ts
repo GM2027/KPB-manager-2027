@@ -219,6 +219,7 @@ import {
   unlockTrophy,
   isPlayerOnNationalTeamDuty,
   hasPlayerAttemptedMlbPosting,
+  settleFinishedNationalTournamentsInPlace,
   isPlayerActiveFaStatus,
 } from './franchiseSystems';
 export { hasPlayerAttemptedMlbPosting, isPlayerActiveFaStatus };
@@ -7847,6 +7848,8 @@ export function advanceToNextSeason(
   const backupSnapshot = cloneCareer(career);
   const next = cloneCareer(career);
   ensureFranchiseState(next);
+  // 아직 발표되지 않은 국제대회 결과(FA 등록일수 보상 포함)는 해를 넘기기 전에 확정
+  settleFinishedNationalTournamentsInPlace(next, `${next.season}-11-20`, { afterSeason: true });
   // 포스팅 협상 기간은 늦어도 1월 5일에 끝나므로, 해를 넘기기 전에 남은 협상을 먼저 마무리
   processMlbPostingTimelineInPlace(next, `${next.season + 1}-01-05`);
   const rng = new SeededRng(next.rngState + next.season * 31);

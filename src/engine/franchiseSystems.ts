@@ -5134,7 +5134,6 @@ function pushMyTeamNationalCallupNotice(
     dutyStartRound: number;
     dutyEndRound: number;
     dutyDurationGames: number;
-    earlyReturnedNames?: string[];
   }
 ): boolean {
   if (args.mySlots.length === 0) return false;
@@ -5153,10 +5152,6 @@ function pushMyTeamNationalCallupNotice(
   const dutyText = hasDuty
     ? `차출 기간: R${args.dutyStartRound + 1}~R${args.dutyEndRound} (${args.dutyEndRound - args.dutyStartRound}경기) 정규시즌 출장 제외 후 자동 복귀`
     : '차출 기간: 정규시즌 일정 외 소집 (정규시즌 결장 없음)';
-  const earlyReturnText =
-    args.earlyReturnedNames && args.earlyReturnedNames.length > 0
-      ? ` · 병역특례 조기 전역 즉시 복귀: ${args.earlyReturnedNames.join(', ')}`
-      : '';
   const headlineNames = names.length > 3 ? `${names.slice(0, 3).join('·')} 외 ${names.length - 3}명` : names.join('·');
 
   pushNews(next, {
@@ -5165,7 +5160,7 @@ function pushMyTeamNationalCallupNotice(
     eventType: 'NATIONAL_TEAM',
     importance: 'major',
     headline: `[우리 구단 국가대표 발탁] ${args.tournamentName} — ${headlineNames} (${names.length}명)`,
-    body: `${KBO_TEAMS[next.playerTeamId]?.shortName ?? '우리 구단'} 소속 ${names.length}명이 ${args.tournamentName} 대한민국 국가대표로 발탁되었습니다. 발탁 명단: ${roster}. ${dutyText}${earlyReturnText}.`,
+    body: `${KBO_TEAMS[next.playerTeamId]?.shortName ?? '우리 구단'} 소속 ${names.length}명이 ${args.tournamentName} 대한민국 국가대표로 발탁되었습니다. 발탁 명단: ${roster}. ${dutyText}.`,
     teamId: next.playerTeamId,
     playerId: args.mySlots[0].player.id,
     isHighlight: true,
@@ -5462,6 +5457,132 @@ export function executeNationalTeamTournament(
     pickedSlots.filter((s) => s.rosterGroup === g).length;
   const rosterBreakdownSummary = `총 ${squad.length}명 — 선발 ${countByGroup('선발투수')} · 불펜 ${countByGroup('불펜투수')} · 포수 ${countByGroup('포수')} · 내야 ${countByGroup('내야수')} · 외야 ${countByGroup('외야수')}`;
 
+  const mySelected = squad.filter((p) => p.teamId === next.playerTeamId);
+
+  // #5: 국가대표 차출 기간 동안 정규시즌 출장 불가 처리 (대회 진행 6경기 동안 소집 -> 종료 후 자동 복귀)
+  const dutyStartRound = next.gamesPlayed;
+  const dutyDurationGames = next.gamesPlayed < next.totalRegularGames ? 6 : 0;
+  const dutyEndRound = Math.min(next.totalRegularGames, dutyStartRound + dutyDurationGames);
+  const returnDateLabel = `${next.season} R${dutyEndRound} 종료 후`;
+
+  const hasDuty = dutyDurationGames > 0 && dutyEndRound > dutyStartRound;
+  const dutyPlayerIds: string[] = [];
+  for (const pl of squad) {
+    const ref = next.players[pl.id];
+    if (!ref) continue;
+    ref.fatigue = Math.min(82, ref.fatigue + 10);
+    if (hasDuty) {
+      ref.nationalTeamDuty = {
+        tournamentName: spec.tournamentName,
+        startRound: dutyStartRound,
+        endRound: dutyEndRound,
+        returnDate: returnDateLabel,
+      };
+      dutyPlayerIds.push(ref.id);
+    }
+  }
+
+  // 해외파 한국인 선수 국가대표 합류 및 병역특례 연동 (#16)
+  const overseasPool = (next.amateurAndOverseas?.overseasPlayers ?? []).filter(
+    (op) =>
+      op.status === '현역' &&
+      op.ability >= 74 &&
+      (!spec.ageLimit || op.age <= spec.ageLimit)
+  );
+  const pickedOverseas = [...overseasPool]
+    .sort((a, b) => {
+      if (isMilitaryExemptionTournament) {
+        const aUnresolved = a.militaryStatus !== '군필' && a.militaryStatus !== '면제' ? 1 : 0;
+        const bUnresolved = b.militaryStatus !== '군필' && b.militaryStatus !== '면제' ? 1 : 0;
+        if (bUnresolved !== aUnresolved) return bUnresolved - aUnresolved;
+      }
+      return b.ability - a.ability;
+    })
+    .slice(0, 3);
+  // 공식 주장이 대표팀 차출된 경우 임시 주장 자동 선임 (#15)
+  for (const tid of getActiveTeamIds(next)) {
+    syncActingCaptainInPlace(next, tid, true);
+  }
+
+  if (hasDuty && dutyPlayerIds.length > 0) {
+    next.activeNationalTeamDuty = {
+      tournamentName: spec.tournamentName,
+      startRound: dutyStartRound,
+      endRound: dutyEndRound,
+      playerIds: dutyPlayerIds,
+    };
+  }
+
+  const overseasText =
+    pickedOverseas.length > 0 ? ` · 해외파 합류: ${pickedOverseas.map((op) => `${op.name}(${op.clubName})`).join(', ')}` : '';
+
+  const ev: NationalTeamEvent = {
+    id: `nt-${spec.key}`,
+    season: next.season,
+    tournamentName: spec.tournamentName,
+    date: spec.dateStr,
+    isAutoCalledUp,
+    selectedPlayers: pickedSlots.map(({ player: p, rosterGroup, isWildcard, fromSangmu }) => ({
+      playerId: p.id,
+      playerName: p.name,
+      teamId: p.teamId,
+      position: p.position,
+      rosterGroup,
+      isWildcard: isWildcard || undefined,
+      fromSangmu: fromSangmu || undefined,
+    })),
+    rosterBreakdownSummary,
+    pending: true,
+    resultRound: hasDuty ? dutyEndRound : undefined,
+    overseasPlayers: pickedOverseas.map((op) => ({
+      id: op.permanentId,
+      name: op.name,
+      clubName: op.clubName,
+      league: op.league,
+      position: op.position,
+    })),
+    resultTitle: NATIONAL_RESULT_PENDING,
+    mvpName: '',
+    summary: `[${spec.monthLabel} ${isAutoCalledUp ? '자동 차출' : '조기 소집'}] 대한민국 대표팀(${rosterBreakdownSummary})이 ${spec.tournamentName}에 소집됐습니다.${isMilitaryExemptionTournament ? ` (미필·병역 미해결 중심 ${unfulfilledSelectedCount}/${squad.length}명 선발)` : ''} 우리 구단 ${mySelected.length}명 차출${overseasText}${hasDuty ? ` · 소집 기간(${dutyEndRound - dutyStartRound}경기, R${dutyEndRound}까지) 정규시즌 출장 제외 후 자동 복귀` : ''} · 결과는 ${hasDuty ? '소집 기간이 끝나면' : '시즌 시상식이 끝난 뒤'} 발표됩니다.`,
+  };
+
+  next.nationalTeamEvents!.unshift(ev);
+  pushNews(next, {
+    date: spec.dateStr,
+    category: '국제·병역',
+    headline: `[국가대표 소집] ${spec.tournamentName} 대표팀 ${mySelected.length}명 차출 (${hasDuty ? `${dutyEndRound - dutyStartRound}경기 결장 후 복귀` : '정규시즌 결장 없음'})`,
+    body: ev.summary,
+    // 우리 구단 선수가 없으면 리그 뉴스로만 처리
+    teamId: mySelected.length > 0 ? next.playerTeamId : undefined,
+    isHighlight: true,
+    verifiedStats: true,
+  });
+
+  pushMyTeamNationalCallupNotice(next, {
+    noticeKey: spec.key,
+    tournamentName: spec.tournamentName,
+    dateStr: spec.dateStr,
+    mySlots: pickedSlots.filter(({ player: p }) => p.teamId === next.playerTeamId),
+    dutyStartRound,
+    dutyEndRound,
+    dutyDurationGames,
+  });
+
+  return ev;
+}
+
+/** 결과 발표 전 대회의 표시 문구 */
+const NATIONAL_RESULT_PENDING = '대회 진행 중';
+
+/** 소집된 대회 하나의 성적을 정하고 보상·병역 특례·뉴스를 적용 */
+function settleNationalTeamResultInPlace(next: CareerSave, ev: NationalTeamEvent, dateStr: string): void {
+  ev.pending = undefined;
+  const spec = getNationalTournamentBaseSchedule(ev.season).find((x) => `nt-${x.key}` === ev.id);
+  if (!spec) return;
+  const isAsianGames = spec.grantsMilitaryExemptionOnGold && !spec.grantsMilitaryExemptionOnMedal;
+  const squad = ev.selectedPlayers.map((x) => next.players[x.playerId]).filter((p): p is Player => Boolean(p));
+  const rng = new SeededRng((next.rngState + ev.season * 97 + spec.triggerRound * 13) >>> 0);
+
   const avgOvr = squad.length > 0 ? squad.reduce((s, p) => s + p.ability, 0) / squad.length : 80;
   const baselineOvr = isAsianGames ? 74 : spec.grantsMilitaryExemptionOnMedal ? 76 : spec.ageLimit ? 75 : 80;
   const scoreRoll = rng.next() + (avgOvr - baselineOvr) * 0.04;
@@ -5498,19 +5619,9 @@ export function executeNationalTeamTournament(
   // KBO 공식 국가대표 국제대회별 FA 등록 보상일수 계산 (#8)
   const compInfo = computeNationalTeamCompensationDays(spec.key, resultTitle);
 
-  // #5: 국가대표 차출 기간 동안 정규시즌 출장 불가 처리 (대회 진행 6경기 동안 소집 -> 종료 후 자동 복귀)
-  const dutyStartRound = next.gamesPlayed;
-  const dutyDurationGames = next.gamesPlayed < next.totalRegularGames ? 6 : 0;
-  const dutyEndRound = Math.min(next.totalRegularGames, dutyStartRound + dutyDurationGames);
-  const returnDateLabel = `${next.season} R${dutyEndRound} 종료 후`;
-
   const earlyFaUnlockedNames: string[] = [];
-  const earlyDischargedFromSangmu: Array<{ name: string; teamId: TeamId; position: Position }> = [];
-  const dutyPlayerIds: string[] = [];
-  for (const pl of squad) {
-    const ref = next.players[pl.id];
-    if (!ref) continue;
-    ref.fatigue = Math.min(82, ref.fatigue + 10);
+  const earlyDischargedNames: string[] = [];
+  for (const ref of squad) {
     // KBO 국제대회 포상 포인트(1pt = FA 등록일수 1일) 실제 FA 등록일수에 가산
     const prevReg = ref.registrationDays ?? ref.serviceYears * 145;
     const nextReg = prevReg + compInfo.days;
@@ -5523,7 +5634,7 @@ export function executeNationalTeamTournament(
     }
     if (!ref.nationalTeamBonusLog) ref.nationalTeamBonusLog = [];
     ref.nationalTeamBonusLog.unshift({
-      season: next.season,
+      season: ev.season,
       tournamentName: spec.tournamentName,
       resultTitle,
       daysAwarded: compInfo.days,
@@ -5535,8 +5646,8 @@ export function executeNationalTeamTournament(
       if (ref.age <= 27 && ref.ability < ref.potential) {
         evolvePlayerOotpSubRatingsInPlace({
           player: ref,
-          season: next.season,
-          date: getCareerCurrentIsoDate(next),
+          season: ev.season,
+          date: dateStr,
           ovrDelta: 1,
           potDelta: 0,
           reason: `${spec.tournamentName} ${resultTitle} 대표팀 성장`,
@@ -5545,83 +5656,30 @@ export function executeNationalTeamTournament(
       }
     }
 
-    let dischargedEarly = false;
     if (
       militaryExemptionGranted &&
       ref.category === '국내' &&
-      !isMilitaryResolved(ref.militaryStatus)
-    ) {
-      dischargedEarly = applyEarlyMilitaryExemptionDischargeInPlace(next, ref, {
+      !isMilitaryResolved(ref.militaryStatus) &&
+      applyEarlyMilitaryExemptionDischargeInPlace(next, ref, {
         tournamentName: spec.tournamentName,
         resultTitle,
-        dateStr: spec.dateStr,
+        dateStr,
         emitNews: true,
-      });
-      if (dischargedEarly) {
-        earlyDischargedFromSangmu.push({
-          name: ref.name,
-          teamId: ref.teamId,
-          position: ref.position,
-        });
-      }
-    }
-
-    // 병역특례 조기 전역 복귀자는 즉시 원소속 구단에서 콜업·출장할 수 있도록 소집 결장 잠금을 걸지 않음
-    if (!dischargedEarly && dutyDurationGames > 0 && dutyEndRound > dutyStartRound) {
-      ref.nationalTeamDuty = {
-        tournamentName: spec.tournamentName,
-        startRound: dutyStartRound,
-        endRound: dutyEndRound,
-        returnDate: returnDateLabel,
-      };
-      dutyPlayerIds.push(ref.id);
+      })
+    ) {
+      earlyDischargedNames.push(`${ref.name}(${KBO_TEAMS[ref.teamId]?.shortName ?? ref.teamId})`);
     }
   }
 
-  // 해외파 한국인 선수 국가대표 합류 및 병역특례 연동 (#16)
-  const overseasCallups: string[] = [];
   const overseasExempted: string[] = [];
-  const overseasPool = (next.amateurAndOverseas?.overseasPlayers ?? []).filter(
-    (op) =>
-      op.status === '현역' &&
-      op.ability >= 74 &&
-      (!spec.ageLimit || op.age <= spec.ageLimit)
-  );
-  const pickedOverseas = [...overseasPool]
-    .sort((a, b) => {
-      if (isMilitaryExemptionTournament) {
-        const aUnresolved = a.militaryStatus !== '군필' && a.militaryStatus !== '면제' ? 1 : 0;
-        const bUnresolved = b.militaryStatus !== '군필' && b.militaryStatus !== '면제' ? 1 : 0;
-        if (bUnresolved !== aUnresolved) return bUnresolved - aUnresolved;
-      }
-      return b.ability - a.ability;
-    })
-    .slice(0, 3);
-  for (const op of pickedOverseas) {
-    overseasCallups.push(`${op.name}(${op.clubName})`);
-    if (
-      militaryExemptionGranted &&
-      op.militaryStatus !== '군필' &&
-      op.militaryStatus !== '면제'
-    ) {
+  if (militaryExemptionGranted) {
+    for (const picked of ev.overseasPlayers ?? []) {
+      const op = (next.amateurAndOverseas?.overseasPlayers ?? []).find((x) => x.permanentId === picked.id);
+      if (!op || op.militaryStatus === '군필' || op.militaryStatus === '면제') continue;
       op.militaryStatus = '면제';
-      op.militaryNote = `${next.season} ${spec.tournamentName} ${resultTitle} 병역특례`;
+      op.militaryNote = `${ev.season} ${spec.tournamentName} ${resultTitle} 병역특례`;
       overseasExempted.push(op.name);
     }
-  }
-
-  // 공식 주장이 대표팀 차출된 경우 임시 주장 자동 선임 (#15)
-  for (const tid of getActiveTeamIds(next)) {
-    syncActingCaptainInPlace(next, tid, true);
-  }
-
-  if (dutyDurationGames > 0 && dutyEndRound > dutyStartRound && dutyPlayerIds.length > 0) {
-    next.activeNationalTeamDuty = {
-      tournamentName: spec.tournamentName,
-      startRound: dutyStartRound,
-      endRound: dutyEndRound,
-      playerIds: dutyPlayerIds,
-    };
   }
 
   if (mySelected.length > 0) {
@@ -5631,46 +5689,19 @@ export function executeNationalTeamTournament(
     );
   }
 
-  const overseasText =
-    overseasCallups.length > 0
-      ? ` · 해외파 합류: ${overseasCallups.join(', ')}${overseasExempted.length > 0 ? ` (해외파 병역특례: ${overseasExempted.join(', ')})` : ''}`
-      : '';
-  const earlyDischargeText =
-    earlyDischargedFromSangmu.length > 0
-      ? ` · 상무 병역특례 조기 전역 즉시 복귀: ${earlyDischargedFromSangmu.map((d) => `${d.name}(${KBO_TEAMS[d.teamId]?.shortName ?? d.teamId})`).join(', ')}`
-      : '';
+  ev.resultTitle = resultTitle;
+  ev.mvpName = mvp ? `${mvp.name} (${KBO_TEAMS[mvp.teamId]?.shortName ?? mvp.teamId})` : '대표팀 주장';
+  ev.militaryExemptionGranted = militaryExemptionGranted;
+  ev.compensationDaysAwarded = compInfo.days;
+  ev.compensationRuleLabel = compInfo.ruleLabel;
+  ev.date = dateStr;
+  ev.summary = `대한민국 대표팀이 ${spec.tournamentName}에서 [${resultTitle}] 성적을 거뒀습니다. 우리 구단 ${mySelected.length}명 참가 · 대표 전원 FA 포상 포인트 +${compInfo.days}pt(${compInfo.ruleLabel})${earlyFaUnlockedNames.length > 0 ? ` · 포상 포인트로 FA 조기 자격 달성: ${earlyFaUnlockedNames.join(', ')}` : ''}${militaryExemptionGranted ? ' · 미필 대표 선수 병역 특례(면제) 획득!' : ''}${overseasExempted.length > 0 ? ` · 해외파 병역특례: ${overseasExempted.join(', ')}` : ''}${earlyDischargedNames.length > 0 ? ` · 상무 병역특례 조기 전역 즉시 복귀: ${earlyDischargedNames.join(', ')}` : ''}`;
 
-  const ev: NationalTeamEvent = {
-    id: `nt-${spec.key}`,
-    season: next.season,
-    tournamentName: spec.tournamentName,
-    date: spec.dateStr,
-    isAutoCalledUp,
-    selectedPlayers: pickedSlots.map(({ player: p, rosterGroup, isWildcard, fromSangmu }) => ({
-      playerId: p.id,
-      playerName: p.name,
-      teamId: p.teamId,
-      position: p.position,
-      rosterGroup,
-      isWildcard: isWildcard || undefined,
-      fromSangmu: fromSangmu || undefined,
-    })),
-    rosterBreakdownSummary,
-    resultTitle,
-    mvpName: mvp ? `${mvp.name} (${KBO_TEAMS[mvp.teamId]?.shortName ?? mvp.teamId})` : '대표팀 주장',
-    summary: `[${spec.monthLabel} ${isAutoCalledUp ? '자동 차출' : '차출 완료'}] 대한민국 대표팀(${rosterBreakdownSummary})이 ${spec.tournamentName}에서 [${resultTitle}] 성적을 거뒀습니다.${isMilitaryExemptionTournament ? ` (미필·병역 미해결 중심 ${unfulfilledSelectedCount}/${squad.length}명 선발)` : ''} 우리 구단 ${mySelected.length}명 차출 · 대표 전원 FA 포상 포인트 +${compInfo.days}pt(${compInfo.ruleLabel})${earlyFaUnlockedNames.length > 0 ? ` · 포상 포인트로 FA 조기 자격 달성: ${earlyFaUnlockedNames.join(', ')}` : ''}${overseasText}${dutyDurationGames > 0 ? ` · 소집 기간(${dutyDurationGames}경기, R${dutyEndRound}까지) 정규시즌 출장 제외 후 자동 복귀` : ''}${militaryExemptionGranted ? ' · 미필 대표 선수 병역 특례(면제) 획득!' : ''}${earlyDischargeText}`,
-    militaryExemptionGranted,
-    compensationDaysAwarded: compInfo.days,
-    compensationRuleLabel: compInfo.ruleLabel,
-  };
-
-  next.nationalTeamEvents!.unshift(ev);
   pushNews(next, {
-    date: spec.dateStr,
+    date: dateStr,
     category: '국제·병역',
-    headline: `[국가대표 소집] ${spec.tournamentName} 대표팀 ${mySelected.length}명 차출 (${resultTitle} · ${dutyDurationGames > 0 ? `${dutyDurationGames}경기 결장 후 복귀` : '완료'})`,
+    headline: `[국제대회 결과] ${spec.tournamentName} 대한민국 ${resultTitle}${militaryExemptionGranted ? ' · 병역 특례 획득' : ''}`,
     body: ev.summary,
-    // 우리 구단 선수가 없으면 리그 뉴스로만 처리
     teamId: mySelected.length > 0 ? next.playerTeamId : undefined,
     isHighlight: true,
     verifiedStats: true,
@@ -5678,29 +5709,33 @@ export function executeNationalTeamTournament(
     attendanceImpactPct: mySelected.length > 0 && resultTitle === '우승' ? 4 : 0,
   });
 
-  pushMyTeamNationalCallupNotice(next, {
-    noticeKey: spec.key,
-    tournamentName: spec.tournamentName,
-    dateStr: spec.dateStr,
-    mySlots: pickedSlots.filter(({ player: p }) => p.teamId === next.playerTeamId),
-    dutyStartRound,
-    dutyEndRound,
-    dutyDurationGames,
-    earlyReturnedNames: earlyDischargedFromSangmu
-      .filter((d) => d.teamId === next.playerTeamId)
-      .map((d) => d.name),
-  });
-
   if (resultTitle === '우승' && mySelected.length > 0) {
     unlockTrophy(next, {
       title: `${spec.tournamentName} 대표팀 우승 기여`,
       category: '국제대회',
       description: `소속 선수 ${mySelected.map((p) => p.name).join('·')} 국가대표 우승${militaryExemptionGranted ? ' 및 병역 특례' : ''}`,
-      earnedDate: spec.dateStr,
+      earnedDate: dateStr,
     });
   }
+}
 
-  return ev;
+/**
+ * 끝난 국제대회의 결과 발표.
+ * - 시즌 중 대회: 소집 기간(resultRound)이 끝났을 때
+ * - 시즌 뒤 대회(프리미어12·APBC): afterSeason 으로 부를 때 (시상식 이후 · 늦어도 해를 넘기기 전)
+ */
+export function settleFinishedNationalTournamentsInPlace(
+  next: CareerSave,
+  dateStr: string,
+  options: { afterSeason?: boolean } = {}
+): NationalTeamEvent[] {
+  const done = (next.nationalTeamEvents ?? [])
+    .filter((ev) => ev.pending && (options.afterSeason || (ev.resultRound !== undefined && next.gamesPlayed >= ev.resultRound)))
+    .reverse();
+  for (const ev of done) {
+    settleNationalTeamResultInPlace(next, ev, ev.resultRound === undefined && ev.date > dateStr ? ev.date : dateStr);
+  }
+  return done;
 }
 
 function doesNationalTeamResultGrantMilitaryExemption(
@@ -9359,6 +9394,8 @@ export function releaseReturnedNationalTeamPlayers(
       isHighlight: true,
     });
   }
+
+  settleFinishedNationalTournamentsInPlace(next, dateStr);
 
   return returnedNames;
 }

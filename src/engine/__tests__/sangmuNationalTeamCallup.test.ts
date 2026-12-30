@@ -4,6 +4,7 @@ import {
   applyEarlyMilitaryExemptionDischargeInPlace,
   executeNationalTeamTournament,
   getScheduledNationalTournamentsForSeason,
+  releaseReturnedNationalTeamPlayers,
 } from '../franchiseSystems';
 import { applyPlayerEditToCareer, playerToEditorDraft } from '../editorEngine';
 import { isMilitaryServing, isSangmuServing } from '../militaryEngine';
@@ -95,7 +96,14 @@ function makeSangmuStar(
   let finalEvent = null;
   for (let seed = 1; seed <= 50; seed++) {
     const trial = JSON.parse(JSON.stringify(career));
+    trial.rngState = seed * 777;
     const ev = executeNationalTeamTournament(trial, new SeededRng(seed * 777), olySpec, false);
+    // 소집만으로는 병역 특례·전역이 일어나지 않고, 소집 기간이 끝나야 결과가 나온다
+    assert.equal(ev.pending, true);
+    assert.equal(trial.players[sangmuAce.id].militaryStatus, '복무 중');
+    trial.gamesPlayed = ev.resultRound!;
+    releaseReturnedNationalTeamPlayers(trial, trial.gamesPlayed, '2028-08-01');
+    assert.ok(!ev.pending);
     if (ev.militaryExemptionGranted) {
       finalCareer = trial;
       finalEvent = ev;
@@ -155,6 +163,8 @@ function makeSangmuStar(
   assert.ok(apbcSpec, '2029 APBC spec should exist');
 
   const ev = executeNationalTeamTournament(career, new SeededRng(42), apbcSpec, false);
+  career.gamesPlayed = ev.resultRound!;
+  releaseReturnedNationalTeamPlayers(career, career.gamesPlayed, '2029-08-01');
   const picked = ev.selectedPlayers.find((s) => s.playerId === sangmuBatter.id);
   assert.ok(picked, 'Sangmu U-25 star should be selected for APBC');
   assert.equal(picked!.fromSangmu, true);

@@ -2,6 +2,7 @@ import { syncAllAgesToDateInPlace } from './ageEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { ALL_TEAM_IDS, getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import { recordExpansionMilestoneInPlace } from './expansionRules';
+import { settleFinishedNationalTournamentsInPlace } from './franchiseSystems';
 import { archiveCareerSeasonStatsToHistoricalInPlace } from '../data/playerMetadata';
 import {
   AwardEntry,
@@ -2272,6 +2273,8 @@ export function confirmAwardsCeremonyAndEnterOffseason(career: CareerSave): {
     next.currentDate = ceremonyDate;
     syncAllAgesToDateInPlace(next, ceremonyDate);
   }
+  // 11월 국제대회(프리미어12·APBC)는 시상식을 마친 뒤 결과 발표
+  settleFinishedNationalTournamentsInPlace(next, ceremonyDate, { afterSeason: true });
   if (!next.offseasonStep8) {
     next.offseasonStep8 = 'SETTLEMENT';
   }

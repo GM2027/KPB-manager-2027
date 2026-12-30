@@ -3659,6 +3659,12 @@ export interface NationalTeamEvent {
   }[];
   /** 포지션별 차출 정원 요약 (예: 총 24명 — 선발 5 · 불펜 7 · 포수 2 · 내야 6 · 외야 4) */
   rosterBreakdownSummary?: string;
+  /** 소집만 끝나고 아직 결과가 나오지 않은 대회 (성적·보상·병역 특례는 대회가 끝날 때 확정) */
+  pending?: boolean;
+  /** 이 라운드를 마치면 결과 발표 (없으면 시즌 뒤 대회 → 시상식 이후) */
+  resultRound?: number;
+  /** 대표팀에 합류한 해외파 */
+  overseasPlayers?: { id: string; name: string; clubName: string; league?: OverseasLeagueLevel; position?: Position }[];
   resultTitle: string; // '우승' | '준우승' | '동메달' | '4강 진출' | '조별리그 탈락'
   mvpName: string;
   summary: string;

@@ -1,4 +1,5 @@
 import { SeasonMagazineButton } from './SeasonMagazine';
+import { getNationalOverseasMembers } from '../utils/nationalCallupNotice';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   getCustomHistoryNamesVersion,
@@ -477,6 +478,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
       ) ?? null,
     [scheduledSeasonTournaments, career.nationalTeamEvents]
   );
+  const nationalTournamentRunning = (career.nationalTeamEvents ?? []).some((e) => e.pending);
   const currentSeasonTournamentDone =
     scheduledSeasonTournaments.length === 0 || !nextPendingTournament;
 
@@ -533,7 +535,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
     try {
       const { nextCareer, backupSnapshot } = runNationalTeamTournament(career);
       onUpdateCareer(nextCareer, backupSnapshot);
-      onNotify(`${career.season} 국가대표 국제대회가 완료되었습니다!`, 'success');
+      onNotify('국가대표가 소집되었습니다. 결과는 대회가 끝나면 발표됩니다.', 'success');
     } catch (e) {
       onNotify(e instanceof Error ? e.message : '국제대회 진행 실패', 'error');
     }
@@ -1786,11 +1788,13 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                 </p>
               </div>
               <button
-                disabled={currentSeasonTournamentDone}
+                disabled={currentSeasonTournamentDone || nationalTournamentRunning}
                 onClick={handleNationalTeam}
                 className="px-4 py-2 rounded-md text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               >
-                {currentSeasonTournamentDone
+                {nationalTournamentRunning
+                  ? '대회 진행 중'
+                  : currentSeasonTournamentDone
                   ? scheduledSeasonTournaments.length === 0
                     ? `${career.season}시즌 예정 국제대회 없음`
                     : `${career.season}시즌 대표팀 일정 모두 완료`
@@ -1827,15 +1831,31 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                           🇰🇷 {p.name} ({isSangmuServing(p) ? `상무/${p.teamId}` : p.teamId}·{p.position})
                         </button>
                       ))}
+                    {(career.nationalTeamEvents ?? [])
+                      .filter((ev) => ev.pending && ev.tournamentName === career.activeNationalTeamDuty?.tournamentName)
+                      .map((ev) => (
+                        <React.Fragment key={ev.id}>
+                          {getNationalOverseasMembers(ev).map((o) => (
+                            <span
+                              key={o.name}
+                              className="px-2 py-0.5 rounded text-[11px] border border-sky-400 dark:border-sky-700 text-sky-800 dark:text-sky-200"
+                            >
+                              {o.name} ({[o.clubName, o.league && !o.clubName.includes(o.league) ? o.league : '', o.position].filter(Boolean).join('·')})
+                            </span>
+                          ))}
+                        </React.Fragment>
+                      ))}
                   </div>
                 </div>
               )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               {upcomingNationalSchedule.map((item) => {
-                const done = (career.nationalTeamEvents ?? []).some(
+                const held = (career.nationalTeamEvents ?? []).find(
                   (ev) => ev.season === item.season && ev.tournamentName === item.tournamentName
                 );
+                const running = Boolean(held?.pending);
+                const done = Boolean(held) && !running;
                 const isThisSeason = item.season === career.season;
                 return (
                   <div
@@ -1859,7 +1879,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                             : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
                         }`}
                       >
-                        {done ? '완료' : `${item.triggerRound}G 자동 차출`}
+                        {done ? '완료' : running ? '대회 진행 중' : `${item.triggerRound}G 자동 차출`}
                       </span>
                     </div>
                     <div className="font-extrabold text-slate-900 dark:text-white leading-snug">
@@ -2046,7 +2066,9 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                       )}
                     </div>
                     <div className="text-xs font-mono-stats text-slate-500">
-                      대회 MVP: {ev.mvpName} · {ev.date}
+                      {ev.pending
+                        ? `결과 발표: ${ev.resultRound ? `R${ev.resultRound} 종료 후` : '시즌 시상식 이후'}`
+                        : `대회 MVP: ${ev.mvpName} · ${ev.date}`}
                     </div>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400">{ev.summary}</p>
@@ -2104,6 +2126,21 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                             </div>
                           );
                         })}
+                        {getNationalOverseasMembers(ev).length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-extrabold text-sky-800 dark:text-sky-200 bg-sky-500/15 px-2 py-0.5 rounded w-[74px] text-center shrink-0">
+                              해외파 ({getNationalOverseasMembers(ev).length})
+                            </span>
+                            {getNationalOverseasMembers(ev).map((o) => (
+                              <span
+                                key={o.name}
+                                className="px-2 py-0.5 rounded text-[11px] border border-sky-400 dark:border-sky-700 text-sky-800 dark:text-sky-200"
+                              >
+                                {o.name} ({[o.clubName, o.league && !o.clubName.includes(o.league) ? o.league : '', o.position].filter(Boolean).join('·')})
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })()}

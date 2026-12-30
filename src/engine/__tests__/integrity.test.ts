@@ -506,6 +506,7 @@ import {
   resolvePlayerComplaint,
   retirePlayerUniformNumber,
   runNationalTeamTournament,
+  settleFinishedNationalTournamentsInPlace,
   scoutRealCoaches,
   scoutVirtualCoaches,
   sendPlayerToOverseasTraining,
@@ -3756,6 +3757,8 @@ function runAllTests() {
       regDaysBefore.set(p.id, p.registrationDays ?? 0);
     }
     const { nextCareer: afterNt } = runNationalTeamTournament(ntCareer);
+    assert.ok(Object.values(afterNt.players).every((p) => (p.registrationDays ?? 0) === regDaysBefore.get(p.id)), '소집만으로는 보상 없음');
+    settleFinishedNationalTournamentsInPlace(afterNt, '2027-04-20', { afterSeason: true });
     const ntEv = (afterNt.nationalTeamEvents ?? [])[0];
     assert.ok(ntEv, 'runNationalTeamTournament must record a NationalTeamEvent');
     assert.ok((ntEv.compensationDaysAwarded ?? 0) >= 5, 'National team event must award official FA compensation days');
