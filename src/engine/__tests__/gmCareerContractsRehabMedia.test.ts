@@ -175,7 +175,7 @@ runTest('Long-Term Contracts: preferences, salary schedules, cap preview, mutual
   starPlayer.rosterTier = 'FA';
   starPlayer.serviceYears = 8;
   starPlayer.registrationDays = 8 * 145;
-  const salaries = buildYearlySalarySchedule(4, 52, '프론트로드');
+  const salaries = buildYearlySalarySchedule(4, 72, '프론트로드');
   const proposal = {
     years: 4,
     signingBonusBillion: 22,
@@ -190,8 +190,8 @@ runTest('Long-Term Contracts: preferences, salary schedules, cap preview, mutual
 
   const preview = previewLongTermContractCapImpact(career, 'LG', starPlayer, proposal);
   assert.equal(preview.yearlySchedule.length, 4);
-  assert.equal(preview.totalGuaranteedBillion, 75.5); // 52 base + 22 bonus + 1.5 buyout
-  assert.equal(preview.maxPotentialTotalBillion, 96); // 52 base + 22 bonus + 6 incentive + 16 option year
+  assert.equal(preview.totalGuaranteedBillion, 95.5); // 72 base + 22 bonus + 1.5 buyout
+  assert.equal(preview.maxPotentialTotalBillion, 116); // 72 base + 22 bonus + 6 incentive + 16 option year
 
   const evalStep = evaluateLongTermNegotiationStep(career, starPlayer, proposal, 1);
   assert.ok(typeof evalStep.accepted === 'boolean' && evalStep.acceptanceScore >= 0);

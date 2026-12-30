@@ -69,7 +69,7 @@ export function evaluateCoreContractValue(
     // 만 33세부터 해마다 기량 1씩 하락 가정
     const decline = Math.max(0, age + year - 32);
     const skill = ability + growth * Math.min(1, (year + 1) / 4) - decline;
-    return faMarketAavForSkill(skill) * (isReliever ? 0.62 : 1) * injuryMult;
+    return faMarketAavForSkill(skill) * (isReliever ? 0.62 + 0.2 * youngScore : 1) * injuryMult;
   };
 
   const average = (from: number, to: number) => {

@@ -296,7 +296,7 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
                   type="number"
                   step={0.5}
                   min={1}
-                  max={250}
+                  max={350}
                   value={totalBaseSalary}
                   onChange={(e) => setTotalBaseSalary(Math.max(1, Number(e.target.value) || 1))}
                   className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono-stats font-bold"
@@ -311,7 +311,7 @@ export const LongTermContractModal: React.FC<LongTermContractModalProps> = ({
                   type="number"
                   step={0.5}
                   min={0}
-                  max={120}
+                  max={160}
                   disabled={!isFa}
                   value={isFa ? signingBonus : 0}
                   onChange={(e) => setSigningBonus(Math.max(0, Number(e.target.value) || 0))}
