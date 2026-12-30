@@ -23,6 +23,7 @@ import {
 } from '../types/kbo';
 import { getPositionProficiency } from './positionEngine';
 import { parseInningsFloat, resolveRecordOps } from './ratingEvaluationEngine';
+import { ensureRecordTuneInPlace } from './recordTune';
 import { SeededRng } from './rng';
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -1585,6 +1586,7 @@ export function ensurePlayerOotpRatingsInPlace(p: Player): OotpPlayerRatings {
 export function ensureCareerOotpRatingsInPlace(career: CareerSave): void {
   for (const p of Object.values(career.players)) {
     ensurePlayerOotpRatingsInPlace(p);
+    ensureRecordTuneInPlace(p);
     syncPitchSummaryFromOotpInPlace(p);
   }
 }

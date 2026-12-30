@@ -16,6 +16,7 @@ import {
   getPositionProficiency,
 } from './positionEngine';
 import { getDevelopmentPitchingEdge } from './pitchDevelopmentEffects';
+import { activeRecordTune } from './recordTune';
 import { SeededRng } from './rng';
 import { advanceOnForcedGroundOut, chooseForcedOutBase, type OutBase } from './groundballPlay';
 import { getPlayerSeasonPitcherStats } from './stats';
@@ -93,12 +94,15 @@ export function getBatterSkills(
   const rawBabip = anchorOvr(num(ob?.babip.cur, num(b?.contact, base))) + formAdj + focusBat + gameDayShift;
   const tunedBabip = rawBabip > 86 ? 86 + (rawBabip - 86) * 0.56 : rawBabip;
 
+  // 최근 실제 기록과의 차이 보정 (홈런·안타)
+  const tune = activeRecordTune(p);
+
   return {
-    babip: clamp(tunedBabip, 22, 99),
+    babip: clamp(tunedBabip + tune.hit, 22, 99),
     avoidK: clamp(anchorOvr(num(ob?.avoidK.cur, num(b?.avoid_k, base))) + formAdj * 0.75 + focusBat * 0.5 + gameDayShift * 0.85, 22, 99),
     gapPower: clamp(anchorOvr(num(ob?.gapPower.cur, num(b?.power, base))) + formAdj * 0.75 + focusBat * 0.6 + gameDayShift * 0.75, 20, 99),
     // 홈런 곡선(convex) 왜곡 방지를 위해 경기일 변동폭은 0.36배로 완만 반영
-    hrPower: clamp(anchorOvr(num(ob?.hrPower.cur, num(b?.power, base))) + formAdj * 0.8 + focusBat + gameDayShift * 0.36, 20, 99),
+    hrPower: clamp(anchorOvr(num(ob?.hrPower.cur, num(b?.power, base))) + formAdj * 0.8 + focusBat + gameDayShift * 0.36 + tune.hr, 20, 99),
     eye: clamp(anchorOvr(num(ob?.eye.cur, num(b?.discipline, base))) + formAdj * 0.7 + gameDayShift * 0.75, 22, 99),
     vsLHP: clamp(anchorOvr(num(ob?.vsLHP.cur, base)), 22, 99),
     vsRHP: clamp(anchorOvr(num(ob?.vsRHP.cur, base)), 22, 99),

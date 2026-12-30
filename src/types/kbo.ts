@@ -1317,6 +1317,8 @@ export interface OotpPlayerRatings {
   bullpenStaminaCapApplied?: boolean;
   /** 실존 KBO 주력/수비 보정 1회 적용 완료 여부 (이후 노쇠화·성장 보존) */
   realToolOverridesApplied?: boolean;
+  /** 최근 실제 기록과의 차이만큼 경기 계산에만 더하는 값 (engine/recordTune) */
+  recordTune?: { hr: number; hit: number };
 }
 
 export type PlayerGrowthCurveProfile = '조기개화' | '표준' | '대기만성' | '철강왕';
