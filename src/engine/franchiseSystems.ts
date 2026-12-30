@@ -33,6 +33,13 @@ import { applyVerifiedPitcherVelocityInPlace } from '../data/kboVerifiedVelocity
 import { revisePitchMixInPlace } from '../data/pitchMixRevision';
 import { getCurrentManagerRecord } from './managerTenureEngine';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
+import {
+  FOREIGN_EXPORT_RETIRE_AGE,
+  getForeignExportEndSeason,
+  getForeignExportRenewalChance,
+  isForeignExportRoute,
+  isPastForeignExport,
+} from '../utils/foreignExports';
 import { getCareerCurrentIsoDate } from './ageEngine';
 import { isInjuryPlayingTimeExcused } from './injuryRecallEngine';
 import {
@@ -8555,6 +8562,73 @@ export function syncMlbExportsWithOverseasInPlace(
   career.mlbExports = synced;
 }
 
+/**
+ * 시즌 전환 때 해외 계약이 끝나는 외국인·아시아쿼터 처리: 은퇴(만 36세 이상) → 재계약(활약·나이 기준, 한 번만) → 계약 종료
+ * - 이미 오래전에 계약이 끝난 선수는 재계약하지 않고, 은퇴 나이가 되면 은퇴로만 표시한다
+ */
+export function settleForeignExportContractsInPlace(career: CareerSave, nextSeason: number, dateStr: string): void {
+  const renewed: MlbExportPlayerRecord[] = [];
+  const retired: MlbExportPlayerRecord[] = [];
+  // 선수별로 고정된 추첨 (여러 번 불러도 같은 결과)
+  const rollFor = (exp: MlbExportPlayerRecord) => {
+    let h = ((career.seed || 2027) * 31 + nextSeason * 977) >>> 0;
+    for (const ch of exp.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    return new SeededRng(h).next();
+  };
+  const byKey = new Map<string, Player>();
+  for (const p of Object.values(career.players)) {
+    byKey.set(p.id, p);
+    if (p.permanentId) byKey.set(p.permanentId, p);
+  }
+  for (const exp of career.mlbExports ?? []) {
+    if (!isForeignExportRoute(exp) || exp.retiredSeason) continue;
+    const endSeason = getForeignExportEndSeason(exp);
+    if (endSeason > nextSeason) continue;
+    const player = exp.permanentId ? byKey.get(exp.permanentId) : undefined;
+    // 다시 국내 구단에서 뛰는 선수는 해외 은퇴·재계약 대상이 아님
+    if (player && player.rosterTier !== '해외이적') continue;
+    const age = player ? (player.birthYear ? nextSeason - player.birthYear : player.age) : 30;
+    if (age >= FOREIGN_EXPORT_RETIRE_AGE) {
+      exp.retiredSeason = nextSeason - 1;
+      if (endSeason === nextSeason) retired.push(exp);
+      continue;
+    }
+    if (endSeason !== nextSeason || rollFor(exp) >= getForeignExportRenewalChance(exp, age)) continue;
+    const annual = exp.guaranteedUsdMillions / Math.max(1, exp.contractYears);
+    const isStar = exp.status === '올스타급 활약';
+    const isRegular = isStar || exp.status === '메이저리그 주전' || exp.status === 'NPB 1군 주전';
+    const years = isRegular && age <= 31 ? 2 : 1;
+    exp.renewedSeason = nextSeason;
+    exp.contractYears = years;
+    exp.guaranteedUsdMillions = Number(Math.max(0.3, annual * years * (isStar ? 1.25 : isRegular ? 1.05 : 0.85)).toFixed(1));
+    exp.latestStatLine = `${nextSeason}시즌 ${exp.mlbTeam} 재계약 (${years}년 $${exp.guaranteedUsdMillions}M)`;
+    exp.lastUpdatedDate = dateStr;
+    if (player) {
+      appendPlayerMlbHistoryInPlace(
+        player,
+        exp.mlbTeam,
+        nextSeason,
+        nextSeason + years - 1,
+        `${nextSeason} ${exp.mlbTeam} 재계약 (${years}년 $${exp.guaranteedUsdMillions}M)`,
+        exp.targetLeague ?? 'MLB'
+      );
+    }
+    renewed.push(exp);
+  }
+  if (renewed.length === 0 && retired.length === 0) return;
+  const parts = [
+    ...renewed.map((e) => `${e.playerName}(${e.mlbTeam}) ${e.contractYears}년 재계약`),
+    ...retired.map((e) => `${e.playerName}(${e.mlbTeam}) 현역 은퇴`),
+  ];
+  pushNews(career, {
+    date: dateStr,
+    category: 'MLB소식',
+    headline: `[해외 진출 외국인 거취] 재계약 ${renewed.length}명 · 은퇴 ${retired.length}명`,
+    body: `해외로 떠난 전 KBO 외국인·아시아쿼터 선수들의 거취가 정해졌습니다. ${parts.join(', ')}.`,
+    isHighlight: false,
+  });
+}
+
 export function recordMlbExportPlayer(
   next: CareerSave,
   player: Player,
@@ -8855,6 +8929,7 @@ export function simulateMlbExportsAndOtherClubNews(
       (next.amateurAndOverseas?.overseasPlayers ?? []).map((o) => o.name)
     );
     for (const exp of next.mlbExports!) {
+      if (isPastForeignExport(exp, next.season)) continue; // 계약이 끝난 외국인은 마지막 성적 그대로 보관
       if (trackedNames.has(exp.playerName)) continue; // 이미 overseasPlayers에서 실제 성적·소속팀 동기화 완료!
       sanitizeUnrealisticMlbPitcherExportInPlace(exp);
       const isNpb =
@@ -8983,7 +9058,11 @@ export function simulateMlbExportsAndOtherClubNews(
     }
 
     const spotlightPool = next.mlbExports!.filter(
-      (e) => e.status !== 'FA/방출' && e.status !== '부상자 명단' && e.mlbGames > 0
+      (e) =>
+        e.status !== 'FA/방출' &&
+        e.status !== '부상자 명단' &&
+        e.mlbGames > 0 &&
+        !isPastForeignExport(e, next.season)
     );
     const spotlight =
       spotlightPool.length > 0

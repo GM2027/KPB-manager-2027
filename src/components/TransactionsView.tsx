@@ -1,5 +1,6 @@
 import { evaluateOverseasRecord } from '../engine/overseasRecord';
 import { getMlbPostingCycleSeason } from '../engine/postingRules';
+import { isPastForeignExport } from '../utils/foreignExports';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -3536,7 +3537,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
             {(() => {
               const foreignMlbExports = (career.mlbExports ?? []).filter(
                 (ex) =>
-                  ex.exportRoute === '외국인역수출' || ex.exportRoute === '아시아쿼터역수출'
+                  (ex.exportRoute === '외국인역수출' || ex.exportRoute === '아시아쿼터역수출') &&
+                  !isPastForeignExport(ex, career.season)
               );
               if (foreignMlbExports.length === 0) return null;
               return (

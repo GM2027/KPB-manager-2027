@@ -220,6 +220,7 @@ import {
   prunePreviousSeasonNewsInPlace,
   pushNews,
   recordMlbExportPlayer,
+  settleForeignExportContractsInPlace,
   syncMlbExportsWithOverseasInPlace,
   unlockTrophy,
   isPlayerOnNationalTeamDuty,
@@ -348,6 +349,7 @@ import {
 import { cancelActiveMlbPostingsForPlayerInPlace } from './departedPlayerCleanup';
 import { allocatePermanentPlayerId, ensureGlobalPlayerRegistryInPlace } from './playerRegistry';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
+import { isPastForeignExport } from '../utils/foreignExports';
 import { SeededRng } from './rng';
 import { renewClubInvestmentsForSeasonInPlace } from './clubInvestmentEngine';
 import { describeSeasonBudgetHeadline, settleAndAllocateSeasonBudgetsInPlace } from './seasonBudgetEngine';
@@ -8416,7 +8418,9 @@ export function advanceToNextSeason(
   // 아마추어 고교·대학 진급/진로 및 해외파 선수 연차·성적·계약·방출 처리 후 해외 복귀 시장·MLB 현황 동기화
   advanceAmateurAndOverseasSeasonInPlace(next, rng);
   syncEligibleAlumniToOverseasReturnPoolInPlace(next);
+  settleForeignExportContractsInPlace(next, nextSeasonNum, `${finishedSeasonNum}-12-10`);
   for (const exp of next.mlbExports ?? []) {
+    if (isPastForeignExport(exp, nextSeasonNum)) continue;
     exp.mlbGames = 0;
     exp.mlbHR = 0;
     exp.mlbWins = 0;

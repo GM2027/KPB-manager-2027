@@ -3616,6 +3616,10 @@ export interface MlbExportPlayerRecord {
   contractTier?: '메이저계약' | '마이너계약' | 'NPB계약';
   /** 진출 리그 구분 (미지정 시 기존 세이브 호환으로 MLB 간주) */
   targetLeague?: 'MLB' | 'NPB';
+  /** 외국인·아시아쿼터: 해외 구단과 재계약한 첫 시즌 (있으면 contractYears는 재계약 기간) */
+  renewedSeason?: number;
+  /** 외국인·아시아쿼터: 해외에서 은퇴한 시즌 */
+  retiredSeason?: number;
 }
 
 export interface KboRuleItem {

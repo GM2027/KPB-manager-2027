@@ -201,6 +201,9 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
       ? player.age
       : resolveAgeAtDate(player, getCareerCurrentIsoDate(career));
   const birthDateDisplay = formatBirthDateDisplay(player.birthDate);
+  const overseasRetired =
+    player.rosterTier === '해외이적' &&
+    (career.mlbExports ?? []).some((e) => e.retiredSeason && e.permanentId === (player.permanentId ?? player.id));
 
   const isAutoDual = isTwoWayAutoDual(player);
   const scoutView = getScoutedRatingDisplay(career, player, fogOfWarScouting);
@@ -580,7 +583,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                 )}
                 {player.rosterTier === '해외이적' && (
                   <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white">
-                    해외이적
+                    {overseasRetired ? '해외 은퇴' : '해외이적'}
                   </span>
                 )}
                 {player.releasedAfter2026 && player.rosterTier === 'FA' ? (
@@ -659,7 +662,7 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
                       : player.rosterTier === '은퇴'
                         ? `은퇴 · 최종 ${teamInfo?.name ?? player.teamId}`
                         : player.rosterTier === '해외이적'
-                          ? `해외이적 · 전 ${KBO_TEAMS[player.formerTeamId ?? player.teamId]?.name ?? teamInfo?.name ?? player.teamId}`
+                          ? `${overseasRetired ? '해외 은퇴' : '해외이적'} · 전 ${KBO_TEAMS[player.formerTeamId ?? player.teamId]?.name ?? teamInfo?.name ?? player.teamId}`
                           : (teamInfo?.name ?? player.teamId)}
                 </span>
                 <span>·</span>

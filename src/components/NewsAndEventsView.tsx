@@ -58,6 +58,7 @@ import {
   Player,
   TeamId,
 } from '../types/kbo';
+import { isPastForeignExport } from '../utils/foreignExports';
 import { getBreakoutStatusBadge } from '../engine/unexpectedStarEngine';
 import { getScoutedRatingDisplay } from '../engine/scoutingFogEngine';
 import { MlbTeamLogo } from './MlbTeamLogo';
@@ -120,7 +121,9 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
   const [mlbExportFilter, setMlbExportFilter] = useState<'ALL' | 'KOREAN' | 'FOREIGN'>('ALL');
   const NEWS_PAGE_SIZE = 18;
 
-  const { koreanMlbExports, foreignMlbExports } = useMemo(() => {
+  const [showPastForeign, setShowPastForeign] = useState(false);
+
+  const { koreanMlbExports, foreignMlbExports, pastForeignExports } = useMemo(() => {
     const exportsList = career.mlbExports ?? [];
     const playerCategoryByName = new Map<string, Player['category']>();
     for (const p of Object.values(career.players)) {
@@ -130,7 +133,12 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
     }
     const korean: MlbExportPlayerRecord[] = [];
     const foreign: MlbExportPlayerRecord[] = [];
+    const past: MlbExportPlayerRecord[] = [];
     for (const ex of exportsList) {
+      if (isPastForeignExport(ex, career.season)) {
+        past.push(ex);
+        continue;
+      }
       const isForeign =
         ex.exportRoute === '외국인역수출' ||
         ex.exportRoute === '아시아쿼터역수출' ||
@@ -140,8 +148,10 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
       if (isForeign) foreign.push(ex);
       else korean.push(ex);
     }
-    return { koreanMlbExports: korean, foreignMlbExports: foreign };
-  }, [career.mlbExports, career.players]);
+    past.sort((a, b) => b.seasonExported + b.contractYears - (a.seasonExported + a.contractYears));
+    return { koreanMlbExports: korean, foreignMlbExports: foreign, pastForeignExports: past };
+  }, [career.mlbExports, career.players, career.season]);
+  const activeExportCount = koreanMlbExports.length + foreignMlbExports.length;
 
   const currentSeasonNews = useMemo(() => {
     const all = career.newsFeed ?? [];
@@ -1091,7 +1101,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
 
           {/* MLB · 마이너리그 진출 선수 현황 (한국인 선수 / 외국인 선수 분리) */}
           {(career.mlbExports ?? []).length > 0 && (() => {
-            const renderMlbExportCard = (ex: MlbExportPlayerRecord, isForeign: boolean) => {
+            const renderMlbExportCard = (ex: MlbExportPlayerRecord, isForeign: boolean, isPast = false) => {
               const matchedRosterPlayer =
                 (ex.permanentId ? mlbExportPlayerMap.byId.get(ex.permanentId) : undefined) ??
                 mlbExportPlayerMap.byId.get(ex.id) ??
@@ -1165,13 +1175,15 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        {formatOverseasClubName(ex.mlbTeam)} · 전 {KBO_TEAMS[ex.fromKboTeamId].shortName} ({ex.seasonExported} 진출)
+                        {isPast ? '전 ' : ''}{formatOverseasClubName(ex.mlbTeam)} · 전 {KBO_TEAMS[ex.fromKboTeamId].shortName} ({ex.seasonExported} 진출)
                       </div>
                     </div>
                   </div>
                   <span
                     className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
-                      ex.status === '올스타급 활약'
+                      isPast
+                        ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        : ex.status === '올스타급 활약'
                         ? 'bg-orange-600 text-white'
                         : ex.status === '메이저리그 주전'
                         ? 'bg-emerald-600 text-white'
@@ -1190,7 +1202,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    {sanitizeOverseasDisplayText(ex.status)}
+                    {isPast ? (ex.retiredSeason ? '은퇴' : '계약 종료') : sanitizeOverseasDisplayText(ex.status)}
                   </span>
                 </div>
                 <div className="text-[11px] font-mono-stats font-semibold text-slate-700 dark:text-slate-200">
@@ -1202,11 +1214,41 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                       ? `JPB 1군 계약: ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M`
                       : ex.contractTier === '마이너계약'
                       ? `마이너 계약 · 초청 (승격 시 $${ex.guaranteedUsdMillions}M)`
-                      : `계약: ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M`}
+                      : `${ex.renewedSeason ? '재계약' : '계약'}: ${ex.contractYears}년 $${ex.guaranteedUsdMillions}M`}
                   </span>
                   <span className="font-mono-stats shrink-0">{ex.lastUpdatedDate}</span>
                 </div>
               </div>
+              );
+            };
+
+            // 출신 구단별로 묶어 표시 (우리 구단 먼저)
+            const renderExportsByTeam = (list: MlbExportPlayerRecord[], isForeign: boolean, isPast = false) => {
+              const teamIds = [...new Set([career.playerTeamId, ...activeTeamIds, ...list.map((ex) => ex.fromKboTeamId)])];
+              return (
+                <div className="space-y-3 text-xs">
+                  {teamIds.map((tid) => {
+                    const members = list.filter((ex) => ex.fromKboTeamId === tid);
+                    if (members.length === 0) return null;
+                    return (
+                      <div key={tid} className="space-y-1.5">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
+                          <TeamLogo teamId={tid} size="xs" />
+                          <span>{KBO_TEAMS[tid]?.shortName ?? tid}</span>
+                          <span className="font-normal text-slate-500">{members.length}명</span>
+                          {tid === career.playerTeamId && (
+                            <span className="px-1 py-px rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[10px] font-black">
+                              우리 구단
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                          {members.map((ex) => renderMlbExportCard(ex, isForeign, isPast))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               );
             };
 
@@ -1216,7 +1258,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                   <div>
                     <h3 className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <span>
-                        ⚾ APB · JPB 진출 선수 현황 ({(career.mlbExports ?? []).length}명)
+                        ⚾ APB · JPB 진출 선수 현황 ({activeExportCount}명)
                       </span>
                     </h3>
                     <span className="text-[11px] text-slate-500">
@@ -1226,7 +1268,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                   <div className="flex items-center gap-1 text-[11px]">
                     {(
                       [
-                        ['ALL', `전체 (${(career.mlbExports ?? []).length})`],
+                        ['ALL', `전체 (${activeExportCount})`],
                         ['KOREAN', `한국인 선수 (${koreanMlbExports.length})`],
                         ['FOREIGN', `외국인·아쿼 (${foreignMlbExports.length})`],
                       ] as const
@@ -1264,9 +1306,7 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         현재 등록된 한국인 APB · 마이너 진출 선수가 없습니다.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-                        {koreanMlbExports.map((ex) => renderMlbExportCard(ex, false))}
-                      </div>
+                      renderExportsByTeam(koreanMlbExports, false)
                     )}
                   </div>
                 )}
@@ -1288,8 +1328,20 @@ export const NewsAndEventsView: React.FC<NewsAndEventsViewProps> = ({
                         현재 APB · JPB로 역수출된 외국인·아시아쿼터 선수가 없습니다.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-                        {foreignMlbExports.map((ex) => renderMlbExportCard(ex, true))}
+                      renderExportsByTeam(foreignMlbExports, true)
+                    )}
+                    {pastForeignExports.length > 0 && (
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          aria-expanded={showPastForeign}
+                          onClick={() => setShowPastForeign((v) => !v)}
+                          className="w-full px-3 py-2 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2 cursor-pointer"
+                        >
+                          <span>지난 진출 선수 · 계약 종료·은퇴 ({pastForeignExports.length}명)</span>
+                          <span className="shrink-0">{showPastForeign ? '접기 ▲' : '펼치기 ▼'}</span>
+                        </button>
+                        {showPastForeign && renderExportsByTeam(pastForeignExports, true, true)}
                       </div>
                     )}
                   </div>
