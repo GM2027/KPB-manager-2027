@@ -267,7 +267,7 @@ function canFillRole(coach: Coach, role: CoachRole): boolean {
  * 시즌 전환 때 한 번 실행되는 리그 코치 시장.
  * - 전 구단 코치 계약이 1년 줄고, AI 구단은 만료·부진에 따라 코치를 바꾼다 (감독은 기존 경질·승격 처리 유지).
  * - 나온 코치는 다른 구단으로 옮기거나 FA 시장에 남는다.
- * - 사용자 구단 코치는 떠나지 않고 '계약 만료' 상태로 남아 단장의 재계약을 기다린다.
+ * - 사용자 구단의 만료 코치는 여기서 건드리지 않는다 (releaseExpiredCoachesInPlace 에서 FA 전환).
  */
 export function processCoachMarketOffseasonInPlace(
   career: CareerSave,
@@ -392,29 +392,95 @@ export function processCoachMarketOffseasonInPlace(
     (career.coaches[tid] ?? []).sort((a, b) => COACH_ROLES.indexOf(a.role) - COACH_ROLES.indexOf(b.role));
   }
 
-  const expiredMine = (career.coaches[career.playerTeamId] ?? []).filter((c) => c.contractYears <= 0);
-  if (moved.length > 0 || expiredMine.length > 0) {
+  if (moved.length > 0) {
     (career.newsFeed ??= []).unshift({
       id: `news-coach-market-${career.season}`,
       season: career.season,
       date,
       category: '이적·계약',
-      headline:
-        expiredMine.length > 0
-          ? `[코치 계약 만료] ${expiredMine.map((c) => `${c.name}(${c.role})`).slice(0, 3).join(', ')}${expiredMine.length > 3 ? ` 외 ${expiredMine.length - 3}명` : ''} 재계약 필요`
-          : `[코치진 개편] 오프시즌 코치 ${moved.length}명 새 구단 합류`,
-      body: `${moved.length > 0 ? `코치 이동: ${moved.join(', ')}. ` : ''}${
-        expiredMine.length > 0
-          ? `우리 구단 계약 만료 코치는 감독·코치 관리에서 재계약하거나 교체할 수 있습니다. 개막까지 결정하지 않으면 1년만 자동 연장됩니다.`
-          : ''
-      }`,
+      headline: `[코치진 개편] 오프시즌 코치 ${moved.length}명 새 구단 합류`,
+      body: `코치 이동: ${moved.join(', ')}.`,
       teamId: career.playerTeamId,
       isHighlight: true,
     });
   }
 }
 
-/** 개막까지 재계약하지 않은 우리 구단 코치는 희망 연봉으로 1년만 자동 연장 (보직 공백 방지) */
+const nameList = (coaches: Coach[]) =>
+  `${coaches.slice(0, 3).map((c) => `${c.name}(${c.role})`).join(', ')}${coaches.length > 3 ? ` 외 ${coaches.length - 3}명` : ''}`;
+
+/** 이번 시즌을 끝으로 계약이 끝나는 우리 구단 코치 */
+export function getExpiringCoaches(career: CareerSave): Coach[] {
+  return (career.coaches[career.playerTeamId] ?? []).filter((c) => (c.contractYears ?? 0) <= 1);
+}
+
+/** 정규시즌이 끝날 때 계약 마지막 해인 우리 구단 코치를 알림 */
+export function announceExpiringCoachesInPlace(career: CareerSave, date: string): void {
+  const expiring = getExpiringCoaches(career);
+  const id = `news-coach-expiring-${career.season}`;
+  if (expiring.length === 0 || (career.newsFeed ?? []).some((n) => n.id === id)) return;
+  (career.newsFeed ??= []).unshift({
+    id,
+    season: career.season,
+    date,
+    category: '이적·계약',
+    headline: `[코치 계약] ${nameList(expiring)} 올해로 계약 종료`,
+    body: `${expiring.map((c) => `${c.role} ${c.name}`).join(', ')}의 계약이 올해로 끝납니다. 다음 시즌으로 넘어가기 전에 감독·코치 관리에서 재계약하지 않으면 FA 시장으로 나갑니다.`,
+    teamId: career.playerTeamId,
+    isHighlight: true,
+  });
+}
+
+/** 계약이 끝난(잔여 0년) 우리 구단 코치를 FA 시장으로 보냄. 빈 보직은 단장이 채운다. */
+export function releaseExpiredCoachesInPlace(career: CareerSave, date: string): Coach[] {
+  const tid = career.playerTeamId;
+  const staff = career.coaches[tid] ?? [];
+  const expired = staff.filter((c) => (c.contractYears ?? 0) <= 0);
+  if (expired.length === 0) return [];
+  career.coaches[tid] = staff.filter((c) => !expired.includes(c));
+  const names = new Set(expired.map((c) => c.name));
+  career.faCoaches = (career.faCoaches ?? []).filter((c) => !names.has(c.name));
+  for (const c of expired) {
+    const coach: Coach = {
+      ...c,
+      teamId: 'FA',
+      confirmed: false,
+      isIncumbent: false,
+      isActingManager: false,
+      careerNote: `FA · 전 ${KBO_TEAMS[tid].shortName} ${c.role}`,
+    };
+    applyCoachTerms(coach, { ...getCoachContractDemand(coach, 'FA'), years: 2 });
+    career.faCoaches.push(coach);
+    recordCoachMoveInPlace(career, {
+      date,
+      coachName: c.name,
+      role: c.role,
+      fromTeamId: tid,
+      toTeamId: 'FA',
+      kind: '계약 종료',
+    });
+    career.transactionLogs.unshift({
+      id: `tx-coach-expired-${career.season}-${c.id}`,
+      date,
+      type: '계약',
+      teamId: tid,
+      summary: `${c.role} ${c.name} 계약 만료 → FA 시장`,
+    });
+  }
+  (career.newsFeed ??= []).unshift({
+    id: `news-coach-expired-${career.season}-${expired[0].id}`,
+    season: career.season,
+    date,
+    category: '이적·계약',
+    headline: `[코치 계약 만료] ${nameList(expired)} FA 시장으로`,
+    body: `${expired.map((c) => `${c.role} ${c.name}`).join(', ')}의 계약이 끝났습니다. 감독·코치 관리에서 다시 영입하거나 새 코치를 선임하세요. 감독 외 보직은 개막까지 비워 두면 FA 코치가 자동으로 합류합니다.`,
+    teamId: tid,
+    isHighlight: true,
+  });
+  return expired;
+}
+
+/** 만료된 우리 구단 코치를 희망 연봉으로 1년 연장 (오프시즌을 거치지 않는 시즌 전환·시즌 중 저장 보정용) */
 export function extendUnresolvedCoachContractsInPlace(career: CareerSave): void {
   const tid = career.playerTeamId;
   for (const c of career.coaches[tid] ?? []) {

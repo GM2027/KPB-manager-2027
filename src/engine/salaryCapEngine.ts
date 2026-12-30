@@ -1,5 +1,6 @@
 import { markEarlierEditorPhotosInPlace } from './editorPhoto';
 import { cloneCareerState } from './cloneCareerState';
+import { extendUnresolvedCoachContractsInPlace, releaseExpiredCoachesInPlace } from './coachMarketEngine';
 import { isMilitaryServing } from './militaryEngine';
 import { getActiveTeamIds, isExpansionCareer, KBO_TEAMS } from '../data/kboTeams';
 import { KBO_EQUAL_FIRST_TEAM_REGISTERED_LIMIT } from './expansionRules';
@@ -590,6 +591,17 @@ export function migrateAndValidateCareerSave(
 
   // 에디터에서 올린 사진이 로스터 패치 사진에 가려지던 세이브: 수정 내역으로 사용자 사진을 표시
   if (markEarlierEditorPhotosInPlace(target.players, target.editorHistory) > 0) migrated = true;
+
+  // 잔여 0년으로 남아 있던 우리 구단 코치: 오프시즌이면 계약 만료(FA), 시즌 중이면 보직 공백 없이 1년 연장
+  if ((target.coaches?.[target.playerTeamId] ?? []).some((c) => (c.contractYears ?? 0) <= 0)) {
+    if (target.phase === 'OFFSEASON' && target.offseasonRolledOverSeason === target.season) {
+      releaseExpiredCoachesInPlace(target, target.currentDate ?? `${target.season}-01-20`);
+      migrated = true;
+    } else if (target.phase === 'REGULAR_SEASON') {
+      extendUnresolvedCoachContractsInPlace(target);
+      migrated = true;
+    }
+  }
 
   // 레거시 30인 엔트리 특례 세이브 마이그레이션: 초과 등록 선수를 절대 삭제하지 않고 등록 조정 필요 플래그만 설정
   if (isExpansionCareer(target) && target.phase === 'REGULAR_SEASON') {

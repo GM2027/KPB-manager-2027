@@ -35,7 +35,11 @@ export {
 } from './postingEngine';
 export type { MlbPostingReadiness } from './postingEngine';
 export { getClubSeasonMlbPostingRecords, getMlbPostingCycleSeason } from './postingRules';
-import { extendUnresolvedCoachContractsInPlace, processCoachMarketOffseasonInPlace } from './coachMarketEngine';
+import {
+  extendUnresolvedCoachContractsInPlace,
+  processCoachMarketOffseasonInPlace,
+  releaseExpiredCoachesInPlace,
+} from './coachMarketEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { processOffseasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import {
@@ -177,6 +181,7 @@ import {
   CareerSave,
   ClubInvestments,
   Coach,
+  CoachRole,
   GamePhase,
   ManagerOfYearAward,
   PitcherStats,
@@ -7389,6 +7394,77 @@ function buildExtraRetiredUniformMap(career: CareerSave): Partial<Record<TeamId,
   return map;
 }
 
+function fillCoachVacanciesInPlace(
+  next: CareerSave,
+  teamIds: TeamId[],
+  seasonNum: number,
+  skipMyRoles?: Set<CoachRole>
+): Coach[] {
+  // 새 시즌 개막 전 공석 코칭 보직(시즌 중 감독대행 내부 승격으로 빈 수석코치 등)을 중복 없는 FA·신임 코치로 보충
+  const leagueCoachNames = new Set<string>(
+    getActiveTeamIds(next).flatMap((t) => (next.coaches[t] ?? []).map((c) => c.name))
+  );
+  const filled: Coach[] = [];
+  for (const tid of teamIds) {
+    if (!next.coaches[tid]) next.coaches[tid] = [];
+    for (const role of COACH_ROLES) {
+      if (next.coaches[tid].some((c) => c.role === role)) continue;
+      if (tid === next.playerTeamId && skipMyRoles?.has(role)) continue;
+      const faPool: Coach[] = next.faCoaches ?? [];
+      const faMatch: Coach | undefined =
+        faPool.find((c) => c.role === role && !leagueCoachNames.has(c.name)) ??
+        (role === '트레이닝코치'
+          ? undefined
+          : faPool.find((c) => isFieldPromotableCoachRole(c.role) && !leagueCoachNames.has(c.name)));
+      if (faMatch) {
+        next.faCoaches = faPool.filter((c) => c.id !== faMatch.id);
+        const hired: Coach = {
+          ...faMatch,
+          teamId: tid,
+          role,
+          confirmed: true,
+          isIncumbent: false,
+          isActingManager: false,
+          roleSummary: COACH_ROLE_METADATA[role]?.duties ?? faMatch.roleSummary,
+          subRatings: buildCoachSubRatings(role, faMatch.ability, faMatch.name),
+          careerNote:
+            role === '감독' && (faMatch.careerNote ?? '').includes('감독 승격')
+              ? `${faMatch.careerNote} → ${KBO_TEAMS[tid].shortName} 감독 선임`
+              : `${seasonNum}시즌 ${KBO_TEAMS[tid].shortName} ${role} 선임`,
+        };
+        next.coaches[tid].push(hired);
+        leagueCoachNames.add(hired.name);
+        filled.push(hired);
+      } else {
+        const fillName = `${KBO_TEAMS[tid].shortName} ${role} 신임`;
+        const ability = 74;
+        const hired: Coach = {
+          id: `coach-fill-${seasonNum}-${tid}-${role}`,
+          teamId: tid,
+          role,
+          name: fillName,
+          ability,
+          contractYears: 2,
+          annualSalaryBillion: role === '감독' ? 3.0 : EXTENDED_COACH_ROLES.includes(role) ? 0.6 : 1.0,
+          signingBonusBillion: role === '감독' ? 0.5 : EXTENDED_COACH_ROLES.includes(role) ? 0.1 : 0.2,
+          totalBillion: role === '감독' ? 6.5 : EXTENDED_COACH_ROLES.includes(role) ? 1.3 : 2.2,
+          confirmed: true,
+          isIncumbent: false,
+          isActingManager: false,
+          nationality: '한국',
+          roleSummary: COACH_ROLE_METADATA[role]?.duties ?? '',
+          subRatings: buildCoachSubRatings(role, ability, fillName),
+          careerNote: `${seasonNum}시즌 ${KBO_TEAMS[tid].shortName} 내부 승격 선임`,
+        };
+        next.coaches[tid].push(hired);
+        leagueCoachNames.add(hired.name);
+        filled.push(hired);
+      }
+    }
+  }
+  return filled;
+}
+
 export function openRolledOverRegularSeason(career: CareerSave): {
   nextCareer: CareerSave;
   backupSnapshot: CareerSave;
@@ -7399,8 +7475,19 @@ export function openRolledOverRegularSeason(career: CareerSave): {
   const seasonNum = next.season;
   const rng = new SeededRng((next.rngState + seasonNum * 197) >>> 0);
 
-  // 0) 재계약을 결정하지 않은 우리 구단 코치는 1년 자동 연장
-  extendUnresolvedCoachContractsInPlace(next);
+  // 0) 계약이 끝난 우리 구단 코치는 FA로 나가고, 개막까지 비어 있는 보직은 FA 코치로 충원
+  releaseExpiredCoachesInPlace(next, `${seasonNum}-03-01`);
+  const filledCoaches = fillCoachVacanciesInPlace(next, [next.playerTeamId], seasonNum);
+  if (filledCoaches.length > 0) {
+    next.coaches[next.playerTeamId]!.sort((x, y) => COACH_ROLES.indexOf(x.role) - COACH_ROLES.indexOf(y.role));
+    next.transactionLogs.unshift({
+      id: `tx-coach-autofill-${seasonNum}`,
+      date: `${seasonNum}-03-20`,
+      type: '계약',
+      teamId: next.playerTeamId,
+      summary: `개막 전 공석 보직 충원: ${filledCoaches.map((c) => `${c.role} ${c.name}`).join(', ')}`,
+    });
+  }
   // 혹시 남아 있는 포스팅 협상은 개막 전에 마무리
   processMlbPostingTimelineInPlace(next, `${seasonNum}-03-01`);
 
@@ -9573,66 +9660,15 @@ export function advanceToNextSeason(
 
   // 코치 계약 1년 경과 · AI 구단 코치 교체 · 새 지도자 시장 합류
   processCoachMarketOffseasonInPlace(next, rng, reverseOrder);
-  if (!enterOffseasonFirst) extendUnresolvedCoachContractsInPlace(next);
-
-  // 새 시즌 개막 전 공석 코칭 보직(시즌 중 감독대행 내부 승격으로 빈 수석코치 등)을 중복 없는 FA·신임 코치로 보충
-  const leagueCoachNames = new Set<string>(
-    activeTeams.flatMap((t) => (next.coaches[t] ?? []).map((c) => c.name))
-  );
-  for (const tid of activeTeams) {
-    if (!next.coaches[tid]) next.coaches[tid] = [];
-    for (const role of COACH_ROLES) {
-      if (next.coaches[tid].some((c) => c.role === role)) continue;
-      const faPool: Coach[] = next.faCoaches ?? [];
-      const faMatch: Coach | undefined =
-        faPool.find((c) => c.role === role && !leagueCoachNames.has(c.name)) ??
-        (role === '트레이닝코치'
-          ? undefined
-          : faPool.find((c) => isFieldPromotableCoachRole(c.role) && !leagueCoachNames.has(c.name)));
-      if (faMatch) {
-        next.faCoaches = faPool.filter((c) => c.id !== faMatch.id);
-        const hired: Coach = {
-          ...faMatch,
-          teamId: tid,
-          role,
-          confirmed: true,
-          isIncumbent: false,
-          isActingManager: false,
-          roleSummary: COACH_ROLE_METADATA[role]?.duties ?? faMatch.roleSummary,
-          subRatings: buildCoachSubRatings(role, faMatch.ability, faMatch.name),
-          careerNote:
-            role === '감독' && (faMatch.careerNote ?? '').includes('감독 승격')
-              ? `${faMatch.careerNote} → ${KBO_TEAMS[tid].shortName} 감독 선임`
-              : `${nextSeasonNum}시즌 ${KBO_TEAMS[tid].shortName} ${role} 선임`,
-        };
-        next.coaches[tid].push(hired);
-        leagueCoachNames.add(hired.name);
-      } else {
-        const fillName = `${KBO_TEAMS[tid].shortName} ${role} 신임`;
-        const ability = 74;
-        const hired: Coach = {
-          id: `coach-fill-${nextSeasonNum}-${tid}-${role}`,
-          teamId: tid,
-          role,
-          name: fillName,
-          ability,
-          contractYears: 2,
-          annualSalaryBillion: role === '감독' ? 3.0 : EXTENDED_COACH_ROLES.includes(role) ? 0.6 : 1.0,
-          signingBonusBillion: role === '감독' ? 0.5 : EXTENDED_COACH_ROLES.includes(role) ? 0.1 : 0.2,
-          totalBillion: role === '감독' ? 6.5 : EXTENDED_COACH_ROLES.includes(role) ? 1.3 : 2.2,
-          confirmed: true,
-          isIncumbent: false,
-          isActingManager: false,
-          nationality: '한국',
-          roleSummary: COACH_ROLE_METADATA[role]?.duties ?? '',
-          subRatings: buildCoachSubRatings(role, ability, fillName),
-          careerNote: `${nextSeasonNum}시즌 ${KBO_TEAMS[tid].shortName} 내부 승격 선임`,
-        };
-        next.coaches[tid].push(hired);
-        leagueCoachNames.add(hired.name);
-      }
-    }
+  const expiredRoles = new Set<CoachRole>();
+  if (enterOffseasonFirst) {
+    for (const c of releaseExpiredCoachesInPlace(next, `${nextSeasonNum}-01-20`)) expiredRoles.add(c.role);
+  } else {
+    extendUnresolvedCoachContractsInPlace(next);
   }
+
+  // 우리 구단에서 방금 계약이 끝난 보직은 단장이 오프시즌에 직접 채운다 (개막까지 비면 자동 충원)
+  fillCoachVacanciesInPlace(next, activeTeams, nextSeasonNum, expiredRoles);
 
   // Deduplicate FA coaches list to prevent multi-season duplicate accumulation
   if (Array.isArray(next.faCoaches) && next.faCoaches.length > 0) {

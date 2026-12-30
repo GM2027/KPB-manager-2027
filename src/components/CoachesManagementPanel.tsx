@@ -37,6 +37,7 @@ import {
 } from '../engine/franchiseSystems';
 import {
   canRenewCoachContract,
+  getExpiringCoaches,
   CoachContractTerms,
   CoachOfferKind,
   getCoachContractDemand,
@@ -560,11 +561,22 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
           )}
         </div>
 
+        {getExpiringCoaches(career).length > 0 && !(career.phase === 'OFFSEASON' && career.offseasonRolledOverSeason === career.season) && (
+          <p className="px-3 py-2 rounded border border-amber-500/50 bg-amber-500/10 text-xs text-amber-900 dark:text-amber-200">
+            올해로 계약이 끝나는 코치: <strong>{getExpiringCoaches(career).map((c) => `${c.name}(${c.role})`).join(', ')}</strong>. 다음 시즌으로 넘어가기 전에 재계약하지 않으면 FA로 나갑니다.
+          </p>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {COACH_ROLES.map((role) => {
             const coach = myCoaches.find((c) => c.role === role);
             const meta = COACH_ROLE_METADATA[role];
             if (!coach) {
+              // 이번 오프시즌에 계약이 끝나 나간 코치가 아직 FA 시장에 있으면 바로 다시 영입
+              const left = (career.coachMoves ?? []).find(
+                (m) => m.season === career.season && m.role === role && m.fromTeamId === myTeam && m.kind === '계약 종료'
+              );
+              const leftCoach = left && getAvailableFaCoaches(career).find((c) => c.name === left.coachName && c.role === role);
               return (
                 <div
                   key={role}
@@ -586,6 +598,15 @@ export const CoachesManagementPanel: React.FC<CoachesManagementPanelProps> = ({
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>{role} 후보 보기 (능력치 순)</span>
                   </button>
+                  {leftCoach && (
+                    <button
+                      type="button"
+                      onClick={() => openHireModal(leftCoach)}
+                      className="w-full py-1.5 rounded border border-emerald-500/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-bold"
+                    >
+                      계약 만료된 {leftCoach.name} 다시 영입
+                    </button>
+                  )}
                 </div>
               );
             }

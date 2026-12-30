@@ -10,6 +10,7 @@ import { verifyPlayerIncentiveConditionAchieved } from './longTermContractEngine
 import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { isBattingFocus, isStuffFocus, isTrainingFocusMatched } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
+import { announceExpiringCoachesInPlace } from './coachMarketEngine';
 import { processInSeasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
 import { syncVirtualForeignTeamPortraitsInPlace } from '../data/virtualForeignTeamPortraits';
@@ -4576,6 +4577,7 @@ function simulateRegularGames(
     // 정규시즌 종료 시점: 당해 연도(2027, 2028, 2029...) 전 선수 KBO 1군 공식 성적을 연도별 기록에 자동 보존
     archiveCareerSeasonStatsToHistoricalInPlace(next, next.season);
     next.phase = 'POSTSEASON';
+    announceExpiringCoachesInPlace(next, seriesDate);
     next.postseason = {
       active: true,
       currentRound: 'WILDCARD',

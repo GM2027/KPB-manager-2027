@@ -23,6 +23,7 @@ import {
   UserMinus,
   Users,
 } from 'lucide-react';
+import { COACH_ROLES } from '../data/coachesData';
 import { getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
 import {
   evaluateRetiredNumberReview,
@@ -1193,6 +1194,11 @@ export const OffseasonFlowPanel: React.FC<OffseasonFlowPanelProps> = ({
                 <p className="text-slate-500 mt-1">
                   감독과 투수·타격·배터리·수비 코치의 유임, 경질, FA 코치 신규 영입을 결정합니다.
                 </p>
+                {COACH_ROLES.some((r) => !myCoaches.some((c) => c.role === r)) && (
+                  <p className="mt-1 font-bold text-amber-700 dark:text-amber-300">
+                    공석: {COACH_ROLES.filter((r) => !myCoaches.some((c) => c.role === r)).join(', ')} (감독 외에는 개막까지 비워 두면 FA 코치가 합류합니다)
+                  </p>
+                )}
               </div>
               <button
                 type="button"
