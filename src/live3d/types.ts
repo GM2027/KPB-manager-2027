@@ -227,6 +227,7 @@ export type BroadcastEventType =
   | 'catch'
   | 'error'
   | 'gather'
+  | 'final_run'
   | 'throw'
   | 'score'
   | 'over_fence'

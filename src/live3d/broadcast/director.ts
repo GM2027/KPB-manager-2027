@@ -83,6 +83,8 @@ export function direct(s: PlaybackScript, g: GameSituation, o: DirectorOptions):
   const add = (r: Partial<ShotRequest> & Pick<ShotRequest, 't' | 'shot'>) =>
     out.push({ state: 'CUTAWAY', priority: 20, min: 1, cut: true, ...r, t: Math.max(0, r.t) });
   const tense = isTense(g);
+  // 주자 화면은 (홈 송구를 뺀) 마지막 송구가 끝난 뒤에만
+  const thrown = Math.max(-1, ...ev.filter((e) => e.type === 'throw' && e.base !== 4).map((e) => e.until ?? e.t + 1));
 
   for (const e of ev) {
     switch (e.type) {
@@ -134,24 +136,28 @@ export function direct(s: PlaybackScript, g: GameSituation, o: DirectorOptions):
       case 'error':
         if (tier === 2) {
           add({ t: e.t + 0.5, shot: 'fielder', state: 'FOLLOW', priority: 74, min: 0.9, follow: e.actorId });
-          add({ t: e.t + 1.5, shot: 'runner', state: 'FOLLOW', priority: 74, min: 1.2, follow: batter });
+          add({ t: Math.max(e.t + 1.5, thrown + 0.1), shot: 'runner', state: 'FOLLOW', priority: 74, min: 1.2, follow: batter });
         }
         break;
-      case 'gather':
-        // 외야수가 공을 잡으러 가는 동안 장타는 달리는 타자 주자
-        if (tier >= 1 && (e.base ?? 1) >= 2) add({ t: e.t - 1.9, shot: 'runner', state: 'FOLLOW', priority: 72, min: 1.4, follow: batter });
+      case 'final_run':
+        // 안타: 외야 송구가 모두 끝난 뒤 마지막에 한 번만 달리는 주자
+        if (tier >= 1) add({ t: e.t, shot: e.base === 4 ? 'plate' : 'runner', state: 'FOLLOW', priority: 78, min: 1.4, base: e.base === 4 ? 4 : undefined, follow: e.actorId });
         break;
       case 'throw': {
         if (tier < 1) break;
         const last = e.until ?? e.t + 1;
         if (e.detail === 'dp') add({ t: e.t - 0.1, shot: 'relay', state: 'FOLLOW', priority: 75, min: 1.2, follow: 'ball', cut: false });
-        else if (e.base === 4) add({ t: last - 1.15, shot: 'plate', state: 'FOLLOW', priority: 80, min: 1.8, base: 4 });
-        else if (e.detail === 'outfield' && tier === 2) add({ t: e.t, shot: 'relay', state: 'FOLLOW', priority: 73, min: 1, follow: 'ball', cut: false });
+        else {
+          // 외야 송구는 던지기 직전부터 넓은 화면으로, 홈 승부만 공이 도착할 즈음 홈으로
+          if (e.detail === 'outfield') add({ t: e.t - 0.4, shot: 'relay', state: 'FOLLOW', priority: 73, min: 1, follow: 'ball', pos: e.pos, cut: false });
+          if (e.base === 4) add({ t: last - (e.detail === 'outfield' ? 0.7 : 1.15), shot: 'plate', state: 'FOLLOW', priority: 80, min: 1.8, base: 4 });
+        }
         break;
       }
       case 'score':
         // 홈으로 들어오는 주자 (홈런은 아래 베이스 일주 연출에서)
-        if (tier >= 1 && s.summary.outcome !== 'hr') add({ t: e.t - 1.1, shot: 'plate', state: 'FOLLOW', priority: 78, min: 1.8, base: 4, follow: e.actorId });
+        // 안타 때는 final_run 이 맡고, 그 밖에는 송구를 끊지 않음 (송구보다 먼저 들어온 주자는 생략)
+        if (tier >= 1 && s.summary.outcome !== 'hr' && !first('final_run') && thrown + 0.1 <= e.t + 0.3) add({ t: Math.max(e.t - 1.1, thrown + 0.1), shot: 'plate', state: 'FOLLOW', priority: 78, min: 1.8, base: 4, follow: e.actorId });
         break;
 
       // ── 홈런: 비행 → 담장 통과 → 축포 → 베이스 일주 → 덕아웃 → 홈 ──

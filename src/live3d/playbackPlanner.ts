@@ -902,6 +902,9 @@ export function planPlayback({ prev: before, next, special }: PlanInput): Playba
       : play.isOut && outTimes.length > 0
         ? Math.max(...outTimes)
         : tC + result.flightT;
+  // 안타: 홈까지 오는 주자와 장타를 친 타자는 송구가 끝난 직후 도착하도록 속도를 맞춤 (앞 주자부터 차례로)
+  const scorers = fates.filter((f) => f.end === 4).sort((a, b) => b.start - a.start);
+  const finish: { id: string; base: number; t: number }[] = [];
   for (const f of fates) {
     const id = `O:${f.person.id}`;
     const speed = bb.outcome === 'hr' ? TROT_SPEED : RUN_SPEED;
@@ -963,11 +966,27 @@ export function planPlayback({ prev: before, next, special }: PlanInput): Playba
         tl.move(id, toward, b, runStart + 1.2, runStart + 2.2, 'run', 'idle');
         continue;
       }
+      const late = result.throwEnd === undefined ? null : f.end === 4 ? result.throwEnd + 0.9 + scorers.indexOf(f) * 0.9 : f.start === 0 && f.end > 1 ? result.throwEnd + 1 : null;
+      const natural = start + ((f.end - f.start) * dist2D(HOME_PLATE, FIRST_BASE)) / speed;
       const arr = runBases(tl, id, f.start, f.end, start, speed, {
+        arriveBy: late !== null && natural < late ? late : undefined,
         slideAtEnd: f.end === 4 && result.throwHome,
         from: f.start === 0 ? batterFrom : undefined,
         endClip: f.end === 4 ? (bb.outcome === 'hr' ? 'celebrate' : 'idle') : 'idle',
       });
+      if (result.throwEnd !== undefined && (f.start === 0 || f.end === 4)) {
+        let last = arr;
+        const back = Math.max(result.throwEnd + 0.25, arr + 1.4);
+        if (f.start === 0 && f.end === 1 && back - result.throwEnd < 1.2) {
+          // 단타: 1루를 돌아 2루를 노리다가, 송구가 들어온 뒤 1루로 뛰어 돌아옴
+          // (베이스 라인 옆에 선 1루수와 겹치지 않게 안쪽으로)
+          const turn = add(lerp3(FIRST_BASE, basePosition(2), 0.17), [-1.6, 0, 1.6]);
+          tl.move(id, FIRST_BASE, turn, arr, arr + 1.2, 'run', 'lead', basePosition(2));
+          last = back + 1.5;
+          tl.move(id, turn, FIRST_BASE, back, last, 'run', 'idle');
+        }
+        if (last >= result.throwEnd + 0.5) finish.push({ id, base: f.end, t: last });
+      }
       // 공이 함께 온 베이스만 세이프를 알림
       if (!isHr && tl.events.some((e) => e.type === 'throw' && e.base === f.end && e.until !== undefined && Math.abs(e.until - arr) < 1.3)) plays.push({ base: f.end, t: arr, out: false });
       if (!isHr && (f.end === 4 || (f.start === 0 && !play.isOut))) revealT = Math.max(revealT, arr);
@@ -980,6 +999,10 @@ export function planPlayback({ prev: before, next, special }: PlanInput): Playba
       endT = Math.max(endT, arr);
     }
   }
+
+  // 마지막 주자 장면은 하나만: 홈으로 들어오는 주자 → 없으면 타자 주자
+  const hero = finish.sort((a, b) => b.base - a.base || a.t - b.t)[0];
+  if (hero && result.throwEnd !== undefined) tl.mark(result.throwEnd + 0.12, 'final_run', { actorId: hero.id, base: hero.base, until: hero.t });
 
   umpiresInPlay(tl, bb, tC, result, plays);
 
@@ -1099,6 +1122,8 @@ interface BattedResult {
   caughtInAir: boolean;
   overFence: boolean;
   throwHome: boolean;
+  /** 안타: 외야 송구가 도착하는 시각 (그 뒤에 주자의 마지막 장면) */
+  throwEnd?: number;
   /** 베이스별 아웃 확정(공 도착) 시각 */
   outAtBase: Record<number, number>;
 }
@@ -1395,6 +1420,7 @@ function planBattedBall(tl: Timeline, ctx: Ctx, bb: LiveBattedBall, contact: Vec
   tl.sound(tC + T, 'cheer', 0.9);
   res.flightT = T;
   res.settleT = arr + 0.4;
+  if (bb.outcome !== 'error') res.throwEnd = arr;
   res.caughtInAir = false;
   return res;
 }

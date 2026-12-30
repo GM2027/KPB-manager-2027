@@ -62,7 +62,7 @@ export const GRASS_PRESETS: Record<string, GrassPreset> = {
     color: '#5f8142',
     infieldColor: '#678947',
     dirt: '#a87a57',
-    track: '#7d4a38',
+    track: '#7b4a3a',
   },
   // 대구: 홈에서 외야로 퍼지는 넓은 방사형
   samsung: {

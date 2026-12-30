@@ -225,4 +225,48 @@ assert.equal(directingTier({ rate: 1, autoCut: false, special: true }), 0);
   assert.deepEqual([...styles], ['slide_head'], '슬라이딩은 사용자 제공 헤드퍼스트 동작');
   ok('도루 헤드퍼스트 슬라이딩');
 }
+
+// 9) 안타: 외야 송구는 공·받는 베이스가 함께 보이는 넓은 화면, 달리는 주자는 송구가 끝난 뒤 마지막에만
+{
+  let throws = 0;
+  let finals = 0;
+  for (const { s, prev } of plays) {
+    const th = s.events.filter((e) => e.type === 'throw' && e.detail === 'outfield');
+    const reqs = direct(s, situationOf(prev), { rate: 1, autoCut: true, special: true });
+    if (/^hit[123]$/.test(s.summary.outcome)) {
+      const end = th.at(-1)?.until ?? 0;
+      const run = reqs.filter((r) => r.shot === 'runner' || r.shot === 'plate');
+      assert.ok(run.length <= 1, `주자 화면은 한 번 (${s.key})`);
+      for (const r of run) assert.ok(r.t >= end, `송구 중 주자 화면 (${s.key})`);
+      const hero = s.events.find((e) => e.type === 'final_run');
+      if (hero) {
+        finals++;
+        const k = s.actors.find((a) => a.actorId === hero.actorId)!.keys.filter((x) => x.pos);
+        assert.ok(k.some((x, i) => i > 0 && x.t > end + 0.4 && Math.hypot(x.pos![0] - k[i - 1].pos![0], x.pos![2] - k[i - 1].pos![2]) > 2), '송구 뒤에도 달리고 있음');
+      }
+    }
+    for (const e of th) {
+      throws++;
+      const last = e.base === 4 ? e.until! - 0.7 : e.until!;
+      for (let t = e.t; t < last; t += 0.1) {
+        const ball = sampleBall(s.ball, t)!;
+        for (const aspect of [0.8, 1.78]) {
+          const p = computeShot('relay', { ball, actor: null, batterX: 1, aspect, pos: e.pos });
+          const f = p.target.map((x, i) => x - p.pos[i]);
+          const yaw = (v: number[]) => Math.atan2(v[0], -v[2]);
+          const pitch = (v: number[]) => Math.atan2(v[1], Math.hypot(v[0], v[2]));
+          // 좁은 세로 화면은 공만은 항상 화면 안에
+          for (const q of aspect < 1 ? [ball] : [ball, e.pos!]) {
+            const v = q.map((x, i) => x - p.pos[i]);
+            const half = ((p.fov / 2) * Math.PI) / 180;
+            assert.ok(Math.abs(pitch(v) - pitch(f)) < half && Math.abs(yaw(v) - yaw(f)) < Math.atan(Math.tan(half) * aspect) + 0.03, `송구 화면 밖 (${s.key} t=${t.toFixed(1)} ${aspect})`);
+          }
+          assert.ok(p.fov >= 22, '너무 가까운 송구 화면');
+        }
+      }
+    }
+  }
+  assert.ok(throws > 40 && finals > 15, `${throws} ${finals}`);
+  ok(`외야 송구 ${throws}회 넓은 화면 · 마지막 주자 ${finals}회`);
+}
 console.log('broadcastCamera20261229: PASSED');

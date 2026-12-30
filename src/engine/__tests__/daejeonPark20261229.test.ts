@@ -68,6 +68,8 @@ for (const lod of [0, 1, 2]) {
     }
   });
   assert.equal(led, 1, '전광판 화면 하나');
+  // 사진 배치: 전광판·조명탑 광고 · 구장 이름 · 구단 글씨 · 축포 조형물 · 잔디 위 깔개 광고
+  for (const n of ['DJ_panels', 'DJ_parkname', 'DJ_script', 'DJ_spark0', 'DJ_ground_ad']) assert.ok(park.getObjectByName(n), n);
   assert.ok(lod === 2 ? seats === 0 : seats > 14000 && seats < 21000, `좌석 ${seats}`);
   assert.ok(tri < 120000, `삼각형 ${tri}`);
 }

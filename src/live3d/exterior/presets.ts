@@ -125,13 +125,16 @@ export const EXTERIOR_PRESETS: Record<string, ExteriorPreset> = {
   hanwha: {
     grid: 8,
     zones: [
-      { kind: 'mixed', from: -88, to: -10, r0: 220, r1: 640, density: 0.92, h: [9, 40] },
+      // 왼쪽 너머 아파트 단지, 가운데는 낮은 동네와 보문산 쪽 산
+      { kind: 'mixed', from: -88, to: -10, r0: 220, r1: 370, density: 0.92, h: [8, 22] },
+      { kind: 'apt', from: -84, to: -26, r0: 390, r1: 700, density: 0.95, h: [48, 74] },
       { kind: 'low', from: -10, to: 48, r0: 230, r1: 640, density: 0.92, h: [7, 15] },
       { kind: 'mixed', from: 48, to: 140, r0: 220, r1: 640, density: 0.9, h: [9, 44] },
       { kind: 'apt', from: 160, to: 272, r0: 230, r1: 620, density: 0.92, h: [40, 66] },
     ],
     hills: [
-      { from: -30, to: 70, r0: 620, r1: 1050, height: 170 },
+      { from: -14, to: 26, r0: 620, r1: 1040, height: 205 },
+      { from: 30, to: 74, r0: 760, r1: 1100, height: 70 },
       { from: 110, to: 190, r0: 470, r1: 850, height: 130 },
     ],
     landmarks: [
@@ -141,7 +144,7 @@ export const EXTERIOR_PRESETS: Record<string, ExteriorPreset> = {
     ],
     roads: [line(8, 219, 700, 700, 'road', 24), line(98, 219, 700, 700, 'road', 22), line(-82, 219, 700, 700, 'road', 20), line(188, 218, 600, 600, 'road', 20)],
     trees: { count: 2600, mix: { pine: 0.2, zelkova: 0.55, ginkgo: 0.25 } },
-    clear: [113, 111, 108, 105, 117, 121, 119, 109, 98, 91, 97, 101, 101, 100, 95, 91, 98, 107, 121, 124, 122, 110, 110, 110],
+    clear: [118, 118, 118, 112, 117, 121, 119, 109, 98, 91, 97, 101, 101, 100, 95, 91, 98, 107, 121, 124, 122, 122, 122, 118],
   },
   // 산지 · 녹지 · 도시 외곽 아파트
   samsung: {

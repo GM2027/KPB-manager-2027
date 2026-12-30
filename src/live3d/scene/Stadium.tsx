@@ -97,6 +97,28 @@ function fieldMask(dims: FieldDimensions, maxPx: number): { tex: THREE.CanvasTex
   ctx.fillStyle = '#00ff00';
   ctx.fill();
 
+  // 1-2) 파울 지역 트랙: 관중석 벽을 따라 흙, 파울라인 바깥으로는 폴 쪽으로 좁아지는 잔디 띠
+  if (dims.foulTrack) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let phi = 45; phi <= 315; phi += 1) {
+      const p = polarToField(phi, boundaryRadius(dims, phi > 180 ? phi - 360 : phi) + 2);
+      ctx.lineTo(p[0], p[2]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    const at = (side: number, s: number, w: number): [number, number] => [side * (s + w) * Math.SQRT1_2, (w - s) * Math.SQRT1_2];
+    const [r, l] = [dims.rightM - 4.6, dims.leftM - 4.6];
+    ctx.fillStyle = GRASS;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (const [s, w] of [[r, -0.2], [r, 1.2], [58, 5], [30, 7.2], [6, 9]]) ctx.lineTo(...at(1, s, w));
+    ctx.quadraticCurveTo(0, 19.5, ...at(-1, 6, 9));
+    for (const [s, w] of [[30, 7.2], [58, 5], [l, 1.2], [l, -0.2]]) ctx.lineTo(...at(-1, s, w));
+    ctx.closePath();
+    ctx.fill();
+  }
+
   // 2) 내야 흙 (투수판 중심 반경 28.96m 호, 파울라인과 만나는 지점까지)
   const R = 28.96;
   const M = MOUND_DISTANCE_M;

@@ -120,7 +120,27 @@ export function computeShot(shot: CameraShot, ctx: RigContext): ShotSpec {
       return { pos: [t[0] * 0.3, 17 - 5 * up, 16], target: t, fov: (27 + 9 * up) * wide };
     }
     case 'relay': {
-      // 송구 흐름 (병살: 2루 → 1루 · 외야 송구 → 베이스)
+      // 외야 송구: 공과 받는 베이스가 처음부터 끝까지 한 화면에 (둘 사이가 벌어진 만큼 넓게)
+      if (ctx.pos) {
+        const b = ball ?? ctx.pos;
+        const c = ctx.pos;
+        const pos: Vec3 = [(b[0] + c[0]) * 0.1, 18, 20];
+        const ang = (p: Vec3): [number, number] => [Math.atan2(p[0] - pos[0], pos[2] - p[2]), Math.atan2(p[1] - pos[1], Math.hypot(p[0] - pos[0], p[2] - pos[2]))];
+        const [a1, e1] = ang(b);
+        const [a2, e2] = ang([c[0], 1, c[2]]);
+        // 둘을 다 담기에 너무 좁은 세로 화면에서는 공을 먼저 담고, 공이 다가오면 베이스도 들어옴
+        const reach = Math.max(0.05, Math.atan(Math.tan(33 * D2R) * aspect) - 0.08);
+        const mid = (a1 + a2) / 2;
+        const az = Math.min(a1 + reach, Math.max(a1 - reach, mid));
+        const el = (e1 + e2) / 2;
+        // 세로 화면은 좌우가 좁으므로 가로로 벌어진 각도를 세로 화각으로 바꿔 비교
+        const across = (2 * Math.atan(Math.tan(Math.abs(a1 - a2) / 2 + 0.07) / aspect)) / D2R;
+        const spread = Math.max(Math.abs(e1 - e2) / D2R + 11, across);
+        const d = 70;
+        const target: Vec3 = [pos[0] + Math.sin(az) * Math.cos(el) * d, pos[1] + Math.sin(el) * d, pos[2] - Math.cos(az) * Math.cos(el) * d];
+        return { pos, target, fov: Math.min(66, Math.max(22 * Math.min(1.3, wide), spread)) };
+      }
+      // 병살 송구 흐름 (2루 → 1루)
       const t: Vec3 = ball ? [ball[0] * 0.9, 1.2, ball[2] * 0.92 - 1] : [6, 1, -26];
       const pos: Vec3 = [t[0] * 0.3, 12, 11];
       return { pos, target: t, fov: fovFor(15 * wide, dist(pos, t)) };
@@ -129,16 +149,16 @@ export function computeShot(shot: CameraShot, ctx: RigContext): ShotSpec {
       const t: Vec3 = ball ?? ctx.pos ?? [0, 2, -60];
       const pos: Vec3 = [t[0] * 0.12, 14 + t[1] * 0.25, 16];
       const d = dist(pos, t);
-      // 자동 줌: 빠른 타구는 넓게, 느려지고 멀어질수록 당김
-      const h = 15 + Math.min(14, (ctx.ballSpeed ?? 25) * 0.3);
-      return { pos, target: [t[0], t[1] * 0.85, t[2]], fov: Math.min(34, Math.max(11, fovFor(h, d))) * wide };
+      // 자동 줌: 빠른 타구는 넓게, 느려지면 조금만 당김 (공을 줍는 외야수 둘레가 넉넉히 보이게)
+      const h = 25 + Math.min(9, (ctx.ballSpeed ?? 25) * 0.25);
+      return { pos, target: [t[0], t[1] * 0.85, t[2]], fov: Math.min(34, Math.max(16, fovFor(h, d))) * wide };
     }
     case 'landing': {
       // 낙하지점·담장: 공과 그 아래 야수를 한 화면에
       const p = ctx.pos ?? ball ?? [0, 2, -100];
       const t: Vec3 = ball ? [mix(p[0], ball[0], 0.35), Math.max(1.5, mix(p[1], ball[1], 0.35)), mix(p[2], ball[2], 0.35)] : [p[0], Math.max(1.5, p[1]), p[2]];
       const pos: Vec3 = [p[0] * 0.3, 11, p[2] * 0.3];
-      const h = 9 + (ball ? Math.min(16, Math.abs(ball[1] - t[1]) * 1.6) : 0);
+      const h = 14 + (ball ? Math.min(16, Math.abs(ball[1] - t[1]) * 1.6) : 0);
       return { pos, target: t, fov: Math.min(40, fovFor(h * wide, dist(pos, t))) };
     }
     case 'homerun': {

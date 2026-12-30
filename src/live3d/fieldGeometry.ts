@@ -40,6 +40,8 @@ export interface FieldDimensions {
   wallM?: readonly number[];
   /** 우측 일부만 높은 담장: 이 각도부터 우측 폴까지 (표시 전용) */
   highWall?: { fromDeg: number; heightM: number };
+  /** 파울 지역 관중석 앞까지 이어지는 흙 트랙 (대전) — 표시 전용 */
+  foulTrack?: boolean;
   /** 홈플레이트 주변 흙 원 반경 (기본 3.96m) — 표시 전용 */
   homeDirtRadiusM?: number;
 }
@@ -58,6 +60,7 @@ export const HANWHA_BALLPARK_DIMENSIONS: FieldDimensions = {
   polygon: true,
   wallM: [99.3, 100.8, 102.9, 105.6, 109, 113.2, 114.9, 115.1, 115.9, 117.3, 119.3, 122, 118.7, 116.1, 114.2, 112.9, 112.2, 110.1, 105.7, 102.2, 99.3, 97, 95.3],
   highWall: { fromDeg: 25, heightM: 8 },
+  foulTrack: true,
 };
 
 /**
