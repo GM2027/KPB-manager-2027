@@ -9161,7 +9161,7 @@ export function processOffseasonOtherClubMlbPostings(
   const approvedDate = [requestedDate, `${seasonKey}-12-05`].sort()[0];
   const { announced, deadline } = getPostingNegotiationDates(approvedDate);
 
-  // AI 구단 포스팅: 구단별·리그 합산 모두 오프시즌 한도(기본 1명, 에디터에서 변경) 적용. 실패한 선수는 다음 해 11월부터 재도전 가능
+  // AI 구단 포스팅: 구단별로 오프시즌 한도(기본 1명, 에디터에서 변경) 적용, 리그 합산 한도는 없음. 실패한 선수는 다음 해 11월부터 재도전 가능
   const postingLimit = getMlbPostingSeasonLimit(next);
   const postedCountByTeam = new Map<TeamId, number>();
   const countTeamPosting = (tid: TeamId) => postedCountByTeam.set(tid, (postedCountByTeam.get(tid) ?? 0) + 1);
@@ -9220,10 +9220,7 @@ export function processOffseasonOtherClubMlbPostings(
   if (candidates.length === 0) return [];
 
   const postedPlayers: Player[] = [];
-  let aiPostingAttempts = 0;
-  for (const target of candidates.slice(0, 3 + postingLimit)) {
-    // 기본값은 실제 KBO처럼 AI 구단 전체 합산 시즌당 최대 1회(성사·결렬 포함)만 MLB 포스팅 도전
-    if (aiPostingAttempts >= postingLimit) break;
+  for (const target of candidates) {
     const fromTeamId = target.teamId;
     if (isTeamPostingFull(fromTeamId)) continue;
     const ageAdj = target.age <= 27 ? 2 : target.age >= 30 ? -1 : 0;
@@ -9238,7 +9235,6 @@ export function processOffseasonOtherClubMlbPostings(
         ? 0.58
         : 0.38;
     if (rng.next() > postProb) continue;
-    aiPostingAttempts += 1;
     countTeamPosting(fromTeamId);
     target.postedThisYear = true;
     target.mlbPostingAttempted = true;

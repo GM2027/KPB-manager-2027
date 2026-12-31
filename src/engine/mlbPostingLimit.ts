@@ -1,4 +1,4 @@
-/** 한 시즌 MLB 포스팅 인원 한도 (에디터 [게임 설정]에서 변경) */
+/** 구단별 한 시즌 MLB 포스팅 인원 한도 (에디터 [게임 설정]에서 변경 · 해외 FA 진출은 한도 없음) */
 export const DEFAULT_MLB_POSTINGS_PER_SEASON = 1;
 export const MAX_MLB_POSTINGS_PER_SEASON = 10;
 

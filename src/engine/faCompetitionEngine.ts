@@ -1636,7 +1636,7 @@ export function syncFaCompetitionMarketInPlace(
     evaluateAiClubBidsForPlayerInPlace(career, state, neg, p, rankByTeam, dateStr, rng, passCtx);
   }
 
-  // 해외 FA MLB 스카우팅 평가 패스 (최근 3시즌 성적 순으로 FA 사이클당 1회만 판정 · 리그 전체 시즌당 기본 최대 1명, 89+ 초특급 시 최대 2명)
+  // 해외 FA MLB 스카우팅 평가 패스 (최근 3시즌 성적 순으로 FA 사이클당 1회만 판정 · 인원 제한 없음)
   const recordSeason = getMlbPostingCycleSeason(career);
   const recordScoreOf = new Map<string, number>();
   const mlbCandidates = faPlayers
@@ -1663,11 +1663,6 @@ export function syncFaCompetitionMarketInPlace(
     const neg = state.negotiations[p.id];
     if (!neg) continue;
     neg.mlbEvaluated = true;
-    const activeOrSignedMlbFaCount = Object.values(state.negotiations).filter(
-      (n) => n.mlbStatus === 'MLB제안접수' || n.mlbStatus === 'MLB진출확정'
-    ).length;
-    const maxLeagueMlbFaOffers = recordScoreOf.get(p.id)! >= 88 && p.age <= 30 ? 3 : 2;
-    if (activeOrSignedMlbFaCount >= maxLeagueMlbFaOffers) continue;
     const mlbRng = new SeededRng((career.season * 44111 + hashStr(p.id)) >>> 0);
     const mlbOffer = evaluateOverseasFaMlbOffer(career, p, dateStr, mlbRng);
     if (mlbOffer) {

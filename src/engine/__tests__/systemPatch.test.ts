@@ -2491,24 +2491,32 @@ function testMlbPostingSeasonLimitSetting() {
   assert.equal(evaluateMlbPostingReadiness(c.players[two.ids[2]], c).eligible, false);
   assert.throws(() => submitMlbPosting(c, two.ids[2]), /이적 한도\(2명\)/);
 
-  // AI 구단 합산 도전 횟수도 한도를 따름
+  // AI 구단도 구단별로 한도를 따르고, 리그 합산 한도는 없음
   const aiAttempts = (limit: number | undefined, seed: number) => {
     const { c: a } = setup(limit);
     for (const tid of ['KT', 'NC', 'KIA', '두산', '롯데', '삼성'] as const) {
-      const star = Object.values(a.players).find(
-        (p) => p.teamId === tid && p.category === '국내' && p.rosterTier === '1군' && !isMilitaryServing(p.militaryStatus)
-      )!;
-      Object.assign(star, { serviceYears: 7, age: 26, ability: 94, postedThisYear: false, mlbPostingAttempted: false });
-      setThreeSeasonRecord(star, a.season, '최상위');
-      star.contract.yearsRemaining = 3;
+      const stars = Object.values(a.players)
+        .filter((p) => p.teamId === tid && p.category === '국내' && p.rosterTier === '1군' && !isMilitaryServing(p.militaryStatus))
+        .slice(0, 4);
+      for (const star of stars) {
+        Object.assign(star, { serviceYears: 7, age: 26, ability: 94, postedThisYear: false, mlbPostingAttempted: false });
+        setThreeSeasonRecord(star, a.season, '최상위');
+        star.contract.yearsRemaining = 3;
+      }
     }
     const before = new Set(Object.values(a.players).filter((p) => p.mlbPostingAttempted).map((p) => p.id));
     processOffseasonOtherClubMlbPostings(a, new SeededRng(seed));
-    return Object.values(a.players).filter((p) => p.mlbPostingAttempted && !before.has(p.id)).length;
+    const perClub = new Map<string, number>();
+    for (const p of Object.values(a.players)) {
+      if (p.mlbPostingAttempted && !before.has(p.id)) perClub.set(p.teamId, (perClub.get(p.teamId) ?? 0) + 1);
+    }
+    return { total: [...perClub.values()].reduce((s, n) => s + n, 0), clubMax: Math.max(0, ...perClub.values()) };
   };
   const seeds = Array.from({ length: 12 }, (_, i) => i * 101 + 7);
-  assert.ok(Math.max(...seeds.map((x) => aiAttempts(undefined, x))) === 1);
-  const raised = seeds.map((x) => aiAttempts(3, x));
+  const normal = seeds.map((x) => aiAttempts(undefined, x));
+  assert.ok(normal.every((x) => x.clubMax === 1), '구단당 1명');
+  assert.ok(Math.max(...normal.map((x) => x.total)) >= 4, '여러 구단이 같은 해에 각각 포스팅');
+  const raised = seeds.map((x) => aiAttempts(3, x).clubMax);
   assert.ok(Math.max(...raised) > 1 && Math.max(...raised) <= 3);
 
   assert.deepEqual([undefined, 0, 2.7, 99, NaN].map(normalizeMlbPostingLimit), [1, 1, 2, 10, 1]);

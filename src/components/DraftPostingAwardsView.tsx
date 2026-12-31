@@ -474,7 +474,7 @@ export const DraftPostingAwardsView: React.FC<DraftPostingAwardsViewProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] opacity-85">
-                  구단별로 <strong>오프시즌 최대 {postingLimit}명</strong>까지 포스팅으로 해외에 보낼 수 있습니다. 협상 중이거나 계약한 선수만 한도에 들어갑니다.
+                  구단별로 <strong>오프시즌 최대 {postingLimit}명</strong>까지 포스팅으로 해외에 보낼 수 있습니다. 협상 중이거나 계약한 선수만 한도에 들어가며, 해외 FA 진출은 인원 제한이 없습니다.
                   {' '}계약에 실패한 선수는 우리 구단에 남고 <strong>다음 해 11월 1일부터</strong> 다시 신청할 수 있습니다.
                 </p>
               </div>

@@ -4816,10 +4816,10 @@ export const GameEditorView: React.FC<GameEditorViewProps> = ({
             <div className="space-y-1">
               <h3 className="text-sm font-black">한 시즌 APB 포스팅 한도</h3>
               <p className="text-slate-600 dark:text-slate-300">
-                한 오프시즌에 포스팅으로 해외에 보낼 수 있는 최대 인원입니다. 기본값은 구단당 1명입니다.
+                한 구단이 한 오프시즌에 포스팅으로 해외에 보낼 수 있는 최대 인원입니다. 기본값은 1명이며, 해외 FA 진출에는 인원 제한이 없습니다.
               </p>
               <p className="text-[11px] text-slate-500">
-                AI 구단은 모든 구단을 합쳐 이 인원까지 도전합니다. 7시즌 자격과 신청 기간(11/1~12/5)은 그대로입니다.
+                우리 구단과 AI 구단에 똑같이 구단별로 적용됩니다. 7시즌 자격과 신청 기간(11/1~12/5)은 그대로입니다.
                 {mode === 'PREGAME' ? ' 앞으로 시작하는 새 게임에 적용되며 창단 모드도 포함됩니다.' : ''}
               </p>
             </div>
