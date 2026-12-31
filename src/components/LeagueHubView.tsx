@@ -2079,7 +2079,7 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                   )}
                   {ev.compensationRuleLabel && (
                     <div className="text-[11px] font-mono-stats text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 rounded px-2.5 py-1.5">
-                      보상일수 적용 내역: {ev.compensationRuleLabel} (대표팀 엔트리 {ev.selectedPlayers.length}명 전원 가산)
+                      보상일수 적용 내역: {ev.compensationRuleLabel} (국내 구단 소속 대표 {ev.selectedPlayers.length}명 전원 가산)
                     </div>
                   )}
                   {(() => {
@@ -2098,16 +2098,29 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                     for (const sp of ev.selectedPlayers) {
                       grouped.get(inferGroup(sp))!.push(sp);
                     }
+                    const overseasAll = getNationalOverseasMembers(ev);
+                    // 정원 외로 합류하던 예전 대회의 해외파만 따로 한 줄로 표시
+                    const overseasExtra = overseasAll.filter((o) => !o.rosterGroup);
+                    const overseasChip = (o: (typeof overseasAll)[number]) => (
+                      <span
+                        key={`${o.name}-${o.clubName}`}
+                        className="px-2 py-0.5 rounded text-[11px] border border-sky-400 dark:border-sky-700 text-sky-800 dark:text-sky-200"
+                      >
+                        {o.name} ({[o.clubName, o.league && !o.clubName.includes(o.league) ? o.league : '', o.position, o.isWildcard ? 'WC' : ''].filter(Boolean).join('·')})
+                      </span>
+                    );
                     return (
                       <div className="space-y-2 pt-1">
                         {groupOrder.map((g) => {
                           const list = grouped.get(g) ?? [];
-                          if (list.length === 0) return null;
+                          const abroad = overseasAll.filter((o) => o.rosterGroup === g);
+                          if (list.length + abroad.length === 0) return null;
                           return (
                             <div key={g} className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[10px] font-extrabold text-slate-600 dark:text-slate-300 bg-slate-200/70 dark:bg-slate-800 px-2 py-0.5 rounded w-[74px] text-center shrink-0">
-                                {g} ({list.length})
+                                {g} ({list.length + abroad.length})
                               </span>
+                              {abroad.map(overseasChip)}
                               {list.map((sp) => (
                                 <button
                                   key={sp.playerId}
@@ -2126,19 +2139,12 @@ export const LeagueHubView: React.FC<LeagueHubViewProps> = ({
                             </div>
                           );
                         })}
-                        {getNationalOverseasMembers(ev).length > 0 && (
+                        {overseasExtra.length > 0 && (
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-[10px] font-extrabold text-sky-800 dark:text-sky-200 bg-sky-500/15 px-2 py-0.5 rounded w-[74px] text-center shrink-0">
-                              해외파 ({getNationalOverseasMembers(ev).length})
+                              해외파 ({overseasExtra.length})
                             </span>
-                            {getNationalOverseasMembers(ev).map((o) => (
-                              <span
-                                key={o.name}
-                                className="px-2 py-0.5 rounded text-[11px] border border-sky-400 dark:border-sky-700 text-sky-800 dark:text-sky-200"
-                              >
-                                {o.name} ({[o.clubName, o.league && !o.clubName.includes(o.league) ? o.league : '', o.position].filter(Boolean).join('·')})
-                              </span>
-                            ))}
+                            {overseasExtra.map(overseasChip)}
                           </div>
                         )}
                       </div>

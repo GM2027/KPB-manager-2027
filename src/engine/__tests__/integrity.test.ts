@@ -12258,6 +12258,12 @@ function runNationalTeamPositionalQuotaTests() {
     group: string
   ) => players.filter((p) => p.rosterGroup === group).length;
 
+  // 해외파도 정원 안에 포함되므로 국내 선수와 합쳐서 확인
+  const fullSquad = (ev: import('../../types/kbo').NationalTeamEvent) => [
+    ...ev.selectedPlayers.map((s) => ({ id: s.playerId, playerId: s.playerId as string | undefined, rosterGroup: s.rosterGroup, isWildcard: s.isWildcard })),
+    ...(ev.overseasPlayers ?? []).map((o) => ({ id: o.id, playerId: undefined as string | undefined, rosterGroup: o.rosterGroup, isWildcard: o.isWildcard })),
+  ];
+
   // (a) 2027 프리미어12: 28인 (선발 6 · 불펜 8 · 포수 2 · 내야 7 · 외야 5)
   const p12Career = createNewCareer({ teamId: 'LG', gmName: '국대검증', seed: 119001 });
   p12Career.season = 2027;
@@ -12265,13 +12271,13 @@ function runNationalTeamPositionalQuotaTests() {
   const afterP12 = runNationalTeamTournament(p12Career).nextCareer;
   const p12Ev = afterP12.nationalTeamEvents![0];
   assert.ok(p12Ev.tournamentName.includes('프리미어12'));
-  assert.equal(p12Ev.selectedPlayers.length, 28, 'Premier12 must select 28 players');
-  assert.equal(new Set(p12Ev.selectedPlayers.map((s) => s.playerId)).size, 28, 'No duplicate players in national team');
-  assert.equal(countGroup(p12Ev.selectedPlayers, '선발투수'), 6);
-  assert.equal(countGroup(p12Ev.selectedPlayers, '불펜투수'), 8);
-  assert.equal(countGroup(p12Ev.selectedPlayers, '포수'), 2);
-  assert.equal(countGroup(p12Ev.selectedPlayers, '내야수'), 7);
-  assert.equal(countGroup(p12Ev.selectedPlayers, '외야수'), 5);
+  assert.equal(fullSquad(p12Ev).length, 28, 'Premier12 must select 28 players');
+  assert.equal(new Set(fullSquad(p12Ev).map((s) => s.playerId ?? s.id)).size, 28, 'No duplicate players in national team');
+  assert.equal(countGroup(fullSquad(p12Ev), '선발투수'), 6);
+  assert.equal(countGroup(fullSquad(p12Ev), '불펜투수'), 8);
+  assert.equal(countGroup(fullSquad(p12Ev), '포수'), 2);
+  assert.equal(countGroup(fullSquad(p12Ev), '내야수'), 7);
+  assert.equal(countGroup(fullSquad(p12Ev), '외야수'), 5);
   assert.ok((p12Ev.rosterBreakdownSummary ?? '').includes('총 28명'));
 
   // (b) 2028 올림픽: 24인 (선발 5 · 불펜 7 · 포수 2 · 내야 6 · 외야 4 · 와일드카드 <= 6명)
@@ -12281,14 +12287,14 @@ function runNationalTeamPositionalQuotaTests() {
   const afterOly = runNationalTeamTournament(olyCareer).nextCareer;
   const olyEv = afterOly.nationalTeamEvents![0];
   assert.ok(olyEv.tournamentName.includes('올림픽'));
-  assert.equal(olyEv.selectedPlayers.length, 24, 'Olympics must select 24 players');
-  assert.equal(countGroup(olyEv.selectedPlayers, '선발투수'), 5);
-  assert.equal(countGroup(olyEv.selectedPlayers, '불펜투수'), 7);
-  assert.equal(countGroup(olyEv.selectedPlayers, '포수'), 2);
-  assert.equal(countGroup(olyEv.selectedPlayers, '내야수'), 6);
-  assert.equal(countGroup(olyEv.selectedPlayers, '외야수'), 4);
+  assert.equal(fullSquad(olyEv).length, 24, 'Olympics must select 24 players');
+  assert.equal(countGroup(fullSquad(olyEv), '선발투수'), 5);
+  assert.equal(countGroup(fullSquad(olyEv), '불펜투수'), 7);
+  assert.equal(countGroup(fullSquad(olyEv), '포수'), 2);
+  assert.equal(countGroup(fullSquad(olyEv), '내야수'), 6);
+  assert.equal(countGroup(fullSquad(olyEv), '외야수'), 4);
   assert.ok(
-    olyEv.selectedPlayers.filter((s) => s.isWildcard).length <= 6,
+    fullSquad(olyEv).filter((s) => s.isWildcard).length <= 6,
     'Olympics wildcard count must not exceed 6'
   );
 
@@ -12299,24 +12305,24 @@ function runNationalTeamPositionalQuotaTests() {
   const afterWbc = runNationalTeamTournament(wbcAgCareer).nextCareer;
   const wbcEv = afterWbc.nationalTeamEvents![0];
   assert.ok(wbcEv.tournamentName.includes('WBC'));
-  assert.equal(wbcEv.selectedPlayers.length, 30, 'WBC must select 30 players');
-  assert.equal(countGroup(wbcEv.selectedPlayers, '선발투수'), 6);
-  assert.equal(countGroup(wbcEv.selectedPlayers, '불펜투수'), 9);
-  assert.equal(countGroup(wbcEv.selectedPlayers, '포수'), 3);
-  assert.equal(countGroup(wbcEv.selectedPlayers, '내야수'), 7);
-  assert.equal(countGroup(wbcEv.selectedPlayers, '외야수'), 5);
+  assert.equal(fullSquad(wbcEv).length, 30, 'WBC must select 30 players');
+  assert.equal(countGroup(fullSquad(wbcEv), '선발투수'), 6);
+  assert.equal(countGroup(fullSquad(wbcEv), '불펜투수'), 9);
+  assert.equal(countGroup(fullSquad(wbcEv), '포수'), 3);
+  assert.equal(countGroup(fullSquad(wbcEv), '내야수'), 7);
+  assert.equal(countGroup(fullSquad(wbcEv), '외야수'), 5);
 
   const afterAg = runNationalTeamTournament(afterWbc).nextCareer;
   const agEv = afterAg.nationalTeamEvents![0];
   assert.ok(agEv.tournamentName.includes('아시안게임'));
-  assert.equal(agEv.selectedPlayers.length, 24, 'Asian Games must select 24 players');
-  assert.equal(countGroup(agEv.selectedPlayers, '선발투수'), 5);
-  assert.equal(countGroup(agEv.selectedPlayers, '불펜투수'), 7);
-  assert.equal(countGroup(agEv.selectedPlayers, '포수'), 2);
-  assert.equal(countGroup(agEv.selectedPlayers, '내야수'), 6);
-  assert.equal(countGroup(agEv.selectedPlayers, '외야수'), 4);
+  assert.equal(fullSquad(agEv).length, 24, 'Asian Games must select 24 players');
+  assert.equal(countGroup(fullSquad(agEv), '선발투수'), 5);
+  assert.equal(countGroup(fullSquad(agEv), '불펜투수'), 7);
+  assert.equal(countGroup(fullSquad(agEv), '포수'), 2);
+  assert.equal(countGroup(fullSquad(agEv), '내야수'), 6);
+  assert.equal(countGroup(fullSquad(agEv), '외야수'), 4);
   assert.ok(
-    agEv.selectedPlayers.filter((s) => s.isWildcard).length <= 3,
+    fullSquad(agEv).filter((s) => s.isWildcard).length <= 3,
     'Asian Games wildcard count must not exceed 3'
   );
 }

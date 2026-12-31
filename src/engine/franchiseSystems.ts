@@ -219,6 +219,7 @@ import {
   ManagerFiringRecord,
   MlbExportPlayerRecord,
   NationalTeamEvent,
+  OverseasPlayerRecord,
   NationalTeamRosterGroup,
   NewsArticle,
   OffseasonStep,
@@ -5349,6 +5350,27 @@ export function applyEarlyMilitaryExemptionDischargeInPlace(
   return true;
 }
 
+/** 해외파가 국가대표 후보가 되는 최소 능력치 */
+const NT_OVERSEAS_MIN_ABILITY = 74;
+
+/** 해외파를 국내 선수와 같은 기준으로 비교하기 위한 선발 후보 (선발 계산에만 쓰고 저장하지 않음) */
+function toOverseasNationalCandidate(op: OverseasPlayerRecord): Player {
+  return {
+    id: op.permanentId,
+    name: op.name,
+    teamId: `해외:${op.clubName}`,
+    category: '국내',
+    role: op.role,
+    position: op.position,
+    age: op.age,
+    ability: op.ability,
+    potential: op.potential,
+    form: 0,
+    rosterTier: op.league === 'MLB' || op.league === 'AAA' || op.league === 'NPB' ? '1군' : '2군',
+    militaryStatus: op.militaryStatus === '복무중' ? '복무 중' : op.militaryStatus,
+  } as unknown as Player;
+}
+
 export function executeNationalTeamTournament(
   next: CareerSave,
   rng: SeededRng,
@@ -5426,7 +5448,23 @@ export function executeNationalTeamTournament(
     ageCompliantFallbackPool.length >= rosterQuota.total
       ? ageCompliantFallbackPool
       : allEligibleDomestic;
-  const primaryPool = candidatePool.length >= rosterQuota.total ? candidatePool : broadDomesticPool;
+  // 해외파도 국내 선수와 함께 포지션별로 경쟁 (인원 제한 없음 · 부상/재활·방출 대기·군 복무 중 제외)
+  const overseasById = new Map(
+    (next.amateurAndOverseas?.overseasPlayers ?? [])
+      .filter(
+        (op) =>
+          op.status === '현역' &&
+          op.militaryStatus !== '복무중' &&
+          op.ability >= NT_OVERSEAS_MIN_ABILITY &&
+          (!spec.ageLimit || op.age <= spec.ageLimit || (isAsianGames && op.ability >= 80))
+      )
+      .map((op) => [op.permanentId, op] as const)
+  );
+  const overseasCandidates = [...overseasById.values()].map(toOverseasNationalCandidate);
+  const primaryPool = [
+    ...(candidatePool.length >= rosterQuota.total ? candidatePool : broadDomesticPool).filter((p) => !overseasById.has(p.id)),
+    ...overseasCandidates,
+  ];
 
   const selectionOptions = isAsianGames
     ? {
@@ -5455,14 +5493,19 @@ export function executeNationalTeamTournament(
     rosterQuota,
     selectionOptions
   );
-  const squad = pickedSlots.map((s) => s.player);
-  const unfulfilledSelectedCount = squad.filter((p) =>
-    isPriorityMilitaryExemptionCandidate(p)
+  const domesticSlots = pickedSlots.filter((s) => !overseasById.has(s.player.id));
+  const pickedOverseas = pickedSlots.flatMap((s) => {
+    const op = overseasById.get(s.player.id);
+    return op ? [{ op, slot: s }] : [];
+  });
+  const squad = domesticSlots.map((s) => s.player);
+  const unfulfilledSelectedCount = pickedSlots.filter((s) =>
+    isPriorityMilitaryExemptionCandidate(s.player)
   ).length;
 
   const countByGroup = (g: NationalTeamRosterGroup) =>
     pickedSlots.filter((s) => s.rosterGroup === g).length;
-  const rosterBreakdownSummary = `총 ${squad.length}명 — 선발 ${countByGroup('선발투수')} · 불펜 ${countByGroup('불펜투수')} · 포수 ${countByGroup('포수')} · 내야 ${countByGroup('내야수')} · 외야 ${countByGroup('외야수')}`;
+  const rosterBreakdownSummary = `총 ${pickedSlots.length}명 — 선발 ${countByGroup('선발투수')} · 불펜 ${countByGroup('불펜투수')} · 포수 ${countByGroup('포수')} · 내야 ${countByGroup('내야수')} · 외야 ${countByGroup('외야수')}`;
 
   const mySelected = squad.filter((p) => p.teamId === next.playerTeamId);
 
@@ -5489,23 +5532,6 @@ export function executeNationalTeamTournament(
     }
   }
 
-  // 해외파 한국인 선수 국가대표 합류 및 병역특례 연동 (#16)
-  const overseasPool = (next.amateurAndOverseas?.overseasPlayers ?? []).filter(
-    (op) =>
-      op.status === '현역' &&
-      op.ability >= 74 &&
-      (!spec.ageLimit || op.age <= spec.ageLimit)
-  );
-  const pickedOverseas = [...overseasPool]
-    .sort((a, b) => {
-      if (isMilitaryExemptionTournament) {
-        const aUnresolved = a.militaryStatus !== '군필' && a.militaryStatus !== '면제' ? 1 : 0;
-        const bUnresolved = b.militaryStatus !== '군필' && b.militaryStatus !== '면제' ? 1 : 0;
-        if (bUnresolved !== aUnresolved) return bUnresolved - aUnresolved;
-      }
-      return b.ability - a.ability;
-    })
-    .slice(0, 3);
   // 공식 주장이 대표팀 차출된 경우 임시 주장 자동 선임 (#15)
   for (const tid of getActiveTeamIds(next)) {
     syncActingCaptainInPlace(next, tid, true);
@@ -5521,7 +5547,7 @@ export function executeNationalTeamTournament(
   }
 
   const overseasText =
-    pickedOverseas.length > 0 ? ` · 해외파 합류: ${pickedOverseas.map((op) => `${op.name}(${op.clubName})`).join(', ')}` : '';
+    pickedOverseas.length > 0 ? ` · 해외파 합류: ${pickedOverseas.map(({ op }) => `${op.name}(${op.clubName})`).join(', ')}` : '';
 
   const ev: NationalTeamEvent = {
     id: `nt-${spec.key}`,
@@ -5529,7 +5555,7 @@ export function executeNationalTeamTournament(
     tournamentName: spec.tournamentName,
     date: spec.dateStr,
     isAutoCalledUp,
-    selectedPlayers: pickedSlots.map(({ player: p, rosterGroup, isWildcard, fromSangmu }) => ({
+    selectedPlayers: domesticSlots.map(({ player: p, rosterGroup, isWildcard, fromSangmu }) => ({
       playerId: p.id,
       playerName: p.name,
       teamId: p.teamId,
@@ -5541,16 +5567,18 @@ export function executeNationalTeamTournament(
     rosterBreakdownSummary,
     pending: true,
     resultRound: hasDuty ? dutyEndRound : undefined,
-    overseasPlayers: pickedOverseas.map((op) => ({
+    overseasPlayers: pickedOverseas.map(({ op, slot }) => ({
       id: op.permanentId,
       name: op.name,
       clubName: op.clubName,
       league: op.league,
       position: op.position,
+      rosterGroup: slot.rosterGroup,
+      isWildcard: slot.isWildcard || undefined,
     })),
     resultTitle: NATIONAL_RESULT_PENDING,
     mvpName: '',
-    summary: `[${spec.monthLabel} ${isAutoCalledUp ? '자동 차출' : '조기 소집'}] 대한민국 대표팀(${rosterBreakdownSummary})이 ${spec.tournamentName}에 소집됐습니다.${isMilitaryExemptionTournament ? ` (미필·병역 미해결 중심 ${unfulfilledSelectedCount}/${squad.length}명 선발)` : ''} 우리 구단 ${mySelected.length}명 차출${overseasText}${hasDuty ? ` · 소집 기간(${dutyEndRound - dutyStartRound}경기, R${dutyEndRound}까지) 정규시즌 출장 제외 후 자동 복귀` : ''} · 결과는 ${hasDuty ? '소집 기간이 끝나면' : '시즌 시상식이 끝난 뒤'} 발표됩니다.`,
+    summary: `[${spec.monthLabel} ${isAutoCalledUp ? '자동 차출' : '조기 소집'}] 대한민국 대표팀(${rosterBreakdownSummary})이 ${spec.tournamentName}에 소집됐습니다.${isMilitaryExemptionTournament ? ` (미필·병역 미해결 중심 ${unfulfilledSelectedCount}/${pickedSlots.length}명 선발)` : ''} 우리 구단 ${mySelected.length}명 차출${overseasText}${hasDuty ? ` · 소집 기간(${dutyEndRound - dutyStartRound}경기, R${dutyEndRound}까지) 정규시즌 출장 제외 후 자동 복귀` : ''} · 결과는 ${hasDuty ? '소집 기간이 끝나면' : '시즌 시상식이 끝난 뒤'} 발표됩니다.`,
   };
 
   next.nationalTeamEvents!.unshift(ev);
@@ -5581,6 +5609,17 @@ export function executeNationalTeamTournament(
 /** 결과 발표 전 대회의 표시 문구 */
 const NATIONAL_RESULT_PENDING = '대회 진행 중';
 
+/**
+ * 전 세계 정예가 나오는 대회의 성적 기준 (대표팀 평균 능력치가 baseline일 때의 확률).
+ * - WBC: 우승 10% · 준우승 14% · 4강 22% · 조별리그 탈락 54% (한국은 우승 없음, 최고 준우승)
+ * - 프리미어12: 우승 20% · 준우승 18% · 4강 24% · 조별리그 탈락 38%
+ * 평균 능력치 1당 ±4%p, 최대 ±maxShift 까지만 움직여 전력이 올라가도 우승이 당연해지지 않게 한다.
+ */
+const NT_WORLD_EVENT_ODDS = {
+  WBC: { baseline: 84, maxShift: 0.08, win: 0.9, runnerUp: 0.76, semi: 0.54 },
+  P12: { baseline: 84, maxShift: 0.1, win: 0.8, runnerUp: 0.62, semi: 0.38 },
+} as const;
+
 /** 소집된 대회 하나의 성적을 정하고 보상·병역 특례·뉴스를 적용 */
 function settleNationalTeamResultInPlace(next: CareerSave, ev: NationalTeamEvent, dateStr: string): void {
   ev.pending = undefined;
@@ -5590,9 +5629,20 @@ function settleNationalTeamResultInPlace(next: CareerSave, ev: NationalTeamEvent
   const squad = ev.selectedPlayers.map((x) => next.players[x.playerId]).filter((p): p is Player => Boolean(p));
   const rng = new SeededRng((next.rngState + ev.season * 97 + spec.triggerRound * 13) >>> 0);
 
-  const avgOvr = squad.length > 0 ? squad.reduce((s, p) => s + p.ability, 0) / squad.length : 80;
+  // 전력은 해외파까지 포함한 대표팀 전체 평균
+  const overseasSquad = (ev.overseasPlayers ?? []).flatMap((x) => {
+    const op = (next.amateurAndOverseas?.overseasPlayers ?? []).find((o) => o.permanentId === x.id);
+    return op ? [op] : [];
+  });
+  const teamAbilities = [...squad, ...overseasSquad].map((p) => p.ability);
+  const avgOvr = teamAbilities.length > 0 ? teamAbilities.reduce((s, v) => s + v, 0) / teamAbilities.length : 80;
   const baselineOvr = isAsianGames ? 74 : spec.grantsMilitaryExemptionOnMedal ? 76 : spec.ageLimit ? 75 : 80;
-  const scoreRoll = rng.next() + (avgOvr - baselineOvr) * 0.04;
+  const worldOdds = spec.key.endsWith('-WBC') ? NT_WORLD_EVENT_ODDS.WBC : spec.key.endsWith('-P12') ? NT_WORLD_EVENT_ODDS.P12 : null;
+  const scoreRoll =
+    rng.next() +
+    (worldOdds
+      ? Math.max(-worldOdds.maxShift, Math.min(worldOdds.maxShift, (avgOvr - worldOdds.baseline) * 0.04))
+      : (avgOvr - baselineOvr) * 0.04);
   let resultTitle: NationalTeamEvent['resultTitle'] = '4강 진출';
   if (spec.grantsMilitaryExemptionOnMedal) {
     // 올림픽: 금메달(우승) / 은메달(준우승) / 동메달 / 4강(4위) / 조별리그 탈락
@@ -5608,6 +5658,11 @@ function settleNationalTeamResultInPlace(next: CareerSave, ev: NationalTeamEvent
     else if (scoreRoll >= 0.1) resultTitle = '준우승';
     else if (scoreRoll >= 0.03) resultTitle = '4강 진출';
     else resultTitle = '조별리그 탈락';
+  } else if (worldOdds) {
+    if (scoreRoll >= worldOdds.win) resultTitle = '우승';
+    else if (scoreRoll >= worldOdds.runnerUp) resultTitle = '준우승';
+    else if (scoreRoll >= worldOdds.semi) resultTitle = '4강 진출';
+    else resultTitle = '조별리그 탈락';
   } else {
     if (scoreRoll >= 0.72) resultTitle = '우승';
     else if (scoreRoll >= 0.5) resultTitle = '준우승';
@@ -5615,7 +5670,10 @@ function settleNationalTeamResultInPlace(next: CareerSave, ev: NationalTeamEvent
     else resultTitle = '조별리그 탈락';
   }
 
-  const mvp = [...squad].sort((a, b) => b.ability + b.form - (a.ability + a.form))[0];
+  const mvp = [
+    ...squad.map((p) => ({ score: p.ability + p.form, label: `${p.name} (${KBO_TEAMS[p.teamId]?.shortName ?? p.teamId})` })),
+    ...overseasSquad.map((op) => ({ score: op.ability, label: `${op.name} (${op.clubName})` })),
+  ].sort((a, b) => b.score - a.score)[0];
   // 아시안게임: 금메달(우승) 시 병역 면제 / 올림픽: 동메달 이상(우승·준우승·동메달) 시 병역 면제
   const militaryExemptionGranted =
     (spec.grantsMilitaryExemptionOnGold && resultTitle === '우승') ||
@@ -5697,7 +5755,7 @@ function settleNationalTeamResultInPlace(next: CareerSave, ev: NationalTeamEvent
   }
 
   ev.resultTitle = resultTitle;
-  ev.mvpName = mvp ? `${mvp.name} (${KBO_TEAMS[mvp.teamId]?.shortName ?? mvp.teamId})` : '대표팀 주장';
+  ev.mvpName = mvp?.label ?? '대표팀 주장';
   ev.militaryExemptionGranted = militaryExemptionGranted;
   ev.compensationDaysAwarded = compInfo.days;
   ev.compensationRuleLabel = compInfo.ruleLabel;

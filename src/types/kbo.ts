@@ -3679,7 +3679,16 @@ export interface NationalTeamEvent {
   /** 이 라운드를 마치면 결과 발표 (없으면 시즌 뒤 대회 → 시상식 이후) */
   resultRound?: number;
   /** 대표팀에 합류한 해외파 */
-  overseasPlayers?: { id: string; name: string; clubName: string; league?: OverseasLeagueLevel; position?: Position }[];
+  overseasPlayers?: {
+    id: string;
+    name: string;
+    clubName: string;
+    league?: OverseasLeagueLevel;
+    position?: Position;
+    /** 정식 명단에서 맡은 포지션 그룹 (없으면 정원 외로 합류하던 예전 대회) */
+    rosterGroup?: NationalTeamRosterGroup;
+    isWildcard?: boolean;
+  }[];
   resultTitle: string; // '우승' | '준우승' | '동메달' | '4강 진출' | '조별리그 탈락'
   mvpName: string;
   summary: string;
