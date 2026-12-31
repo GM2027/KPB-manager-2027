@@ -2,14 +2,16 @@
  * 부상 말소 선수 완치 후 1군 자동 복귀 (사용자 구단)
  * - 부상 발생 이후(부상 중) 2군으로 말소된 사용자 구단 선수가 완치되면, 자동 진행 중에도 1군으로 복귀시킨다.
  *   (AI 구단은 reconcileAiFirstTeamRosterInPlace 가 이미 처리 · 사용자 구단만 누락되어 2군에 고착되던 문제)
- * - 판정: 말소 시점(lastDemotedRound) ≥ 부상 발생 시점(occurredRound) → 부상으로 인한 말소
+ * - 판정: 말소 시점(lastDemotedRound) ≥ 부상 발생 시점(occurredRound), 또는 1군 경기 중 발생한 부상 → 부상으로 인한 말소
+ *   (로스터 자동 정비·프리셋은 말소 시점을 남기지 않으므로 경기 부상 여부로 판정)
  *   → 완치 순간 recallAfterInjuryPending 표시 (기존 세이브의 부상 말소 선수에도 그대로 적용)
  * - KBO 규정 유지: 말소 후 10일(경기) 재등록 제한, 1군 등록 30명(9월 34명) · 출장 28명(9월 32명)
  *   등록 정원이 가득 찬 경우, 같은 역할 1군 비주전(선발 타순·선발 로테이션 제외) 중
  *   복귀 선수보다 능력치가 낮은 최저 선수 1명을 2군으로 내려 자리를 만든다 (부상 대체 선수 정리).
  * - 정규시즌에만 동작 (포스트시즌 30인 명단·오프시즌은 변경하지 않음)
  */
-import { CareerSave, InjuryReturnNotice, Player } from '../types/kbo';
+import { CareerSave, InjuryReturnNotice, InjuryStartingSlot, Player } from '../types/kbo';
+import { getActiveLineupPins } from './lineupPinEngine';
 import { canPlayerAppearInFirstTeam } from './developmentalEngine';
 import { freeGameDayActiveSlotInPlace, getGameDayActiveLimitForCareer, getKboFirstTeamLimits } from './expansionRules';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
@@ -18,6 +20,9 @@ import { isMilitaryServing } from './militaryEngine';
 
 /** KBO 1군 엔트리 말소 후 재등록 제한 (10일) */
 export const INJURY_RECALL_REREGISTER_GAMES = 10;
+
+/** 장기 부상 완치 후 단장 승인을 기다리는 경기일 수 (지나면 자동으로 완치·복귀 처리) */
+export const INJURY_ACTIVATION_WAIT_DAYS = 3;
 
 /** 확인하지 않은 부상 복귀 알림 최대 보관 수 */
 const MAX_INJURY_RETURN_NOTICES = 12;
@@ -108,8 +113,67 @@ function flagInjuryDemotedPlayerForRecallInPlace(career: CareerSave, p: Player):
   if (career.phase !== 'REGULAR_SEASON') return;
   if (p.teamId !== career.playerTeamId || p.rosterTier !== '2군' || !p.injury) return;
   const occurred = p.injury.occurredRound;
-  if (typeof p.lastDemotedRound !== 'number' || typeof occurred !== 'number') return;
-  if (p.lastDemotedRound >= occurred) p.recallAfterInjuryPending = true;
+  const demotedAfterInjury =
+    typeof p.lastDemotedRound === 'number' && typeof occurred === 'number' && p.lastDemotedRound >= occurred;
+  // 경기 부상(simulator.ts의 inj-r / inj-ig-r)은 1군 출전 선수에게만 생기므로, 지금 2군이면 부상 뒤에 내려간 것
+  const hurtInFirstTeamGame = /^inj-(ig-)?r\d+-/.test(p.injury.id ?? '');
+  if (demotedAfterInjury || hurtInFirstTeamGame) {
+    p.recallAfterInjuryPending = true;
+    p.recallStartingSlot = p.injury.startingSlot;
+  }
+}
+
+/**
+ * 1군에 복귀한 선수를 타순·로테이션·벤치·불펜에 배치한다.
+ * 다치기 전 주전이었고 지금 그 자리 선수보다 능력치가 낮지 않으면 주전으로 되돌린다 (고정한 선수는 밀어내지 않음).
+ */
+export function placeReturnedPlayerInPlace(career: CareerSave, p: Player, slot?: InjuryStartingSlot): void {
+  const team = career.teams[p.teamId];
+  if (!team) return;
+  team.lineupOrder = team.lineupOrder.filter((id) => id !== p.id);
+  team.benchOrder = team.benchOrder.filter((id) => id !== p.id);
+  team.rotationOrder = team.rotationOrder.filter((id) => id !== p.id);
+  team.bullpenOrder = team.bullpenOrder.filter((id) => id !== p.id);
+  if (p.role === '투수') {
+    if ((p.pitchRole === '선발' || slot?.kind === 'ROTATION') && team.rotationOrder.length < 5) {
+      p.pitchRole = '선발';
+      team.rotationOrder.push(p.id);
+      return;
+    }
+    const weakest = slot?.kind === 'ROTATION'
+      ? team.rotationOrder
+          .map((id, idx) => ({ idx, pl: career.players[id] }))
+          .filter((x) => x.pl && x.pl.ability <= p.ability)
+          .sort((a, b) => a.pl.ability - b.pl.ability)[0]
+      : undefined;
+    if (weakest) {
+      team.rotationOrder[weakest.idx] = p.id;
+      p.pitchRole = '선발';
+      if (weakest.pl.role === '투수') {
+        weakest.pl.pitchRole = '롱릴리프';
+        if (!team.bullpenOrder.includes(weakest.pl.id)) team.bullpenOrder.push(weakest.pl.id);
+      }
+      return;
+    }
+    team.bullpenOrder.push(p.id);
+    return;
+  }
+  if (slot?.kind === 'LINEUP' && slot.position) {
+    const pinned = new Set(getActiveLineupPins(career, p.teamId).map((x) => x.playerId));
+    const idx = team.lineupOrder.findIndex((id) => {
+      const x = career.players[id];
+      return x && !pinned.has(id) && (team.lineupPositions[id] ?? x.position) === slot.position && x.ability <= p.ability;
+    });
+    if (idx >= 0) {
+      const outId = team.lineupOrder[idx];
+      team.lineupOrder[idx] = p.id;
+      team.lineupPositions[p.id] = slot.position;
+      delete team.lineupPositions[outId];
+      if (!team.benchOrder.includes(outId)) team.benchOrder.push(outId);
+      return;
+    }
+  }
+  team.benchOrder.push(p.id);
 }
 
 function registeredLimit(career: CareerSave): number {
@@ -134,6 +198,7 @@ export function autoRecallHealedInjuryDemotedPlayersInPlace(career: CareerSave):
     // 이미 수동 콜업·이적·방출 등으로 상황이 바뀌었으면 대기 해제
     if (p.teamId !== teamId || p.rosterTier !== '2군') {
       p.recallAfterInjuryPending = undefined;
+      p.recallStartingSlot = undefined;
       continue;
     }
     if (p.injury) continue; // 재부상 → 완치 후 다시 판정
@@ -183,16 +248,8 @@ export function autoRecallHealedInjuryDemotedPlayersInPlace(career: CareerSave):
     p.recallAfterInjuryPending = undefined;
     freeGameDayActiveSlotInPlace(career, teamId, p.id, getGameDayActiveLimitForCareer(career));
     p.gameDayActive = true;
-    team.lineupOrder = team.lineupOrder.filter((id) => id !== p.id);
-    team.benchOrder = team.benchOrder.filter((id) => id !== p.id);
-    team.rotationOrder = team.rotationOrder.filter((id) => id !== p.id);
-    team.bullpenOrder = team.bullpenOrder.filter((id) => id !== p.id);
-    if (p.role === '투수') {
-      if (p.pitchRole === '선발' && team.rotationOrder.length < 5) team.rotationOrder.push(p.id);
-      else team.bullpenOrder.push(p.id);
-    } else {
-      team.benchOrder.push(p.id);
-    }
+    placeReturnedPlayerInPlace(career, p, p.recallStartingSlot);
+    p.recallStartingSlot = undefined;
     reconcileTeamLineupPositionsInPlace(career, teamId);
 
     recalled.push(p.name);

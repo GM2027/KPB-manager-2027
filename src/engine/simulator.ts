@@ -152,6 +152,7 @@ import { canPlayerAppearInFirstTeam } from './developmentalEngine';
 import { computeLeagueParityShift } from './leagueParityEngine';
 import {
   autoRecallHealedInjuryDemotedPlayersInPlace,
+  INJURY_ACTIVATION_WAIT_DAYS,
   markInjuryDemotedPlayerForRecallInPlace,
   trackInjuryMissedGameInPlace,
 } from './injuryRecallEngine';
@@ -2959,11 +2960,13 @@ function advanceDailyRecoveryAndInjuries(
       hydrateInjuryRehabStateInPlace(career, p);
       if (p.injury.daysRemaining <= 0) {
         const completedSnap = { ...p.injury };
-        // 사용자 구단의 21일+ 장기 부상(7단계 도달)은 단장 최종 1군 복귀 승인 대기 상태로 유지 (재활 위임 여부와 무관하게 최종 등록은 사용자 결정)
+        // 사용자 구단의 21일+ 장기 부상은 며칠간 단장 승인을 기다리고, 승인이 없으면 일반 부상처럼 자동 완치·복귀 처리
+        p.injury.activationWaitDays = (p.injury.activationWaitDays ?? 0) + 1;
         if (
           p.teamId === career.playerTeamId &&
           completedSnap.daysTotal >= 21 &&
-          p.rosterTier !== '1군'
+          p.rosterTier === '2군' &&
+          p.injury.activationWaitDays <= INJURY_ACTIVATION_WAIT_DAYS
         ) {
           p.injury.awaitingUserActivation = true;
           p.injury.rehabStage = 7;

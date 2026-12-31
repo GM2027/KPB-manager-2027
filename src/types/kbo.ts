@@ -535,6 +535,15 @@ export interface InjuryRecord {
   rehabGamesTarget?: number;
   /** 7단계(1군 복귀 가능) 도달 후 단장의 최종 1군 복귀 승인 대기 상태 */
   awaitingUserActivation?: boolean;
+  /** 승인 대기로 지나간 경기일 수 (INJURY_ACTIVATION_WAIT_DAYS가 지나면 자동 완치 처리) */
+  activationWaitDays?: number;
+  /** 다치기 전 사용자 구단에서 맡던 주전 자리 (완치 복귀 때 되돌리는 데 사용) */
+  startingSlot?: InjuryStartingSlot;
+}
+
+export interface InjuryStartingSlot {
+  kind: 'LINEUP' | 'ROTATION';
+  position?: Position;
 }
 
 export interface RookieProfile {
@@ -878,6 +887,8 @@ export interface Player {
   lastDemotedRound?: number;
   /** 부상 중 2군 말소 → 완치 후 1군 자동 복귀 대기 (사용자 구단 · 재등록 제한 경과 시 복귀) */
   recallAfterInjuryPending?: boolean;
+  /** 자동 복귀 대기 중 유지하는 부상 전 주전 자리 */
+  recallStartingSlot?: InjuryStartingSlot;
   /** 가장 최근 부상 완치 시점의 팀 경기 수 (복귀 직후 출전 불만·미등판 불만 유예) */
   lastInjuryRecoveredRound?: number;
   /** 실측 구종 사용률을 이미 반영한 투수 (1회만 적용) */

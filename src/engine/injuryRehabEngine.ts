@@ -12,7 +12,7 @@ import { getCareerCurrentIsoDate } from './ageEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { addDaysToIsoDate } from './faCompensationEngine';
 import { restoreHealedPlayerGameDayActiveInPlace } from './expansionRules';
-import { markInjuryDemotedPlayerForRecallInPlace } from './injuryRecallEngine';
+import { markInjuryDemotedPlayerForRecallInPlace, placeReturnedPlayerInPlace } from './injuryRecallEngine';
 
 export const REHAB_STAGES: Array<{ stage: RehabStageNumber; label: RehabStageLabel; minPct: number; shortLabel: string }> = [
   { stage: 1, label: '1. 부상 진단', minPct: 0, shortLabel: '진단' },
@@ -72,6 +72,15 @@ export function hydrateInjuryRehabStateInPlace(career: CareerSave, player: Playe
   if (!inj.bodyPart) {
     inj.bodyPart = inferInjuryBodyPart(inj.description);
   }
+  // 부상 당일: 사용자 구단에서 맡고 있던 주전 자리 기억
+  if (inj.startingSlot === undefined && rem === total && player.teamId === career.playerTeamId && player.rosterTier === '1군') {
+    const team = career.teams?.[player.teamId];
+    if (team?.lineupOrder.includes(player.id)) {
+      inj.startingSlot = { kind: 'LINEUP', position: team.lineupPositions?.[player.id] ?? player.position };
+    } else if (team?.rotationOrder.includes(player.id)) {
+      inj.startingSlot = { kind: 'ROTATION' };
+    }
+  }
   if (inj.rehabGamesTarget === undefined) {
     inj.rehabGamesTarget =
       inj.daysTotal >= 45 ? 5 : inj.daysTotal >= 21 ? 3 : inj.daysTotal >= 10 ? 1 : 0;
@@ -123,7 +132,7 @@ export function hydrateInjuryRehabStateInPlace(career: CareerSave, player: Playe
   if (stage === 7) {
     inj.medicalClearance = '완전회복';
     inj.medicalOpinion = `[메디컬 완치 판정] ${inj.bodyPart} 부위 조직 회복 완료 (재발 위험 ${inj.reinjuryRiskPct}%). 1군 복귀 가능.`;
-    inj.coachOpinion = `[코치진 실전 평가] 2군 재활 경기(${inj.rehabGamesPlayed}/${inj.rehabGamesTarget}G) 및 팀 훈련 정상 소화. 단장 최종 등록 승인 대기.`;
+    inj.coachOpinion = `[코치진 실전 평가] 2군 재활 경기(${inj.rehabGamesPlayed}/${inj.rehabGamesTarget}G) 및 팀 훈련 정상 소화. 단장 승인 시 즉시, 승인하지 않아도 며칠 안에 자동 복귀.`;
     if (player.teamId === career.playerTeamId) {
       inj.awaitingUserActivation = true;
     }
@@ -255,7 +264,7 @@ export function advanceRehabStageProgressInPlace(
 }
 
 /**
- * 단장 재활 위임 토글 (위임 시 1~6단계 자동 관리, 최종 7단계 1군 복귀 등록은 항상 사용자 승인 필요)
+ * 단장 재활 위임 토글 (위임 시 1~6단계 자동 관리, 7단계는 승인 시 즉시 · 미승인 시 며칠 뒤 자동 복귀)
  */
 export function togglePlayerRehabDelegation(
   career: CareerSave,
@@ -301,8 +310,11 @@ export function approveRehabFirstTeamActivation(
   p.rehabGamesLeft = 0;
   p.fatigue = Math.max(0, Math.min(35, p.fatigue));
   p.lastInjuryRecoveredRound = next.gamesPlayed;
+  p.recallAfterInjuryPending = undefined;
+  p.recallStartingSlot = undefined;
   if (p.rosterTier === '2군') {
     p.rosterTier = '1군';
+    placeReturnedPlayerInPlace(next, p, completedInj.startingSlot);
   }
   restoreHealedPlayerGameDayActiveInPlace(next, p.id);
 

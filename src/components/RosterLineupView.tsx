@@ -4392,7 +4392,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                               const res = togglePlayerRehabDelegation(career, p.id, !inj.rehabDelegated);
                               onUpdateCareer(res.nextCareer, res.backupSnapshot);
                               setNotice(
-                                `${p.name} 선수의 재활 관리를 ${!inj.rehabDelegated ? '트레이닝 파트에 위임했습니다 (최종 1군 등록은 단장 승인 필요).' : '직접 관리로 전환했습니다.'}`
+                                `${p.name} 선수의 재활 관리를 ${!inj.rehabDelegated ? '트레이닝 파트에 위임했습니다 (완치 후 자동 복귀).' : '직접 관리로 전환했습니다.'}`
                               );
                             } catch (err) {
                               setNotice(err instanceof Error ? err.message : '재활 위임 설정 오류');
@@ -4403,7 +4403,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                               ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
                               : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                           }`}
-                          title="재활 단계 관리는 트레이닝 파트에 위임할 수 있으며, 최종 1군 등록은 단장이 승인합니다."
+                          title="재활 단계 관리를 트레이닝 파트에 위임합니다. 완치된 선수는 승인하면 바로, 승인하지 않아도 3경기 뒤 자동으로 복귀합니다."
                         >
                           {inj.rehabDelegated ? '재활 위임 해제' : '재활 위임'}
                         </button>
