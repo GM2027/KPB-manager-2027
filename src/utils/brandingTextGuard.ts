@@ -190,9 +190,12 @@ function rebuildRenamePass(): void {
     }
   }
   const hasRename = map.size > 0;
-  for (const tid of CLUB_IDS) {
-    const cur = KBO_TEAMS[tid];
-    for (const s of [cur.name, cur.shortName, cur.stadium]) if (s) map.set(s, s);
+  // 창단 구단까지 현재 쓰는 이름은 모두 보호 ('현대 호크스' 안의 '호크스'가 다른 구단의 옛 약칭으로 바뀌는 것 방지)
+  for (const [tid, cur] of Object.entries(KBO_TEAMS)) {
+    if (!cur) continue;
+    const names = [cur.name, cur.shortName, cur.stadium].map((s) => s?.trim()).filter((s): s is string => Boolean(s));
+    for (const s of names) map.set(s, s);
+    if (externalBase && !CLUB_IDS.includes(tid as TeamId)) edited.push(...names);
   }
   const toPattern = (s: string) => {
     const tail = /[A-Za-z0-9]$/.test(s)
@@ -259,7 +262,6 @@ export function applyBrandingText(text: string): string {
 
 function applyClubBrandingText(text: string): string {
   if (externalBase) {
-    if (!renamePass) return applyRules(text);
     const parts = editedNameRe ? text.split(editedNameRe) : [text];
     // split 의 홀수 칸 = 에디터로 고친 현재 이름 → 패치 규칙을 적용하지 않음
     return applyRename(parts.map((s, i) => (i % 2 ? s : applyRules(s))).join(''));

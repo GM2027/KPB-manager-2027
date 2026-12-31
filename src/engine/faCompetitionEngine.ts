@@ -74,6 +74,10 @@ import { calcAVG, calcERA, calcOPS, computeStandings } from './stats';
  */
 /** 일반(초특급 프랜차이즈 외) FA 시세 배율 — 2027 현대 KBO 실전 FA 시장 시세 기준 */
 export const FA_GENERAL_MARKET_SCALE = 0.95;
+/** 불펜(마무리·필승조·중간) FA 시세 배율 — 같은 OVR의 선발·야수보다 낮게 평가 (특급 마무리 4년 50~60억대) */
+const FA_RELIEVER_MARKET_SCALE = 0.78;
+/** 만 30세 이상 불펜 연평균 상한 (억원) */
+const FA_RELIEVER_AAV_CEILING = 16;
 
 /** 20대 FA가 전성기를 통째로 파는 정도 (만 30세 이상은 0) */
 function getYoungFaWeight(age: number): number {
@@ -440,12 +444,12 @@ export interface RealisticFaValuation {
 /** KBO 공식 구단당 단일 시즌 외부 FA 영입 상한 (원소속팀 재계약은 미포함) */
 export const MAX_EXTERNAL_FA_PER_CLUB = 2;
 
-/** 입찰 총액 절대 상한 (기본 상한 대비: 초특급 355/320 · 불펜 90/80 · 일반 250/220) */
+/** 입찰 총액 절대 상한 (기본 상한 대비: 초특급 355/320 · 불펜 1.08 · 일반 250/220) */
 function getFaBidHardCapBillion(
   comp: Pick<RealisticFaValuation, 'baseTotalCeilingBillion' | 'isMegaFranchise'>,
   isReliever: boolean
 ): number {
-  return comp.baseTotalCeilingBillion * (comp.isMegaFranchise ? 355 / 320 : isReliever ? 90 / 80 : 250 / 220);
+  return comp.baseTotalCeilingBillion * (comp.isMegaFranchise ? 355 / 320 : isReliever ? 1.08 : 250 / 220);
 }
 
 function cloneCareer(career: CareerSave): CareerSave {
@@ -650,7 +654,7 @@ export function evaluateFaGradeAndComp(
   const fairYears = clamp(rawFairYears, 1, maxRealisticYears);
 
   // 5) 연속형 연평균 적정가(AAV, 억원) — 2027 실제 KBO FA 시장 시세 반영
-  //    (김훈찬급 4년 ~195억[AAV ~48.8억], 성태훈급 8년 ~270~315억, 일반 특급 4~5년 90~160억, 불펜 최대 4년 ~75억, 주전 4년 40~80억)
+  //    (김훈찬급 4년 ~195억[AAV ~48.8억], 성태훈급 8년 ~270~315억, 일반 특급 4~5년 90~160억, 불펜 최대 4년 ~64억, 주전 4년 40~80억)
   const breakoutFaBoost = Math.min(0.15, getBreakoutSalaryDemandBoostPct(p));
   let adjustedAnnual: number;
   if (isMegaFranchise) {
@@ -730,7 +734,8 @@ export function evaluateFaGradeAndComp(
     : p.ability >= 64
     ? 3.5
     : 2.3;
-  const abilityFaAnnualFloor = Number((abilityFaAnnualFloorRaw * poorPerfFloorMult).toFixed(2));
+  const relieverScale = isReliever ? FA_RELIEVER_MARKET_SCALE : 1;
+  const abilityFaAnnualFloor = Number((abilityFaAnnualFloorRaw * poorPerfFloorMult * relieverScale).toFixed(2));
   const prevSalGrowthMult =
     poorPerfFloorMult < 0.8
       ? 0.72
@@ -742,9 +747,13 @@ export function evaluateFaGradeAndComp(
   const prevSalFaFloor = isOfficialKboFa
     ? Math.min(poorPerfFloorMult < 0.8 ? 14.0 : 24.0, prevSal * prevSalGrowthMult)
     : minSal + 0.3;
-  const faAnnualFloor = Math.max(abilityFaAnnualFloor, prevSalFaFloor);
+  // 불펜은 직전 고액 연봉이 다음 계약의 하한이 되어 시즌마다 몸값이 부푸는 것을 막기 위해 연평균 상한 안에서만 인정
+  const faAnnualFloor = Math.max(
+    abilityFaAnnualFloor,
+    isReliever ? Math.min(FA_RELIEVER_AAV_CEILING, prevSalFaFloor) : prevSalFaFloor
+  );
   if (!isMegaFranchise) {
-    adjustedAnnual = Math.max(adjustedAnnual * (poorPerfFloorMult < 1 ? 0.5 + poorPerfFloorMult * 0.5 : 1), faAnnualFloor);
+    adjustedAnnual = Math.max(adjustedAnnual * relieverScale * (poorPerfFloorMult < 1 ? 0.5 + poorPerfFloorMult * 0.5 : 1), faAnnualFloor);
   }
 
   // 일반 FA 시세 보정: 2027 시세 상향 이후 일반 주전·베테랑 FA 금액이 현실 대비 과대 산정되지 않도록 조정
@@ -752,25 +761,25 @@ export function evaluateFaGradeAndComp(
   const marketScale = isMegaFranchise ? 1 : FA_GENERAL_MARKET_SCALE;
   adjustedAnnual = adjustedAnnual * marketScale * (isMegaFranchise ? 1 : youngAnnualMult);
 
-  // 역할·티어별 KBO 현실 AAV 상한선 (불펜 ~20억/년 · 일반 특급 ~38억/년 · 초특급 48.8억/년, 20대 특급은 불펜 30억 · 일반 42억까지)
+  // 역할·티어별 KBO 현실 AAV 상한선 (불펜 ~16억/년 · 일반 특급 ~38억/년 · 초특급 48.8억/년, 20대 특급은 불펜 25억 · 일반 42억까지)
   const roleAavCeiling = isMegaFranchise
     ? 48.8
     : isReliever
-    ? 20.0 + 10.0 * youngEliteStrength
+    ? FA_RELIEVER_AAV_CEILING + 9.0 * youngEliteStrength
     : 38.0 + 4.0 * youngEliteStrength;
   adjustedAnnual = Math.min(adjustedAnnual, roleAavCeiling);
 
-  // 고령 일반 선수·백업만 비현실적 폭등 방지 (양의진 2년 55억 · 박동완 3년 65~75억 · 김태국 3년 25억 · 오태준 3년 11억 현실 시세 허용)
+  // 고령 일반 선수·백업만 비현실적 폭등 방지 (만 38세 이상 연 20억 안팎 · 만 36~37세 연 23억 안팎 · 박동완 3년 65~75억 · 김태국 3년 25억 · 오태준 3년 11억 현실 시세 허용)
   const elderlyOrBackupCapRaw: number | null =
     !isMegaFranchise && p.age >= 38
       ? p.ability >= 80
-        ? 68
+        ? 42
         : p.ability >= 74
         ? 38
         : 22
       : !isMegaFranchise && p.age >= 36
       ? p.ability >= 80
-        ? 92
+        ? 72
         : p.ability >= 75
         ? 78
         : p.ability >= 70
@@ -792,12 +801,12 @@ export function evaluateFaGradeAndComp(
   const elderlyOrBackupCap =
     elderlyOrBackupCapRaw !== null ? Number((elderlyOrBackupCapRaw * marketScale).toFixed(1)) : null;
 
-  // 장기 시즌 인플레이션 차단: 초특급 320억 / 일반 특급 220억 / 불펜 80억 기본 총액 상한
-  // (20대 특급 불펜은 120억 · 일반 특급은 250억, 20대 리그 최고 선수는 OVR 88 → 95 구간에서 400억까지)
+  // 장기 시즌 인플레이션 차단: 초특급 320억 / 일반 특급 220억 / 불펜 64억 기본 총액 상한
+  // (20대 특급 불펜은 100억 · 일반 특급은 250억, 20대 리그 최고 선수는 OVR 88 → 95 구간에서 400억까지)
   const tierBaseTotalCeiling = isMegaFranchise
     ? 320.0 + (p.age <= 29 ? 80.0 * clamp((p.ability - 88) / 7, 0, 1) : 0)
     : isReliever
-    ? 80.0 + 40.0 * youngEliteStrength
+    ? FA_RELIEVER_AAV_CEILING * 4 + 36.0 * youngEliteStrength
     : 220.0 + 30.0 * youngEliteStrength;
   const effectiveBaseCap =
     elderlyOrBackupCap !== null ? Math.min(elderlyOrBackupCap, tierBaseTotalCeiling) : tierBaseTotalCeiling;
@@ -1706,12 +1715,9 @@ function buildClubAutoBidOffer(
     potential: p.potential,
     isReliever,
   });
+  // 총액은 적정 기간(fairYears) 기준이므로 기간을 줄이지 않음 (예전에는 만 35세 이상 기간만 1년 줄여 연평균이 1.5~2배로 뛰었음)
   const offerYears = clamp(
-    isMega
-      ? comp.fairYears
-      : valueDiscount < 0.92
-      ? Math.min(2, comp.fairYears)
-      : comp.fairYears + (!isReliever && need >= 85 && p.age <= 30 ? 1 : 0) - (p.age >= 35 ? 1 : 0),
+    comp.fairYears + (!isMega && valueDiscount >= 0.92 && !isReliever && need >= 85 && p.age <= 30 ? 1 : 0),
     1,
     maxYears
   );
@@ -1880,6 +1886,9 @@ function evaluateAiClubBidsForPlayerInPlace(
       (b) => b.teamId === neg.formerTeamId || (b.teamId === career.playerTeamId && !b.isAutoBid)
     );
   }
+  // 예전 계산으로 연평균이 부풀려진 채 진행 중 시장에 남아 있는 자동 입찰은 새 시세로 다시 제안
+  const maxAutoBidAav = (comp.baseTotalBillion / Math.max(1, comp.fairYears)) * 1.25;
+  neg.bids = neg.bids.filter((b) => !b.isAutoBid || b.annualBillion <= maxAutoBidAav);
   const existingTopTotal = neg.bids.reduce((m, b) => Math.max(m, b.totalBillion), 0);
   const userAutoEnabled = state.autoBidForUserClub !== false;
   // 방출 선수 입찰 시에만 구단별 전체 선수단(1군·2군·육성) 규모 집계

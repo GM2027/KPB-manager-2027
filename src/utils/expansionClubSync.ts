@@ -5,6 +5,7 @@ import { CLUB_UNIFORM_PALETTES } from '../data/playerPortraitRegistry';
 import { REAL_KBO_UNIFORM_SPECS, TEAM_UI_THEMES } from '../data/realKboHistories';
 import { TEAM_ACCENT_HEX } from '../engine/newsVisualEngine';
 import { ExpansionClubProfile } from '../types/kbo';
+import { syncBrandingGuardWithActiveTeams } from './brandingTextGuard';
 import {
   buildDefaultExpansionLogoDataUrl,
   getContrastTextHex,
@@ -28,6 +29,17 @@ const DEFAULT_EXPANSION_ACCENT_HEX = TEAM_ACCENT_HEX['신생'];
  * - 일반 10구단 모드로 전환 시 null을 전달하면 전역 테마·유니폼·퓨처스 메타까지 깔끔히 기본값으로 초기화됩니다.
  */
 export function syncExpansionClubIdentity(profile: ExpansionClubProfile | null | undefined): void {
+  const nameKey = () => {
+    const t = KBO_TEAMS['신생'];
+    return [t.name, t.shortName, t.stadium].join('|');
+  };
+  const before = nameKey();
+  applyExpansionClubIdentity(profile);
+  // 화면 구단명 치환 규칙이 바뀐 창단 구단명을 보호하도록 다시 맞춤
+  if (nameKey() !== before) syncBrandingGuardWithActiveTeams();
+}
+
+function applyExpansionClubIdentity(profile: ExpansionClubProfile | null | undefined): void {
   if (!profile) {
     Object.assign(KBO_TEAMS['신생'], structuredClone(DEFAULT_EXPANSION_TEAM_INFO));
     Object.assign(TEAM_UI_THEMES['신생'], structuredClone(DEFAULT_EXPANSION_UI_THEME));

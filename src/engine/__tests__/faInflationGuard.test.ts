@@ -69,7 +69,7 @@ function run() {
     `OPS .684 유격수 적정 총액은 80억 이하의 현실 시세여야 함 (got ${ssVal.fairTotalBillion}억)`
   );
 
-  // 2. 불펜 투수(RP/CL)는 아무리 OVR/WAR이 높아도 8~9년 300~450억 초특급 계약 불가 (최대 4년, 20대 특급도 135억 이내)
+  // 2. 불펜 투수(RP/CL)는 아무리 OVR/WAR이 높아도 8~9년 300~450억 초특급 계약 불가 (최대 4년, 20대 특급도 110억 이내)
   const reliever = structuredClone(
     Object.values(career.players).find((p) => p.teamId === 'KIA' && p.role === '투수' && p.position !== 'SP' && p.rosterTier === '1군')!
   );
@@ -114,12 +114,12 @@ function run() {
   assert.equal(clVal.isMegaFranchise, false, '불펜/마무리는 초특급 프랜차이즈 장기계약 대상에서 제외');
   assert.ok(clVal.fairYears <= 4, `불펜 최대 적정 기간 4년 (got ${clVal.fairYears}년)`);
   assert.ok(
-    clVal.fairTotalBillion >= 95 && clVal.fairTotalBillion <= 126,
-    `27세 특급 마무리 적정 총액은 95~126억 (got ${clVal.fairTotalBillion}억)`
+    clVal.fairTotalBillion >= 85 && clVal.fairTotalBillion <= 106,
+    `27세 특급 마무리 적정 총액은 85~106억 (got ${clVal.fairTotalBillion}억)`
   );
   const veteranCl = { ...structuredClone(reliever), age: 31 };
   const vetVal = evaluateFaGradeAndComp(career, veteranCl);
-  assert.ok(vetVal.fairTotalBillion <= 84, `30대 불펜 적정 총액은 84억 이하 (got ${vetVal.fairTotalBillion}억)`);
+  assert.ok(vetVal.fairTotalBillion <= 68, `30대 불펜 적정 총액은 68억 이하 (got ${vetVal.fairTotalBillion}억)`);
   assert.ok(getMaxRealisticFaYears(27, 88, { isReliever: true }) <= 4);
 
   // 3. 실제 2037 FA 경쟁 입찰(6라운드 진행)에서도 300~588억 폭등 없이 현실 범위 내에서 타결
@@ -150,7 +150,7 @@ function run() {
     clNeg?.signedYears ?? 0,
     ...(clNeg?.bids ?? []).map((b) => b.years)
   );
-  assert.ok(clTop <= 135, `2037 27세 특급 마무리 경쟁 입찰도 135억 이하여야 함 (got ${clTop}억)`);
+  assert.ok(clTop <= 110, `2037 27세 특급 마무리 경쟁 입찰도 110억 이하여야 함 (got ${clTop}억)`);
   assert.ok(clYears <= 4, `2037 특급 마무리 계약 기간은 4년 이하여야 함 (got ${clYears}년)`);
 
   // 4. 최대 현실 계약 기간 상한도 8년 초과 금지 (9~10년 폭주 차단)

@@ -28,12 +28,12 @@ const of27 = valueOf(of, { age: 27, ability: 82, potential: 87 });
 const of31 = valueOf(of, { age: 31, ability: 82, potential: 82 });
 assert.ok(of27.fairAavBillion > of31.fairAavBillion * 1.15, `27세 ${of27.fairAavBillion} > 31세 ${of31.fairAavBillion}`);
 
-// 3. 20대 특급 마무리는 옛 상한(84억)을 넘고, 30대는 그대로다
+// 3. 20대 특급 마무리는 30대보다 비싸지만 연평균 27억 안쪽이다
 const cl = domestic.filter((p) => p.pitchRole === '마무리').sort((a, b) => b.ability - a.ability)[0];
 const cl27 = valueOf(cl, { age: 27, ability: 86, potential: 90 });
 const cl32 = valueOf(cl, { age: 32, ability: 86, potential: 86 });
-assert.ok(cl27.fairTotalBillion >= 100 && cl27.fairTotalBillion <= 126, `27세 마무리 ${cl27.fairTotalBillion}`);
-assert.ok(cl32.fairTotalBillion <= 84, `32세 마무리 ${cl32.fairTotalBillion}`);
+assert.ok(cl27.fairTotalBillion >= 85 && cl27.fairTotalBillion <= 106, `27세 마무리 ${cl27.fairTotalBillion}`);
+assert.ok(cl32.fairTotalBillion <= 68, `32세 마무리 ${cl32.fairTotalBillion}`);
 
 // 4. 리그 최고 20대 타자는 다른 초특급(320억)보다 비싸고 상한 431억 안에 있다
 const star = domestic.filter((p) => p.role === '타자' && p.age <= 27).sort((a, b) => b.ability - a.ability)[0];
