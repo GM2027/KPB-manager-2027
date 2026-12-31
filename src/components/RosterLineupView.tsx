@@ -4764,7 +4764,7 @@ export const RosterLineupView: React.FC<RosterLineupViewProps> = ({
                       </div>
                     )}
                     {(() => {
-                      const rAlert = getPlayerRetirementAlert(selectedPlayer);
+                      const rAlert = getPlayerRetirementAlert(selectedPlayer, career.season);
                       const eAlert = getPlayerContractExpiryAlert(career, selectedPlayer);
                       const showExpiry = eAlert && eAlert.kind !== '연봉 재계약 예정';
                       const isOnBlockSel = tradeBlockIdSet.has(selectedPlayer.id);

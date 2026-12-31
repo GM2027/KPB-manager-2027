@@ -282,6 +282,7 @@ import {
   getPlayerClubTenureSeasons,
   settleSeasonCompetitiveBalance,
 } from './salaryCapEngine';
+import { getLowPotentialRetireChance } from './lowPotentialRetirement';
 import {
   applyDevelopmentalConversionInPlace,
   checkDevelopmentalConversionEligibility,
@@ -8535,6 +8536,7 @@ export function advanceToNextSeason(
 
   const retiredNames: string[] = [];
   const retiredPlayers: Player[] = [];
+  const earlyRetiredPlayers: Player[] = [];
   let offseasonGrownCount = 0;
   let offseasonDeclinedCount = 0;
 
@@ -8991,6 +8993,23 @@ export function advanceToNextSeason(
     p.salaryNegotiationStatus = undefined;
     p.demandedSalaryBillion = undefined;
     p.postseasonIneligibleSeason = undefined;
+
+    // 잠재력 60 미만 젊은 선수의 조기 은퇴 (지도자 전향·은퇴식·명예의 전당 대상이 아니므로 베테랑 은퇴와 따로 처리)
+    if (!isIncomingDraftRookie && !isIncomingPreRolloverTransfer) {
+      const earlyChance = getLowPotentialRetireChance(p, {
+        age: p.age,
+        finishedSeason: finishedSeasonNum,
+        playedFirstTeam: hadMeaningful1st,
+      });
+      if (earlyChance > 0 && rng.next() < earlyChance) {
+        const earlyClubId = p.rosterTier === 'FA' && p.formerTeamId ? p.formerTeamId : p.teamId;
+        p.rosterTier = '은퇴';
+        detachDepartedPlayerFromClubInPlace(next, p, p.teamId);
+        earlyRetiredPlayers.push(p);
+        if (earlyClubId === next.playerTeamId) retiredNames.push(`${p.name}(${p.age}세)`);
+        continue;
+      }
+    }
 
     // Realistic league-wide veteran retirement check (all 10 teams)
     const hasActivePendingExt = Boolean(
@@ -9547,6 +9566,20 @@ export function advanceToNextSeason(
       body: `${retiredListPreview}${retiredPlayers.length > 6 ? ` 외 ${retiredPlayers.length - 6}명` : ''}이 현역 유니폼을 벗었습니다.${newCoachDebuts.length > 0 ? ` 이 중 ${newCoachDebuts.join(', ')}이(가) FA 지도자 시장에 새 코치로 합류했습니다.` : ''}`,
       teamId: next.playerTeamId,
       isHighlight: true,
+    });
+  }
+
+  if (earlyRetiredPlayers.length > 0) {
+    const earlyPreview = earlyRetiredPlayers
+      .slice(0, 6)
+      .map((p) => `${p.name}(${p.age}세)`)
+      .join(', ');
+    pushNews(next, {
+      date: `${next.season}-02-20`,
+      category: '이적·계약',
+      headline: `[조기 은퇴] 프로의 벽 넘지 못한 젊은 선수 ${earlyRetiredPlayers.length}명, 새 진로 선택`,
+      body: `${earlyPreview}${earlyRetiredPlayers.length > 6 ? ` 외 ${earlyRetiredPlayers.length - 6}명` : ''}이 일찍 선수 생활을 마무리했습니다.`,
+      teamId: next.playerTeamId,
     });
   }
 

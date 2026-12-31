@@ -1,3 +1,4 @@
+import { getRookieSeniorityVoteFactor } from './rookieShowcase';
 import { syncAllAgesToDateInPlace } from './ageEngine';
 import { cloneCareerState } from './cloneCareerState';
 import { ALL_TEAM_IDS, getActiveTeamIds, KBO_TEAMS } from '../data/kboTeams';
@@ -1075,7 +1076,7 @@ export function runRookieOfYearPressVote(
         const jitter = (rng.next() - 0.5) * 5.2;
         const baseVal = c.warScore * wWar + c.statScore * wStat + c.teamContribution * wTeam;
         const tierPenalty = primaryPool.length > 0 && !primaryIds.has(c.player.id) ? 0.68 : 1;
-        const val = baseVal * c.volumeMultiplier * tierPenalty + jitter;
+        const val = baseVal * c.volumeMultiplier * tierPenalty * getRookieSeniorityVoteFactor(c.elig.entryYearNumber) + jitter;
         return { id: c.player.id, val };
       })
       .sort((a, b) => b.val - a.val);

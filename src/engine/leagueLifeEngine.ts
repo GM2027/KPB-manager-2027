@@ -61,6 +61,7 @@ import { recordLeagueAcquisitionInPlace } from './leagueAcquisitionsEngine';
 import { detachDepartedPlayerFromClubInPlace } from './departedPlayerCleanup';
 import { resetPlayerDissatisfactionOnTransferInPlace } from './dissatisfactionEngine';
 import { isMilitaryServing } from './militaryEngine';
+import { getLowPotentialRetireChance, hadRegularFirstTeamSeason } from './lowPotentialRetirement';
 import { evolvePlayerOotpSubRatingsInPlace } from './ootpRatingsEngine';
 import { advanceStadiumSystemOnDateInPlace } from './stadiumManagementEngine';
 import { SeededRng } from './rng';
@@ -2899,7 +2900,7 @@ export interface RetirementRiskAlert {
 /**
  * 개별 선수의 시즌 종료 후 은퇴 가능성 평가 (advanceToNextSeason 은퇴 로직과 일관성 유지)
  */
-export function getPlayerRetirementAlert(p: Player): RetirementRiskAlert | null {
+export function getPlayerRetirementAlert(p: Player, season?: number): RetirementRiskAlert | null {
   if (
     p.rosterTier === '은퇴' ||
     p.rosterTier === '해외이적' ||
@@ -2962,6 +2963,21 @@ export function getPlayerRetirementAlert(p: Player): RetirementRiskAlert | null 
       reason: `만 ${p.age}세 · 1군 경쟁력 저하로 은퇴 또는 방출 검토 구간`,
     };
   }
+  if (season !== undefined) {
+    const chance = getLowPotentialRetireChance(p, {
+      age: p.age + 1,
+      finishedSeason: season,
+      playedFirstTeam: hadRegularFirstTeamSeason(p),
+    });
+    if (chance > 0) {
+      return {
+        player: p,
+        level: '은퇴 검토',
+        probabilityPct: Math.round(chance * 100),
+        reason: `잠재력 ${p.potential} · 성장 한계로 시즌 종료 후 조기 은퇴 고민 가능`,
+      };
+    }
+  }
   return null;
 }
 
@@ -2976,7 +2992,7 @@ export function getRetirementCandidateAlerts(
   const alerts: RetirementRiskAlert[] = [];
   for (const p of Object.values(career.players)) {
     if (p.teamId !== targetTeam) continue;
-    const alert = getPlayerRetirementAlert(p);
+    const alert = getPlayerRetirementAlert(p, career.season);
     if (alert) alerts.push(alert);
   }
   return alerts.sort((a, b) => b.probabilityPct - a.probabilityPct || b.player.age - a.player.age);

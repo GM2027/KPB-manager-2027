@@ -1,3 +1,4 @@
+import { getYoungRookieLineupBonus } from './rookieShowcase';
 import { getActiveLineupPins } from './lineupPinEngine';
 import { reconcileTeamLineupPositionsInPlace } from './lineupValidationEngine';
 import { isBattingFocus } from './trainingFocus';
@@ -833,7 +834,9 @@ export function optimizeBattingLineup(
     const talentAnchor = p.ability * 0.56 + tr.overallBat * 0.44;
     const provenStarterBonus = p.ability >= 82 ? 4.2 : p.ability >= 76 ? 2.4 : p.ability >= 72 ? 1.0 : 0;
     const rawProspectDiscount = p.age <= 22 && p.ability < 68 ? -2.2 : 0;
-    const youthBonus = tacticalStyle === '육성·데이터' && p.age <= 24 && p.ability >= 72 ? 0.6 : 0;
+    const youthBonus =
+      (tacticalStyle === '육성·데이터' && p.age <= 24 && p.ability >= 72 ? 0.6 : 0) +
+      (teamId !== career.playerTeamId ? getYoungRookieLineupBonus(p, career.season) : 0);
     const speedBonus = tacticalStyle === '스몰볼·기동력' ? (tr.speed - 60) * 0.06 : 0;
     const powerBonus = tacticalStyle === '빅볼·공격야구' ? (tr.hrPower - 60) * 0.07 : 0;
     return (

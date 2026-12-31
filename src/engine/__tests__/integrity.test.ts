@@ -12895,6 +12895,7 @@ function runFourteenthPassAuditFixTests() {
   assert.ok(dmEntry, 'Pre-rollover offseason waiver dead money entry must be created');
   assert.equal(dmEntry!.firstChargeSeason, 2028, 'firstChargeSeason must be set to season + 1 (2028)');
   assert.equal(dmEntry!.remainingSeasons, 2);
+  dmC.waiverPool = []; // 다른 구단이 계약을 승계하면 데드머니가 해제되므로, 영입 구단이 없는 경우로 고정
   const rolledDm = advanceToNextSeason(dmC, { enterOffseasonFirst: true }).nextCareer;
   const dmAfterRoll = (rolledDm.finances.deadMoneyEntries ?? []).find((d) => d.playerId === dmPl.id);
   assert.ok(dmAfterRoll, 'Dead money scheduled for 2028 must survive advanceToNextSeason rollover');

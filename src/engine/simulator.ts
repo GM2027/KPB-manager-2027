@@ -10,6 +10,7 @@ import { verifyPlayerIncentiveConditionAchieved } from './longTermContractEngine
 import { queueMediaInterviewInPlace } from './mediaInterviewEngine';
 import { isBattingFocus, isStuffFocus, isTrainingFocusMatched } from './trainingFocus';
 import { cloneCareerState } from './cloneCareerState';
+import { getYoungRookieTargetOvr, isYoungAwardRookie } from './rookieShowcase';
 import { announceExpiringCoachesInPlace } from './coachMarketEngine';
 import { processInSeasonAiClubTradesInPlace } from './aiClubTradeEngine';
 import { syncManagerTenuresInPlace } from './managerTenureEngine';
@@ -370,7 +371,43 @@ export function ensureSeasonPlayerArcsInPlace(career: CareerSave): void {
       return potScore + ovrScore + tierBonus + h * 0.14;
     };
 
+    // 1~2년차 즉시전력 신인: 이미 다 자란 4~5년차에 밀리지 않도록 AI 구단 특급 유망주를 타자 2명·투수 1명까지 먼저 선정
     const usedBreakoutTeams = new Set<TeamId>();
+    const youngRookies: Player[] = [];
+    for (const role of ['타자', '투수', '타자'] as const) {
+      const cand = Object.values(career.players)
+        .filter(
+          (p) =>
+            p.role === role &&
+            p.teamId !== career.playerTeamId &&
+            validTeams.has(p.teamId) &&
+            !usedBreakoutTeams.has(p.teamId) &&
+            p.category === '국내' &&
+            (p.rosterTier === '1군' || p.rosterTier === '2군') &&
+            !p.injury &&
+            !isMilitaryServing(p.militaryStatus) &&
+            isYoungAwardRookie(p, season) &&
+            p.potential >= 76 &&
+            p.ability >= 54
+        )
+        .map((p) => {
+          const h = hashSeasonDiversity(`roy-young-${seed}-${season}-${p.id}`) % 100;
+          // 같은 포지션에 특급 주전이 버티는 구단은 기회가 적으므로 감점
+          const blocked =
+            role === '타자' &&
+            (career.teams[p.teamId]?.lineupOrder ?? []).some((id) => {
+              const x = career.players[id];
+              return x && x.id !== p.id && x.position === p.position && x.ability >= 78;
+            });
+          return { p, score: p.ability + (p.potential - 70) * 0.5 + h * 0.08 - (blocked ? 8 : 0) };
+        })
+        .sort((a, b) => b.score - a.score)[0]?.p;
+      if (!cand) continue;
+      usedBreakoutTeams.add(cand.teamId);
+      youngRookies.push(cand);
+    }
+    const youngRookieIds = new Set(youngRookies.map((p) => p.id));
+
     const pickRoleBreakouts = (role: '타자' | '투수', targetCount: number): Player[] => {
       const picked: Player[] = [];
       const sorted = eligibleRookies
@@ -386,6 +423,7 @@ export function ensureSeasonPlayerArcsInPlace(career: CareerSave): void {
     };
 
     const breakoutRookies = [
+      ...youngRookies,
       ...pickRoleBreakouts('타자', 1),
       ...pickRoleBreakouts('투수', 1),
     ];
@@ -408,7 +446,9 @@ export function ensureSeasonPlayerArcsInPlace(career: CareerSave): void {
 
       // AI 구단 신인왕 후보: 현실적인 소폭 성장(+4 이내, 최대 73)만 부여해 기존 주전을 무리하게 밀어내지 않음
       // 기존 성장 이력·세부 개성을 보존하기 위해 evolvePlayerOotpSubRatingsInPlace로 반영
-      const targetOvr = Math.min(p.potential, p.ability + 4, 71 + (bh % 3));
+      const targetOvr = youngRookieIds.has(p.id)
+        ? getYoungRookieTargetOvr(p, bh)
+        : Math.min(p.potential, p.ability + 4, 71 + (bh % 3));
       if (p.ability < targetOvr) {
         evolvePlayerOotpSubRatingsInPlace({
           player: p,

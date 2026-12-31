@@ -3505,7 +3505,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 </button>
                               </div>
                               {retireAlerts.length === 0 ? (
-                                <p className="text-[11px] text-slate-500">현재 은퇴 가능성이 높은 베테랑이 없습니다.</p>
+                                <p className="text-[11px] text-slate-500">현재 은퇴 가능성이 높은 선수가 없습니다.</p>
                               ) : (
                                 <div className="flex flex-wrap gap-1.5">
                                   {retireAlerts.slice(0, 6).map((item) => (
