@@ -103,6 +103,7 @@ export const BGM_PLAYLIST: readonly BgmTrack[] = [
   { id: 'rewrite-the-limit', title: '한계 재작성', file: '93_rewrite_the_limit.mp3', mood: '열정 · 스피드' },
   { id: 'map-without-a-compass', title: '나침반 없는 지도 (Map Without a Compass)', file: '94_map_without_a_compass.mp3', mood: '서머 · 경쾌' },
   { id: 'half-left-warmth', title: '반쯤 남은 온도', file: '95_half_left_warmth.mp3', mood: '감성 · 엔딩' },
+  { id: 'marimba-compass', title: '마림바 나침반', file: '96_marimba_compass.mp3', mood: '열정 · 스피드' },
 ] as const;
 
 export function resolveBgmTrackUrl(track: BgmTrack): string {
