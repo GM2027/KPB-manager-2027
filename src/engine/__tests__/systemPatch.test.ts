@@ -991,7 +991,7 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
     assert.equal(aq[0].name, expectedAsiaQuota[tid], `${tid} Asia Quota must be ${expectedAsiaQuota[tid]}`);
   }
 
-  // 공석 구단 자동 충원 가상 외국인 6인(KT 1 · 두산 2 · NC 3) 및 비중복 가상 프로필 배정 확인
+  // 공석 구단 자동 충원 가상 외국인 2인(두산 2) 및 비중복 가상 프로필 배정 확인
   // (삼성은 2026-12-18 브라이언 마타 영입으로 가상 외국인 제거 · 실존 3+1 완비)
   assert.equal(career.players['vfor-2027-SS-SP1'], undefined, 'Samsung virtual foreign pitcher must be removed');
   const mata = career.players['2027-SS-MATA'];
@@ -1009,7 +1009,6 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
   const virtualFillIds = [
     'vfor-2027-OB-SP1',
     'vfor-2027-OB-RF1',
-    'vfor-2027-NC-SP1',
   ];
   const virtualPortraitUrls = new Set<string>();
   for (const vid of virtualFillIds) {
@@ -1021,7 +1020,7 @@ function testReal2027ForeignAndAsiaQuotaRosters() {
     );
     virtualPortraitUrls.add(vp.licensedPhotoUrl);
   }
-  assert.equal(virtualPortraitUrls.size, virtualFillIds.length, 'All 3 remaining virtual fill foreigners must have unique portraits');
+  assert.equal(virtualPortraitUrls.size, virtualFillIds.length, 'All 2 remaining virtual fill foreigners must have unique portraits');
 
   // 주요 2027 신규·다년·재계약 외국인 확인 (2026-12-24 기준 반영)
   const hasActive = (tid: (typeof TEAM_IDS)[number], name: string) =>
@@ -1166,14 +1165,14 @@ function testAuditBugfixRegressions() {
   );
 
   // 2) 가상 외국인 포트레이트: 사진 대신 구단 유니폼 기본 실루엣 표시 (배정 데이터는 보존) 및 병역 ('해당 없음') 확인
-  const vVirtualForeign = ssg.players['vfor-2027-NC-SP1'];
-  assert.ok(vVirtualForeign, 'Virtual foreign Bennett (NC) must exist');
+  const vVirtualForeign = ssg.players['vfor-2027-OB-SP1'];
+  assert.ok(vVirtualForeign, 'Virtual foreign (두산) must exist');
   assert.equal(vVirtualForeign.militaryStatus, '해당 없음', 'Foreign militaryStatus must be 해당 없음');
   const santanaPortrait = resolvePlayerPortraitSync(vVirtualForeign);
   // 가상 리그 전환(2026-12-18): 기본 게임에 번들 사진을 넣지 않으므로 실루엣 프로필도 허용
   assert.ok(
-    santanaPortrait.src.includes('/portraits/virtual-team/nc/') || santanaPortrait.sourceType === 'silhouette',
-    `NC virtual foreigner must show club photo or silhouette, got ${santanaPortrait.src.slice(0, 60)}`
+    santanaPortrait.src.includes('/portraits/virtual-team/ob/') || santanaPortrait.sourceType === 'silhouette',
+    `두산 virtual foreigner must show club photo or silhouette, got ${santanaPortrait.src.slice(0, 60)}`
   );
   assert.ok(vVirtualForeign.licensedPhotoUrl?.includes('/portraits/virtual/'), 'virtual portrait assignment data must be preserved');
   // 가상 신인 프로필 경로는 숨김 대상 아님 (외국인·아시아쿼터만)
@@ -1290,7 +1289,7 @@ function testAuditBugfixRegressions() {
         }
       }
     }
-    const migratedVirtual = loadedV50.players['vfor-2027-NC-SP1'];
+    const migratedVirtual = loadedV50.players['vfor-2027-OB-SP1'];
     assert.ok(migratedVirtual?.permanentId, 'Newly migrated virtual foreign must receive permanentId immediately');
     assert.ok(migratedVirtual?.agent, 'Newly migrated virtual foreign must receive deep-franchise agent immediately');
 

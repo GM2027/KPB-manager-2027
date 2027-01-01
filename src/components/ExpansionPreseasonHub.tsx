@@ -1,5 +1,8 @@
 import { EXTENDED_COACH_ROLES } from '../data/coachesData';
 import React, { useMemo, useState } from 'react';
+import { ForeignLastSeasonStats } from './ForeignLastSeasonStats';
+import { getForeignLastSeasonYear } from '../engine/foreignLastSeason';
+import { sanitizeOverseasDisplayText } from '../data/overseasLeagueBranding';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -1382,6 +1385,10 @@ export const ExpansionPreseasonHub: React.FC<ExpansionPreseasonHubProps> = ({
                     </div>
                   </div>
                 </div>
+                {cand.previousLeagueClub && (
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">직전: {sanitizeOverseasDisplayText(cand.previousLeagueClub)}</div>
+                )}
+                <ForeignLastSeasonStats candidate={cand} season={getForeignLastSeasonYear(career)} />
                 <button
                   type="button"
                   onClick={() => handleSignForeign(cand)}

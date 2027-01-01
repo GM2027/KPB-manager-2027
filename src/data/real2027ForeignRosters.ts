@@ -1526,11 +1526,68 @@ export const REAL_2027_FOREIGN_ADDITIONS: readonly Real2027ForeignAdditionSpec[]
       { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 타자 (2026-12-18 영입 확정)' },
     ],
   },
+  // 22. NC 제이준 우드포도 (2026-12-28 영입 공식 발표 · 총액 90만 달러)
+  {
+    id: '2027-NC-SP2',
+    teamId: 'NC',
+    name: '제이준 우드포도',
+    category: '외국인',
+    role: '투수',
+    position: 'SP',
+    pitchRole: '선발',
+    birthDate: '1996-10-28',
+    heightCm: 193,
+    weightKg: 97,
+    throws: 'R',
+    bats: 'R',
+    nationality: '미국',
+    previousLeagueClub: 'APB 탬파베이 선레이즈 · APB 시카고 레이크프론트',
+    ability: 79,
+    potential: 81,
+    years: 1,
+    annualSalaryUsd: 560_000,
+    signingBonusUsd: 140_000,
+    totalValueUsd: 900_000,
+    contractNote: '2027 NC 다이노스 신규 영입 확정 (총액 90만 달러 · 계약금 14만/연봉 56만/옵션 20만 · 투심 주무기 우완)',
+    kboAdaptation: 73,
+    foreignAdaptationProfile: '표준',
+    preferredUniformNumber: 40,
+    pitchingRatings: {
+      stuff: 79,
+      control: 79,
+      hr_prevention: 80,
+      stamina_proxy: 79,
+      run_prevention: 79,
+      traffic_control: 79,
+      clutch: 78,
+      injury_resistance: 80,
+      overall_pitching: 79,
+    },
+    verifiedPitchProfile: {
+      avgVelocityKmh: 149.0,
+      maxVelocityKmh: 153,
+      pitches: [
+        { name: '투심', cur: 82, pot: 84, usagePct: 35 },
+        { name: '커터', cur: 79, pot: 81, usagePct: 18 },
+        { name: '슬라이더', cur: 79, pot: 81, usagePct: 17 },
+        { name: '포심', cur: 77, pot: 79, usagePct: 12 },
+        { name: '스플리터', cur: 77, pot: 80, usagePct: 10 },
+        { name: '커브', cur: 75, pot: 77, usagePct: 8 },
+      ],
+    },
+    careerTeamHistory: [
+      { teamLabel: 'St. Louis Archers (APB)', fromSeason: 2020, toSeason: 2023, league: 'MLB', mlbTeamName: 'St. Louis Archers' },
+      { teamLabel: 'Milwaukee Founders (APB)', fromSeason: 2026, toSeason: 2026, league: 'MLB', mlbTeamName: 'Milwaukee Founders' },
+      { teamLabel: 'Chicago Lakefront (APB)', fromSeason: 2026, toSeason: 2026, league: 'MLB', mlbTeamName: 'Chicago Lakefront' },
+      { teamLabel: 'Tampa Bay Sunrays (APB)', fromSeason: 2026, toSeason: 2026, league: 'MLB', mlbTeamName: 'Tampa Bay Sunrays' },
+      { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 신규 외국인 투수 (2026-12-28 영입 확정)' },
+    ],
+  },
 ];
 
 /**
- * 2027시즌 개막 시점(2026-12-24 기준) 미영입 공석 구단(두산 2 · NC 1)을 KBO 3+1 정원에 맞춰 자동 충원하는 가상 외국인 3인
- * - 삼성(브라이언 마타), KT(마이클 로렌즌), 한화(스튜어트 페어차일), NC 2자리(제이슨 알렉산도·에드워드 줄리안) 영입 확정 반영
+ * 2027시즌 개막 시점(2027-01-01 기준) 미영입 공석 구단(두산 2)을 KBO 3+1 정원에 맞춰 자동 충원하는 가상 외국인 2인
+ * - 두산의 남은 투수·타자는 구단 공식 발표 전이라 가상 선수를 유지. 발표되면 REAL_2027_FOREIGN_ADDITIONS에 추가하고 여기서 제거
  * - KBO 신규 외국인 상한($1,000,000) 및 동일 보직 최대 2명 규정 준수
  * - originType: 'virtual'로 등록되어 국가별 비중복 가상 프로필 이미지 자동 배정
  */
@@ -1618,48 +1675,6 @@ export const REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS: readonly Real2027ForeignAdd
     },
     careerTeamHistory: [
       { teamLabel: '두산 베어스', teamId: '두산', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 타자 영입' },
-    ],
-  },
-  // NC (잔여 투수 1자리 충원 → 제이슨 알렉산도·코딘 베냇·에드워드 줄리안 + 토도)
-  {
-    id: 'vfor-2027-NC-SP1',
-    teamId: 'NC',
-    name: '코딘 베냇',
-    isVirtual: true,
-    category: '외국인',
-    role: '투수',
-    position: 'SP',
-    pitchRole: '선발',
-    birthDate: '1996-11-08',
-    heightCm: 190,
-    weightKg: 93,
-    throws: 'L',
-    bats: 'L',
-    nationality: '미국',
-    previousLeagueClub: 'AAA 새크라멘토 리버캣츠 (샌프란시스코 산하)',
-    ability: 80,
-    potential: 82,
-    years: 1,
-    annualSalaryUsd: 700_000,
-    signingBonusUsd: 280_000,
-    totalValueUsd: 980_000,
-    contractNote: '2027 NC 다이노스 신규 가상 외국인 영입 (총액 98만 달러 · 좌완 1선발)',
-    kboAdaptation: 72,
-    foreignAdaptationProfile: '빠른적응',
-    preferredUniformNumber: 40,
-    pitchingRatings: {
-      stuff: 82,
-      control: 80,
-      hr_prevention: 80,
-      stamina_proxy: 81,
-      run_prevention: 80,
-      traffic_control: 80,
-      clutch: 79,
-      injury_resistance: 79,
-      overall_pitching: 80,
-    },
-    careerTeamHistory: [
-      { teamLabel: 'NC 다이노스', teamId: 'NC', fromSeason: 2027, toSeason: 2027, note: '2027 가상 외국인 투수 영입' },
     ],
   },
 ];
@@ -1901,7 +1916,7 @@ export function applyReal2027ForeignRostersToRawPlayersInPlace(players: Record<s
     players[spec.id] = buildReal2027ForeignPlayer(spec, players);
   }
 
-  // 4) 공석 구단(KT 1 · 두산 2 · NC 3) 가상 외국인 자동 충원 (10개 구단 전원 3+1 완비)
+  // 4) 공석 구단(두산 2) 가상 외국인 자동 충원 (10개 구단 전원 3+1 완비)
   for (const spec of REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS) {
     if (players[spec.id]) continue;
     players[spec.id] = buildReal2027ForeignPlayer(spec, players);
@@ -2383,6 +2398,38 @@ export function migrateDec242027ForeignUpdatesInPlace(career: CareerSave): TeamI
     rebalancePreSeason2027ClubRosterInPlace(career, touchedList);
   }
   return touchedList;
+}
+
+/**
+ * 개막 전 기존 세이브의 NC 가상 외국인 투수를 2026-12-28 영입 발표된 제이준 우드포도으로 교체 (멱등)
+ * - 가상 투수를 에디터로 고쳤거나, 내보냈거나, NC가 게임 안에서 외국인을 직접 영입한 세이브는 유지
+ * - 선발·불펜 순서는 가상 투수가 있던 자리를 그대로 이어받음
+ */
+export function migrateJan012027ForeignUpdatesInPlace(career: CareerSave): boolean {
+  if (career.season !== 2027 || career.gamesPlayed > 0) return false;
+  const spec = REAL_2027_FOREIGN_ADDITIONS.find((s) => s.id === '2027-NC-SP2');
+  const old = career.players['vfor-2027-NC-SP1'];
+  if (!spec || !old || career.players[spec.id]) return false;
+  if (old.teamId !== 'NC' || !['1군', '2군'].includes(old.rosterTier) || career.editorOriginals?.players?.[old.id]) return false;
+  const signedInGame = (career.transactionLogs ?? []).some(
+    (log) => log.teamId === 'NC' && (log.summary.includes('외국인 영입') || log.summary.includes('아시아쿼터 영입'))
+  );
+  if (signedInGame) return false;
+
+  delete career.players[old.id];
+  const created = buildReal2027ForeignPlayer(spec, career.players);
+  created.rosterTier = old.rosterTier;
+  created.gameDayActive = old.gameDayActive;
+  // 새 게임에서 받는 것과 같은 고유 번호 (이미 쓰는 번호면 선수 id 기반)
+  const newGameId = 'KBO-PL-308013';
+  created.permanentId = Object.values(career.players).some((p) => p.permanentId === newGameId) ? `KBO-PL-${spec.id}` : newGameId;
+  career.players[created.id] = created;
+  const ts = career.teams['NC'];
+  if (ts) {
+    ts.rotationOrder = ts.rotationOrder.map((id) => (id === old.id ? created.id : id));
+    ts.bullpenOrder = ts.bullpenOrder.map((id) => (id === old.id ? created.id : id));
+  }
+  return true;
 }
 
 /**

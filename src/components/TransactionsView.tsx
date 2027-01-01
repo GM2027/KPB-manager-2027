@@ -2,6 +2,8 @@ import { evaluateOverseasRecord } from '../engine/overseasRecord';
 import { getMlbPostingCycleSeason } from '../engine/postingRules';
 import { isPastForeignExport } from '../utils/foreignExports';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ForeignLastSeasonStats } from './ForeignLastSeasonStats';
+import { getForeignLastSeasonYear } from '../engine/foreignLastSeason';
 import {
   ArrowLeftRight,
   Clock,
@@ -3869,6 +3871,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-500 leading-snug">{c.scoutingNote}</div>
+                      <ForeignLastSeasonStats candidate={c} season={getForeignLastSeasonYear(career)} />
                     </div>
 
                     {tempInjuryReplaceId && c.category === '외국인' ? (

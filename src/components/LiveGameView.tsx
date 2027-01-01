@@ -708,6 +708,8 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'err' | 'info' } | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [showFinal, setShowFinal] = useState(true);
+  /** 한국시리즈 우승 세레머니를 다 봤거나 건너뜀 */
+  const [ceremonyDone, setCeremonyDone] = useState(false);
   const [bannerVisibleSeq, setBannerVisibleSeq] = useState<number | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
   // ── 3D 중계 ──
@@ -1643,6 +1645,12 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
   };
   latestPanelsRef.current = livePanels;
   const holding = view3D && resultHeld;
+  // 우승이 확정된 경기: 결과 창이 세레머니를 덮지 않도록 끝날 때까지 기다림
+  const ceremonyOn = view3D && g.isFinal && Boolean(snapshot3d?.champion) && !ceremonyDone;
+  const skipCeremony = () => {
+    setCeremonyDone(true);
+    setShowFinal(true);
+  };
   if (!holding || !frozenPanelsRef.current) frozenPanelsRef.current = livePanels;
   const panels = frozenPanelsRef.current;
   const recentLog = panels.recentLog;
@@ -2145,8 +2153,8 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
               {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
             {g.isFinal && !holding ? (
-              <button type="button" onClick={() => setShowFinal(true)} className="px-3 py-1.5 rounded-md bg-amber-400 text-slate-950 text-[12px] font-black cursor-pointer">
-                결과 확정
+              <button type="button" onClick={skipCeremony} className="px-3 py-1.5 rounded-md bg-amber-400 text-slate-950 text-[12px] font-black cursor-pointer">
+                {ceremonyOn ? '결과 보기' : '결과 확정'}
               </button>
             ) : (
               <button type="button" onClick={() => setConfirmExit(true)} className="px-2.5 py-1.5 rounded-md border border-white/15 text-[12px] font-bold text-slate-200 hover:bg-white/5 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer">
@@ -2222,6 +2230,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
                     onReveal={releaseResult}
                     onSound={on3DSound}
                     onFatal={on3DFatal}
+                    onCeremonyEnd={() => setCeremonyDone(true)}
                     autoPlaying={autoPlay}
                     sfxVolume={sfxVolume}
                     onSfxVolume={onSfxVolume}
@@ -2288,6 +2297,16 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
             </AnimatePresence>
             {inningTransition}
             <div className={`absolute right-2 z-40 flex gap-1 ${view3D && !showStrip && !(inningCardOn && g.phase === 'HALF_END') ? 'bottom-[62px] max-sm:bottom-[98px]' : 'bottom-2'}`}>
+              {ceremonyOn && !holding && (
+                <button
+                  type="button"
+                  data-testid="live-skip-ceremony-btn"
+                  onClick={skipCeremony}
+                  className="px-3 rounded-md border border-white/20 bg-black/60 hover:bg-black/80 text-white text-[13px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                >
+                  <FastForward className="w-4 h-4" /> 세레머니 건너뛰기
+                </button>
+              )}
               <button
                 type="button"
                 data-testid="live-theater-btn"
@@ -2624,7 +2643,7 @@ export const LiveGameView: React.FC<LiveGameViewProps> = ({ prepared, userTeam, 
       )}
 
       {renderModal()}
-      {!holding && renderFinal()}
+      {!holding && !ceremonyOn && renderFinal()}
       <AnimatePresence>{introOn && renderIntro()}</AnimatePresence>
     </div>
   );

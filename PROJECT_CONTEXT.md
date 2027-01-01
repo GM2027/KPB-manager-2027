@@ -701,6 +701,16 @@
 
 기존 프로젝트를 유지하면서 점진적으로 개선하며, 사용자 승인 없이 프로젝트 전체를 재구축하거나 배포하지 않는다.
 
+### 2027-01-01 · 패치 2027.01.01-3 · 1월 1일자 실제 이적·재계약 반영, 우승 세레머니 뒤 결과 창
+
+- 2027-01-01까지 공식 발표된 이동 5건을 반영했다(이름은 모두 가명): KT 외야수 FA 잔류(4년 최대 20억), FA 보상선수 두산→LG, KIA 투수 은퇴, NC 투수 비FA 4년 60억(2028~2031, `pendingExtension`), NC 새 외국인 투수(가상 외국인 1명 대체). 미계약 FA는 6명이다.
+- 개막 전 세이브는 불러올 때 같은 내용이 적용된다(`applyPendingReal2027DomesticTransfersInPlace`, `migrateJan012027ForeignUpdatesInPlace`). 에디터로 고쳤거나 게임 안에서 이미 옮긴 선수는 그대로 둔다.
+- 두산 외국인 2자리는 공식 발표 전이라 가상 선수다. 발표되면 `REAL_2027_FOREIGN_ADDITIONS`에 넣고 `REAL_2027_VACANT_SLOT_VIRTUAL_FOREIGNS`에서 뺀다.
+- 3D 중계로 한국시리즈 우승이 확정되면 결과 창이 바로 떠서 세레머니를 덮던 문제를 고쳤다. 세레머니가 끝나야(`onCeremonyEnd`) 결과 창이 뜨고, '세레머니 건너뛰기'·'결과 보기'로 바로 넘어갈 수 있다. 2·4·8배속이어도 세레머니는 1배속으로 나온다.
+- 외국인·아시아쿼터 영입 후보 카드(이적 화면, 창단 모드)에 작년 해외 리그 성적을 표시한다(`foreignLastSeason.ts`, `ForeignLastSeasonStats.tsx`). 후보 id·시즌으로 계산하는 게임 안의 가상 기록이며 세이브에 저장하지 않는다. 능력치와 리그 수준을 따르되 그해 부침이 섞인다.
+- NC 새 투수는 영입 후보 풀에 있던 가명을 그대로 써서, 계약한 선수가 후보에 중복으로 나오지 않는다.
+- 테스트: `jan01RealMoves20270101.test.ts`, `dec24RealContracts2027.test.ts`, `championCeremony20261229.test.ts`, `foreignLastSeason20270101.test.ts`
+
 ### 2027-01-01 · 패치 2027.01.01-2 · 배경음악 2곡 추가
 
 - `public/audio/bgm/94~95` 2곡 추가, `src/audio/bgmPlaylist.ts` 목록 93곡 → 95곡. 음원 데이터는 원본 그대로이고 파일 정보의 아티스트 표기만 기존 곡과 같게 맞춤.

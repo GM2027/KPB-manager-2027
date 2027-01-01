@@ -159,14 +159,13 @@ for (const tid of TEAM_IDS) {
   assert.deepEqual(actualNames, expectedNames, `${tid} realistic opening lineup must apply without fallback`);
 }
 
-// 6. 미계약 FA 7인 유지 확인
+// 6. 미계약 FA 6인 유지 확인 (2027-01-01 기준)
 const unsignedFaIds = [
   '2026-HH-13', // 최재현
   '2026-NC-36', // 권희도
   '2026-KT-26', // 김민민
   'FA2027-KT-한승현', // 한승현
   '2026-KT-4', // 오윤식
-  '2026-KT-53', // 김민현
   '2026-OB-1', // 박치군
 ];
 for (const uid of unsignedFaIds) {

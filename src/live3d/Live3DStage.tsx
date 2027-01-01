@@ -133,6 +133,8 @@ export interface Live3DStageProps {
   onReveal?: () => void;
   onSound: (cue: SoundCue, volume?: number, spatial?: SpatialSound) => void;
   onFatal: (message: string) => void;
+  /** 한국시리즈 우승 세레머니를 끝까지 보여 준 뒤 */
+  onCeremonyEnd?: () => void;
   /** 자동 중계 켜짐 — 켜는 순간 장면 일시정지를 풂 */
   autoPlaying?: boolean;
   sfxVolume: number;
@@ -385,7 +387,7 @@ const Lights: React.FC<{ night: boolean; dome: boolean; shadows: boolean; shadow
 
 // ─────────────────────────── Stage ───────────────────────────
 
-const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud, onPlaybackState, onReveal, onSound, onFatal, autoPlaying, sfxVolume, onSfxVolume, rateSlot, settingsSlot, bar = true }) => {
+const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud, onPlaybackState, onReveal, onSound, onFatal, onCeremonyEnd, autoPlaying, sfxVolume, onSfxVolume, rateSlot, settingsSlot, bar = true }) => {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -459,8 +461,8 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   /** 지금 장면 직전의 경기 상황 (연출·리플레이 판단용) */
   const situationRef = useRef(situationOf(snapshot));
   const cursor = useRef({ sound: 0, caption: 0 });
-  const cbRef = useRef({ onPlaybackState, onReveal, onSound, mode });
-  cbRef.current = { onPlaybackState, onReveal, onSound, mode };
+  const cbRef = useRef({ onPlaybackState, onReveal, onSound, onCeremonyEnd, mode });
+  cbRef.current = { onPlaybackState, onReveal, onSound, onCeremonyEnd, mode };
   const captionSeq = useRef(0);
 
   const pbRef = useRef<PlaybackState>({
@@ -578,6 +580,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
     if (s.inning === 1 && s.half === 'top' && !s.lastPitch && !s.isFinal) {
       // 문구는 넣지 않음: 매치업·라인업·투수 카드(BroadcastGraphics)가 같은 정보를 보여 주므로 겹쳐 보임
       start(introScene(s));
+    } else if (s.isFinal && s.champion) {
+      // 3D 화면을 불러오는 사이에 우승이 확정된 경우에도 세레머니를 보여 줌
+      playFinal(s);
     }
     return () => {
       // 언마운트 시 대기 상태 해제 (자동 중계가 멈추지 않도록)
@@ -702,7 +707,9 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
       }
       st.step = 0;
       if (st.rate <= 0) return;
-      st.step = dt * st.rate * playSpeed(st);
+      // 우승 세레머니는 배속으로 넘기지 않음 (배속을 높여 보던 경기에서도 온전히 보이도록)
+      const rate = sc.ceremony ? Math.min(1, st.rate) : st.rate;
+      st.step = dt * rate * playSpeed(st);
       st.t += st.step;
       const c = cursor.current;
       while (c.sound < sc.sounds.length && sc.sounds[c.sound].t <= st.t) {
@@ -710,7 +717,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         if (s.cue === 'cheer' || s.cue === 'homerun') st.excite = Math.min(1, st.excite + (s.cue === 'homerun' ? 1 : 0.7));
         // 홈런 축포 (리플레이 제외)
         if (s.cue === 'fireworks' && !st.replay) setFireworks((v) => v + 1);
-        if (!st.replay && st.rate <= 4) hear(s.cue, s.volume, st.ballPos);
+        if (!st.replay && rate <= 4) hear(s.cue, s.volume, st.ballPos);
         c.sound += 1;
       }
       while (c.caption < sc.caption.length && sc.caption[c.caption].t <= st.t) {
@@ -757,6 +764,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
         // 세레머니가 끝나면 무대를 그대로 둠 (빈 경기장으로 돌아가지 않음)
         if (sc.ceremony) {
           setBusy(false);
+          cbRef.current.onCeremonyEnd?.();
           return;
         }
         const more = queueRef.current.shift();
@@ -789,7 +797,7 @@ const Live3DStage: React.FC<Live3DStageProps> = ({ snapshot, mode, hud: liveHud,
   // 자막 자동 숨김
   useEffect(() => {
     if (!caption) return;
-    const t = setTimeout(() => setCaption((c) => (c?.id === caption.id ? null : c)), caption.inning ? slateHoldMs(settingsRef.current.rate) : caption.final ? finalSlateMs(settingsRef.current.rate) : caption.champion ? championTitleMs(caption.champion.kind, settingsRef.current.rate) : caption.tone === 'normal' ? 1900 : 2600);
+    const t = setTimeout(() => setCaption((c) => (c?.id === caption.id ? null : c)), caption.inning ? slateHoldMs(settingsRef.current.rate) : caption.final ? finalSlateMs(settingsRef.current.rate) : caption.champion ? championTitleMs(caption.champion.kind, Math.min(1, settingsRef.current.rate)) : caption.tone === 'normal' ? 1900 : 2600);
     return () => clearTimeout(t);
   }, [caption]);
 

@@ -125,4 +125,12 @@ t('우승 자막 두 개는 전용 그래픽으로 · 그림 파일이 있음', 
   for (const f of ['ceremony/arch.jpg', 'ceremony/stage_top.jpg', 'ceremony/stage_front.jpg', 'models/trophy.glb']) assert.ok(fs.existsSync(`public/live3d/${f}`), f);
 });
 
+t('결과 창은 우승 세레머니가 끝난 뒤에 · 세레머니는 배속으로 넘기지 않음 (2027.01.01-3)', () => {
+  const view = fs.readFileSync('src/components/LiveGameView.tsx', 'utf8');
+  const stage = fs.readFileSync('src/live3d/Live3DStage.tsx', 'utf8');
+  assert.ok(view.includes('{!holding && !ceremonyOn && renderFinal()}'));
+  assert.ok(view.includes('onCeremonyEnd={() => setCeremonyDone(true)}') && view.includes('live-skip-ceremony-btn'));
+  assert.ok(stage.includes('cbRef.current.onCeremonyEnd?.()') && stage.includes('sc.ceremony ? Math.min(1, st.rate) : st.rate'));
+});
+
 console.log(`championCeremony20261229: ${n} passed`);

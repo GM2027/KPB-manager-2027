@@ -107,15 +107,15 @@ runTest('v62 마이그레이션: 개막 전 세이브는 새 기준, 진행 세�
   assert.equal(joo.registrationDays, days, '재로드해도 중복 가산되지 않음');
 });
 
-runTest('공식 FA 7명과 방출 무소속 선수를 구분할 수 있음', () => {
+runTest('공식 FA 6명과 방출 무소속 선수를 구분할 수 있음', () => {
   const market = getExternalFaMarket(career);
   const official = market.filter((x) => !x.player.releasedAfter2026);
   const released = market.filter((x) => x.player.releasedAfter2026);
   const allOfficial = Object.values(career.players).filter(
     (p) => p.category === '국내' && p.rosterTier === 'FA' && !p.releasedAfter2026
   );
-  assert.equal(allOfficial.length, 7);
-  assert.equal(official.length, 7 - allOfficial.filter((p) => (p.formerTeamId ?? p.teamId) === '한화').length);
+  assert.equal(allOfficial.length, 6);
+  assert.equal(official.length, 6 - allOfficial.filter((p) => (p.formerTeamId ?? p.teamId) === '한화').length);
   assert.ok(released.length > 0);
   assert.equal(getPlayerFaCountdownInfo(career, released[0].player), null, '무소속 선수에 FA 배지 미표시');
 });
