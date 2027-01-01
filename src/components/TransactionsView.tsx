@@ -3702,13 +3702,19 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   파견 이력 {(career.scoutMissions ?? []).length}회
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                 {(
                   [
                     { region: '미국 AAA', label: '미국 AAA', cost: '4억' },
                     { region: '일본 NPB 2군', label: '일본 JPB 2군', cost: '3억' },
                     { region: '중남미 윈터리그', label: '중남미 윈터리그', cost: '3.5억' },
                     { region: '대만 CPBL', label: '대만 CPBL', cost: '2.5억' },
+                    { region: '호주 ABL', label: '호주 ABL', cost: '2.5억' },
+                    { region: '멕시코 LMB', label: '멕시코리그', cost: '3.5억' },
+                    { region: '베네수엘라 LVBP', label: '베네수엘라 윈터리그', cost: '3.5억' },
+                    { region: '쿠바 CNS', label: '쿠바리그', cost: '3.5억' },
+                    { region: '미국 독립리그', label: '미국 독립리그', cost: '2억' },
+                    { region: '일본 독립리그', label: '일본 독립리그', cost: '1.5억' },
                   ] as { region: ScoutDispatchMission['region']; label: string; cost: string }[]
                 ).map((item) => (
                   <button

@@ -2,7 +2,7 @@ import { SeededRng } from '../engine/rng';
 import { CareerSave, ChampionRecord, FuturesTeamId, TeamId, TeamInfo, VirtualForeignPoolItem } from '../types/kbo';
 import { resolveForeignCandidateHandedness } from '../utils/handedness';
 import { APB_CLUBS, JPB_CLUBS } from './overseasLeagueBranding';
-import { normalizeForeignName, pickVirtualForeignName } from './virtualForeignNames';
+import { diversifyLatinNationality, normalizeForeignName, pickVirtualForeignName } from './virtualForeignNames';
 import {
   allocateUniqueVirtualForeignPortraitUrl,
   pickNationalityWithAvailablePortrait,
@@ -557,21 +557,35 @@ const VIRTUAL_ASIAN_PLAYERS = [
   { nat: '대만', club: 'CPBL 퉁이 라이온즈', role: '투수' as const, pos: 'RP' as const, note: '날카로운 슬라이더를 구사하는 대만 우완 불펜 (가상)' },
 ];
 
+const LIDOM_CLUBS = [
+  'LIDOM 티그레스 델 리세이 (도미니카 윈터리그)',
+  'LIDOM 아길라스 시바에냐스 (도미니카 윈터리그)',
+  'LIDOM 레오네스 델 에스코히도 (도미니카 윈터리그)',
+];
+const LMB_CLUBS = ['멕시코시티', '몬테레이', '티후아나', '푸에블라', '유카탄'].map((c) => `LMB ${c} (멕시코리그)`);
 const SCOUT_CLUBS_BY_NATIONALITY: Record<string, string[]> = {
   일본: JPB_CLUBS.map((c) => `JPB ${c} (2군)`),
   대만: ['CPBL 중신 브라더스', 'CPBL 퉁이 라이온즈', 'CPBL 푸방 가디언스'],
   호주: ['ABL 멜버른 에이시스', 'ABL 시드니 블루삭스'],
-  도미니카: [
-    'LIDOM 티그레스 델 리세이 (도미니카 윈터리그)',
-    'LIDOM 아길라스 시바에냐스 (도미니카 윈터리그)',
-    'LIDOM 레오네스 델 에스코히도 (도미니카 윈터리그)',
-  ],
+  도미니카: LIDOM_CLUBS,
+  멕시코: LMB_CLUBS,
+  푸에르토리코: LIDOM_CLUBS,
+  파나마: LIDOM_CLUBS,
+};
+/** 파견지별 소속팀. 후보 id(scout-파견지-…)로 찾는다 */
+const SCOUT_CLUBS_BY_REGION: Record<string, string[]> = {
+  '멕시코 LMB': LMB_CLUBS,
+  '베네수엘라 LVBP': ['카라카스', '발렌시아', '마라카이보', '바르키시메토'].map((c) => `LVBP ${c} (베네수엘라 윈터리그)`),
+  '쿠바 CNS': ['아바나', '산티아고데쿠바', '피나르델리오', '마탄사스'].map((c) => `CNS ${c} (쿠바리그)`),
+  '미국 독립리그': ['롱아일랜드', '랭커스터', '요크', '렉싱턴', '링컨'].map((c) => `미국 독립리그 ${c}`),
+  '일본 독립리그': ['도쿠시마', '가가와', '군마', '이시카와', '에히메'].map((c) => `일본 독립리그 ${c}`),
 };
 const SCOUT_WESTERN_CLUBS = VIRTUAL_WESTERN_CLUBS.filter((c) => !c.startsWith('LMB'));
 
 /** 스카우트 파견으로 발굴한 후보의 직전 소속팀. 같은 후보는 언제나 같은 팀이 나온다 */
 export function getScoutedPreviousClub(candidateId: string, nationality = ''): string {
-  const clubs = SCOUT_CLUBS_BY_NATIONALITY[nationality] ?? SCOUT_WESTERN_CLUBS;
+  const region = Object.keys(SCOUT_CLUBS_BY_REGION).find((k) => candidateId.includes(`scout-${k}-`));
+  const clubs = region ? SCOUT_CLUBS_BY_REGION[region] : SCOUT_CLUBS_BY_NATIONALITY[nationality] ?? SCOUT_WESTERN_CLUBS;
   let hash = 0;
   for (const ch of candidateId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return clubs[hash % clubs.length];
@@ -607,11 +621,9 @@ export function generateVirtualForeignMarket(
   for (let i = 0; i < regularTemplates.length; i++) {
     const tpl = regularTemplates[i];
     const candId = `vfor-${season}-${seed % 1000}-${i + 1}`;
-    const resolvedNat = pickNationalityWithAvailablePortrait(
-      '외국인',
-      usedPortraits,
-      `${candId}::nat`,
-      tpl.nat
+    const resolvedNat = diversifyLatinNationality(
+      pickNationalityWithAvailablePortrait('외국인', usedPortraits, `${candId}::nat`, tpl.nat),
+      `${candId}-${seed}`
     );
     const fullName = pickVirtualForeignName(resolvedNat, rng, used);
     const age = rng.int(25, 32);

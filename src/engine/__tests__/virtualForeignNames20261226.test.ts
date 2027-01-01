@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generateVirtualForeignMarket } from '../../data/kboTeams';
 import { createNewCareer } from '../../data/newGameTemplate';
 import {
+  AMERICAN_NAME_POOL_B,
   collectUsedPlayerNames,
   isBlockedVirtualForeignName,
   normalizeForeignName,
@@ -45,8 +46,8 @@ for (let s = 0; s < 40; s++) {
   for (const m of market) {
     names.add(m.name);
     if (m.category === '아시아쿼터') asian.add(m.name);
-    const pool = VIRTUAL_FOREIGN_NAME_POOLS[m.nationality as '미국'];
-    assert.ok(pool.front.some((f) => m.name.startsWith(f)) && pool.back.some((b) => m.name.endsWith(b)), m.name);
+    const pools = [VIRTUAL_FOREIGN_NAME_POOLS[m.nationality as '미국'], ...(m.nationality === '미국' ? [AMERICAN_NAME_POOL_B] : [])];
+    assert.ok(pools.some((pool) => pool.front.some((f) => m.name.startsWith(f)) && pool.back.some((b) => m.name.endsWith(b))), m.name);
   }
 }
 assert.ok(names.size >= 370, `서로 다른 이름 ${names.size}/400`);
@@ -60,7 +61,7 @@ assert.ok(again.every((m) => !first.some((f) => f.name === m.name)));
 // 5. 해외 스카우트 파견
 const career = createNewCareer({ teamId: 'LG', seed: 3, skipPreGameEditor: true });
 career.phase = 'OFFSEASON';
-for (const region of ['미국 AAA', '일본 NPB 2군', '중남미 윈터리그', '대만 CPBL'] as const) {
+for (const region of ['미국 AAA', '일본 NPB 2군', '중남미 윈터리그', '대만 CPBL', '호주 ABL', '멕시코 LMB', '베네수엘라 LVBP', '쿠바 CNS', '미국 독립리그', '일본 독립리그'] as const) {
   const cand = dispatchOverseasScout(career, region).nextCareer.virtualForeignMarket![0];
   assert.ok(cand.name && !Object.values(career.players).some((p) => p.name === cand.name), cand.name);
 }

@@ -1,4 +1,4 @@
-import { collectUsedPlayerNames, pickVirtualForeignName } from '../data/virtualForeignNames';
+import { collectUsedPlayerNames, diversifyLatinNationality, pickVirtualForeignName } from '../data/virtualForeignNames';
 import { getActiveTeamIds, getScoutedPreviousClub, KBO_TEAMS, MLB_CLUBS, NPB_CLUBS, TEAM_IDS } from '../data/kboTeams';
 import { getKboFirstTeamLimits, getTeamForeignQuotaLimits } from './expansionRules';
 import {
@@ -666,7 +666,10 @@ function spawnAiReplacementForeignPlayerInPlace(
   const repId = `ai-for-rep-${nextSeasonNum}-${teamId}-${departed.id.slice(-4)}-${rng.int(100, 999)}`;
   const usedPortraits = collectUsedVirtualPortraitUrls(career.players, career.virtualForeignMarket);
   const repCategory: '외국인' | '아시아쿼터' = isAsian ? '아시아쿼터' : '외국인';
-  const repNat = pickNationalityWithAvailablePortrait(repCategory, usedPortraits, `${repId}::nat`);
+  const repNat = diversifyLatinNationality(
+    pickNationalityWithAvailablePortrait(repCategory, usedPortraits, `${repId}::nat`),
+    repId
+  );
 
   const repName = pickVirtualForeignName(
     repNat,

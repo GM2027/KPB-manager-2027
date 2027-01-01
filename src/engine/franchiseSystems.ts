@@ -5987,7 +5987,18 @@ export function claimWaiverPlayer(
  */
 const OVERSEAS_POOL_NAMES: Record<
   ScoutDispatchMission['region'],
-  { nat: string; category: '외국인' | '아시아쿼터'; cost: number; maxUsd: number }
+  {
+    nat: string;
+    /** 여러 나라 선수가 뛰는 리그: 이 가운데 하나 (nat 대신) */
+    mixedNats?: string[];
+    category: '외국인' | '아시아쿼터';
+    cost: number;
+    /** 기본값: 외국인 65만 · 아시아쿼터 12만 달러 */
+    minUsd?: number;
+    maxUsd: number;
+    /** 기본값: 외국인 80~88 · 아시아쿼터 74~82 */
+    ability?: [number, number];
+  }
 > = {
   '미국 AAA': {
     nat: '미국',
@@ -6003,6 +6014,7 @@ const OVERSEAS_POOL_NAMES: Record<
   },
   '중남미 윈터리그': {
     nat: '도미니카',
+    mixedNats: ['도미니카', '도미니카', '도미니카', '푸에르토리코', '파나마'],
     category: '외국인',
     cost: 3.5,
     maxUsd: 880000,
@@ -6012,6 +6024,48 @@ const OVERSEAS_POOL_NAMES: Record<
     category: '아시아쿼터',
     cost: 2.5,
     maxUsd: 175000,
+  },
+  '호주 ABL': {
+    nat: '호주',
+    category: '아시아쿼터',
+    cost: 2.5,
+    maxUsd: 175000,
+  },
+  '멕시코 LMB': {
+    nat: '멕시코',
+    mixedNats: ['멕시코', '멕시코', '멕시코', '멕시코', '도미니카', '베네수엘라', '쿠바', '미국'],
+    category: '외국인',
+    cost: 3.5,
+    maxUsd: 880000,
+  },
+  '베네수엘라 LVBP': {
+    nat: '베네수엘라',
+    category: '외국인',
+    cost: 3.5,
+    maxUsd: 880000,
+  },
+  '쿠바 CNS': {
+    nat: '쿠바',
+    category: '외국인',
+    cost: 3.5,
+    maxUsd: 880000,
+  },
+  // 독립리그: 파견비와 몸값이 싼 대신 능력이 낮다
+  '미국 독립리그': {
+    nat: '미국',
+    category: '외국인',
+    cost: 2.0,
+    minUsd: 500000,
+    maxUsd: 700000,
+    ability: [74, 81],
+  },
+  '일본 독립리그': {
+    nat: '일본',
+    category: '아시아쿼터',
+    cost: 1.5,
+    minUsd: 100000,
+    maxUsd: 140000,
+    ability: [68, 76],
   },
 };
 
@@ -6049,25 +6103,27 @@ export function dispatchOverseasScout(
   const pos: VirtualForeignPoolItem['position'] = isPitcher
     ? rng.pick(['SP', 'SP', 'RP', 'CL'])
     : rng.pick(['RF', 'LF', '1B', '3B', 'DH']);
-  const ability = cfg.category === '외국인' ? rng.int(80, 88) : rng.int(74, 82);
+  const nat = cfg.mixedNats ? rng.pick(cfg.mixedNats) : cfg.nat;
+  const [minAbility, maxAbility] = cfg.ability ?? (cfg.category === '외국인' ? [80, 88] : [74, 82]);
+  const ability = rng.int(minAbility, maxAbility);
   const potential = Math.min(93, ability + rng.int(2, 6));
   const totalUsd =
     cfg.category === '아시아쿼터'
-      ? Math.min(200000, rng.int(120000, cfg.maxUsd))
-      : rng.int(650000, cfg.maxUsd);
+      ? Math.min(200000, rng.int(cfg.minUsd ?? 120000, cfg.maxUsd))
+      : rng.int(cfg.minUsd ?? 650000, cfg.maxUsd);
   const bonusUsd = Math.round(totalUsd * 0.25);
   const salaryUsd = totalUsd - bonusUsd;
   const initialAdaptation = cfg.category === '아시아쿼터' ? rng.int(72, 86) : rng.int(58, 76);
 
   const scoutCandId = `scout-${region}-${Date.now()}`;
   const scoutCandName = pickVirtualForeignName(
-    cfg.nat,
+    nat,
     rng,
     collectUsedPlayerNames(Object.values(next.players), next.virtualForeignMarket ?? [])
   );
   const scoutUsedUrls = collectUsedVirtualPortraitUrls(next.players, next.virtualForeignMarket);
   const scoutPortraitUrl = allocateUniqueVirtualForeignPortraitUrl(
-    cfg.nat,
+    nat,
     cfg.category,
     scoutUsedUrls,
     `${scoutCandId}::${scoutCandName}`
@@ -6083,8 +6139,8 @@ export function dispatchOverseasScout(
   const cand: VirtualForeignPoolItem = {
     id: scoutCandId,
     name: scoutCandName,
-    nationality: cfg.nat,
-    previousLeagueClub: getScoutedPreviousClub(scoutCandId, cfg.nat),
+    nationality: nat,
+    previousLeagueClub: getScoutedPreviousClub(scoutCandId, nat),
     category: cfg.category,
     role: isPitcher ? '투수' : '타자',
     position: pos,

@@ -14,7 +14,7 @@ reconcileAiForeignSlotsInPlace(c, new SeededRng(3), 2028, '2027-12-01');
 const fresh = Object.values(c.players).filter((p) => !before.has(p.id));
 assert.ok(fresh.length >= 30);
 const clubless = /40인|퍼시픽리그 1군|중화프로야구 1군|호주프로야구 1군/;
-const prefix: Record<string, RegExp> = { 일본: /^JPB /, 대만: /^CPBL /, 호주: /^ABL /, 도미니카: /^LIDOM / };
+const prefix: Record<string, RegExp> = { 일본: /^JPB /, 대만: /^CPBL /, 호주: /^ABL /, 도미니카: /^LIDOM /, 멕시코: /^LMB /, 푸에르토리코: /^LIDOM /, 파나마: /^LIDOM / };
 const recOf = (career: typeof c, id: string) => career.leagueAcquisitions!.find((r) => r.playerId === id)!;
 for (const p of fresh) {
   assert.ok(p.previousLeagueClub && !clubless.test(p.previousLeagueClub), p.previousLeagueClub);

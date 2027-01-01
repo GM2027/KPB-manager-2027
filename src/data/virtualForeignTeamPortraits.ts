@@ -4,6 +4,7 @@ import {
   isVirtualForeignOrAsianPlayer,
   normalizeVirtualPortraitNationality,
 } from './virtualForeignPortraits';
+import { getAmericanNameGroup } from './virtualForeignNames';
 
 /**
  * 구단 합류 가상 외국인·아시아쿼터 선수 전용 구단 유니폼 프로필 사진 (투명 배경 360px PNG)
@@ -60,6 +61,31 @@ export function getVirtualTeamPortraitPool(
   return Array.from({ length: count }, (_, i) => `/portraits/virtual-team/${folder}/${NAT_CODE[nat]}_${i + 1}.png`);
 }
 
+/** 미국 사진 가운데 'b' 묶음 번호 (getAmericanNameGroup). 나머지 번호는 'a' 묶음 */
+export const AMERICAN_PORTRAITS_B: Partial<Record<TeamId, readonly number[]>> = {
+  KIA: [5, 9, 15, 16, 17, 18],
+  롯데: [8, 9, 14, 15, 20, 24],
+  삼성: [8, 11, 13, 14, 20, 23],
+  키움: [6, 7, 12, 16, 18, 19],
+  한화: [6, 7, 15, 16, 20, 27, 28],
+  LG: [7, 8, 13, 14, 19, 23],
+  KT: [2, 6, 7, 12, 16, 18, 19],
+  NC: [8, 9, 14, 18, 20, 21],
+  SSG: [6, 8, 9, 15, 18, 20, 21],
+  두산: [7, 10, 12, 13, 18, 19],
+};
+
+/** 선수가 쓸 사진 목록. 미국 선수는 이름에 어울리는 묶음에서만 고른다 */
+export function getVirtualTeamPortraitPoolForPlayer(player: Player): string[] {
+  const nat = playerNatKey(player);
+  const pool = getVirtualTeamPortraitPool(player.teamId, nat);
+  if (nat !== '미국') return pool;
+  const b = new Set(AMERICAN_PORTRAITS_B[player.teamId] ?? []);
+  const wantB = getAmericanNameGroup(player.name) === 'b';
+  const matched = pool.filter((_, i) => b.has(i + 1) === wantB);
+  return matched.length > 0 ? matched : pool;
+}
+
 const ACTIVE_TIERS = new Set<Player['rosterTier']>(['1군', '2군', '육성', '대기']);
 
 /** 구단 프로필 사진 표시 대상: 가상 외국인·아시아쿼터 + KBO 구단 선수단(1군·2군·육성·대기) 소속 */
@@ -108,7 +134,7 @@ export function resolveVirtualTeamPortraitUrl(player: Player): string | null {
     return null;
   }
   if (stored && stored.teamId === player.teamId) return stored.url || null;
-  return preferredPortrait(player, getVirtualTeamPortraitPool(player.teamId, playerNatKey(player)));
+  return preferredPortrait(player, getVirtualTeamPortraitPoolForPlayer(player));
 }
 
 /**
@@ -155,8 +181,10 @@ export function syncVirtualForeignTeamPortraitsInPlace(career: CareerSave): bool
     // 2) 신규 합류·재배정: 선호 사진 → 같은 국적 미사용 사진 → 해외 진출 선수가 쓰던 사진 → 없으면 사진 없음
     for (const p of pending) {
       const pool = getVirtualTeamPortraitPool(teamId, playerNatKey(p));
-      const pref = preferredPortrait(p, pool);
-      const candidates = (pref ? [pref, ...pool] : pool).filter((u) => !used.has(u));
+      const matched = getVirtualTeamPortraitPoolForPlayer(p);
+      const pref = preferredPortrait(p, matched);
+      // 이름에 어울리는 사진을 먼저 보고, 남은 것이 없으면 같은 국적의 다른 사진
+      const candidates = (pref ? [pref, ...matched, ...pool] : pool).filter((u) => !used.has(u));
       const url = candidates.find((u) => !departedUrls.has(u)) ?? candidates[0] ?? '';
       if (url) used.add(url);
       const prev = p.virtualTeamPortrait;

@@ -6,7 +6,12 @@
 import { SeededRng } from '../engine/rng';
 import { legacyFnv } from './legacyNameSeeds';
 
-export type VirtualNameNationality = '미국' | '도미니카' | '베네수엘라' | '쿠바' | '호주' | '일본' | '대만';
+export type VirtualNameNationality = '미국' | '도미니카' | '베네수엘라' | '쿠바' | '멕시코' | '푸에르토리코' | '파나마' | '호주' | '일본' | '대만';
+
+/** 멕시코·푸에르토리코·파나마가 함께 쓰는 앞 이름 */
+const LATIN_COMMON_FRONT = [
+  '하비에르', '아드리안', '이그나시오', '로드리고', '에밀리아노', '기예르모', '사울', '파비안', '아르투로', '우고', '살바도르', '레네', '루벤', '오스카르', '헤라르도', '마르틴', '에르난', '이사악', '호아킨', '페르난도', '에프라인', '노에', '아벨', '모이세스', '다비드', '알바로', '라이문도', '그레고리오', '레오폴도', '아우렐리오', '베니토', '파스쿠알', '에우헤니오', '클레멘테',
+];
 
 /** 화면에 보이는 순서대로 [앞, 뒤]. 일본·대만은 성이 앞 */
 export const VIRTUAL_FOREIGN_NAME_POOLS: Record<VirtualNameNationality, { front: string[]; back: string[] }> = {
@@ -60,6 +65,18 @@ export const VIRTUAL_FOREIGN_NAME_POOLS: Record<VirtualNameNationality, { front:
       '폰세카', '벨라르데', '솔라나',
     ],
   },
+  멕시코: {
+    front: LATIN_COMMON_FRONT,
+    back: ['가르사', '트레비뇨', '카스타녜다', '엔시나스', '살디바르', '비야레알', '엘리손도', '몬테마요르', '올베라', '이바라', '오로스코', '세르반테스', '갈반', '무리요', '키로스', '레이바', '멘디올라', '소토마요르', '아랑고', '부스타만테', '두란고', '팔라시오스', '렌테리아', '사라테', '보카네그라', '몬로이', '베세라', '타피아', '코로나도'],
+  },
+  푸에르토리코: {
+    front: LATIN_COMMON_FRONT,
+    back: ['마르카노', '세라노', '올메도', '카브레로', '산티니', '피게로아', '로블레도', '이리사리', '카마레노', '네그론', '케뇨네스', '세풀베다', '코토', '알리세아', '두케', '마토스', '올리베라스', '카라스키요', '몬타네스', '갈라르사', '비달'],
+  },
+  파나마: {
+    front: LATIN_COMMON_FRONT,
+    back: ['아로세메나', '카스티예로', '데레온', '에스카르톨라', '페레이라', '고디네스', '히론', '라소', '마드리갈', '모스케라', '솔리야', '피티', '사마니에고', '우리올라', '베르가라', '친칠라', '몬테네그로', '발라데스', '갈베스', '과르디아', '멜가르'],
+  },
   호주: {
     front: [
       '매튜', '리암', '잭', '올리버', '루크', '네이선', '샘', '조엘', '키런', '해리슨', '코너', '브로디',
@@ -100,6 +117,45 @@ export const VIRTUAL_FOREIGN_NAME_POOLS: Record<VirtualNameNationality, { front:
   },
 };
 
+/**
+ * 미국 선수 이름의 다른 갈래. 미국 프로필 사진은 두 묶음으로 나뉘며(virtualForeignTeamPortraits),
+ * 이 목록의 이름은 'b' 묶음, 나머지 미국 이름은 'a' 묶음 사진과 짝을 이룬다.
+ * 앞 이름은 위 '미국' 목록과 겹치지 않아야 한다 (앞 이름으로 묶음을 구분).
+ */
+export const AMERICAN_NAME_POOL_B: { front: string[]; back: string[] } = {
+  front: [
+    '마커스', '말릭', '자말', '테렌스', '다리우스', '이사야', '데본', '재일런', '타이론', '켄드릭', '줄리어스', '말콤',
+    '레지널드', '드숀', '트레본', '데안드레', '안트완', '카림', '라마', '자비온', '다넬', '제러마이아', '코델', '마키스',
+    '티렐', '엘리야',
+  ],
+  back: [
+    '워싱턴', '제퍼슨', '콜먼', '시먼스', '뱅크스', '프랭클린', '게인스', '메이필드', '디킨스', '휘트필드', '홀러웨이', '페이튼',
+    '글로버', '볼든', '리버스', '보이드', '도슨', '커닝햄', '체임버스', '갬블', '리틀턴', '먼로', '서머빌', '스토크스',
+    '위더스푼', '매키니',
+  ],
+};
+/** 미국 이름 가운데 'b' 갈래 비율(%) — 프로필 사진 비율과 비슷하게 */
+const AMERICAN_NAME_B_PERCENT = 28;
+const AMERICAN_B_FRONTS: ReadonlySet<string> = new Set(AMERICAN_NAME_POOL_B.front);
+/** 실존 인물과 겹치는 조합. 이름 대신 해시로 보관 */
+const AMERICAN_B_BLOCKED_HASHES: ReadonlySet<number> = new Set([
+  -1765195010, 2012579767, 1586961120, 2044908778, -935987, 1418850827, -41308259,
+]);
+
+/** 이름에 어울리는 미국 프로필 사진 묶음 */
+export function getAmericanNameGroup(name: string): 'a' | 'b' {
+  return AMERICAN_B_FRONTS.has(name.trim().split(/\s+/)[0]) ? 'b' : 'a';
+}
+
+/** 뽑은 미국 이름의 일부를 'b' 갈래 이름으로 바꾼다 (난수를 더 쓰지 않아 능력치 등 다른 결과는 그대로) */
+function toAmericanNameVariant(name: string): string {
+  const h = legacyFnv(`us-name|${name}`) >>> 0;
+  if (h % 100 >= AMERICAN_NAME_B_PERCENT) return name;
+  const { front, back } = AMERICAN_NAME_POOL_B;
+  const k = Math.floor(h / 100);
+  return `${front[k % front.length]} ${back[Math.floor(k / front.length) % back.length]}`;
+}
+
 /** 쓰지 않는 조합 (실존 선수와 겹치거나 울산 전용 사진이 있는 이름). 이름 대신 해시로 보관 */
 const BLOCKED_NAME_HASHES: ReadonlySet<number> = new Set([
   -1405618070, -372093721, -1093098865, -380564501, -1445648794, 1557086333, 1550872489, -1489357299, -318711345, -477531995, 2139988711, 1610056131, -1904370525, 1158163185, -2016873569, -1476831779, 1451150647, 1444980888, -1807888821, -2094689641, -1952340335, 719680893, -1247369633, -1376871751, -854687287, 1359498171, 1831899481, -1366968141, -1875401511, 1231983367, -8459253, 802325913, 1675324447, 630019220, -1948012134, -1059832210, -1499870762, -1999003317, -1230231741, -1091736303,
@@ -110,7 +166,18 @@ export function normalizeForeignName(name: string): string {
 }
 
 export function isBlockedVirtualForeignName(name: string): boolean {
-  return BLOCKED_NAME_HASHES.has(legacyFnv(normalizeForeignName(name)));
+  const hash = legacyFnv(normalizeForeignName(name));
+  return BLOCKED_NAME_HASHES.has(hash) || AMERICAN_B_BLOCKED_HASHES.has(hash);
+}
+
+/**
+ * 중남미 국적(도미니카·베네수엘라·쿠바)으로 정해진 새 외국인의 일부를 멕시코·푸에르토리코·파나마 국적으로 바꾼다.
+ * 같은 seed는 언제나 같은 결과이고, 난수를 쓰지 않아 능력치 등 다른 결과는 그대로다.
+ */
+export function diversifyLatinNationality(nationality: string, seed: string): string {
+  if (nationality !== '도미니카' && nationality !== '베네수엘라' && nationality !== '쿠바') return nationality;
+  const roll = Math.floor((legacyFnv(`latin-nat|${seed}`) >>> 0) / 7) % 100;
+  return roll < 14 ? '멕시코' : roll < 21 ? '푸에르토리코' : roll < 28 ? '파나마' : nationality;
 }
 
 /** 이미 쓰이는 이름 모음 (띄어쓰기 무시) */
@@ -127,6 +194,7 @@ export function pickVirtualForeignName(nationality: string, rng: SeededRng, used
   let name = '';
   for (let i = 0; i < 60; i++) {
     name = `${rng.pick(pool.front)}${sep}${rng.pick(pool.back)}`;
+    if (pool === VIRTUAL_FOREIGN_NAME_POOLS['미국']) name = toAmericanNameVariant(name);
     if (!usedNames.has(normalizeForeignName(name)) && !isBlockedVirtualForeignName(name)) break;
   }
   usedNames.add(normalizeForeignName(name));

@@ -7,7 +7,7 @@ import { calcERA, calcWHIP, formatIP, formatRate2, formatRate3 } from './stats';
  * - 능력치와 리그 수준을 따르되 그해 부침을 섞어, 성적만으로 능력치를 정확히 알 수는 없다
  */
 
-type LeagueKey = 'APB' | 'AAA' | 'JPB' | 'JPB2' | 'CPBL' | 'ABL' | 'LIDOM' | 'LMB';
+type LeagueKey = 'APB' | 'AAA' | 'JPB' | 'JPB2' | 'CPBL' | 'ABL' | 'LIDOM' | 'LMB' | 'LVBP' | 'CNS' | 'US_INDY' | 'JP_INDY';
 
 interface LeagueEnv {
   label: string;
@@ -28,6 +28,10 @@ const LEAGUES: Record<LeagueKey, LeagueEnv> = {
   ABL: { label: 'ABL', games: 40, level: 69, era: 4.4, avg: 0.26 },
   LIDOM: { label: 'LIDOM', games: 50, level: 77, era: 3.5, avg: 0.25 },
   LMB: { label: 'LMB', games: 90, level: 75, era: 5.2, avg: 0.285 },
+  LVBP: { label: 'LVBP', games: 56, level: 76, era: 4.6, avg: 0.275 },
+  CNS: { label: 'CNS', games: 75, level: 75, era: 4.5, avg: 0.282 },
+  US_INDY: { label: '미국 독립리그', games: 126, level: 71, era: 4.9, avg: 0.268 },
+  JP_INDY: { label: '일본 독립리그', games: 68, level: 66, era: 3.7, avg: 0.258 },
 };
 
 export interface ForeignLastSeasonLine {
@@ -51,8 +55,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 function leagueOf(c: VirtualForeignPoolItem): LeagueKey {
   const club = (c.previousLeagueClub ?? '').replace(/\bMLB\b/g, 'APB').replace(/\bNPB\b/g, 'JPB');
+  if (club.startsWith('미국 독립리그')) return 'US_INDY';
+  if (club.startsWith('일본 독립리그')) return 'JP_INDY';
   if (club.includes('JPB')) return club.includes('2군') ? 'JPB2' : 'JPB';
-  for (const key of ['CPBL', 'ABL', 'LIDOM', 'LMB'] as const) if (club.includes(key)) return key;
+  for (const key of ['CPBL', 'ABL', 'LIDOM', 'LMB', 'LVBP', 'CNS'] as const) if (club.includes(key)) return key;
   // 빅리그·트리플A를 오간 선수: 주로 뛴 곳의 기록
   if (club.includes('APB')) return !club.includes('AAA') || c.ability >= 82 ? 'APB' : 'AAA';
   if (!club && c.category === '아시아쿼터') return c.nationality === '일본' ? 'JPB2' : c.nationality === '대만' ? 'CPBL' : 'ABL';

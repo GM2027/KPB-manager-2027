@@ -3747,7 +3747,17 @@ export interface UnclaimedFreeAgentItem {
 
 export interface ScoutDispatchMission {
   id: string;
-  region: '미국 AAA' | '일본 NPB 2군' | '중남미 윈터리그' | '대만 CPBL';
+  region:
+    | '미국 AAA'
+    | '일본 NPB 2군'
+    | '중남미 윈터리그'
+    | '대만 CPBL'
+    | '호주 ABL'
+    | '멕시코 LMB'
+    | '베네수엘라 LVBP'
+    | '쿠바 CNS'
+    | '미국 독립리그'
+    | '일본 독립리그';
   costBillion: number;
   dispatchedDate: string;
   completedRound: number;

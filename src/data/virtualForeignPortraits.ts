@@ -181,7 +181,11 @@ export function normalizeVirtualPortraitNationality(
   ) {
     return '미국';
   }
-  if (raw.includes('멕시코') || raw.includes('푸에르토') || raw.includes('파나마') || raw.includes('콜롬비아')) {
+  // 전용 사진이 없는 중남미 국적은 가장 어울리는 나라의 사진을 함께 쓴다
+  if (raw.includes('멕시코') || raw.includes('푸에르토')) {
+    return '베네수엘라';
+  }
+  if (raw.includes('파나마') || raw.includes('콜롬비아')) {
     return '도미니카';
   }
 
